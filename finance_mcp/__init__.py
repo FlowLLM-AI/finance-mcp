@@ -1,30 +1,23 @@
-# flake8: noqa: E402
-# pylint: disable=wrong-import-position
+"""Finance MCP application and lightweight data contracts."""
 
-"""Public package interface for the Finance MCP library.
+from typing import TYPE_CHECKING
 
-This module exposes the high-level objects that users are expected to import
-from :mod:`finance_mcp`. It also sets the :envvar:`FLOW_APP_NAME` environment
-variable so that the underlying FlowLLM framework can correctly associate
-configuration and logging with this application.
-"""
+from ._version import __version__
 
-import os
+if TYPE_CHECKING:
+    from .app import FinanceMcpApp
 
-# Hint FlowLLM about the logical application name. This is used by the
-# framework to locate configuration files and to tag logs/telemetry.
-os.environ["FLOW_APP_NAME"] = "FinanceMCP"
+__all__ = ["FinanceMcpApp", "__version__"]
 
-from . import core
-from . import config
 
-from .main import FinanceMcpApp
+def __dir__() -> list[str]:
+    return sorted(globals().keys() | set(__all__))
 
-__all__ = [
-    "core",
-    "config",
-    "FinanceMcpApp",
-]
 
-# Library version. Keep in sync with the project metadata.
-__version__ = "0.1.4"
+def __getattr__(name: str):
+    # Hosts can use finance_mcp.data without importing the application or FlowLLM.
+    if name == "FinanceMcpApp":
+        from .app import FinanceMcpApp
+
+        return FinanceMcpApp
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

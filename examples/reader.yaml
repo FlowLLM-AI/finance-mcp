@@ -1,0 +1,13 @@
+# Set FINANCE_READER_TOKEN in the server environment.
+access:
+  roles:
+    reader:
+      jobs:
+        data_notes: {targets: [daily]}
+        data_list: {targets: [daily]}
+        data_read: {targets: [daily]}
+  tokens:
+    FINANCE_READER_TOKEN: reader
+service:
+  mcp:
+    jobs: [data_notes, data_list, data_read]

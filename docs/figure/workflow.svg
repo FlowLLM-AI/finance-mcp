@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 266" role="img" aria-labelledby="title desc">
+  <title id="title">Finance MCP · data workflow</title>
+  <desc id="desc">Look up provider notes, inspect committed versions, and retrieve one revision using a complete key.</desc>
+  <defs>
+    <linearGradient id="surface" x2="1" y2=".35"><stop stop-color="#effaf6"/><stop offset="1" stop-color="#edf4fd"/></linearGradient>
+    <pattern id="dots" width="17" height="17" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1" fill="#aacacb" opacity=".47"/></pattern>
+    <g id="arrow" fill="none" stroke="#668c99" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M0 0h38m-7-7 7 7-7 7"/></g>
+  </defs>
+  <rect x="1" y="1" width="1078" height="264" rx="24" fill="url(#surface)" stroke="#d1e6ea"/>
+  <rect width="1080" height="266" rx="24" fill="url(#dots)"/>
+  <g font-family="system-ui,sans-serif" text-anchor="middle" fill="#143854">
+    <text x="540" y="42" font-weight="600" font-size="19" letter-spacing="1.4">CLI　 /　 MCP　 /　 HTTP　 /　 Python SDK</text>
+    <g stroke="#c5dce0" stroke-width="1.5" fill="white">
+      <rect x="38" y="65" width="293" height="134" rx="17"/><rect x="393" y="65" width="294" height="134" rx="17"/><rect x="749" y="65" width="293" height="134" rx="17"/>
+    </g>
+    <use href="#arrow" x="343" y="132"/><use href="#arrow" x="699" y="132"/>
+    <g fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <path stroke="#008474" d="M173 82h16l8 8v21h-24zm16 0v9h8m-18 6h12m-12 7h8"/>
+      <path stroke="#3268c3" d="M525 86h3m6 0h20m-29 10h3m6 0h20m-29 10h3m6 0h20"/>
+      <g stroke="#6549bd"><circle cx="893" cy="94" r="12"/><path d="m902 103 9 9m-24-18 4 4 7-8"/></g>
+    </g>
+    <g font-family="ui-monospace,monospace" font-weight="700" font-size="25">
+      <text x="185" y="147" fill="#007868">data_notes</text><text x="540" y="147" fill="#2657a8">data_list</text><text x="895" y="147" fill="#6341ad">data_read</text>
+    </g>
+    <g font-size="17" fill="#435d6d"><text x="185" y="177">Datasets and usage notes</text><text x="540" y="177">Saved versions and coverage</text><text x="895" y="177">Verified record</text></g>
+    <text x="540" y="238" font-family="ui-monospace,monospace" font-size="18">ResourceKey(connector, source_id, revision)</text>
+  </g>
+</svg>

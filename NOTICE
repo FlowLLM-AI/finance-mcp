@@ -1,0 +1,6 @@
+Finance MCP includes time window and resource identity helpers and their tests
+from FlowFeed 0.0.1 (commit e4c5479), by jinli.yl, under Apache License 2.0.
+These files are maintained here as part of finance_mcp.data.
+
+The documentation website, checks and release tooling adapt code from
+FlowLLM (https://github.com/FlowLLM-AI/flowllm), Apache License 2.0.

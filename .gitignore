@@ -23,3 +23,15 @@ build/*
 *.pdf
 *.csv
 site/*
+.finance-mcp/
+.pytest_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+.ruff_cache/
+.venv/
+*.db
+/skills/
+/website/dist/
+/website/node_modules/

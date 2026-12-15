@@ -1,74 +1,104 @@
 [build-system]
-requires = ["setuptools>=61.0", "wheel"]
+requires = ["setuptools>=84.2.1"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "finance-mcp"
 dynamic = ["version"]
-description = "LLM-powered MCP server for building financial deep-research agents, integrating web search, Crawl4AI scraping, and entity extraction into composable analysis flows."
-authors = [
-    { name = "jinli.yl", email = "jinli.yl@alibaba-inc.com" },
-    { name = "taoshuchang.tsc", email = "taoshuchang.tsc@alibaba-inc.com" },
-    { name = "congling.chr", email = "congling.chr@alibaba-inc.com" },
-    { name = "Jiaji Deng", email = "dengjiaji.djj@alibaba-inc.com"}
-]
-license = {file = "LICENSE"}
+requires-python = ">=3.11"
+description = "Versioned financial data and usage notes for AI agents."
 readme = "README.md"
-keywords = [
-  "llm", "agent",
-  "deep-research", "financial-research",
-  "mcp", "model-context-protocol", "flowllm",
-  "crawl4ai", "web-search", "tushare"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [
+    { name = "EconML team of Alibaba Tongyi Lab", email = "jinli.yl@alibaba-inc.com" },
 ]
-requires-python = ">=3.10"
-
+keywords = [
+    "finance", "financial-data", "mcp", "mcp-server", "market-data", "ai-agents",
+    "tushare", "binance", "flowllm", "python-sdk", "agent-skills",
+]
 classifiers = [
-    "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
-    "Intended Audience :: Science/Research",
-    "License :: OSI Approved :: Apache Software License",
-    "Operating System :: OS Independent",
-    "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
-    "Topic :: Scientific/Engineering :: Artificial Intelligence",
-    "Topic :: Software Development :: Libraries :: Python Modules",
-    "Topic :: Software Development :: Libraries :: Application Frameworks",
+    "Operating System :: MacOS",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Office/Business :: Financial",
     "Typing :: Typed",
 ]
 
 dependencies = [
-    "tushare",
-    "crawl4ai>=0.7.4",
-    "flowllm>=0.2.0.7",
-    "tavily-python>=0.7.13",
+    "flowllm>=0.4.0,<0.5",
+    "httpx>=0.29.0",
+    "pydantic>=2.14.4,<3",
 ]
 
 [project.optional-dependencies]
-
 dev = [
-    "pytest>=8.4.2",
-    "pytest_asyncio>=1.2.0",
-    "pre-commit",
-    "mkdocs-shadcn",
+    "build==1.6.1",
+    "pre-commit==4.7.0",
+    "pre-commit-hooks==6.0.0",
+    "pyright==1.1.414",
+    "pytest==9.2.0",
+    "pytest-asyncio==1.5.0",
+    "pytest-cov==7.1.0",
+    "coverage==7.18.0",
+    "ruff==0.17.7",
+    "twine==7.0.0",
 ]
-
-[tool.setuptools.packages.find]
-where = ["."]
-include = ["finance_mcp*"]
-
-[tool.setuptools.package-data]
-finance_mcp = [
-    "**/*.yaml",
-]
-
-[tool.setuptools.dynamic]
-version = {attr = "finance_mcp.__version__"}
-
-[project.urls]
-Homepage = "https://github.com/flowllm-ai/finance-mcp"
-Documentation = "https://flowllm-ai.github.io/finance-mcp/"
-Repository = "https://github.com/flowllm-ai/finance-mcp"
 
 [project.scripts]
-finance-mcp = "finance_mcp.main:main"
+finance-mcp = "finance_mcp.app:main"
 
+[project.urls]
+Homepage = "https://flowllm-ai.github.io/finance-mcp/"
+Documentation = "https://flowllm-ai.github.io/finance-mcp/docs/en/"
+Repository = "https://github.com/FlowLLM-AI/finance-mcp"
+Issues = "https://github.com/FlowLLM-AI/finance-mcp/issues"
+Releases = "https://github.com/FlowLLM-AI/finance-mcp/releases"
+
+[tool.setuptools]
+# Only ship the resources listed below, including notes from non-package directories.
+include-package-data = false
+
+[tool.setuptools.packages.find]
+include = ["finance_mcp", "finance_mcp.*"]
+namespaces = false
+
+[tool.setuptools.package-data]
+finance_mcp = ["py.typed", "builtin/config/*.yaml", "builtin/skill/*.yaml", "builtin/experience/*/*.md"]
+
+[tool.setuptools.dynamic]
+version = {attr = "finance_mcp._version.__version__"}
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+
+[tool.coverage.run]
+data_file = ".pytest_cache/.coverage"
+source = ["finance_mcp"]
+patch = ["subprocess"]
+
+[tool.coverage.report]
+fail_under = 78
+show_missing = true
+skip_covered = true
+
+[tool.pyright]
+include = ["finance_mcp", "tests"]
+pythonVersion = "3.11"
+typeCheckingMode = "standard"
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+
+[tool.ruff.lint]
+select = [
+    "E4", "E7", "E9", "F", "I", "B", "C4", "UP",
+    "ASYNC", "SIM", "PIE", "PERF", "PT", "PGH", "RUF",
+]

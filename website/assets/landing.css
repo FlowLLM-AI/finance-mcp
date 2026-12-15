@@ -1,0 +1,91 @@
+.wrap { width:min(1180px,88%); margin:auto }
+.split,.samples { display:grid; grid-template-columns:1fr 1fr; align-items:center; gap:6% }
+.split>*,.samples>* { min-width:0 }
+.hero { position:relative; isolation:isolate; overflow:hidden; border-bottom:1px solid var(--border); background:radial-gradient(ellipse 58% 83% at 80% 48%,#00be9518,transparent),radial-gradient(ellipse 65% 62% at 66% 82%,#3d8aff0e,transparent) }
+.hero::before { content:''; position:absolute; inset:0; z-index:-1; background:radial-gradient(circle,var(--muted) .95px,transparent 1px) center/21px 21px; mask-image:linear-gradient(100deg,transparent 26%,#000 84%); opacity:.19 }
+.hero .wrap { padding:clamp(68px,8vw,126px) 0 }
+.version,.built,.actions,.actions a,.chart-head,.chart-head span,.selection,.routes,.routes button,.more,.steps h3 { display:flex; align-items:center }
+.version { width:fit-content; gap:11px; border:1px solid var(--border); border-radius:20px; padding:6px 9px 6px 13px; font:12px var(--mono); background:var(--overlay); color:var(--body) }
+.version i { width:7px; height:7px; background:#13bd8c; border-radius:50%; box-shadow:0 0 0 4px #16bc891a }
+.version b { width:1px; height:14px; background:var(--border) }
+.version .icon,.built .icon { width:14px }
+h1,h2 { font-family:Space,Geist,sans-serif; line-height:1.1; letter-spacing:-.058em; text-wrap:balance }
+h1 { font-size:clamp(48px,5.85vw,81px); margin:26px 0 20px; white-space:nowrap }
+h1 span { background:linear-gradient(115deg,#02a677,#008891 58%,#3373c8); color:transparent; background-clip:text }
+[data-theme=dark] h1 span { background-image:linear-gradient(115deg,#48edb4,#6ad5ec 62%,#8dbaff) }
+p { color:var(--body); font-size:18px; line-height:1.64; text-wrap:pretty }
+.intro p { max-width:455px; font-size:clamp(20px,1.95vw,26px); line-height:1.46; letter-spacing:-.022em; text-wrap:balance }
+.actions { gap:14px; margin:34px 0 22px }
+.actions a { padding:0 24px; height:50px; gap:11px; font-weight:600; border-radius:11px }
+.primary { background:var(--ink); color:var(--bg) }
+.secondary { border:1px solid var(--border); background:var(--overlay) }
+.actions a:hover { transform:translateY(-2px); box-shadow:0 7px 16px #004f4719 }
+.primary:hover { background:var(--link); color:var(--bg) }
+.built { color:var(--muted); font-size:14px; gap:6px }
+.built a { font-weight:600; color:var(--link) }
+.chart { padding:26px 30px 28px; border:1px solid var(--border); border-radius:23px; background:var(--overlay); box-shadow:0 28px 65px -25px #0b526633,0 5px 14px #1f4f5e08; position:relative }
+.chart-head { justify-content:space-between }
+.chart-head span { gap:10px; font:15px var(--mono); color:var(--link) }
+.chart small { color:var(--muted); font-size:13px }
+.plot { display:block; width:100%; overflow:visible; margin:22px 0 19px; color:var(--accent) }
+.plot polyline { stroke-dasharray:1; animation:draw 1.35s ease-out both }
+@keyframes draw { from { stroke-dashoffset:1 } }
+.selection { gap:6px; padding:4px; border-radius:10px; background:var(--surface); margin-bottom:18px }
+.selection button { flex:1; font:14px var(--mono); border-radius:7px; padding:7px }
+.selection button[aria-pressed=true] { background:var(--overlay); color:var(--link); box-shadow:0 1px 5px #0c43581f }
+.source-view strong { font-size:16px }
+.source-view small { float:right; font:12px/2 var(--mono) }
+.chart .code-block { display:flex; flex-direction:row-reverse; align-items:center; justify-content:space-between; margin-top:12px; border-radius:9px }
+.chart .code-head { border:none; padding:4px }
+.chart pre { padding:10px 4px 10px 14px; font-size:13px }
+.section { padding-block:clamp(65px,7vw,108px) }
+.section h2 { font-size:clamp(34px,3.85vw,54px); margin:13px 0 18px }
+:lang(zh) h2 { letter-spacing:-.032em; line-height:1.28 }
+.routes { gap:24px; margin:32px 0 25px; border-bottom:1px solid var(--border) }
+.routes button { gap:9px; padding:14px 3px; color:var(--muted); position:relative; font-weight:600 }
+.routes button[aria-pressed=true] { color:var(--link); box-shadow:0 2px var(--link) }
+.samples { align-items:start; gap:24px }
+.samples p { font-size:15px; margin-top:14px; color:var(--muted) }
+.samples pre { max-height:300px; font-size:13px }
+.samples p code { color:var(--ink) }
+.more { justify-content:space-between; width:fit-content; gap:10px; color:var(--link); font-weight:600; margin-top:25px }
+.more .icon,.steps .icon { transition:transform .2s }
+.more:hover .icon,.steps a:hover .icon { transform:translateX(4px) }
+.soft { background:var(--surface); border-block:1px solid var(--border) }
+.steps { display:grid; grid-template-columns:repeat(3,1fr); gap:2.5%; margin-top:38px }
+.steps a { padding:25px; background:var(--overlay); border:1px solid var(--border); border-radius:16px }
+.steps a:hover { border-color:var(--link) }
+.steps b { color:var(--link); font:14px var(--mono) }
+.steps h3 { justify-content:space-between; font:600 22px var(--mono); margin:18px 0 10px }
+.steps p { font-size:16px }
+.last .code-block+.code-block { margin-top:14px }
+@media(max-width:960px) {
+  .split,.samples { grid-template-columns:1fr; gap:30px }
+  .hero .wrap { max-width:570px; padding-block:58px }
+  .intro { text-align:center }
+  .version,.intro p { margin-inline:auto }
+  .actions,.built { justify-content:center }
+  h1 { font-size:clamp(41px,11.8vw,73px) }
+  .intro p { font-size:20px }
+  .steps { grid-template-columns:1fr; gap:14px }
+  .steps h3 { margin-top:9px }
+  .last { max-width:670px }
+}
+@media(max-width:540px) {
+  .wrap { width:90% }
+  .hero .wrap { padding:43px 0 }
+  h1 { margin:20px 0 14px }
+  .intro p { font-size:18px }
+  .actions { margin:25px 0 16px; gap:10px }
+  .actions a { padding:0 16px; font-size:14px; height:45px }
+  .chart { padding:17px; border-radius:18px }
+  .chart pre { font-size:11.5px; padding-left:8px }
+  .source-view small { font-size:10px }
+  .source-view strong { font-size:14px }
+  .selection button { font-size:12px }
+  .routes { gap:0; justify-content:space-between }
+  .routes button { font-size:13px }
+  .routes .icon { display:none }
+  .section h2 { font-size:32px }
+  .section p { font-size:16px }
+}

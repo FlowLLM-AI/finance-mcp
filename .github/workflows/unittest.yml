@@ -1,0 +1,115 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+    outputs:
+      artifact-id:
+        value: ${{ jobs.build.outputs.artifact-id }}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' || github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: python -m pip install build==1.6.1 twine==7.0.0
+      - name: Build the wheel from the source distribution
+        run: |
+          python -m build
+          python -m twine check --strict dist/*
+          sha256sum dist/* >> "$GITHUB_STEP_SUMMARY"
+      - name: Check archive names and versions against the source and release tag
+        run: |
+          args=()
+          if [[ "$GITHUB_EVENT_NAME" == "release" ]]; then
+            args+=(--tag "$GITHUB_REF_NAME")
+          fi
+          python .github/scripts/check_distributions.py "${args[@]}"
+      - id: upload
+        uses: actions/upload-artifact@v7
+        with:
+          name: distributions
+          path: dist/
+          if-no-files-found: error
+
+  tests:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11', '3.12', '3.13']
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact-id }}
+          path: dist
+      - name: Install the candidate wheel
+        run: python -m pip install dist/*.whl
+      - name: Check the CLI and packaged resources without development dependencies
+        working-directory: ${{ runner.temp }}
+        run: |
+          python -m pip check
+          finance-mcp start job=version
+          finance-mcp start job=data_notes provider=tushare language=zh
+          finance-mcp build skill
+          finance-mcp build skill language=zh output=skills-zh
+          test -s skills/finance-mcp/SKILL.md
+          test -s skills-zh/finance-mcp/SKILL.md
+          python -I - <<'PY'
+          from importlib.resources import files
+          from finance_mcp import FinanceMcpApp
+          root = files("finance_mcp")
+          assert root.joinpath("py.typed").is_file()
+          for name in ("README.md", "README_ZH.md"):
+              assert root.joinpath("builtin", "experience", "tushare", name).read_text(encoding="utf-8")
+          _, config, _ = FinanceMcpApp.plan({"presets": ["collection"]}, managed=True)
+          assert {"collect", "data_notes"} <= config.jobs.keys()
+          PY
+      - name: Install test tools
+        run: |
+          wheel=(dist/*.whl)
+          python -m pip install "${wheel[0]}[dev]"
+          python -m pip check
+      - name: Run unit and integration tests against the installed wheel
+        working-directory: ${{ runner.temp }}
+        run: |
+          python -m pytest "$GITHUB_WORKSPACE/tests" -q --import-mode=importlib \
+            --cov --cov-config="$GITHUB_WORKSPACE/pyproject.toml" \
+            --cov-report=term --cov-report=xml:coverage.xml --junitxml=results.xml
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: reports-${{ matrix.python }}
+          path: |
+            ${{ runner.temp }}/results.xml
+            ${{ runner.temp }}/coverage.xml
+          if-no-files-found: warn

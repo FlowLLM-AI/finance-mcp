@@ -1,0 +1,12 @@
+presets: [collection, operations]
+jobs:
+  cls_updates: {enabled: false}
+  daily_updates: {enabled: false}
+  resource_cleanup: {enabled: false}
+  collect: {enable_serve: true}
+  collection_get: {enable_serve: true}
+  inbox_list: {enable_serve: true}
+  inbox_ack: {enable_serve: true}
+  manage_service: {enable_serve: true}
+  manage_jobs: {enable_serve: true}
+  machine_status: {enable_serve: true}
