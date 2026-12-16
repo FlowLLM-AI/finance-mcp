@@ -1,2 +1,0 @@
-# Pin source checkouts and CI to the reviewed FlowLLM 0.4.3 revision until it reaches PyPI.
-flowllm @ https://github.com/FlowLLM-AI/flowllm/archive/b158c69b3981c77b4cfccf18146b20460093b6fb.zip

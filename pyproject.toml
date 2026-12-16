@@ -6,16 +6,16 @@ build-backend = "setuptools.build_meta"
 name = "finance-mcp"
 dynamic = ["version"]
 requires-python = ">=3.11"
-description = "Versioned financial data and usage notes for AI agents."
+description = "Finance MCP helps AI agents collect and store market data and news locally, with practical notes on how to use each dataset."
 readme = "README.md"
 license = "Apache-2.0"
-license-files = ["LICENSE", "NOTICE"]
+license-files = ["LICENSE"]
 authors = [
     { name = "EconML team of Alibaba Tongyi Lab", email = "jinli.yl@alibaba-inc.com" },
 ]
 keywords = [
     "finance", "financial-data", "mcp", "mcp-server", "market-data", "ai-agents",
-    "tushare", "binance", "flowllm", "python-sdk", "agent-skills",
+    "binance", "flowllm", "python-sdk", "agent-skills",
 ]
 classifiers = [
     "Intended Audience :: Developers",
@@ -32,6 +32,8 @@ classifiers = [
 dependencies = [
     "flowllm>=0.4.3,<0.5",
     "httpx>=0.29.0",
+    "pandas>=3.0.6",
+    "pyarrow>=25.0.1",
     "pydantic>=2.14.4,<3",
 ]
 
@@ -60,7 +62,6 @@ Issues = "https://github.com/FlowLLM-AI/finance-mcp/issues"
 Releases = "https://github.com/FlowLLM-AI/finance-mcp/releases"
 
 [tool.setuptools]
-# Only ship the resources listed below, including notes from non-package directories.
 include-package-data = false
 
 [tool.setuptools.packages.find]
@@ -68,7 +69,13 @@ include = ["finance_mcp", "finance_mcp.*"]
 namespaces = false
 
 [tool.setuptools.package-data]
-finance_mcp = ["py.typed", "builtin/config/*.yaml", "builtin/skill/*.yaml", "builtin/experience/*/*.md"]
+finance_mcp = [
+    "py.typed",
+    "builtin/config/default.yaml",
+    "builtin/skills/finance-mcp/SKILL.md",
+    "builtin/skills/finance-mcp/references/*.md",
+    "builtin/skills/finance-mcp/references/*/*.md",
+]
 
 [tool.setuptools.dynamic]
 version = {attr = "finance_mcp._version.__version__"}

@@ -1,0 +1,22 @@
+name: Usage question / 使用咨询
+description: Ask about setup, data collection or using Finance MCP with an agent.
+title: "[Question] "
+labels: [question]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        English or Chinese is welcome. 可以用中文填写。
+        [Docs](https://flowllm-ai.github.io/finance-mcp/docs/en/) · [中文文档](https://flowllm-ai.github.io/finance-mcp/docs/zh/) · [Existing issues](https://github.com/FlowLLM-AI/finance-mcp/issues)
+  - type: textarea
+    id: goal
+    attributes:
+      label: What are you trying to do?
+      description: Mention the dataset, how you call Finance MCP and what you expect back.
+    validations:
+      required: true
+  - type: textarea
+    id: attempted
+    attributes:
+      label: What have you tried?
+      description: Share your Finance MCP version and a short example. Remove tokens and restricted data.

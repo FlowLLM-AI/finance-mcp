@@ -1,79 +1,72 @@
-# 接入 Agent
+# 生成 Skill 和接入 Agent
 
 [English](../en/agents.md)
 
-下面四个示例读取同一份数据目录。使用 CLI、MCP 或 HTTP 时，先在单独的终端启动服务。
+按[快速开始](quickstart.md)安装。已有服务可跳过这一步。要启动本机服务，请在终端 A 执行。
 
 ```sh
-finance-mcp start
+# HTTP  http://127.0.0.1:8080
+# MCP   http://127.0.0.1:8080/mcp
+# 可选：本机默认免鉴权。启用鉴权时取消下一行注释并替换令牌
+# export FLOWLLM_TOKEN="<your-private-token>"
+
+# 地址和端口均可选。使用默认值时可简写为 finance-mcp start
+finance-mcp start service.host=127.0.0.1 service.port=8080
 ```
 
-## CLI
+本机默认无需 token。开启鉴权后，在终端 B 设置 `FLOWLLM_TOKEN`，使用 Agent 实际获授权的令牌。服务地址有变时设置 `FLOWLLM_URL`，例如 `http://127.0.0.1:8090`。
+
+## 按当前权限生成 Skill
+
+在终端 B 执行。`--output` 把服务返回的 Markdown 保存到客户端，`language` 可选 `zh` 或 `en`。
+
+<!-- example build -->
 
 ```sh
-finance-mcp data_notes
+finance-mcp build_skill language=zh --output .finance-mcp/generated-skills/finance-mcp/SKILL.md
 ```
 
-## MCP
+生成的 `SKILL.md` 节选
 
-通过 Streamable HTTP 连接 `http://127.0.0.1:8080/mcp`。客户端发送 `tools/call`，工具名为 `data_notes`，参数为空对象。
+```markdown
+### `finance-mcp cls_news_read`
 
-```python
-import asyncio
-from fastmcp import Client
+读取已保存的财联社快讯，指定 consumer 会推进阅读进度。
 
-
-async def catalog():
-    async with Client("http://127.0.0.1:8080/mcp") as client:
-        reply = await client.call_tool("data_notes", {})
-        print(reply.structured_content["answer"])
-
-
-asyncio.run(catalog())
+| 参数 | 类型 | 必填 | 默认值 |
+|---|---|---|---|
+| `days` | integer | 否 | — |
+| `start` | string | 否 | — |
+| `end` | string | 否 | — |
+| `consumer` | string | 否 | — |
+| `limit` | integer | 否 | — |
 ```
 
-## HTTP
+远程指南只列出当前身份可用的命令和 MCP 工具，不包含服务地址、自定义示例或参数默认值。表格中的 `—` 表示未展示。生成指南不会改变权限，也不会把 token 写入文件。
+
+## 选择 CLI 或 MCP
+
+将生成的 `finance-mcp/` 文件夹复制到 Agent 的技能目录并重新加载。再给 Agent 配置一种调用方式。
+
+| 入口 | 配置 | 验证 |
+| --- | --- | --- |
+| CLI | 确保 Agent 能执行 `finance-mcp`，在其环境设置所需的地址和令牌 | `finance-mcp cls_news_read limit=5` |
+| MCP | Streamable HTTP · `http://127.0.0.1:8080/mcp` · 开启鉴权时填 Bearer Token | `cls_news_read` · `{"limit":5}` |
+
+在允许下载的服务上试试这条指令。
+
+> 下载最新财联社快讯，摘要最近 5 条，附上发布时间和原文链接，保留我的阅读进度。
+
+检查调用记录。先调用 `cls_news_download`，再调用 `cls_news_read limit=5`，省略 `consumer`。只能读取时，直接查询已保存的数据。用完后在启动目录运行 `finance-mcp daemon stop`。
+
+## 本地生成和内置技能
+
+要包含部署地址、示例参数和默认值，用启动时的配置在本地生成。可按需添加 `config=app.yaml`。此命令不需要服务，也不访问数据源。
 
 ```sh
-curl --json '{}' http://127.0.0.1:8080/data_notes
+finance-mcp start job=build_skill language=zh --output .finance-mcp/local-skills/finance-mcp/SKILL.md
 ```
 
-## Python SDK
+需要数据使用经验时，复制完整的[内置技能目录](../../finance_mcp/builtin/skills/finance-mcp/)，保留 `references/` 中的[快讯修订](../../finance_mcp/builtin/skills/finance-mcp/references/cls_news.md)和[分钟线跨日读取](../../finance_mcp/builtin/skills/finance-mcp/references/binance_klines.md)。仓库根目录的 `skills/` 是指向内置技能的链接。生成的同名指南请另存，避免覆盖。
 
-SDK 直接打开工作区。将 `data_list` 返回的完整 `key` 传给 `data_read`，即使后续出现修订，也能读取所选版本。
-
-```python
-import asyncio
-from finance_mcp import FinanceMcpApp
-
-
-async def inspect():
-    async with FinanceMcpApp() as app:
-        catalog = await app.call("data_notes")
-        print(catalog.answer)
-        listing = await app.call("data_list", connector="daily", limit=1)
-        if listing.success and listing.answer["items"]:
-            key = listing.answer["items"][0]["key"]
-            record = await app.call("data_read", **key)
-            print(record.answer if record.success else record.metadata["error"])
-
-
-asyncio.run(inspect())
-```
-
-## SKILL.md
-
-已启动服务时，`finance-mcp build_skill --output SKILL.md` 可直接保存当前身份可见的指南。
-
-用部署时的配置生成 `skills/finance-mcp/SKILL.md`。指南列出对外开放的任务和参数。生成文件无需提交。
-
-```sh
-finance-mcp start job=build_skill language=zh --output skills/finance-mcp/SKILL.md
-```
-
-多个服务共用一个客户端时，生成和启动都要使用相同前缀。MCP 工具名变为 `finance_data_notes`。CLI、HTTP、Python 和权限规则仍使用 `data_notes`。要读中文经验，调用 `data_notes` 时单独传 `language=zh`。
-
-```sh
-finance-mcp start job=build_skill service.mcp.prefix=finance_ language=zh --output skills/finance-mcp/SKILL.md
-finance-mcp start service.mcp.prefix=finance_
-```
+[四种接入方式](api.md) · [给 Agent 单独的令牌](configuration.md) · [文档首页](index.md)

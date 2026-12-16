@@ -4,19 +4,19 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - .github/workflows/_build-docs.yml
-      - .github/workflows/ci-docs.yml
-      - .github/workflows/deploy-docs.yml
+      - .github/**
       - website/**
       - README.md
       - README_ZH.md
       - docs/**
       - CONTRIBUTING.md
       - CONTRIBUTING_ZH.md
-      - finance_mcp/builtin/**
-      - examples/**
+      # The site build verifies links to source files and test examples.
+      - AGENT.md
+      - example.env
+      - finance_mcp/**
+      - tests/integration/**
       - pyproject.toml
-      - finance_mcp/_version.py
   workflow_dispatch:
 
 permissions:

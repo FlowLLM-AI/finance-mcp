@@ -1,39 +1,48 @@
-# 工具参数
+# 任务参考
 
 [English](../en/tools.md)
 
-服务启动后可用 `finance-mcp help name=data_list` 查看参数结构。HTTP 使用 `POST /任务名` 和 JSON 对象。MCP 使用相同参数。远程采集和收件箱操作需要[手动配置](../../examples/manual.yaml)和身份验证。
+运行 `finance-mcp start` 后，在另一个终端执行 `finance-mcp help`，查看当前身份可用的任务。三个数据任务默认都能通过服务调用。远程 CLI、HTTP 路径和默认 MCP 工具共用任务名，JSON 请求体只包含任务参数。见[四种接入方式](api.md)。
 
-## 应用任务
+## 数据任务
 
-| Job | 必填 | 可选 | 返回值或效果 |
+| 任务 | 必填 | 可选 | `answer` 返回内容 |
 | --- | --- | --- | --- |
-| `data_notes` | — | `provider`, `dataset`, `language` | 数据目录或 Markdown 使用经验。指定数据集时要同时指定来源。默认英文。 |
-| `data_list` | `connector` | `start`, `end`, `limit`, `cursor` | 按发布时间倒序列出已保存版本，默认每页 50 条。 |
-| `data_read` | `connector`, `source_id`, `revision` | — | 校验指定版本后返回正文。 |
-| `dashscope_search` | `query` | — | 需鉴权的网页搜索，返回模型输出及来源信息。 |
-| `collect` | `connector`, `request_key` | `mode`, `start`, `end`, `days`, `rescan` | 执行采集并返回本次运行的信息。 |
-| `collection_get` | `run_id` | `cursor`, `limit` | 查看结果和投递状态。传 `cursor=0` 读取首批分页摘要。 |
-| `inbox_list` | — | `limit`, `unread` | 默认按时间倒序列出未读事件。 |
-| `inbox_ack` | `event_id` | — | 确认已消费一条事件。 |
-| `cleanup` | `connector` | `dry_run`, `limit` | 默认仅在本地预览，需要保留策略。 |
+| `cls_news_download` | — | `days`、`start`、`end` | 新增 `inserted`、更新 `updated`、未变化 `unchanged` 的条数 |
+| `cls_news_read` | — | `days`、`start`、`end`、`consumer`、`limit` | 本地快讯列表 `items` |
+| `binance_klines_download` | — | `symbol`、`days`、`start`、`end` | 交易对 `symbol`、周期 `interval`（`1m`）、下载行数 `rows`、写入文件 `files` |
 
-## 解读结果
+## 参数规则
 
-`success` 表示调用是否成功。失败时查看 `metadata.error.code`。采集还要检查运行状态，部分完成也可能返回 `success=true`。
+| 参数 | 取值 | 默认行为和含义 |
+| --- | --- | --- |
+| `start` 和 `end` | 两个 `YYYY-MM-DD` 日期，`start < end` | 包含起始日，排除结束日。快讯按北京时间，K 线按 UTC |
+| `days` | 1 到 3660 的整数，与起止日期二选一 | 快讯按含今天在内的自然日计算，K 线按最近 N × 24 小时计算 |
+| `symbol` | 2 到 32 个大写字母或数字 | 默认 `BTCUSDT`，交易对须在数据源中存在 |
+| `limit` | 正整数 | 默认最多返回 50 条快讯 |
+| `consumer` | 长度为 1 到 128 的名称 | 省略时临时查看，传入时在当前工作区按日期保存这个读者的进度 |
 
-新工作区执行 `data_list connector=daily` 会返回以下结果。两组覆盖区间都只展示查询时间范围内的部分。此处省略执行 ID 和耗时。
+省略范围时，下载任务首次取最近 24 小时，之后增量更新。读取任务会查所有已保存日期，直到达到条数上限。
 
-```json
-{
-  "success": true,
-  "answer": {
-    "items": [],
-    "next_cursor": null,
-    "covered": { "backfill": [], "incremental": [] }
-  },
-  "metadata": { "job": "data_list", "notes": { "provider": "tushare", "dataset": "daily" } }
-}
+```sh
+finance-mcp cls_news_read limit=5
+finance-mcp cls_news_read consumer=desk limit=50
 ```
 
-把 `metadata.notes` 传给 `data_notes`，把 `items[i].key` 传给 `data_read`。翻页时保持连接器和筛选条件不变。参见 [SDK 示例](agents.md#python-sdk)。
+空工作区里两次调用的 `answer` 都是 `{"items": []}`。有数据时，第二条命令会推进 `desk` 的阅读进度。详见[快讯的读取顺序](news.md)和 [K 线文件](klines.md)。
+
+## 调用失败时
+
+先看 `success`，成功后再读 `answer`。任务执行失败看 `metadata.error.code`。连接失败时请求可能还没到达任务。
+
+| 现象 | 检查方法 |
+| --- | --- |
+| `invalid_request` | 核对字段名、两个日期是否齐全、是否混用了 `days` 和日期 |
+| `provider_busy` 或 `provider_unreachable` | 检查能否连接数据源，稍后用较短的固定日期范围重试 |
+| `incomplete_cls_page` 或 `incomplete_klines` | 快讯页或分钟序列不完整，核对数据源是否覆盖所选时段，再重试该区间 |
+| HTTP 401 | 服务已启用鉴权，检查 CLI 的 `FLOWLLM_TOKEN` 或 HTTP、MCP 的 Bearer Token |
+| HTTP 404 或 MCP 缺少工具 | 确认服务地址、任务名、`enable_serve`、MCP 名单与角色权限 |
+
+用 `finance-mcp help name=cls_news_read` 查看已安装版本的参数定义。[默认配置](../../finance_mcp/builtin/config/default.yaml)还定义了两个可选定时任务。
+
+[配置与调度](configuration.md) · [文档首页](index.md)

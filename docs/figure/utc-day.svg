@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="290" viewBox="0 0 860 290"
+     role="img" aria-labelledby="title desc">
+  <title id="title">One Shanghai day spans two UTC partitions</title>
+  <desc id="desc">For December 15 in Shanghai, read the last 8 hours of the December 14 UTC file and the first 16 hours of the December 15 UTC file. Midnight UTC is 08:00 in Shanghai.</desc>
+  <style>
+    :root { --bg:#f5f9fb; --ink:#143344; --line:#96adbd; --muted:#4e697b; --teal:#007967; --mint:#daf4eb; --blue:#235cb6; --ice:#e3eeff }
+    @media (prefers-color-scheme:dark) {
+      :root { --bg:#101c2a; --ink:#ebf5ff; --line:#617b90; --muted:#a8c0d0; --teal:#6ce7c7; --mint:#123e39; --blue:#9bc1ff; --ice:#21385b }
+    }
+    text { font:600 21px ui-monospace,Menlo,Consolas,monospace; fill:var(--ink) }
+    .note { font:500 20px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif; fill:var(--muted) }
+    .first { fill:var(--teal) }
+    .next { fill:var(--blue) }
+    @media (max-width:520px) { text { font-size:24px } .note { font-size:23px } }
+  </style>
+  <rect width="860" height="290" rx="22" fill="var(--bg)"/>
+  <text x="16" y="43" class="note">UTC+8</text>
+  <text x="16" y="258" class="note">UTC</text>
+  <g text-anchor="middle">
+    <text x="182" y="43">12/15 00:00</text><text x="378" y="43">08:00</text><text x="770" y="43">12/16 00:00</text>
+    <path d="M182 59v173m196-173v173m392-173v173" stroke="var(--line)" stroke-width="2" stroke-dasharray="5 5"/>
+    <rect x="182" y="83" width="193" height="124" rx="12" fill="var(--mint)"/>
+    <rect x="381" y="83" width="389" height="124" rx="12" fill="var(--ice)"/>
+    <text x="279" y="137" class="first">14.parquet</text>
+    <text x="576" y="137" class="next">15.parquet</text>
+    <text x="279" y="175" class="first">8 h</text>
+    <text x="576" y="175" class="next">16 h</text>
+    <text x="182" y="258">12/14 16:00</text><text x="378" y="258">12/15 00:00</text><text x="770" y="258">12/15 16:00</text>
+  </g>
+</svg>

@@ -1,15 +1,23 @@
-# Finance MCP development conventions
+# Finance MCP development guide
 
-[中文](AGENT_ZH.md) · [README](README.md)
+Finance MCP helps AI agents collect and store market data and news locally, with practical notes on how to use each dataset.
 
-Read the [architecture](docs/en/architecture.md), [data contract](docs/en/data.md) and [package layout](docs/en/layout.md). The repository, distribution and command are `finance-mcp`. The import name is `finance_mcp`. Verify the installed versions and preserve unrelated changes.
+Keep one repository, distribution and CLI named `finance-mcp`. The Python package is `finance_mcp`. Start with the [architecture](docs/en/architecture.md), [job reference](docs/en/tools.md) and [contribution guide](CONTRIBUTING.md). Verify behavior against the current checkout and preserve unrelated work.
 
-1. Extend `flowllm.Application`. Use `Component → Step → Job → HTTP / MCP / CLI / SDK`. Mark implementations with `@register`, then export them in `components.__all__` or `steps.__all__`. Reuse FlowLLM for service hosting, daemon supervision, scheduling, plugins and logging.
-2. Run downloads inside the calling process. Manual jobs and cron share `CollectStep`, which awaits `connector.collect` with the configured ports. Bound history batches, commit each page and resume from coverage after interruption.
-3. Keep reusable interfaces under `finance_mcp.data`. Implement `fetch` for a new source and customize `plan` or `retention_for` if necessary. Share page commits, deduplication, events and safe cleanup. The source never chooses a local path or recipient.
-4. Distinguish source identity, source revision, storage version, committed coverage and delivery receipt. Keep backfill separate from live progress. Report unverified intervals as gaps. Every accepted run needs final metadata and a retryable event.
-5. Inject `StorageOp`, `RunStore`, `EventHook` and the outer logger. Keep ReMe-specific policy in ReMe. Preserve host grants and protect originals and unknown files.
-6. Remove obsolete workflows and execution strings. Use temporary workspaces and synthetic fixtures. Exclude credentials, downloaded data, logs, caches and build output.
-7. Run focused and full tests. Exercise replay after interruption, replacement of a real worker during collection and installation from matching wheel and source artifacts. Document the verification boundary.
-8. Use English for code, comments, docstrings, configuration hints and default messages. Keep Chinese skill text in `builtin/skill/zh.yaml`. Keep matching pages in `docs/en` and `docs/zh`. Root documents and bundled notes use the `_ZH.md` suffix. Link counterparts in both directions. Keep source data in its original language. Notes default to English.
-9. Declare public exports in each package's `__all__`. Use public imports across projects. Keep `finance_mcp.data` importable without loading the application, FlowLLM or network clients.
+## Follow the request
+
+- [FinanceMcpApp](finance_mcp/app.py) extends FlowLLM. The framework owns CLI, HTTP, MCP, SDK dispatch, access, scheduling and worker lifecycle. Keep source logic in the application.
+- Define explicit request models. Register implementations with `@register`, export them through package `__all__` and select them in the single [default configuration](finance_mcp/builtin/config/default.yaml). The local service exposes all three data jobs. Keep schedules opt-in and test access with and without tokens.
+- Share the download Step between direct jobs, `init_steps` and `cron_steps`. Keep provider calls inside `download()` and scope checks, range selection and writes in `execute()`. Validate targets before I/O. Use [file helpers](finance_mcp/utils/files.py) for locking and replacement.
+- Preserve CLS IDs and row positions across edits. Only named consumers advance a daily cursor. Binance files hold closed one-minute candles by symbol and UTC day. Keep overlap counts distinct from new records.
+
+## Keep extensions separate
+
+Use the [connector protocol](docs/en/data.md) when a source needs versioned pages or recovery. Keep model imports independent of FlowLLM startup and HTTP clients. Pass caller scope into storage and journal operations. Commit resources before advancing a checkpoint. Treat saved data, coverage and event receipts separately. Protect originals and unknown files during cleanup.
+
+## Deliver changes
+
+- Use English for implementation, comments, docstrings, defaults and errors. Keep this file English-only. Pair the root README and contribution pages with `_ZH.md` translations. Mirror `docs/en/` and `docs/zh/` with reciprocal links and matching examples.
+- Keep the [bundled skill](finance_mcp/builtin/skills/finance-mcp/SKILL.md) and its field notes together. The root `skills/` is a symlink. Write generated deployment guides to a separate workspace path.
+- Run focused tests in temporary workspaces with synthetic fixtures, then run `python -m pyright` and `pre-commit run --all-files`. For documentation, run `npm run build --prefix website` and `npm test --prefix website`.
+- Verify cursor continuity across a worker restart for lifecycle changes. Check installed resources outside the checkout for package changes. Report verification limits and exclude secrets, raw downloads, logs, caches and builds.

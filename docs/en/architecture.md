@@ -1,30 +1,47 @@
-# How Finance MCP works
+# Application architecture
 
 [中文](../zh/architecture.md)
 
-[FinanceMcpApp](../../finance_mcp/app.py) registers components and steps through [FlowLLM](https://flowllm-ai.github.io/flowllm/). Each named job has one input contract across CLI, MCP, HTTP and the SDK. The default service reads the catalog, notes and stored versions. Enable collection separately.
+[FinanceMcpApp](../../finance_mcp/app.py) assembles the FlowLLM application. After `finance-mcp start`, the remote CLI, HTTP and MCP share the server workspace. The SDK and `start job=…` run in process. All four interfaces use the same jobs and steps for input validation and data access.
 
-`FinanceMcpApp` extends `Application` and adds `modules = (components, steps)` to the FlowLLM built-ins. Classes declare their backend names with `@register("dashscope")` or `@register("collect_step")`. When assembling the app, FlowLLM collects decorated classes exported in each package’s `__all__`. YAML selects them by `backend`. Provider and connector factories use their mapping keys as backend names.
+## Trace a read
 
-![Finance MCP](../../docs/figure/workflow.svg)
-
-## From a source to a saved revision
-
-1. A [provider](../../finance_mcp/providers/) contacts the configured upstream service. A [connector](../../finance_mcp/connectors/) checks rows and reports uncovered intervals.
-2. `StorageOp` verifies or writes each body. `RunStore` commits a page of references and its checkpoint together. An incomplete page never advances coverage.
-3. `EventHook` delivers a completion event. The receiver acknowledges consumption separately. [Inbox tools](tools.md) expose both states.
-4. `data_list` returns keys. `data_read` checks the stored digest and retrieves exactly one revision. The client supplies no local paths.
-
-## Reuse the data layer
-
-Importing `finance_mcp.data` leaves the application and network clients unloaded. The example skips a known article but keeps its correction exactly once.
+Run `finance-mcp cls_news_read limit=5` in terminal B to trace a [service request](api.md). The following standalone SDK call prints 0 for an empty workspace.
 
 ```python
-from finance_mcp.data import ResourceKey, content_revision, unseen
+import asyncio
 
-first = ResourceKey("cls", "news-42", content_revision("First report"))
-update = ResourceKey("cls", "news-42", content_revision("Revised report"))
-assert list(unseen([first, update, update], known=[first])) == [update]
+from finance_mcp import FinanceMcpApp
+
+
+async def main():
+    async with FinanceMcpApp() as app:
+        result = await app.call("cls_news_read", limit=5)
+        if not result.success:
+            raise RuntimeError(result.metadata["error"])
+        print(len(result.answer["items"]))
+
+
+asyncio.run(main())
 ```
 
-Use [the port contracts](data.md) to supply your own storage, run store and delivery hook. The host controls scheduling and logging. The [ReMe example](reme.md) describes that integration boundary.
+1. [default.yaml](../../finance_mcp/builtin/config/default.yaml) maps `cls_news_read` to `cls_news_read_step`. The application loads classes exported by [steps](../../finance_mcp/steps/__init__.py) and [connector](../../finance_mcp/components/connector/__init__.py).
+2. [ClsNewsReadStep](../../finance_mcp/steps/connector/news/cls.py) validates `NewsRead` and checks the caller’s access to `cls_news`. It reads local JSONL under a directory lock. Only a named consumer updates `cursors.json`.
+3. The Step sets `response.answer` to a dictionary with `items`. FlowLLM returns the result with `success` and `metadata`.
+
+## Trace a download
+
+| Job | Step | Storage and merge key |
+| --- | --- | --- |
+| `cls_news_download`, `cls_news_cron` | [ClsNewsDownloadStep](../../finance_mcp/steps/connector/news/cls.py) | One JSONL file per Shanghai day, keyed by `news_id` |
+| `binance_klines_download`, `binance_klines_cron` | [BinanceKlinesDownloadStep](../../finance_mcp/steps/connector/binance/klines.py) | One Parquet file per symbol and UTC day, keyed by `open_time` |
+
+Each schedule reuses the download Step at startup and on each tick. The Step’s `download()` fetches data into memory via the [HTTP helper](../../finance_mcp/utils/http.py). Its `execute()` checks the target, selects dates and writes through [directory locks and atomic replacement](../../finance_mcp/utils/files.py).
+
+A write replaces one file at a time. A long candle download saves batches of up to seven days. After an interruption, repeat the fixed range and let the writer merge it with saved rows.
+
+## Add a source
+
+Use a plain Step for a source that fits the daily file pattern. Choose a [custom connector](data.md) when you need per-page checkpoints, independent revisions or completion events. The built-in jobs write the files above directly.
+
+[Development and tests](../../CONTRIBUTING.md) · [Job reference](tools.md) · [Documentation](index.md)

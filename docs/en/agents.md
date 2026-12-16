@@ -1,79 +1,72 @@
-# Connect an agent
+# Generate a skill and connect an agent
 
 [中文](../zh/agents.md)
 
-The four examples below read the same catalog. Start the service in a separate terminal for CLI, MCP and HTTP.
+Follow the [quickstart](quickstart.md) to install. Skip this step for an existing server. Otherwise run the following in terminal A.
 
 ```sh
-finance-mcp start
+# HTTP  http://127.0.0.1:8080
+# MCP   http://127.0.0.1:8080/mcp
+# Optional on loopback. Uncomment and replace the token to enable authentication.
+# export FLOWLLM_TOKEN="<your-private-token>"
+
+# Host and port are optional. For these defaults, run finance-mcp start.
+finance-mcp start service.host=127.0.0.1 service.port=8080
 ```
 
-## CLI
+The default local service needs no token. For an authenticated server, set `FLOWLLM_TOKEN` in terminal B to the token assigned to the agent. For a custom address, set `FLOWLLM_URL` to the service root, such as `http://127.0.0.1:8090`.
+
+## Generate a skill for the current caller
+
+Run this in terminal B. The client writes the Markdown returned by the service to the `--output` path. Choose `en` or `zh` for `language`.
+
+<!-- example build -->
 
 ```sh
-finance-mcp data_notes
+finance-mcp build_skill language=en --output .finance-mcp/generated-skills/finance-mcp/SKILL.md
 ```
 
-## MCP
+Excerpt from the generated `SKILL.md`
 
-Use Streamable HTTP at `http://127.0.0.1:8080/mcp`. The client sends `tools/call` with `name="data_notes"` and empty arguments.
+```markdown
+### `finance-mcp cls_news_read`
 
-```python
-import asyncio
-from fastmcp import Client
+Read local CLS news. Providing a consumer advances its daily cursors.
 
-
-async def catalog():
-    async with Client("http://127.0.0.1:8080/mcp") as client:
-        reply = await client.call_tool("data_notes", {})
-        print(reply.structured_content["answer"])
-
-
-asyncio.run(catalog())
+| Parameter | Type | Required | Default |
+|---|---|---|---|
+| `days` | integer | No | — |
+| `start` | string | No | — |
+| `end` | string | No | — |
+| `consumer` | string | No | — |
+| `limit` | integer | No | — |
 ```
 
-## HTTP
+The remote guide lists only commands and MCP tools visible to this identity. It omits the server address, custom examples and parameter defaults. A dash means the value is omitted. Generating a guide does not grant access or write tokens to the file.
+
+## Choose CLI or MCP
+
+Copy the generated `finance-mcp/` folder to the agent’s skills directory and reload its skills. Configure one interface for the agent.
+
+| Interface | Setup | Test |
+| --- | --- | --- |
+| CLI | Make `finance-mcp` available in the agent’s environment and set the URL and token if needed | `finance-mcp cls_news_read limit=5` |
+| MCP | Streamable HTTP · `http://127.0.0.1:8080/mcp` · Set a Bearer token if required | `cls_news_read` · `{"limit":5}` |
+
+If the service allows downloads, try this request.
+
+> Download the latest CLS news. Summarize five articles with timestamps and source links. Preserve my reading position.
+
+Check the call log for `cls_news_download` followed by `cls_news_read limit=5` without `consumer`. With read-only access, query saved data directly. When finished, run `finance-mcp daemon stop` from the launch directory.
+
+## Local generation and the bundled skill
+
+To include the deployment address, examples and defaults, generate locally using the server configuration. Add `config=app.yaml` if needed. This requires no service or provider access.
 
 ```sh
-curl --json '{}' http://127.0.0.1:8080/data_notes
+finance-mcp start job=build_skill language=en --output .finance-mcp/local-skills/finance-mcp/SKILL.md
 ```
 
-## Python SDK
+For field notes, copy the entire [bundled skill](../../finance_mcp/builtin/skills/finance-mcp/), including the notes on [CLS revisions](../../finance_mcp/builtin/skills/finance-mcp/references/cls_news.md) and [UTC day boundaries](../../finance_mcp/builtin/skills/finance-mcp/references/binance_klines.md) in `references/`. The repository’s `skills/` links to this directory. Keep generated guides in a separate location to avoid overwriting it.
 
-The SDK opens the workspace directly. Pass the full `key` from `data_list` to `data_read` so you get the selected revision even after a correction.
-
-```python
-import asyncio
-from finance_mcp import FinanceMcpApp
-
-
-async def inspect():
-    async with FinanceMcpApp() as app:
-        catalog = await app.call("data_notes")
-        print(catalog.answer)
-        listing = await app.call("data_list", connector="daily", limit=1)
-        if listing.success and listing.answer["items"]:
-            key = listing.answer["items"][0]["key"]
-            record = await app.call("data_read", **key)
-            print(record.answer if record.success else record.metadata["error"])
-
-
-asyncio.run(inspect())
-```
-
-## SKILL.md
-
-With the service running, `finance-mcp build_skill --output SKILL.md` saves the guide visible to the current caller.
-
-Generate `skills/finance-mcp/SKILL.md` from the configuration you deploy. The guide lists published jobs and arguments. Keep generated files outside version control.
-
-```sh
-finance-mcp start job=build_skill --output skills/finance-mcp/SKILL.md
-```
-
-To share a client with other servers, set the same prefix during generation and startup. The MCP tool becomes `finance_data_notes`. CLI, HTTP, Python and access rules still use `data_notes`. Use `language=zh` on `data_notes` independently of the guide language.
-
-```sh
-finance-mcp start job=build_skill service.mcp.prefix=finance_ --output skills/finance-mcp/SKILL.md
-finance-mcp start service.mcp.prefix=finance_
-```
+[Four interfaces](api.md) · [Role tokens](configuration.md) · [Documentation](index.md)

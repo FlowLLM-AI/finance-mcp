@@ -1,0 +1,29 @@
+name: Feature request / 功能建议
+description: Suggest an improvement to Finance MCP.
+title: "[Feature] "
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        English or Chinese is welcome. 可以用中文填写。
+        Remove credentials and restricted data from examples.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Describe the task and what gets in the way today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What should change?
+      description: A sample command, configuration or expected result helps.
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: Impact on existing users
+      description: Which jobs, stored files, client calls or skills would change?

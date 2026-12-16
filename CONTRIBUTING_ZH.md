@@ -1,25 +1,97 @@
-# 贡献数据和使用经验
+# 参与 Finance MCP 开发
 
 [English](CONTRIBUTING.md)
 
-欢迎贡献数据集、连接器，或只写一条自己踩过的坑。英文为默认版本，同时提供中文版本。读者既有开发者，也有准备使用这份数据的 Agent。
+欢迎用中文或英文[提交 Issue](https://github.com/FlowLLM-AI/finance-mcp/issues/new/choose) 或发起 PR。写一条使用经验、贡献一份数据、改正文档或增加下载 Step，都可以独立提交。
 
-## 写一条经验
+## 分享数据使用经验
 
-直接改 Markdown，提交 PR 即可。来源通用经验放在 `finance_mcp/builtin/experience/<provider>/README.md`。某个数据集的经验写在同目录的 `<dataset>.md`，文件不存在就新建。
+在[内置技能的参考目录](finance_mcp/builtin/skills/finance-mcp/references/)编辑对应的 Markdown 文件。可参考[财联社快讯修订](finance_mcp/builtin/skills/finance-mcp/references/cls_news.md)和 [Binance 时间边界](finance_mcp/builtin/skills/finance-mcp/references/binance_klines.md)。新增文件后，在 [SKILL.md](finance_mcp/builtin/skills/finance-mcp/SKILL.md) 加上入口，方便 Agent 找到它。
 
-例如，Tushare 的通用经验写在 [tushare/README.md](finance_mcp/builtin/experience/tushare/README_ZH.md)。只影响日线的内容写在旁边的 `daily.md`。
+- 用一个小标题点明现象，注明有关的数据源、字段、单位、市场、时区和日期。
+- 写清楚你看到了什么、如何验证、是否受账号权限或版本限制。把观察到的事实和推测分开。
+- 说明怎么处理、还存在哪些不确定性。若问题已经修复，补上复核日期和仍受影响的历史区间。
 
-一条经验用一个小标题，下面用自己的话写就好。比如记录数据缺失时，尽量说清楚以下几点。
-
-- 哪个接口、字段、市场或日期范围受影响？
-- 当时查到了什么，怎么确认的？只在特定权限或版本下复现吗？
-- 后来怎么处理？还有哪些数据补不回来？
-
-如果后来修好了，欢迎在原条目补上复核日期和仍受影响的历史区间。
+这些经验随技能一起发布。MCP 客户端可以发现[有权调用的任务](docs/zh/agents.md)，阅读使用经验还需要对应的技能文件。
 
 ## 贡献数据
 
-请说明来源、使用和分发许可、覆盖范围、字段与单位、获取和更新方式。欢迎同时附上使用经验。对于需要授权或体积较大的数据，提供获取方法或连接器和小型合成样例即可。请勿提交密钥、个人信息、本地缓存或无权分发的原始数据。
+请说明出处、获取和分发许可、覆盖范围、字段含义、单位、更新频率和修订规则。数据量大或使用受限时，可提供获授权的获取方法和一份小型合成样例。请勿提交密钥、个人信息、缓存、日志或无权分发的原始数据。
 
-根目录和随包提供的经验使用 `_ZH.md` 后缀，两版互相链接。站点文档放在 `docs/en` 和 `docs/zh` 的相同相对路径下。修改代码时参考[开发约定](AGENT_ZH.md)、[数据协议](docs/zh/data.md)和[测试步骤](docs/zh/development.md)。用 `data_notes` 核对两种语言，并检查安装包中的资源。
+## 开发一个新数据源
+
+在 Linux 或 macOS 上使用 Python 3.11 及以上版本。在仓库根目录运行以下命令。
+
+```sh
+pip install -e '.[dev]'
+pip check
+```
+
+| 文件或目录 | 负责什么 |
+| --- | --- |
+| [应用入口](finance_mcp/app.py)和[任务配置](finance_mcp/builtin/config/default.yaml) | 注册模块、任务说明、权限和调度 |
+| [数据源 Step](finance_mcp/steps/connector/) | 输入模型、下载、校验、合并和本地读取 |
+| [文件工具](finance_mcp/utils/files.py)和 [HTTP 工具](finance_mcp/utils/http.py) | 加锁、原子替换、数据源错误和重试 |
+| [连接器组件](finance_mcp/components/connector/) | 可选的[版本记录和逐页保存进度](docs/zh/data.md) |
+| [技能与参考资料](finance_mcp/builtin/skills/finance-mcp/) | Agent 操作说明、经过验证的数据源使用经验 |
+
+1. 参考[应用架构](docs/zh/architecture.md)定义请求模型、稳定的记录标识和时间边界。把网络取数和文件写入分开。
+2. 用 `@register` 注册 Step，从 [steps](finance_mcp/steps/__init__.py) 导出，并在默认配置中增加任务。取数或写文件前检查调用者对目标的权限，明确是否在本机服务中开放新任务，定时任务默认关闭。
+3. 测试漏页、重复下载、修订、无效区间和访问越权。同步更新[任务参考](docs/zh/tools.md)、数据源指南和技能。
+
+## 检查与测试
+
+在终端 A 进入临时目录并启动服务。终端 B 进入同一临时目录验证[服务调用](docs/zh/api.md)，停服后回到仓库运行测试。
+
+```sh
+cd "$(mktemp -d)"
+pwd
+finance-mcp start
+```
+
+```sh
+finance-mcp health_check
+finance-mcp cls_news_read limit=5
+finance-mcp daemon stop
+```
+
+```sh
+python -m pytest -q
+python -m pyright
+pre-commit run --all-files
+```
+
+空工作区应在 `answer.items` 中返回空列表。验证业务行为时使用合成数据。修改阅读进度逻辑后，先通过 HTTP 读一条快讯，重启 Worker，再通过 MCP 确认同一读者能读到下一条。请核对[代码检查](.github/workflows/ci-python-quality.yml)自动修改的内容。
+
+## 预览文档网站
+
+根目录的 README 和贡献指南使用 `_ZH.md` 后缀标记中文版本。`docs/en/` 和 `docs/zh/` 下的指南路径一致，两版互相链接、示例保持同步。[站点构建脚本](website/build.mjs)直接读取这些文件，[官网首页](website/landing.mjs)还会从快速开始和四种接入方式两页提取示例。
+
+准备好 Node.js 22 和 Python。构建后打开 `http://127.0.0.1:4178/`。修改后重新构建，无需提交 `website/dist/`。
+
+```sh
+npm ci --prefix website --ignore-scripts
+npm run build --prefix website
+npm test --prefix website
+python -m http.server 4178 --bind 127.0.0.1 --directory website/dist
+```
+
+检查 SVG 在浅色、深色、手机宽度和减少动态效果时的显示。[文档检查](.github/workflows/ci-docs.yml)验证 PR，[部署流程](.github/workflows/deploy-docs.yml)从 `main` 发布网站。
+
+### 克隆量徽章
+
+[徽章](docs/figure/clones.svg)显示上次刷新时近 14 天的克隆量。使用已获授权的 GitHub CLI 运行 `python .github/scripts/update_clone_badge.py` 可手动刷新。[定时流程](.github/workflows/clone-badge.yml)使用仅有仓库管理读取权限的 `FINANCE_MCP_TRAFFIC_TOKEN`，未配置时保留原值。
+
+## 构建与发布
+
+从空的 `dist/` 目录开始。[版本文件](finance_mcp/_version.py)统一提供安装包、运行时和网站版本。检查脚本要求目录里恰好有一个 wheel 和一个源码包。
+
+```sh
+python -m build
+python -m twine check --strict dist/*
+python .github/scripts/check_distributions.py
+```
+
+[安装检查](.github/scripts/check_installation.py)核对随包安装的配置、技能和参考文档。[发布流程](.github/workflows/release-python.yml)核对标签，把已测试的文件附到 GitHub Release，正式版还会上传到 PyPI。
+
+在 [PR](.github/PULL_REQUEST_TEMPLATE.md) 中说明用户能看到的变化、验证结果和未测试的部分。另见[开发约定](AGENT.md)和[文档首页](docs/zh/index.md)。

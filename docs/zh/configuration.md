@@ -1,43 +1,127 @@
-# 配置与调度
+# 服务配置、鉴权与调度
 
 [English](../en/configuration.md)
 
-[应用默认配置](../../finance_mcp/builtin/config/default.yaml)定义了来源和工具。启用 `collection` 预设后才会加载[采集任务](../../finance_mcp/builtin/config/collection.yaml)。传入的 YAML 文件可以覆盖预设。
+[默认配置](../../finance_mcp/builtin/config/default.yaml)下，`finance-mcp start` 在 `127.0.0.1:8080` 提供三个数据任务，定时下载关闭。同一工作区切换示例前先停止服务。
 
-| 模式 | 配置 | 行为 |
+## 启动参数和客户端地址
+
+| 启动参数 | 默认值 | 作用 |
 | --- | --- | --- |
-| 本地 | `finance-mcp start` | 查询经验和本地数据，不自动下载。 |
-| 只读 | [reader.yaml](../../examples/reader.yaml) | 只读令牌通过三个查询任务访问 `daily`。 |
-| 手动 | [manual.yaml](../../examples/manual.yaml) | 鉴权后手动采集和查询运行状态，保留恢复与事件投递。 |
-| 定时 | [scheduled.yaml](../../examples/scheduled.yaml) | 启用定时采集，开放运行状态和收件箱接口。 |
+| `service.host` | `127.0.0.1` | 监听地址。跨机器访问需配置鉴权 |
+| `service.port` | `8080` | CLI、HTTP 和 MCP 共用的端口，可选 1 到 65535 |
+| `workspace_dir` | `.finance-mcp/` | 相对启动目录解析，保存服务状态和数据 |
+| `config` | 可省略 | 加载 YAML，例如 `config=app.yaml`。同名命令行参数优先 |
+| `service.mcp.enabled` | `true` | 设为 `false` 可停用 MCP，保留 CLI 和 HTTP |
+| `service.mcp.path` | `/mcp` | MCP 客户端连接路径 |
+| `service.mcp.prefix` | 空 | 只给 MCP 工具名加前缀，CLI 和 HTTP 仍用原名 |
+| `service.token_env` | `FLOWLLM_TOKEN` | 保存管理员 token 的环境变量名，CLI 也从该变量取值 |
 
-## 环境变量
-
-请在进程环境中设置以下变量。[示例文件](../../example.env)列出了名称。不要将实际凭据写进源码、命令历史或文档。
-
-| 变量 | 用途 |
-| --- | --- |
-| `FLOWLLM_URL` | CLI 服务地址，默认为 `http://127.0.0.1:8080`。 |
-| `FLOWLLM_TOKEN` | 服务端管理员令牌。CLI 使用这个变量发送 Bearer 令牌。 |
-| `FINANCE_READER_TOKEN` | 只读配置在服务端使用的受限令牌。 |
-| `TUSHARE_API_TOKEN` | 服务端采集 Tushare 数据。 |
-| `DASHSCOPE_API_KEY` | 服务端 DashScope 网页搜索。 |
-
-使用只读配置时，服务端设置 `FINANCE_READER_TOKEN`，客户端把只读令牌的值放进 `FLOWLLM_TOKEN`。服务端管理员令牌只交给管理员。受限账号只能查看和确认授权连接器范围内自己的运行记录。
-
-## 调度时间
+例如，先停止之前的服务，再在终端 A 改用 8090 端口。
 
 ```sh
-finance-mcp start config=examples/scheduled.yaml
+# 可选：下例只修改端口，地址和工作区使用默认值
+finance-mcp start service.host=127.0.0.1 service.port=8090 workspace_dir=.finance-mcp
 ```
 
-时区为上海。启动时，新闻和日行情各回补最近的一批历史缺口。每次定时触发先更新近期数据，再回补一批历史。每批默认最多七天。
+终端 B 把 `FLOWLLM_URL` 设为服务根地址，不带 `/mcp` 或任务名。该变量只改变客户端连接地址。
 
-| Job | 触发时间 | 内容 |
+```sh
+export FLOWLLM_URL=http://127.0.0.1:8090
+finance-mcp health_check
+finance-mcp cls_news_read limit=5
+```
+
+MCP 地址相应变为 `http://127.0.0.1:8090/mcp`，HTTP 调用地址为 `http://127.0.0.1:8090/cls_news_read`。切回默认示例前，在启动目录执行 `finance-mcp daemon stop`，在客户端执行 `unset FLOWLLM_URL`。
+
+## 什么时候需要 token
+
+默认只监听本机 `http://127.0.0.1:8080`，未配置鉴权时无需 token。服务端设置 `FLOWLLM_TOKEN` 或配置角色令牌后，所有远程请求都要带有效 token，包括健康检查。CLI 从环境变量读取，HTTP 和 MCP 使用 Bearer 认证。监听非回环地址必须配置鉴权。
+
+本机试用时，用 `openssl rand -hex 32` 生成一次随机值，分别在两个终端设置同一值。请替换下面的占位符。应用不会自动加载 `.env`，不要把令牌写进 YAML、Skill 或版本库。
+
+**终端 A 启动服务**
+
+```sh
+# 可选：本机启用鉴权时设置。跨机器访问必须启用鉴权。
+export FLOWLLM_TOKEN="<same-private-token>"
+finance-mcp start service.host=127.0.0.1 service.port=8080
+```
+
+**终端 B 验证 CLI 和 HTTP**
+
+```sh
+export FLOWLLM_TOKEN="<same-private-token>"
+finance-mcp cls_news_read limit=5
+curl -H "Authorization: Bearer $FLOWLLM_TOKEN" --json '{"limit":5}' http://127.0.0.1:8080/cls_news_read
+```
+
+MCP 客户端选择 Streamable HTTP，连接 `http://127.0.0.1:8080/mcp`，把同一令牌填入 Bearer Token。缺少令牌或令牌错误会返回 HTTP 401。权限受限的用户只能看到获准的工具。SDK 在进程内执行，不经过服务鉴权。
+
+跨机器部署时可在配置令牌后运行 `finance-mcp start service.host=0.0.0.0 service.port=8080`。`0.0.0.0` 是监听地址。客户端使用能访问的主机名或 IP，建议通过 HTTPS 反向代理连接。修改令牌或配置后，用 `finance-mcp daemon stop` 停止服务再重新启动。恢复本机免鉴权模式时，在两个终端执行 `unset FLOWLLM_TOKEN` 并移除角色令牌配置。
+
+## 选择工作区
+
+默认工作区是启动目录下的 `.finance-mcp/`。不同目录的命令要共用数据时，每次都传入相同的绝对路径 `workspace_dir`，包括启动服务和运行 `daemon` 命令。远程客户端使用服务端的工作区。
+
+## 定时下载
+
+以下启动参数让服务自动更新数据。另开终端运行 `finance-mcp cls_news_read limit=5` 查询已写入的快讯。
+
+```sh
+finance-mcp start jobs.cls_news_cron.enabled=true jobs.binance_klines_cron.enabled=true
+```
+
+| 任务 | 启动时 | 后续执行 |
 | --- | --- | --- |
-| `cls_updates` | 每小时第 5 分钟 | 快讯，目标回补 60 天 |
-| `daily_updates` | 周一至周五 16:30 | 最近七个完整自然日的日行情，不含当天 |
-| `resource_cleanup` | 每天 03:00 | 只预览 `cls` 清理范围 |
-| `deliver_events` | 启动时及每分钟 | 恢复中断的采集，重试待投递事件 |
+| `cls_news_cron` | 更新一次财联社快讯 | 每 5 分钟一次 |
+| `binance_klines_cron` | 更新一次 BTCUSDT | 每分钟一次 |
 
-数据副本位于 `.finance-mcp/resource/`。从不同目录启动时，用 `workspace_dir` 指向同一个工作区。清理需要配置保留期，而且副本必须可重建、校验通过、关联事件已消费。
+只需要一种数据时，保留对应开关即可。调度按 `Asia/Shanghai` 运行，每次定时触发后随机等待 0 到 5 秒，再请求和写盘。分钟线文件仍按 UTC 日期划分。
+
+## 控制访问权限
+
+`jobs.<任务名>.enable_serve=false` 同时隐藏该任务的 CLI、HTTP 和 MCP 入口。它不影响 SDK 或定时任务。要保留接口但禁止匿名调用，可设置 `jobs.<任务名>.requires_auth=true`。
+
+没有配置令牌时，本机其他进程也能调用三个数据任务。若只想提供快讯查询，可以关闭两个下载接口。
+
+```sh
+finance-mcp start jobs.cls_news_download.enable_serve=false jobs.binance_klines_download.enable_serve=false
+```
+
+另开终端执行 `finance-mcp cls_news_read limit=5`。服务地址有变时，在 CLI 客户端设置 `FLOWLLM_URL`。MCP 地址在服务根地址后加 `/mcp`。
+
+需要认证时，启动前在服务端设置私密的 `FLOWLLM_TOKEN`。CLI 从同名变量读取令牌，HTTP 和 MCP 客户端用 Bearer 认证。变量名见 [example.env](../../example.env)。
+
+## 给 Agent 单独的令牌
+
+要让服务自动下载快讯，只让客户端查询，可以把下面的配置保存为 `news.yaml`。服务端在环境变量 `NEWS_TOKEN` 中设置单独的私密值，与管理员令牌区分开，令牌内容不要写进配置文件。
+
+```yaml
+jobs:
+  cls_news_cron:
+    enabled: true
+access:
+  tokens:
+    NEWS_TOKEN: reader
+  roles:
+    reader:
+      jobs:
+        health_check: {}
+        build_skill: {}
+        help: {}
+        cls_news_read: {targets: [cls_news]}
+```
+
+执行 `finance-mcp start config=news.yaml`。将读者令牌交给客户端，作为客户端的 `FLOWLLM_TOKEN`。读者可以执行 `finance-mcp health_check`、`finance-mcp help` 和 `finance-mcp build_skill`，三个数据任务中只能查本地快讯，传入 `consumer` 也会推进阅读进度，临时查看时请省略这个参数。
+
+## 查看状态与停止服务
+
+在服务启动目录执行。如果启动时用了自定义配置或工作区，命令后也要加上相同的 `config=...` 或 `workspace_dir=...`。
+
+```sh
+finance-mcp daemon status
+finance-mcp daemon stop
+```
+
+[接入 Agent](agents.md) · [任务参考](tools.md) · [文档首页](index.md)

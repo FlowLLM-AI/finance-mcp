@@ -1,6 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40" fill="none">
-  <defs><linearGradient id="mint" x2="1" y2="1"><stop stop-color="#19c896"/><stop offset="1" stop-color="#007d81"/></linearGradient></defs>
-  <rect width="40" height="40" rx="12" fill="url(#mint)"/>
-  <path d="M10 22v7m7-12v12m7-7v7m7-17v17" stroke="#fff" stroke-width="3.3" stroke-linecap="round"/>
-  <path d="m8 15 8-6 8 5 7-7" stroke="#aafadc" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Finance MCP">
+    <linearGradient id="tile" x1=".1" y1="0" x2=".85" y2="1">
+      <stop stop-color="#13c699"/><stop offset=".56" stop-color="#009591"/><stop offset="1" stop-color="#1767a9"/>
+    </linearGradient>
+  <g id="mark">
+    <rect x="4" y="4" width="120" height="120" rx="32" fill="url(#tile)"/>
+    <path d="M32 39a9 9 0 0 1 9-9h61l-7 13a8 8 0 0 1-7 4H51v42a5 5 0 0 1-5 5h-9a5 5 0 0 1-5-5Z" fill="white"/>
+    <path d="M41.5 89v13" stroke="white" stroke-width="5" stroke-linecap="round"/>
+    <g fill="#b2ffdb">
+      <path d="M61 63a4 4 0 0 1 4-4h24l-7 13a7 7 0 0 1-6 4H65a4 4 0 0 1-4-4Z"/>
+      <path d="M70 54v28" stroke="#b2ffdb" stroke-width="5" stroke-linecap="round"/>
+    </g>
+  </g>
 </svg>

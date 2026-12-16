@@ -2,13 +2,24 @@
 
 [中文](../zh/index.md)
 
-Start with [the local catalog](quickstart.md). Choose the next step based on the question you need to answer.
+Finance MCP helps AI agents collect and store market data and news locally, with practical notes on how to use each dataset.
 
-| Goal | Guide |
+Use the [quickstart](quickstart.md) to run `finance-mcp start` in terminal A and `finance-mcp health_check` in terminal B. The default service listens on `http://127.0.0.1:8080` with MCP at `/mcp`. Local calls need no token by default. Enabling credentials requires a token for every remote call.
+
+## Choose a guide
+
+| I want to… | Start here |
 | --- | --- |
-| Give an agent access to saved data | [CLI, MCP, HTTP, Python SDK](agents.md) · [SKILL.md](agents.md#skillmd) |
-| Download news or market records | [Collect and backfill](collection.md) · [Source rules](sources.md) |
-| Check fields and permissions | [Tool reference](tools.md) · [Configuration](configuration.md) |
-| Contribute a dataset or an observation | [Usage notes](experience.md) · [Contributing](../../CONTRIBUTING.md) |
-| Build a connector | [Architecture](architecture.md) · [Data contracts](data.md) · [Source tree](layout.md) |
-| Embed the data layer | [ReMe](reme.md) · [Development checks](development.md) |
+| Choose a client | [Four interfaces](api.md) for the same news query using CLI, MCP, HTTP or the Python SDK |
+| Connect an agent | [Generate, install and test a skill](agents.md) |
+| See the latest headlines or resume reading | [CLS news](news.md) explains revisions, sorting and each reader’s position |
+| Load a trading pair into pandas | [Binance minute candles](klines.md) covers closed minutes, UTC dates and overlapping downloads |
+| Read field notes (in Chinese) | [News revisions and publication times](../../finance_mcp/builtin/skills/finance-mcp/references/cls_news.md) · [Candle close times and UTC files](../../finance_mcp/builtin/skills/finance-mcp/references/binance_klines.md) |
+| Check a field, default or error | [Job reference](tools.md) lists inputs, outputs and common failures |
+| Keep my files current | [Configuration](configuration.md) covers schedules, workspaces, service access and shutdown |
+
+## Develop and contribute
+
+Follow a request through the [application](architecture.md). For a source that needs page checkpoints or versioned records, see [custom connectors](data.md).
+
+You can also [contribute a field note](../../CONTRIBUTING.md) without writing code. [Return to the project](../../README.md).

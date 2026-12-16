@@ -1,6 +1,0 @@
-# Run news, daily prices and event delivery on the application schedule.
-presets: [collection]
-jobs:
-  collection_get: {enable_serve: true}
-  inbox_list: {enable_serve: true}
-  inbox_ack: {enable_serve: true}

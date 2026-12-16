@@ -17,14 +17,39 @@ function plot() {
   </svg>`
 }
 
+const series = (count, draw) => Array.from({ length: count }, (_, i) => draw(i)).join('')
+
+function currents() {
+  return `<svg class="currents" aria-hidden="true" viewBox="0 0 1600 800" preserveAspectRatio="none" fill="none">
+    <defs>
+      <linearGradient id="current">
+        <stop stop-color="#0bc59f"/><stop offset=".28" stop-color="#1bcec8"/>
+        <stop offset=".51" stop-color="#03c6e6"/><stop offset=".78" stop-color="#268cff"/>
+        <stop offset="1" stop-color="#666cff"/>
+      </linearGradient>
+    </defs>
+    <g stroke="url(#current)">
+      ${series(46, i => {
+        const n = i - 19
+        return `<path d="M-10 ${538 + n * 5} C385 ${850 - n * 4} 660 ${711 + n * 6} 915 ${438 + n * 3}
+          S1360 ${562 - n * 8} 1610 ${230 + n * 8}" opacity="${(.08 + .29 * Math.exp(-Math.abs(n)/7)).toFixed(2)}"/>`
+      })}
+      ${series(20, i => `<path stroke-dasharray="1 7" opacity=".24" d="M-10 ${600 + 7*i} Q450 ${839 - 7*i} 1000 ${437 + 4*i} T1610 ${136 + 10*i}"/>`)}
+      <path class="current-spark" d="M-10 538C385 850 660 711 915 438S1360 562 1610 230" stroke-width="2.5" stroke-dasharray="7 370"/>
+    </g>
+  </svg>`
+}
+
 export function landing(page, peers, link) {
   const { t, version, python } = page
   const get = key => peers.find(p => p.key === key)
   const readme = get('readme')
-  const [setup, run, example] = get('quickstart.md').snippets
-  const { answer } = JSON.parse(example)
-  const [start, cli, mcp, http, sdk, skill] = get('agents.md').snippets
-  const labels = { cls: t('Cailian Press news', '财联社快讯'), daily: t('A-share daily prices', 'A 股日行情'), gold: t('Gold prices', '黄金日行情'), btc: t('BTCUSDT hourly candles', 'BTCUSDT 小时 K 线') }
+  const { setup, start, run, skill } = get('quickstart.md').examples
+  const sources = [
+    ['cls', 'cls_news_download'], ['btc', 'binance_klines_download'],
+  ]
+  const { cli, mcp, http, sdk } = get('api.md').examples
+  const labels = { cls: t('Cailian Press news', '财联社快讯'), btc: t('BTCUSDT one-minute candles', 'BTCUSDT 1 分钟 K 线') }
   const quick = link('quickstart.md')
   const more = (key,label) => `<a class="more" href="${link(key)}">${label} ${icon('arrow')}</a>`
   const routes = [
@@ -32,63 +57,76 @@ export function landing(page, peers, link) {
     ['http', 'HTTP', http, 'sh'], ['sdk','Python SDK', sdk, 'python'],
   ]
   return `<main id="main">
-    <section class="hero"><div class="wrap split">
-      <div class="intro">
-        <a class="version" href="${link('development.md')}"><i></i>v${escape(version)} <b></b> Python ${escape(python)} ${icon('next')}</a>
-        <h1>Finance <span>MCP</span></h1>
-        <p>${escape(readme.tagline)}</p>
-        <div class="actions">
-          <a class="primary" href="${quick}">${t('Get started','快速开始')} ${icon('arrow')}</a>
-          <a class="secondary" href="${repo}">${icon('github')} GitHub</a>
+    <section class="hero">
+      ${currents()}
+      <div class="wrap stage">
+        <div class="intro">
+          <a class="version" href="${quick}"><i></i>v${escape(version)} <b></b> Python ${escape(python)} ${icon('next')}</a>
+          <h1>Finance <span>MCP</span></h1>
+          <p>${escape(readme.tagline)}</p>
+          <div class="actions">
+            <a class="primary" href="${quick}">${t('Get started','快速开始')} ${icon('arrow')}</a>
+            <a class="secondary" href="${repo}">${icon('github')} GitHub</a>
+          </div>
+          <div class="built">${t('Built with','基于')} <a href="https://flowllm-ai.github.io/flowllm/${t('','zh/')}">FlowLLM ${icon('external')}</a></div>
         </div>
-        <div class="built">${t('Built with','基于')} <a href="https://flowllm-ai.github.io/flowllm/${t('','zh/')}">FlowLLM ${icon('external')}</a></div>
-      </div>
-      <div class="chart">
-        <div class="chart-head"><span>${icon('file')} data_list</span><small>${t('Example data','示例数据')}</small></div>
-        ${plot()}
-        <div class="selection" role="group" aria-label="${t('Choose a dataset','选择数据集')}">
-          ${answer.map(({connector},i) => `<button data-source="${escape(connector)}" aria-pressed="${!i}" title="${labels[connector]}">${escape(connector)}</button>`).join('')}
+        <div class="chart">
+          <div class="chart-head"><span>${icon('file')} ${t('Collection jobs','采集任务')}</span><small>${t('Example data','示例数据')}</small></div>
+          ${plot()}
+          <div class="selection" role="group" aria-label="${t('Choose a dataset','选择数据集')}">
+            ${sources.map(([connector],i) => `<button data-source="${escape(connector)}" aria-pressed="${!i}" title="${labels[connector]}">${escape(connector)}</button>`).join('')}
+          </div>
+          <div aria-live="polite">${sources.map(([connector,job],i) => `
+            <div class="source-view" ${i?'hidden':''} data-view="${escape(connector)}">
+              <strong>${escape(labels[connector])}</strong><small>${escape(job)}</small>
+              ${codeBlock('finance-mcp ' + job, 'sh', t, t('After finance-mcp start', '先运行 finance-mcp start'))}
+            </div>`).join('')}</div>
         </div>
-        <div aria-live="polite">${answer.map(({connector,provider,dataset},i) => `
-          <div class="source-view" ${i?'hidden':''} data-view="${escape(connector)}">
-            <strong>${escape(labels[connector])}</strong><small>${escape(provider)} / ${escape(dataset)}</small>
-            ${codeBlock('finance-mcp data_list connector=' + connector, 'sh', t, '')}
-          </div>`).join('')}</div>
       </div>
-    </div></section>
+      <a class="scroll" href="#examples" aria-label="${t('View examples','查看调用示例')}"><span></span></a>
+    </section>
     <section id="examples" class="wrap section">
       <div class="eyebrow">${t('Interfaces','调用方式')}</div>
-      <h2>${t('One catalog, four interfaces','四种入口，同一份数据目录')}</h2>
-      <p>${t('List the datasets and see which ones have usage notes.','列出可查询的数据集，查看哪些来源提供了使用经验。')}</p>
+      <h2>${t('One job,','一个任务，')}<em>${t(' four interfaces','四种调用方式')}</em></h2>
+      <p>${t('Run finance-mcp start in terminal A. In terminal B, read up to five articles without advancing a cursor.','在终端 A 运行 finance-mcp start。用终端 B 读取最近 5 条快讯，保留阅读进度。')}</p>
       <div class="routes" role="group" aria-label="${t('Interface','调用方式')}">
         ${routes.map(([id,label],i) => `<button data-route="${id}" aria-pressed="${!i}">${icon(id)}${label}</button>`).join('')}
       </div>
       <div class="samples"><div aria-live="polite">
         ${routes.map(([id, label, code, lang],i) => `<div data-panel="${id}" ${i?'hidden':''}>
           ${codeBlock(code,lang,t,label)}
-          <p>${id === 'sdk' ? t('The SDK reads the workspace in your Python process.','SDK 在当前 Python 进程内读取工作区。') : t('Start the service in another terminal with','先在另一个终端启动服务')} ${id==='sdk'?'':`<code>${escape(start)}</code>`}</p>
+          <p>${id === 'sdk' ? t('The SDK runs in the current Python process.','SDK 在当前 Python 进程内执行。') : t('Local access needs no token by default. Authenticated calls require a Bearer token.','本机默认无需令牌。开启鉴权后需提供 Bearer 令牌。')}</p>
         </div>`).join('')}
       </div>
-      ${codeBlock(JSON.stringify(answer,null,2),'json',t,t('Result · answer','查询结果 · answer'))}</div>
-      ${more('agents.md',t('Connect an agent','接入 Agent'))}
+      ${codeBlock(start,'sh',t,t('Terminal A · Start the service','终端 A · 启动服务'))}</div>
+      ${more('api.md',t('See all four examples','查看四种接入方式'))}
     </section>
     <section class="soft"><div class="wrap section">
       <div class="eyebrow">${t('Data workflow','数据流程')}</div>
-      <h2>${t('Trace a record back to its source','从一条记录追溯数据来源')}</h2>
+      <h2>${t('Work with local files','使用本地数据')}</h2>
       <div class="steps">${[
-        ['data_notes','experience.md',t('Read provider notes and check how to interpret the dataset.','先读数据源使用经验，了解字段含义和适用范围。')],
-        ['data_list','collection.md',t('Compare saved revisions and check which dates are covered.','查看已保存的版本，核对历史回补和增量更新的覆盖区间。')],
-        ['data_read','tools.md',t('Use the full version key to read the exact copy behind a result.','传入完整版本键，重新读取分析时用的那份数据。')],
-      ].map(([name,key,text],idx) => `<a href="${link(key)}"><b>0${idx+1}</b><h3>${name} ${icon('arrow')}</h3><p>${text}</p></a>`).join('')}</div>
+        [t('News','财联社快讯'),'news.md',t('Preview recent articles or resume from a saved position in JSONL.','查看最新快讯，或从 JSONL 上次读到的位置继续。')],
+        [t('Candles','Binance 分钟线'),'klines.md',t('Read a full Shanghai day from two UTC Parquet files.','合并两个 UTC 日期的 Parquet 文件，读取北京时间的一整天。')],
+        [t('Schedules','定时更新'),'configuration.md',t('Keep files up to date and grant access to selected jobs.','定时下载，按需开放任务给 Agent。')],
+      ].map(([name,key,text],idx) => `<a href="${link(key)}"><div class="signal signal-${idx}" aria-hidden="true">${signal(idx)}</div><h3>${name} ${icon('arrow')}</h3><p>${text}</p></a>`).join('')}</div>
       ${more('contributing.md',t('Contribute datasets and notes','贡献数据和使用经验'))}
     </div></section>
     <section class="wrap section split last">
       <div><div class="eyebrow">${t('Quickstart','快速开始')}</div>
-        <h2>${t('Explore the catalog locally','在本地查看数据目录')}</h2>
-        <p>${t('Install from source on Linux or macOS. Generate an agent guide from the same configuration.','在 Linux 或 macOS 上从源码安装。用同一份配置生成 Agent 使用指南。')}</p>
-        ${more('configuration.md',t('Configure sources and access','配置来源与访问权限'))}
+        <h2>${t('Start the local service','启动本机服务')}</h2>
+        <p>${t('Keep the service running at http://127.0.0.1:8080. Connect MCP at /mcp. Run the client commands in a second terminal.','默认服务地址为 http://127.0.0.1:8080，MCP 路径为 /mcp。保持服务运行，另开终端执行客户端命令。')}</p>
+        ${more('agents.md',t('Connect an agent','接入 Agent'))}
       </div>
-      <div>${codeBlock(setup,'sh',t,t('Install','安装'))}${codeBlock(run,'sh',t,t('List datasets','列出数据集'))}${codeBlock(skill,'sh',t,'SKILL.md')}</div>
+      <div>${codeBlock(setup,'sh',t,t('Install','安装'))}${codeBlock(start,'sh',t,t('Terminal A · Start the service','终端 A · 启动服务'))}${codeBlock(run,'sh',t,t('Terminal B · Check and call','终端 B · 检查并调用'))}${codeBlock(skill,'sh',t,'SKILL.md')}</div>
     </section>
   </main>`
+}
+
+function signal(index) {
+  const shapes = [
+    '<path d="M8 10H82M8 26H56M8 42H73"/>',
+    '<path d="M10 29V48M28 15V33M46 24V40M64 10V28M82 5V17" stroke-width="8"/><path d="M10 22V55M28 9V40M46 18V49M64 3V34M82 1V23" stroke-width="2"/>',
+    '<circle cx="32" cy="29" r="22"/><path d="M32 14V29L43 35"/>',
+  ]
+  return `<svg viewBox="0 0 96 58" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round">${shapes[index]}</svg>`
 }

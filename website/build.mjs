@@ -33,27 +33,16 @@ for (const font of ['geist', 'space-grotesk', 'jetbrains-mono']) {
 const sources = new Map()
 const pages = []
 
-// The website supplies its own pager. Preserve source links in the Markdown footer.
-function articleBody(markdown) {
-  const parts = markdown.trimEnd().split('\n\n')
-  const links = parts.at(-1).split(' · ')
-  if (links.length > 1 && links.every(link => /^(?:[^\n]*→ )?\[[^\]]+\]\([^)]+\)$/.test(link))) {
-    parts.pop()
-    parts.push(links.filter(link => !link.endsWith('.md)')).join(' · '))
-  }
-  return parts.join('\n\n')
-}
-
 for (const lang of ['en', 'zh']) {
   const t = (en, zh) => lang === 'en' ? en : zh
   const home = t('', 'zh/')
   const folder = 'docs/' + lang + '/'
   const files = readdirSync(folder, { recursive: true }).filter(file => file.endsWith('.md')).sort()
   const tabs = [
-    ['start', t('Get started', '快速入门'), ['index.md', 'quickstart.md', 'agents.md']],
-    ['guides', t('Data', '数据指南'), ['collection.md', 'sources.md', 'experience.md']],
+    ['start', t('Get started', '快速入门'), ['index.md', 'quickstart.md', 'api.md', 'agents.md']],
+    ['guides', t('Data', '数据指南'), ['news.md', 'klines.md']],
     ['reference', t('Reference', '参考手册'), ['tools.md', 'configuration.md']],
-    ['developers', t('Developers', '开发指南'), ['architecture.md', 'data.md', 'layout.md', 'reme.md', 'development.md']],
+    ['developers', t('Developers', '开发指南'), ['architecture.md', 'data.md']],
     ['project', t('Project', '项目'), ['readme', 'contributing.md']],
   ]
 
@@ -73,7 +62,7 @@ for (const lang of ['en', 'zh']) {
         const [header, body] = content.split(/\n\s*\[(?:中文|简体中文|English)\]\([^)]+\)\s*\n/)
         if (!body || !/^# .+$/.test(header)) throw Error('Check title and language link in ' + file)
         page.title = header.slice(2)
-        page.body = articleBody(body)
+        page.body = body
       }
       sources.set(file, page)
     } else {
@@ -137,9 +126,18 @@ function parse(page) {
   const tokens = md.parse(page.body, page)
   page.toc = []
   page.anchors = []
-  page.snippets = tokens.filter(token => token.type === 'fence').map(token => token.content.trimEnd())
+  page.examples = {}
   page.search = [{ title: page.title, section: '', url: page.url, text: '' }]
   for (const [i, token] of tokens.entries()) {
+    if (token.type === 'html_block') {
+      const label = token.content.trim().match(/^<!-- example ([a-z]+) -->$/)?.[1]
+      if (label) {
+        const block = tokens[i + 1]
+        if (block?.type !== 'fence' || label in page.examples) throw Error(`Invalid example ${label} in ${page.file}`)
+        page.examples[label] = block.content.trimEnd()
+        token.content = ''
+      }
+    }
     if (token.type === 'heading_open') {
       const title = tokens[i + 1].children.map(item => item.content).join('')
       const id = slugger.slug(title)

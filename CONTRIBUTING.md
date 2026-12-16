@@ -1,21 +1,97 @@
-# Contribute data and field notes
+# Contributing to Finance MCP
 
 [中文](CONTRIBUTING_ZH.md)
 
-Contribute a dataset, a connector or a short note about something you observed. A useful observation can stand on its own. Readers include developers and agents choosing a dataset.
+[Open an issue](https://github.com/FlowLLM-AI/finance-mcp/issues/new/choose) in English or Chinese, or send a pull request. A field note, a dataset, a documentation fix and a new download Step are all useful contributions on their own.
 
-## Write a note
+## Share a field note
 
-Add a short Markdown section to the [Tushare notes](finance_mcp/builtin/experience/tushare/README.md) or the relevant provider's folder. Use `finance_mcp/builtin/experience/<provider>/README.md` for general issues and `<dataset>.md` for a specific endpoint. For daily prices, use `daily.md` and `daily_ZH.md`.
+Edit the relevant Markdown file in the [bundled skill’s references](finance_mcp/builtin/skills/finance-mcp/references/). See the examples on [CLS revisions](finance_mcp/builtin/skills/finance-mcp/references/cls_news.md) and [Binance time boundaries](finance_mcp/builtin/skills/finance-mcp/references/binance_klines.md). Link new files from [SKILL.md](finance_mcp/builtin/skills/finance-mcp/SKILL.md) so an agent can find them.
 
-- Identify the affected endpoint, dates, market, fields and units.
-- Describe what you observed and how you verified it. Mention any relevant provider permissions or version restrictions.
-- Explain the workaround and what remains unresolved. If a provider fixes the issue, add a verification date and any remaining gaps.
+- Give the observation a short heading. Name the source, fields, units, market, time zone and dates that matter.
+- Describe what you observed, how you verified it and any account or version limits. Separate observations from hypotheses.
+- Explain how to handle the issue and what remains uncertain. If it is fixed, add the date you checked and any historical impact.
 
-Keep claims tied to actual observations. Write English by default and provide a corresponding Chinese page with the `_ZH` suffix. Link the two versions. Use English for code comments and docstrings.
+These notes ship with the skill. A deployed MCP client discovers the [jobs it can call](docs/en/agents.md). It needs the skill files to read the notes.
 
-## Contribute data
+## Contribute a dataset
 
-Describe the source, license and redistribution rights, coverage, field definitions, units and refresh method. For restricted or large datasets, contribute an authorized access method or a connector and a small synthetic sample. Exclude credentials, personal data, local caches and raw data you cannot redistribute.
+Document the source, access and redistribution rights, coverage, field definitions, units, update frequency and revision policy. For large or restricted data, provide an authorized retrieval method and a small synthetic sample. Keep secrets, personal information, caches, logs and restricted records out of the repository.
 
-For implementation changes, see [development conventions](AGENT.md), the [data protocol](docs/en/data.md) and [test instructions](docs/en/development.md). Verify both language variants through `data_notes` and check the packaged resources.
+## Develop a new source
+
+Use Python 3.11+ on Linux or macOS. Run these commands from the repository root.
+
+```sh
+pip install -e '.[dev]'
+pip check
+```
+
+| File or directory | What to change |
+| --- | --- |
+| [Application](finance_mcp/app.py) and [job configuration](finance_mcp/builtin/config/default.yaml) | Registration modules, job descriptions, access and schedules |
+| [Source Steps](finance_mcp/steps/connector/) | Input models, downloads, validation, merge rules and local reads |
+| [File](finance_mcp/utils/files.py) and [HTTP](finance_mcp/utils/http.py) helpers | Locks, atomic replacement, provider errors and retries |
+| [Connector components](finance_mcp/components/connector/) | Optional [versioned resources and page checkpoints](docs/en/data.md) |
+| [Skill and references](finance_mcp/builtin/skills/finance-mcp/) | Agent instructions and verified source observations |
+
+1. Follow the [application architecture](docs/en/architecture.md). Define a request model, a stable record key and time boundaries. Keep the network fetch separate from writing files.
+2. Register the Step with `@register`, export it through [steps](finance_mcp/steps/__init__.py) and add its job to the defaults. Check the caller’s target before fetching or writing. Decide whether to expose the job on the local service. Leave schedules off by default.
+3. Cover missing pages, repeated downloads, revisions, invalid ranges and unauthorized targets. Update the [job reference](docs/en/tools.md), source guide and skill together.
+
+## Run checks
+
+Start the service in a temporary directory in terminal A. In terminal B use the same temporary directory to verify [service calls](docs/en/api.md), stop the service and return to the repository for tests.
+
+```sh
+cd "$(mktemp -d)"
+pwd
+finance-mcp start
+```
+
+```sh
+finance-mcp health_check
+finance-mcp cls_news_read limit=5
+finance-mcp daemon stop
+```
+
+```sh
+python -m pytest -q
+python -m pyright
+pre-commit run --all-files
+```
+
+The empty workspace should return an empty list in `answer.items`. Use synthetic records for behavior tests. For cursor changes, read one article over HTTP, restart the worker and verify that the same reader gets the next article over MCP. Review any edits from the [quality checks](.github/workflows/ci-python-quality.yml).
+
+## Preview the documentation
+
+Keep English and Chinese README and contribution pages paired with their `_ZH.md` files. Mirror guide paths in `docs/en/` and `docs/zh/`, link the translations and keep examples in sync. The [site builder](website/build.mjs) reads these files. The [homepage](website/landing.mjs) also takes examples from the quickstart and interface guides.
+
+Use Node.js 22 and Python. Open `http://127.0.0.1:4178/` after building. Rebuild after edits and leave `website/dist/` out of commits.
+
+```sh
+npm ci --prefix website --ignore-scripts
+npm run build --prefix website
+npm test --prefix website
+python -m http.server 4178 --bind 127.0.0.1 --directory website/dist
+```
+
+Check SVGs in light and dark themes, at phone width and with reduced motion. The [documentation workflow](.github/workflows/ci-docs.yml) checks pull requests. The [deployment workflow](.github/workflows/deploy-docs.yml) publishes from `main`.
+
+### Clone badge
+
+The [badge](docs/figure/clones.svg) shows the 14-day clone count at the last refresh. Run `python .github/scripts/update_clone_badge.py` with authorized GitHub CLI access. The [scheduled workflow](.github/workflows/clone-badge.yml) uses `FINANCE_MCP_TRAFFIC_TOKEN` with read-only repository administration access and keeps the existing value when unset.
+
+## Build and release
+
+Start with an empty `dist/`. The [version file](finance_mcp/_version.py) supplies the package, runtime and site version. The archive check expects one wheel and one source archive.
+
+```sh
+python -m build
+python -m twine check --strict dist/*
+python .github/scripts/check_distributions.py
+```
+
+The [installation check](.github/scripts/check_installation.py) compares packaged files with configuration, skill and references. The [release workflow](.github/workflows/release-python.yml) checks the tag, attaches the tested files to GitHub Releases and publishes stable releases to PyPI.
+
+In the [pull request](.github/PULL_REQUEST_TEMPLATE.md), describe user-visible changes and verification, including anything you could not test. See [development conventions](AGENT.md) and the [documentation index](docs/en/index.md).

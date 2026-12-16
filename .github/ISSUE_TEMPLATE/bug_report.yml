@@ -1,0 +1,50 @@
+name: Bug report / 问题反馈
+description: Report unexpected behavior in Finance MCP.
+title: "[Bug] "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        English or Chinese is welcome. 可以用中文填写。
+        This issue is public. Remove tokens, personal details and restricted data. Keep vulnerabilities private.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where does the problem occur?
+      multiple: true
+      options:
+        - Installation or packaging
+        - Data source or API response
+        - Download, backfill or scheduling
+        - Local files, reads or cursors
+        - CLI or Python SDK
+        - MCP, HTTP or agent skills
+        - Documentation or examples
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Include a minimal command or request. For data issues, include the source, date range and time zone.
+      placeholder: finance-mcp start job=version
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and actual results
+      description: Include a short, sanitized error message or a synthetic example.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: |
+        Include your OS, Python version and package versions or commit. For MCP, include your client.
+        Run `python -V` and `python -m pip show finance-mcp flowllm`. Copy only the versions.
+    validations:
+      required: true

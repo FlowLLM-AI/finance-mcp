@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Finance MCP documentation
+    url: https://flowllm-ai.github.io/finance-mcp/docs/en/
+    about: Find setup instructions, examples and job parameters.
+  - name: Finance MCP 中文文档
+    url: https://flowllm-ai.github.io/finance-mcp/docs/zh/
+    about: 查看安装步骤、使用示例和任务参数。

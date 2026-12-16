@@ -29,6 +29,9 @@ function inspect(path) {
     if (node.tagName === 'meta' && attrs.name === 'description') page.description = attrs.content
     if (node.tagName === 'meta' && attrs.name === 'keywords') page.keywords = attrs.content
     if (node.tagName === 'code' && attrs['data-language']) page.blocks.push(textContent(node))
+    if (node.tagName === 'img' && attrs.src.includes('figure/')) {
+      assert.ok(attrs.alt?.trim(), `Missing alternative text for ${attrs.src} on ${path}`)
+    }
     if (attrs.id) {
       assert.ok(!page.ids.has(attrs.id), `Duplicate id ${attrs.id} in ${path}`)
       page.ids.add(attrs.id)
@@ -82,14 +85,20 @@ test('site keywords and the English tagline match the Python package', () => {
   const { project } = parseToml(readFileSync(new URL('../../pyproject.toml', import.meta.url), 'utf8'))
   for (const page of pages.values()) assert.equal(page.keywords, project.keywords.join(', '), page.path)
   assert.equal(pages.get('').description, project.description)
-  for (const home of ['', 'zh/']) {
-    assert.equal(pages.get(home).description, pages.get(home + 'readme/').description)
+  for (const [lang, home] of [['en', ''], ['zh', 'zh/']]) {
+    const tagline = pages.get(home).description
+    assert.equal(pages.get(home + 'readme/').description, tagline)
+    assert.ok(pages.get(`docs/${lang}/`).description.startsWith(tagline))
   }
 })
 
 test('repository READMEs link to published pages, including badges hidden by the site navigation', () => {
   for (const [file, lang, home] of [['README.md', 'en', ''], ['README_ZH.md', 'zh', 'zh/']]) {
     const markdown = readFileSync(new URL('../../' + file, import.meta.url), 'utf8')
+    for (const name of ['logo.svg', 'finance-mcp-animated.svg', 'clones.svg']) {
+      assert.ok(markdown.includes(`src="docs/figure/${name}"`), `${file} is missing ${name}`)
+      assert.ok(files.has('figure/' + name), name)
+    }
     const targets = new Set()
     for (const [, href] of markdown.matchAll(/(?:href="|\]\()([^")\s]+)/g)) {
       if (!href.startsWith(site.href)) continue
@@ -106,31 +115,64 @@ test('repository READMEs link to published pages, including badges hidden by the
   }
 })
 
-test('the landing page, README and guide use the same install and catalog examples', () => {
+test('the landing page, README and guide use the same local service examples', () => {
   for (const [lang, home] of [['en', ''], ['zh', 'zh/']]) {
     const quickstart = pages.get(`docs/${lang}/quickstart/`).blocks
     const readme = pages.get(home + 'readme/').blocks
     const landing = pages.get(home).blocks
     assert.deepEqual(quickstart.slice(0, 3), readme.slice(0, 3))
-    assert.ok(quickstart[0].endsWith('pip install -c constraints.txt -e .'))
-    assert.equal(quickstart[1], 'finance-mcp start job=data_notes')
-    for (const code of quickstart.slice(0, 2)) assert.ok(landing.includes(code))
-    const { answer } = JSON.parse(quickstart[2])
+    assert.ok(quickstart[0].endsWith('pip install -e .'))
+    assert.match(quickstart[1], /^finance-mcp start service\.host=127\.0\.0\.1 service\.port=8080$/m)
+    assert.ok(quickstart[1].includes('http://127.0.0.1:8080/mcp'))
+    for (const code of [quickstart[1], quickstart[2]]) {
+      assert.match(code, /^# export FLOWLLM_TOKEN=/m)
+      assert.doesNotMatch(code, /^export FLOWLLM_TOKEN=/m)
+    }
+    assert.match(quickstart[2], /^# export FLOWLLM_URL=/m)
+    assert.ok(quickstart[2].endsWith('finance-mcp health_check\nfinance-mcp cls_news_read limit=5'))
+    assert.ok(landing.includes(quickstart[0]))
+    assert.ok(landing.includes(quickstart[1]))
+    assert.ok(landing.includes(quickstart[2]))
+    assert.deepEqual(JSON.parse(quickstart[3]).answer, { items: [] })
+    const api = pages.get(`docs/${lang}/api/`).blocks
+    assert.equal(api[0], quickstart[1])
+    for (const code of api.slice(1, 5)) assert.ok(landing.includes(code))
+    assert.ok(landing.includes(quickstart.find(code => code.startsWith('finance-mcp build_skill '))))
     const html = read(home + 'index.html')
-    for (const item of answer) assert.ok(html.includes(`data-source="${item.connector}"`))
+    for (const name of ['cls', 'btc']) assert.ok(html.includes(`data-source="${name}"`))
     for (const method of ['cli', 'mcp', 'http', 'sdk']) assert.ok(html.includes(`data-panel="${method}"`))
     assert.ok(!html.includes('flowdemo'))
   }
 })
 
-test('language switches are reciprocal and stay in the same tab', () => {
+test('both languages show the same examples and link back to the same tab', () => {
+  // The generated skill translates prose and table labels, but keeps command and field names.
+  const examples = page => page.blocks.map(code => {
+    if (code.startsWith('### `finance-mcp ')) return code.match(/`[^`]+`/g)
+    return code.replace(/^# (?!export |HTTP |MCP |curl ).*$/gm, '#').replace(`build_skill language=${page.lang} `, 'build_skill language=LANG ')
+  })
   for (const page of pages.values()) {
     const other = pages.get(page.translation)
     assert.ok(other, page.path)
     assert.notEqual(page.lang, other.lang, page.path)
     assert.equal(other.translation, page.path)
     assert.equal(other.tab, page.tab, page.path)
+    assert.deepEqual(examples(other), examples(page), page.path)
   }
+})
+
+test('the README and both dataset guides render their diagrams in each language', () => {
+  for (const [lang, home] of [['en', ''], ['zh', 'zh/']]) {
+    for (const [path, name] of [
+      [home + 'readme/', 'logo.svg'],
+      [home + 'readme/', 'finance-mcp-animated.svg'],
+      [`docs/${lang}/news/`, 'news-cursor.svg'],
+      [`docs/${lang}/klines/`, 'utc-day.svg'],
+    ]) {
+      assert.ok(pages.get(path).refs.some(([ref]) => ref === 'figure/' + name), `${path} needs ${name}`)
+    }
+  }
+  assert.match(read('figure/finance-mcp-animated.svg'), /prefers-reduced-motion/)
 })
 
 test('each tab has its own sidebar, pagination and search index', () => {

@@ -47,12 +47,13 @@ function sidebar(page, peers) {
 
 function reader(page, peers) {
   const { t, root, title, file, toc } = page
+  const heading = page.key === 'readme' ? `<img src="${root}figure/logo.svg" alt="Finance MCP">` : escape(title)
   const i = peers.indexOf(page)
   const adjacent = (p, label) => p?.file ? `<a href="${root}${p.url}"><small>${label}</small>${escape(p.title)}</a>` : '<span></span>'
   const source = `<a class="source" href="${repo}/blob/main/${file}">${t('View source', '查看源码')}${icon('external')}</a>`
   return `<main id="main" class="docs">
     ${sidebar(page, peers)}
-    <article><div class="eyebrow">${page.group}</div><h1>${escape(title)}</h1>
+    <article><div class="eyebrow">${page.group}</div><h1>${heading}</h1>
       ${page.article}${source}
       <nav class="pager">${adjacent(peers[i - 1], t('Previous', '上一篇'))}${adjacent(peers[i + 1], t('Next', '下一篇'))}</nav>
     </article>
@@ -69,7 +70,7 @@ export function renderPage(page, peers, other) {
     if (!target) throw Error('Missing page ' + key)
     return root + (target.url || './')
   }
-  const title = file ? escape(page.title) + ' · Finance MCP' : 'Finance MCP — ' + t('Financial data for AI agents', '面向 AI Agent 的金融数据与使用经验')
+  const title = file ? escape(page.title) + ' · Finance MCP' : 'Finance MCP — ' + t('Financial data and field notes for AI agents', '面向 AI Agent 的金融数据与使用经验')
   const description = page.search?.[0].text.trim().slice(0, 175) || peers.find(p => p.key === 'readme').tagline
   return `<!doctype html>
 <html lang="${lang === 'zh' ? 'zh-CN' : 'en'}" data-root="${root}" data-tab="${page.tab}" data-theme="light">

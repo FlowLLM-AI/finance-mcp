@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="850" height="128" viewBox="0 0 850 128"
+     role="img" aria-labelledby="title">
+  <title id="title">Finance MCP</title>
+  <defs>
+    <linearGradient id="tile" x1=".1" y1="0" x2=".85" y2="1">
+      <stop stop-color="#13c699"/><stop offset=".56" stop-color="#009591"/><stop offset="1" stop-color="#1767a9"/>
+    </linearGradient>
+    <linearGradient id="accent" gradientUnits="userSpaceOnUse" x1="612" x2="845">
+      <stop stop-color="#00ae88"/><stop offset=".56" stop-color="#008caa"/><stop offset="1" stop-color="#3273d2"/>
+    </linearGradient>
+    <style>
+      .name { fill:#102f3d }
+      @media (prefers-color-scheme:dark) {
+        .name { fill:#ebf7ff }
+        #accent stop:nth-child(1) { stop-color:#4ae6b7 }
+        #accent stop:nth-child(2) { stop-color:#54cde1 }
+        #accent stop:nth-child(3) { stop-color:#84acff }
+      }
+    </style>
+    <path id="n" d="M0 105V46h15v8q6-10 19-10c14 0 22 9 22 25v36H40V72q0-14-11-14c-8 0-13 6-13 16v31Z"/>
+  </defs>
+  <!-- Two candles form the stem and crossbar of the F. -->
+  <g id="mark">
+    <rect x="4" y="4" width="120" height="120" rx="32" fill="url(#tile)"/>
+    <path d="M32 39a9 9 0 0 1 9-9h61l-7 13a8 8 0 0 1-7 4H51v42a5 5 0 0 1-5 5h-9a5 5 0 0 1-5-5Z" fill="white"/>
+    <path d="M41.5 89v13" stroke="white" stroke-width="5" stroke-linecap="round"/>
+    <g fill="#b2ffdb">
+      <path d="M61 63a4 4 0 0 1 4-4h24l-7 13a7 7 0 0 1-6 4H65a4 4 0 0 1-4-4Z"/>
+      <path d="M70 54v28" stroke="#b2ffdb" stroke-width="5" stroke-linecap="round"/>
+    </g>
+  </g>
+  <g class="name" fill-rule="evenodd">
+    <path d="M153 105V32a8 8 0 0 1 8-8h49v15h-40v19h35v15h-35v32Z"/>
+    <circle cx="229" cy="28" r="9.5"/>
+    <path d="M221 46h16v59h-16Z"/>
+    <use href="#n" x="251"/>
+    <path d="M318 76c0-19 12-32 28-32q12 0 18 9v-7h16v59h-16v-8q-6 10-19 10c-16 0-27-13-27-31Zm16 0c0 10 6 17 15 17s15-7 15-17-6-18-15-18-15 8-15 18Z"/>
+    <use href="#n" x="394"/>
+    <path d="M519 64l-15 4q-3-10-13-10c-9 0-15 7-15 18s6 17 15 17q10 0 14-10l14 4q-6 20-28 20c-18 0-31-13-31-31s13-32 31-32q22 0 28 20Z"/>
+    <path d="M585 80h-44q2 14 16 14 10 0 14-7l13 5q-7 15-28 15c-18 0-31-12-31-31s13-32 31-32q31 0 29 36Zm-44-11h28q-1-12-13-12t-15 12Z"/>
+  </g>
+  <g fill="url(#accent)" fill-rule="evenodd">
+    <path d="M612 105V24h17l23 40 23-40h17v81h-16V52l-19 33h-10l-19-33v53Z"/>
+    <path d="M773 48l-16 5q-5-15-18-15c-14 0-21 11-21 27s8 26 21 26q14 0 19-15l15 5q-8 26-34 26c-23 0-38-17-38-42s15-43 38-43q26 0 34 26Z"/>
+    <path d="M782 105V24h32c20 0 31 10 31 27s-11 28-31 28h-15v26Zm17-41h15q14 0 14-13t-14-13h-15Z"/>
+  </g>
+</svg>

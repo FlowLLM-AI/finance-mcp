@@ -1,19 +1,13 @@
 from flowllm import Application, AppSpec, run_cli
 
-from . import components, steps
+from . import steps
 from ._version import __version__
-from .builtin import COLLECTION, DEFAULT
+from .components import connector
 
 
 class FinanceMcpApp(Application):
-    spec = AppSpec(
-        "finance-mcp",
-        __version__,
-        DEFAULT,
-        presets={"collection": COLLECTION},
-        skill_locales={"zh": "finance_mcp.builtin:skill/zh.yaml"},
-    )
-    modules = (components, steps)
+    spec = AppSpec("finance-mcp", __version__, "finance_mcp:builtin/config/default.yaml")
+    modules = (connector, steps)
 
 
 def main():

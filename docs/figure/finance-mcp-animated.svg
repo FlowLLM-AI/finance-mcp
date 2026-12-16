@@ -1,0 +1,154 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="368" viewBox="0 0 1000 368"
+     role="img" aria-labelledby="title desc">
+  <title id="title">Finance MCP pairs local financial data with field notes for AI agents</title>
+  <desc id="desc">CLS news goes into daily JSONL files by Shanghai date. Binance one-minute candles go into daily Parquet files by UTC date. CLI, MCP, HTTP and Python share the same jobs. The agent skill includes notes on both datasets.</desc>
+  <defs>
+    <style>
+      :root {
+        --bg:#f6fafb; --card:#fff; --line:#d6e3e9; --ink:#112f41; --muted:#4f6878;
+        --news:#009478; --price:#316cd4; --wash:#ecf9f6; --ice:#edf4ff; --pipe:#9bb2c3;
+      }
+      @media (prefers-color-scheme:dark) {
+        :root {
+          --bg:#0e1824; --card:#142131; --line:#304356; --ink:#edf7ff; --muted:#aec4d5;
+          --news:#41dfb7; --price:#79afff; --wash:#133c39; --ice:#1c3454; --pipe:#5a7892;
+        }
+      }
+      text { font:650 24px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif; letter-spacing:-.55px; fill:var(--ink) }
+      .sub { font-size:18px; font-weight:500; fill:var(--muted); letter-spacing:0 }
+      .code { font:16px ui-monospace,Menlo,Consolas,monospace; letter-spacing:0; fill:var(--muted) }
+      .badge { font-size:17px; letter-spacing:0; font-weight:600 }
+      .plate { fill:var(--card); stroke:var(--line); stroke-width:1.5 }
+      .track,.packet,.art { fill:none; stroke-linejoin:round; stroke-linecap:round }
+      .track { stroke:var(--pipe); stroke-width:2; marker-end:url(#arrow) }
+      .packet { stroke:currentColor; stroke-width:4; stroke-dasharray:18 110; opacity:0 }
+      .news { color:var(--news) }
+      .price { color:var(--price) }
+      .art { stroke:currentColor; stroke-width:2.6 }
+      .halo { fill:currentColor; opacity:0 }
+      @media (prefers-reduced-motion:no-preference) {
+        .packet { animation:travel 5.6s var(--start) ease-in-out infinite }
+        .output { animation-delay:calc(var(--start) + 1.15s) }
+        .halo { animation:write 5.6s calc(var(--start) + 2.1s) ease-out infinite }
+        .headline { animation:draw 5.6s var(--start) ease-out infinite }
+        .candle { transform-box:fill-box; transform-origin:center; animation:grow 5.6s var(--start) ease-in-out infinite }
+      }
+      @keyframes travel {
+        0% { opacity:0; stroke-dashoffset:19 }
+        4%,14% { opacity:1 }
+        19%,100% { opacity:0; stroke-dashoffset:-99 }
+      }
+      @keyframes write {
+        0% { opacity:.45; r:5px }
+        18%,100% { opacity:0; r:19px }
+      }
+      @keyframes draw {
+        0%,100% { stroke-dasharray:34 34; stroke-dashoffset:0 }
+        5%,87% { stroke-dashoffset:0 }
+        94% { stroke-dashoffset:34 }
+      }
+      @keyframes grow {
+        0%,90%,100% { transform:scaleY(1) }
+        95% { transform:scaleY(.35) }
+      }
+      @media (max-width:600px) {
+        .sub { font-size:23px }
+        .code { display:none }
+        .badge { font-size:21px }
+        text { font-size:28px }
+        .file { transform:translate(0,14px) }
+      }
+    </style>
+    <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse">
+      <circle cx="8" cy="8" r="1.1" fill="var(--pipe)" opacity=".32"/>
+    </pattern>
+    <linearGradient id="tile" x1=".1" y1="0" x2=".85" y2="1">
+      <stop stop-color="#13c699"/><stop offset=".56" stop-color="#009591"/><stop offset="1" stop-color="#1767a9"/>
+    </linearGradient>
+    <marker id="arrow" markerWidth="10" markerHeight="14" refX="8" refY="7" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M2 1l6 6-6 6" fill="none" stroke="var(--pipe)" stroke-width="2" stroke-linecap="round"/>
+    </marker>
+    <path id="in" pathLength="100" d="M284 100h35c30 0 27 40 54 40h13"/>
+    <path id="out" pathLength="100" d="M608 140h15c32 0 25-40 56-40h31"/>
+    <g id="lane">
+      <rect class="plate" x="30" y="35" width="254" height="130" rx="19"/>
+      <rect class="plate" x="716" y="35" width="254" height="130" rx="19"/>
+      <use href="#in" class="track"/>
+      <use href="#out" class="track"/>
+    </g>
+    <g id="saved">
+      <circle cx="941" cy="64" r="5" fill="currentColor"/>
+      <circle cx="941" cy="64" r="5" class="halo"/>
+    </g>
+  </defs>
+  <rect width="1000" height="368" rx="24" fill="var(--bg)"/>
+  <rect width="1000" height="368" rx="24" fill="url(#dots)"/>
+  <use href="#lane"/>
+  <use href="#lane" transform="translate(0 368) scale(1 -1)"/>
+  <!-- Source and file panels stay visible throughout the animation. -->
+  <g class="news" style="--start:-.4s">
+    <use href="#in" class="packet"/>
+    <use href="#out" class="packet output"/>
+    <g transform="translate(49 66)">
+      <rect width="68" height="68" rx="15" fill="var(--wash)"/>
+      <g class="art">
+        <path d="M17 15h30v33q0 5 5 5H22q-5 0-5-5Zm30 9h8v24q0 5-4 5"/>
+        <path d="M24 23h16v7H24Z" fill="currentColor" stroke="none"/>
+        <path d="M24 37h16m-16 7h11" class="headline"/>
+      </g>
+    </g>
+    <text x="134" y="96">CLS News</text>
+    <text x="134" y="124" class="sub">news_id</text>
+    <g class="file">
+      <path class="art" d="M757 59h-4q-4 0-4 4v5l-4 3 4 3v5q0 4 4 4h4m8-24h4q4 0 4 4v5l4 3-4 3v5q0 4-4 4h-4"/>
+      <text x="790" y="80">JSONL</text>
+      <text x="743" y="112" class="sub">Asia/Shanghai</text>
+      <text x="743" y="141" class="code">20261215.jsonl</text>
+    </g>
+    <use href="#saved"/>
+  </g>
+  <g class="price" style="--start:-3.2s">
+    <g transform="translate(0 368) scale(1 -1)">
+      <use href="#in" class="packet"/>
+      <use href="#out" class="packet output"/>
+    </g>
+    <g transform="translate(49 234)">
+      <rect width="68" height="68" rx="15" fill="var(--ice)"/>
+      <g fill="currentColor">
+        <path class="art" d="M19 29v25m15-37v30"/>
+        <rect x="14" y="34" width="10" height="15" rx="2"/>
+        <rect x="29" y="23" width="10" height="19" rx="2"/>
+        <g class="candle">
+          <path class="art" d="M49 12v25"/>
+          <rect x="44" y="17" width="10" height="15" rx="2"/>
+        </g>
+      </g>
+    </g>
+    <text x="134" y="264">Binance</text>
+    <text x="134" y="292" class="sub">Spot · 1m</text>
+    <g class="file">
+      <path class="art" d="M748 228h26v23h-26Zm0 8h26m-26 7h26m-17-15v23m9-23v23"/>
+      <text x="790" y="248">Parquet</text>
+      <text x="743" y="280" class="sub">BTCUSDT · UTC</text>
+      <text x="743" y="309" class="code">2026/12/15.parquet</text>
+    </g>
+    <use href="#saved" y="168"/>
+  </g>
+  <g text-anchor="middle">
+    <rect x="392" y="48" width="216" height="272" rx="28" class="plate"/>
+    <g transform="translate(463 63) scale(.58)">
+      <rect x="4" y="4" width="120" height="120" rx="32" fill="url(#tile)"/>
+      <path d="M32 39a9 9 0 0 1 9-9h61l-7 13a8 8 0 0 1-7 4H51v42a5 5 0 0 1-5 5h-9a5 5 0 0 1-5-5Z" fill="white"/>
+      <path d="M41.5 89v13" stroke="white" stroke-width="5" stroke-linecap="round"/>
+      <path d="M61 63a4 4 0 0 1 4-4h24l-7 13a7 7 0 0 1-6 4H65a4 4 0 0 1-4-4Z" fill="#b2ffdb"/>
+      <path d="M70 54v28" stroke="#b2ffdb" stroke-width="5" stroke-linecap="round"/>
+    </g>
+    <text x="500" y="166">Finance MCP</text>
+    <text class="sub" x="500" y="194">Skill + field notes</text>
+    <path d="M412 213h176m-88 12v70" stroke="var(--line)" stroke-width="1.5"/>
+    <text class="badge" x="455" y="248">CLI</text>
+    <text class="badge" x="545" y="248">MCP</text>
+    <text class="badge" x="455" y="283">HTTP</text>
+    <text class="badge" x="545" y="283">Python</text>
+  </g>
+</svg>

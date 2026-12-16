@@ -4,16 +4,17 @@
 .idea
 venv/
 .ipynb_checkpoints
-.__pycache__
 __pycache__
 *.log
 tmp*
-temp*
+temp/
+temp-*
+temp_*
+temp.*
 private*
 dist/
 nohup*
 log/
-**/logs/*
 .trash/
 runs
 logs
@@ -32,6 +33,4 @@ htmlcov/
 .ruff_cache/
 .venv/
 *.db
-/skills/
-/website/dist/
 /website/node_modules/

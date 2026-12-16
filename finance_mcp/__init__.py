@@ -15,7 +15,7 @@ def __dir__() -> list[str]:
 
 
 def __getattr__(name: str):
-    # Hosts can use finance_mcp.data without importing the application or FlowLLM.
+    # Hosts can use connector models without importing the application or FlowLLM.
     if name == "FinanceMcpApp":
         from .app import FinanceMcpApp
 

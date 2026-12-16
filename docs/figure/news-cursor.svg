@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="298" viewBox="0 0 860 298"
+     role="img" aria-labelledby="title desc">
+  <title id="title">Two ways to read the same news file</title>
+  <desc id="desc">C arrived late. A preview returns B and C by publication time. With consumer desk, the first call returns lines A and B, and the next call resumes with C.</desc>
+  <style>
+    :root { --bg:#f5f9fb; --ink:#143344; --line:#cedee5; --muted:#4e697b; --teal:#007967; --mint:#daf4eb; --blue:#235cb6; --ice:#e4eeff }
+    @media (prefers-color-scheme:dark) {
+      :root { --bg:#101c2a; --ink:#ebf5ff; --line:#375064; --muted:#a8c0d0; --teal:#6ce7c7; --mint:#123e39; --blue:#9bc1ff; --ice:#21385b }
+    }
+    text { font:600 22px ui-monospace,Menlo,Consolas,monospace; fill:var(--ink) }
+    .note { font:500 20px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif; fill:var(--muted) }
+    .preview { fill:var(--blue) }
+    .batch { fill:var(--teal) }
+    .wire { stroke:var(--line); stroke-width:2; fill:none }
+    @media (max-width:520px) { text { font-size:24px } .note { font-size:23px } }
+  </style>
+  <rect width="860" height="298" rx="22" fill="var(--bg)"/>
+  <path class="wire" d="M28 97H832M28 192H832M286 21v256"/>
+  <text x="27" y="45">20261215.jsonl</text>
+  <text x="27" y="75" class="note">published_at</text>
+  <text x="27" y="138">limit=2</text>
+  <text x="27" y="169" class="note">09:08 → 09:03</text>
+  <text x="27" y="233">consumer=desk</text>
+  <text x="27" y="264" class="note">limit=2</text>
+  <g text-anchor="middle">
+    <text x="390" y="45">A</text><text x="560" y="45">B</text><text x="730" y="45">C</text>
+    <text x="390" y="75" class="note">09:00</text><text x="560" y="75" class="note">09:08</text>
+    <text x="730" y="75" class="note">09:03</text>
+    <rect x="321" y="116" width="308" height="58" rx="12" fill="var(--ice)"/>
+    <text x="390" y="153" class="preview">B</text><text x="560" y="153" class="preview">C</text>
+    <path d="M441 145h68m-9-8 9 8-9 8" fill="none" stroke="var(--blue)" stroke-width="2.5"/>
+    <path d="M708 143a22 22 0 1 1 7 18m-7-32v15h15" fill="none" stroke="var(--blue)" stroke-width="3" stroke-linecap="round"/>
+    <rect x="321" y="215" width="308" height="58" rx="12" fill="var(--mint)"/>
+    <rect x="661" y="215" width="138" height="58" rx="12" fill="none" stroke="var(--teal)" stroke-width="2" stroke-dasharray="6 5"/>
+    <text x="390" y="252" class="batch">A</text><text x="560" y="252" class="batch">B</text>
+    <text x="730" y="252" class="batch">C</text>
+    <path d="M441 244h68m-9-8 9 8-9 8M645 214v60" fill="none" stroke="var(--teal)" stroke-width="2.5"/>
+    <path d="M637 207h16l-8 10Z" fill="var(--teal)"/>
+  </g>
+</svg>

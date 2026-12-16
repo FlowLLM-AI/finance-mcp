@@ -1,0 +1,29 @@
+name: Data source or field note / 数据源与使用经验
+description: Suggest a dataset or share an observation about data quality, coverage or API behavior.
+title: "[Data] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        English or Chinese is welcome. 可以用中文填写。
+        A short observation is enough. Use synthetic examples and omit credentials and restricted data.
+        [Contribution guide](https://flowllm-ai.github.io/finance-mcp/contributing/) · [贡献指南](https://flowllm-ai.github.io/finance-mcp/zh/contributing/)
+  - type: input
+    id: dataset
+    attributes:
+      label: Provider and dataset or endpoint
+      placeholder: Binance / klines
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: What did you observe or what data do you need?
+      description: Include the market, dates, time zone, fields and units where relevant.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Verification and limitations
+      description: How did you check it? Mention workarounds, remaining gaps, access requirements or redistribution terms if known.
