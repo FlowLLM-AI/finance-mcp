@@ -5,9 +5,11 @@ description: 用 finance-mcp CLI 下载、定时更新和读取本地财联社�
 
 # Finance MCP
 
-先用 `finance-mcp health_check` 确认服务就绪。需要启动本机实例时，在数据目录运行 `finance-mcp start` 并保持运行，在另一个终端调用。默认工作区是服务端启动目录下的 `.finance-mcp/`。
+已有服务时直接连接。需要启动本机实例时，在数据目录运行 `finance-mcp start` 并保持运行，默认工作区是启动目录下的 `.finance-mcp/`。地址和端口可选，例如 `finance-mcp start service.host=127.0.0.1 service.port=8090`。
 
-- 默认连接 `http://127.0.0.1:8080`，本机未配置鉴权时无需令牌。其他地址用 `FLOWLLM_URL` 指定服务根地址。开启鉴权后在客户端环境中设置 `FLOWLLM_TOKEN`，不要在对话或文件中输出令牌。
+- 默认连接 `http://127.0.0.1:8080`，本机未配置鉴权时无需令牌。换端口后在客户端设置服务根地址，例如 `export FLOWLLM_URL=http://127.0.0.1:8090`。监听非回环地址必须启用鉴权。
+- 开启鉴权后，在客户端环境中设置 `FLOWLLM_TOKEN`，包括健康检查在内的所有远程调用都需要有效令牌。不要在对话或文件中输出令牌。
+- 在另一个终端运行 `finance-mcp health_check`，确认 `answer.ready` 为 `true`。
 - 用 `finance-mcp help` 查看可用命令。下文的 CLI 请求使用服务端的数据。若只需本地单次执行，可运行 `finance-mcp start job=cls_news_read limit=5`。这条命令直接读取当前目录的工作区。
 - 只有本次启动的实例才在使用结束后按需执行 `finance-mcp daemon stop`。在服务启动目录执行，若自定义工作区则附上相同的 `workspace_dir`。
 
@@ -68,7 +70,7 @@ finance-mcp start jobs.cls_news_cron.enabled=true jobs.binance_klines_cron.enabl
 
 ## MCP 示例
 
-用 MCP 客户端通过 Streamable HTTP 连接 `http://127.0.0.1:8080/mcp`。默认本机服务无需令牌。如果服务端开启了鉴权，客户端使用 Bearer 认证。下面是查询最近 5 条已下载快讯的 `tools/call` 参数。
+用 MCP 客户端通过 Streamable HTTP 连接服务根地址下的 `/mcp`，默认是 `http://127.0.0.1:8080/mcp`。默认本机服务无需令牌。如果服务端开启了鉴权，客户端使用 Bearer 认证。下面是查询最近 5 条已下载快讯的 `tools/call` 参数。
 
 ```json
 {"name": "cls_news_read", "arguments": {"limit": 5}}

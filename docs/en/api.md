@@ -14,11 +14,11 @@
 finance-mcp start service.host=127.0.0.1 service.port=8080
 ```
 
-**Terminal B** checks readiness with `finance-mcp health_check`. Look for `answer.ready=true`. The four examples call `cls_news_read`. Skip startup and the health check for the embedded SDK.
-
 The default listener is `http://127.0.0.1:8080` on this machine. No token is needed until you set `FLOWLLM_TOKEN` on the server or configure role tokens. Then every remote request, including health checks, needs a valid token. The CLI reads it from the environment. HTTP and MCP use Bearer authentication. Binding to a non-loopback address requires authentication.
 
-If you change ports, set `FLOWLLM_URL` to the new service root on the client and update HTTP and MCP URLs. See [startup options and authentication](configuration.md).
+If the host or port changes, set `FLOWLLM_URL` in terminal B to the service root without a trailing slash. In a separate MCP client, use the new address with `/mcp` appended. See [startup options and authentication](configuration.md).
+
+In **terminal B**, set `FLOWLLM_TOKEN` if authentication is enabled, then check readiness with `finance-mcp health_check`. Look for `answer.ready=true`. The four examples call `cls_news_read`. Skip startup and the health check for the embedded SDK.
 
 CLI, MCP and HTTP all read the server’s workspace. A fresh workspace returns `{"items":[]}`. To see actual news, run `finance-mcp cls_news_download` in terminal B first. Omit `consumer` to repeat a query without advancing any cursor.
 
@@ -50,7 +50,7 @@ from fastmcp import Client
 
 
 async def main():
-    url = os.getenv("FLOWLLM_URL", "http://127.0.0.1:8080")
+    url = os.getenv("FLOWLLM_URL") or "http://127.0.0.1:8080"
     token = os.getenv("FLOWLLM_TOKEN") or None
     async with Client(url.rstrip("/") + "/mcp", auth=token) as client:
         print([tool.name for tool in await client.list_tools()])
@@ -69,10 +69,10 @@ POST a JSON object to `/<job>`. Include only job arguments in the body.
 
 ```sh
 # Default local service
-curl --json '{"limit":5}' http://127.0.0.1:8080/cls_news_read
+curl --json '{"limit":5}' "${FLOWLLM_URL:-http://127.0.0.1:8080}/cls_news_read"
 
 # For authenticated services, use this command instead
-# curl -H "Authorization: Bearer $FLOWLLM_TOKEN" --json '{"limit":5}' http://127.0.0.1:8080/cls_news_read
+# curl -H "Authorization: Bearer $FLOWLLM_TOKEN" --json '{"limit":5}' "${FLOWLLM_URL:-http://127.0.0.1:8080}/cls_news_read"
 ```
 
 For authenticated calls, add `-H "Authorization: Bearer $FLOWLLM_TOKEN"` to curl. Check `success` first. Read `answer.items` on success or `metadata.error.code` on failure.
@@ -106,7 +106,7 @@ finance-mcp binance_klines_download symbol=BTCUSDT days=1
 ```
 
 ```sh
-curl --json '{"symbol":"BTCUSDT","days":1}' http://127.0.0.1:8080/binance_klines_download
+curl --json '{"symbol":"BTCUSDT","days":1}' "${FLOWLLM_URL:-http://127.0.0.1:8080}/binance_klines_download"
 ```
 
 In the MCP or SDK example above, replace the call and print statement with the corresponding lines below.

@@ -32,6 +32,8 @@ finance-mcp start service.host=127.0.0.1 service.port=8080
 
 **只在本机使用时，默认无需 token。** 服务端设置 `FLOWLLM_TOKEN` 或配置角色令牌后，每次远程调用都必须带有效 token，包括健康检查。CLI 自动读取环境变量，HTTP 和 MCP 使用 `Authorization: Bearer <token>`。监听非回环地址必须启用鉴权。
 
+如需换端口，可先在启动目录执行 `finance-mcp daemon stop`，再用 `finance-mcp start service.host=127.0.0.1 service.port=8090 workspace_dir=.finance-mcp` 启动服务。在终端 B 执行 `export FLOWLLM_URL=http://127.0.0.1:8090`。下面的 CLI、HTTP 和 MCP 示例都会使用这个地址。
+
 **3. 终端 B 检查服务并调用**
 
 <!-- example run -->
@@ -62,16 +64,61 @@ finance-mcp cls_news_read limit=5
 
 ## 四种接入方式
 
-| 方式 | 调用 `cls_news_read` |
-| --- | --- |
-| CLI | `finance-mcp cls_news_read limit=5` |
-| MCP | 用 Streamable HTTP 连接 `http://127.0.0.1:8080/mcp`，调用 `cls_news_read`，参数为 `{"limit":5}` |
-| HTTP | `curl --json '{"limit":5}' http://127.0.0.1:8080/cls_news_read` |
-| Python SDK | 在 `async with FinanceMcpApp() as app` 中执行 `await app.call("cls_news_read", limit=5)`，进程内运行，无需启动服务或提供 token |
+用下面任意一种方式读取最近 5 条快讯。新工作区会返回 `{"items": []}`。想看到正文，先运行 `finance-mcp cls_news_download`。省略 `consumer` 可以保留阅读进度。
 
-[查看四种方式的完整代码](api.md) · [启动参数与鉴权示例](configuration.md)
+CLI、HTTP 和 MCP 使用终端 A 的服务。
 
-也可以用 `finance-mcp start service.host=127.0.0.1 service.port=8090 workspace_dir=.finance-mcp` 指定地址、端口和工作区。换到 8090 端口后，在客户端执行 `export FLOWLLM_URL=http://127.0.0.1:8090`，并将 MCP 和 HTTP 地址中的端口一起改为 8090。
+### CLI
+
+```sh
+finance-mcp cls_news_read limit=5
+```
+
+### HTTP
+
+开启鉴权时，给 `curl` 加上 `-H "Authorization: Bearer $FLOWLLM_TOKEN"`。
+
+```sh
+curl --json '{"limit":5}' \
+  "${FLOWLLM_URL:-http://127.0.0.1:8080}/cls_news_read"
+```
+
+### MCP
+
+通过 Streamable HTTP 调用 `cls_news_read`。已有 MCP 客户端时，直接传入 `{"limit":5}` 即可。
+
+```python
+import asyncio
+import os
+from fastmcp import Client
+
+async def main():
+    url = os.getenv("FLOWLLM_URL") or "http://127.0.0.1:8080"
+    token = os.getenv("FLOWLLM_TOKEN") or None
+    async with Client(url.rstrip("/") + "/mcp", auth=token) as client:
+        result = await client.call_tool("cls_news_read", {"limit": 5})
+        print(result.structured_content["answer"])
+
+asyncio.run(main())
+```
+
+### Python SDK
+
+在 Python 进程内直接调用，无需启动服务或配置 token。在服务启动目录运行，读取同一份 `.finance-mcp/` 数据。
+
+```python
+import asyncio
+from finance_mcp import FinanceMcpApp
+
+async def main():
+    async with FinanceMcpApp() as app:
+        result = await app.call("cls_news_read", limit=5)
+        print(result.answer)
+
+asyncio.run(main())
+```
+
+[接口参数与更多示例](api.md) · [启动参数与鉴权示例](configuration.md)
 
 ## 下载快讯和分钟线
 
@@ -105,7 +152,7 @@ print(pd.read_parquet(latest, columns=["open_time", "close"]).tail(3))
 
 ## 生成 Skill，接入 Agent
 
-保持服务运行，在终端 B 执行以下命令。将生成的 `finance-mcp/` 目录放入 Agent 的技能目录，并为它配置 CLI 或 MCP 访问权限。
+保持服务运行，在终端 B 执行以下命令。将 `.finance-mcp/generated-skills/finance-mcp/` 目录放入 Agent 的技能目录，并为它配置 CLI 或 MCP 访问权限。
 
 <!-- example skill -->
 

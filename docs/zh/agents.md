@@ -46,7 +46,7 @@ finance-mcp build_skill language=zh --output .finance-mcp/generated-skills/finan
 
 ## 选择 CLI 或 MCP
 
-将生成的 `finance-mcp/` 文件夹复制到 Agent 的技能目录并重新加载。再给 Agent 配置一种调用方式。
+将生成的 `.finance-mcp/generated-skills/finance-mcp/` 文件夹复制到 Agent 的技能目录并重新加载。再给 Agent 配置一种调用方式。
 
 | 入口 | 配置 | 验证 |
 | --- | --- | --- |
@@ -57,7 +57,7 @@ finance-mcp build_skill language=zh --output .finance-mcp/generated-skills/finan
 
 > 下载最新财联社快讯，摘要最近 5 条，附上发布时间和原文链接，保留我的阅读进度。
 
-检查调用记录。先调用 `cls_news_download`，再调用 `cls_news_read limit=5`，省略 `consumer`。只能读取时，直接查询已保存的数据。用完后在启动目录运行 `finance-mcp daemon stop`。
+检查调用记录。先调用 `cls_news_download`，再调用 `cls_news_read limit=5`，省略 `consumer`。只能读取时，直接查询已保存的数据。若为本例启动了服务，用完后在启动目录运行 `finance-mcp daemon stop`。
 
 ## 本地生成和内置技能
 

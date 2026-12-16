@@ -54,6 +54,8 @@ All three data jobs are callable by default. Startup does not download data.
 
 **The local service needs no token by default.** Once the server has `FLOWLLM_TOKEN` or role credentials, all remote calls require a token, including health checks. The CLI reads its environment. HTTP and MCP use `Authorization: Bearer <token>`. Non-loopback listeners require authentication.
 
+To switch ports, run `finance-mcp daemon stop` in the launch directory, then start with `finance-mcp start service.host=127.0.0.1 service.port=8090 workspace_dir=.finance-mcp`. Run `export FLOWLLM_URL=http://127.0.0.1:8090` in terminal B. The CLI, HTTP and MCP examples below all use this address.
+
 **3. Check readiness and make a call in terminal B**
 
 ```sh
@@ -80,16 +82,61 @@ Successful response, abbreviated · [Response fields](https://flowllm-ai.github.
 
 ## Four ways to call the app
 
-| Interface | Call `cls_news_read` |
-| --- | --- |
-| CLI | `finance-mcp cls_news_read limit=5` |
-| MCP | Connect to `http://127.0.0.1:8080/mcp` over Streamable HTTP. Call `cls_news_read` with `{"limit":5}`. |
-| HTTP | `curl --json '{"limit":5}' http://127.0.0.1:8080/cls_news_read` |
-| Python SDK | Run `await app.call("cls_news_read", limit=5)` inside `async with FinanceMcpApp() as app`. It runs in process without a server or token. |
+Read up to five recent articles without advancing a cursor. An empty workspace returns `{"items": []}`. To see article text, run `finance-mcp cls_news_download` first.
 
-[Run the complete examples](https://flowllm-ai.github.io/finance-mcp/docs/en/api/) · [Startup options and authentication](https://flowllm-ai.github.io/finance-mcp/docs/en/configuration/)
+CLI, HTTP and MCP use the service in terminal A.
 
-To choose a host, port and workspace, start with `finance-mcp start service.host=127.0.0.1 service.port=8090 workspace_dir=.finance-mcp`. For port 8090, run `export FLOWLLM_URL=http://127.0.0.1:8090` on the client and change the port in the MCP and HTTP URLs too.
+### CLI
+
+```sh
+finance-mcp cls_news_read limit=5
+```
+
+### HTTP
+
+If authentication is enabled, add `-H "Authorization: Bearer $FLOWLLM_TOKEN"` to `curl`.
+
+```sh
+curl --json '{"limit":5}' \
+  "${FLOWLLM_URL:-http://127.0.0.1:8080}/cls_news_read"
+```
+
+### MCP
+
+Call `cls_news_read` over Streamable HTTP. In an existing MCP client, pass `{"limit":5}` as the tool arguments.
+
+```python
+import asyncio
+import os
+from fastmcp import Client
+
+async def main():
+    url = os.getenv("FLOWLLM_URL") or "http://127.0.0.1:8080"
+    token = os.getenv("FLOWLLM_TOKEN") or None
+    async with Client(url.rstrip("/") + "/mcp", auth=token) as client:
+        result = await client.call_tool("cls_news_read", {"limit": 5})
+        print(result.structured_content["answer"])
+
+asyncio.run(main())
+```
+
+### Python SDK
+
+Call the app in process without a server or token. Run from the server’s launch directory to read the same `.finance-mcp/` workspace.
+
+```python
+import asyncio
+from finance_mcp import FinanceMcpApp
+
+async def main():
+    async with FinanceMcpApp() as app:
+        result = await app.call("cls_news_read", limit=5)
+        print(result.answer)
+
+asyncio.run(main())
+```
+
+[API details and more examples](https://flowllm-ai.github.io/finance-mcp/docs/en/api/) · [Startup options and authentication](https://flowllm-ai.github.io/finance-mcp/docs/en/configuration/)
 
 ## Download news and minute candles
 
@@ -105,7 +152,7 @@ Read the news in `answer.items`. The candle job returns a row count and paths to
 
 ## Generate an agent skill
 
-With the service running, use terminal B to save a guide. Copy the generated `finance-mcp/` folder to your agent’s skills directory and give it CLI or MCP access.
+With the service running, use terminal B to save a guide. Copy the `.finance-mcp/generated-skills/finance-mcp/` folder to your agent’s skills directory and give it CLI or MCP access.
 
 ```sh
 finance-mcp build_skill language=en --output .finance-mcp/generated-skills/finance-mcp/SKILL.md

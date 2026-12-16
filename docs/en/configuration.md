@@ -66,6 +66,8 @@ The default is `.finance-mcp/` under the launch directory. To share local files 
 
 ## Schedule downloads
 
+If the previous example is still running, first run `finance-mcp daemon stop` from the launch directory.
+
 The following options enable automatic downloads. Use `finance-mcp cls_news_read limit=5` in a second terminal to check the saved articles.
 
 ```sh

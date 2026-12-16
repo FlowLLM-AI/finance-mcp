@@ -14,11 +14,11 @@
 finance-mcp start service.host=127.0.0.1 service.port=8080
 ```
 
-**终端 B** 用 `finance-mcp health_check` 确认 `answer.ready=true`。以下四种方式都调用 `cls_news_read`。使用进程内 SDK 时可以跳过启动和健康检查。
-
 默认只监听本机 `http://127.0.0.1:8080`，未配置鉴权时无需 token。服务端设置 `FLOWLLM_TOKEN` 或配置角色令牌后，所有远程请求都要带有效 token，包括健康检查。CLI 从环境变量读取，HTTP 和 MCP 使用 Bearer 认证。监听非回环地址必须配置鉴权。
 
-变更端口后，在客户端设置 `FLOWLLM_URL` 为服务根地址，并相应修改 HTTP 和 MCP 地址。详见[启动参数与鉴权](configuration.md)。
+更换地址或端口时，将终端 B 的 `FLOWLLM_URL` 设为服务根地址（不带末尾的 `/`）。独立的 MCP 客户端需要单独配置新地址和 `/mcp` 路径。详见[启动参数与鉴权](configuration.md)。
+
+**终端 B** 在启用鉴权时先设置 `FLOWLLM_TOKEN`，然后用 `finance-mcp health_check` 确认 `answer.ready=true`。以下四种方式都调用 `cls_news_read`。使用进程内 SDK 时可以跳过启动和健康检查。
 
 CLI、MCP 和 HTTP 都读取服务端的工作区。新工作区会返回 `{"items":[]}`。要看真实快讯，先在终端 B 运行 `finance-mcp cls_news_download`。省略 `consumer` 时重复查询不会改变阅读进度。
 
@@ -50,7 +50,7 @@ from fastmcp import Client
 
 
 async def main():
-    url = os.getenv("FLOWLLM_URL", "http://127.0.0.1:8080")
+    url = os.getenv("FLOWLLM_URL") or "http://127.0.0.1:8080"
     token = os.getenv("FLOWLLM_TOKEN") or None
     async with Client(url.rstrip("/") + "/mcp", auth=token) as client:
         print([tool.name for tool in await client.list_tools()])
@@ -69,10 +69,10 @@ asyncio.run(main())
 
 ```sh
 # 本机默认免鉴权
-curl --json '{"limit":5}' http://127.0.0.1:8080/cls_news_read
+curl --json '{"limit":5}' "${FLOWLLM_URL:-http://127.0.0.1:8080}/cls_news_read"
 
 # 可选：开启鉴权时，改用下面这条命令
-# curl -H "Authorization: Bearer $FLOWLLM_TOKEN" --json '{"limit":5}' http://127.0.0.1:8080/cls_news_read
+# curl -H "Authorization: Bearer $FLOWLLM_TOKEN" --json '{"limit":5}' "${FLOWLLM_URL:-http://127.0.0.1:8080}/cls_news_read"
 ```
 
 启用鉴权时给 curl 加上 `-H "Authorization: Bearer $FLOWLLM_TOKEN"`。先检查 `success`，成功后读取 `answer.items`，失败时查看 `metadata.error.code`。
@@ -106,7 +106,7 @@ finance-mcp binance_klines_download symbol=BTCUSDT days=1
 ```
 
 ```sh
-curl --json '{"symbol":"BTCUSDT","days":1}' http://127.0.0.1:8080/binance_klines_download
+curl --json '{"symbol":"BTCUSDT","days":1}' "${FLOWLLM_URL:-http://127.0.0.1:8080}/binance_klines_download"
 ```
 
 在上面的 MCP 或 SDK 示例中，只需替换调用和打印结果的两行。

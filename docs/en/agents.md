@@ -46,7 +46,7 @@ The remote guide lists only commands and MCP tools visible to this identity. It 
 
 ## Choose CLI or MCP
 
-Copy the generated `finance-mcp/` folder to the agent’s skills directory and reload its skills. Configure one interface for the agent.
+Copy the generated `.finance-mcp/generated-skills/finance-mcp/` folder to the agent’s skills directory and reload its skills. Configure one interface for the agent.
 
 | Interface | Setup | Test |
 | --- | --- | --- |
@@ -57,7 +57,7 @@ If the service allows downloads, try this request.
 
 > Download the latest CLS news. Summarize five articles with timestamps and source links. Preserve my reading position.
 
-Check the call log for `cls_news_download` followed by `cls_news_read limit=5` without `consumer`. With read-only access, query saved data directly. When finished, run `finance-mcp daemon stop` from the launch directory.
+Check the call log for `cls_news_download` followed by `cls_news_read limit=5` without `consumer`. With read-only access, query saved data directly. If you started the service for this example, run `finance-mcp daemon stop` from the launch directory when finished.
 
 ## Local generation and the bundled skill
 

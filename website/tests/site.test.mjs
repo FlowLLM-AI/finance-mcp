@@ -145,6 +145,24 @@ test('the landing page, README and guide use the same local service examples', (
   }
 })
 
+test('each getting-started page has four copyable calls for the same job', () => {
+  for (const [lang, home] of [['en', ''], ['zh', 'zh/']]) {
+    const readme = pages.get(home + 'readme/').blocks
+    const start = readme.indexOf('finance-mcp cls_news_read limit=5')
+    assert.ok(start >= 0)
+    const examples = readme.slice(start, start + 4)
+    assert.ok(examples[1].includes('FLOWLLM_URL'))
+    assert.ok(examples[2].includes('FLOWLLM_URL') && examples[2].includes('FLOWLLM_TOKEN'))
+    for (const code of examples.slice(1, 3)) assert.match(code, /"limit":\s*5/)
+    assert.ok(examples[3].includes('limit=5'))
+    assert.ok(examples[1].startsWith('curl --json') && examples[1].includes('/cls_news_read'))
+    assert.ok(examples[2].includes('client.call_tool("cls_news_read"'))
+    assert.ok(examples[3].includes('async with FinanceMcpApp()') && examples[3].includes('app.call("cls_news_read"'))
+    const quickstart = pages.get(`docs/${lang}/quickstart/`).blocks
+    for (const code of examples) assert.ok(quickstart.includes(code), lang)
+  }
+})
+
 test('both languages show the same examples and link back to the same tab', () => {
   // The generated skill translates prose and table labels, but keeps command and field names.
   const examples = page => page.blocks.map(code => {

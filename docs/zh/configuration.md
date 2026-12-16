@@ -66,6 +66,8 @@ MCP 客户端选择 Streamable HTTP，连接 `http://127.0.0.1:8080/mcp`，把�
 
 ## 定时下载
 
+如果上一个示例还在运行，先在启动目录执行 `finance-mcp daemon stop`。
+
 以下启动参数让服务自动更新数据。另开终端运行 `finance-mcp cls_news_read limit=5` 查询已写入的快讯。
 
 ```sh
