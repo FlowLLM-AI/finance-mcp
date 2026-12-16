@@ -2,7 +2,7 @@
 
 [中文](../zh/development.md)
 
-Install development tools from the repository root. Source installs and regular CI use the FlowLLM 0.4.2 commit pinned in [constraints.txt](../../constraints.txt). Release checks install from PyPI, so publish the required FlowLLM version first.
+Install development tools from the repository root. Source installs and regular CI use the FlowLLM 0.4.3 commit pinned in [constraints.txt](../../constraints.txt). Release checks install from PyPI, so publish the required FlowLLM version first.
 
 ```sh
 pip install -c constraints.txt -e '.[dev]'

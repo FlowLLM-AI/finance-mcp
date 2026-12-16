@@ -44,13 +44,13 @@ async def test_collection_skill_uses_app_config(tmp_path):
         assert "数据" not in english
 
 
-async def test_default_guide_covers_only_published_commands_and_local_build(tmp_path):
+async def test_default_guide_covers_only_published_commands(tmp_path):
     async with FinanceMcpApp(launch=tmp_path) as app:
         result = await app.call("build_skill")
         assert result.success
         assert result.metadata["jobs"] == 8
         assert "finance-mcp data_list connector=daily limit=10" in result.answer
-        assert "finance-mcp build skill language=en" in result.answer
+        assert "finance-mcp build_skill" in result.answer
         assert "finance-mcp cleanup" not in result.answer
         assert "finance-mcp inbox_list" not in result.answer
         assert "finance-mcp collection_get" not in result.answer

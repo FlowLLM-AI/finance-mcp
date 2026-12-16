@@ -20,8 +20,10 @@ EXAMPLES = Path(__file__).parents[2] / "examples"
 async def test_local_cli_starts_dynamic_connectors(tmp_path):
     workspace = f"workspace_dir={tmp_path}"
     notes = await cli(FinanceMcpApp, ["start", "job=data_notes", workspace])
+    assert isinstance(notes, dict)
     assert [row["connector"] for row in notes["answer"]] == ["cls", "daily", "gold", "btc"]
     listing = await cli(FinanceMcpApp, ["start", "job=data_list", "connector=daily", workspace])
+    assert isinstance(listing, dict)
     assert listing["success"]
     assert listing["answer"]["items"] == []
 

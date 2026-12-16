@@ -63,15 +63,17 @@ asyncio.run(inspect())
 
 ## SKILL.md
 
+With the service running, `finance-mcp build_skill --output SKILL.md` saves the guide visible to the current caller.
+
 Generate `skills/finance-mcp/SKILL.md` from the configuration you deploy. The guide lists published jobs and arguments. Keep generated files outside version control.
 
 ```sh
-finance-mcp build skill
+finance-mcp start job=build_skill --output skills/finance-mcp/SKILL.md
 ```
 
 To share a client with other servers, set the same prefix during generation and startup. The MCP tool becomes `finance_data_notes`. CLI, HTTP, Python and access rules still use `data_notes`. Use `language=zh` on `data_notes` independently of the guide language.
 
 ```sh
-finance-mcp build skill service.mcp.prefix=finance_
+finance-mcp start job=build_skill service.mcp.prefix=finance_ --output skills/finance-mcp/SKILL.md
 finance-mcp start service.mcp.prefix=finance_
 ```

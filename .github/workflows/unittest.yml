@@ -82,8 +82,8 @@ jobs:
           python -m pip check
           finance-mcp start job=version
           finance-mcp start job=data_notes provider=tushare language=zh
-          finance-mcp build skill
-          finance-mcp build skill language=zh output=skills-zh
+          finance-mcp start job=build_skill --output skills/finance-mcp/SKILL.md
+          finance-mcp start job=build_skill language=zh --output skills-zh/finance-mcp/SKILL.md
           test -s skills/finance-mcp/SKILL.md
           test -s skills-zh/finance-mcp/SKILL.md
           python -I - <<'PY'

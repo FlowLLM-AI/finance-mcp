@@ -2,7 +2,7 @@
 
 [English](../en/development.md)
 
-在仓库根目录安装开发依赖。源码安装和日常 CI 通过 [constraints.txt](../../constraints.txt) 使用固定的 FlowLLM 0.4.2 提交。发布检查从 PyPI 安装依赖，需先发布对应的 FlowLLM 版本。
+在仓库根目录安装开发依赖。源码安装和日常 CI 通过 [constraints.txt](../../constraints.txt) 使用固定的 FlowLLM 0.4.3 提交。发布检查从 PyPI 安装依赖，需先发布对应的 FlowLLM 版本。
 
 ```sh
 pip install -c constraints.txt -e '.[dev]'

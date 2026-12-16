@@ -83,7 +83,7 @@ finance-mcp start
 ## Connect an agent
 
 ```sh
-finance-mcp build skill
+finance-mcp start job=build_skill --output skills/finance-mcp/SKILL.md
 ```
 
 [Generate a guide](https://flowllm-ai.github.io/finance-mcp/docs/en/agents/) at `skills/finance-mcp/SKILL.md` from the active configuration. An agent can follow `data_notes` → `data_list` → `data_read` to inspect and retrieve saved records.

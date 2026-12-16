@@ -83,7 +83,7 @@ finance-mcp start
 ## 接入 Agent
 
 ```sh
-finance-mcp build skill language=zh
+finance-mcp start job=build_skill language=zh --output skills/finance-mcp/SKILL.md
 ```
 
 根据当前配置[生成指南](https://flowllm-ai.github.io/finance-mcp/docs/zh/agents/)，写入 `skills/finance-mcp/SKILL.md`。Agent 可按 `data_notes` → `data_list` → `data_read` 的顺序查找并读取数据。

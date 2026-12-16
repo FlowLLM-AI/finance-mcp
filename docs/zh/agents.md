@@ -63,15 +63,17 @@ asyncio.run(inspect())
 
 ## SKILL.md
 
+已启动服务时，`finance-mcp build_skill --output SKILL.md` 可直接保存当前身份可见的指南。
+
 用部署时的配置生成 `skills/finance-mcp/SKILL.md`。指南列出对外开放的任务和参数。生成文件无需提交。
 
 ```sh
-finance-mcp build skill language=zh
+finance-mcp start job=build_skill language=zh --output skills/finance-mcp/SKILL.md
 ```
 
 多个服务共用一个客户端时，生成和启动都要使用相同前缀。MCP 工具名变为 `finance_data_notes`。CLI、HTTP、Python 和权限规则仍使用 `data_notes`。要读中文经验，调用 `data_notes` 时单独传 `language=zh`。
 
 ```sh
-finance-mcp build skill service.mcp.prefix=finance_ language=zh
+finance-mcp start job=build_skill service.mcp.prefix=finance_ language=zh --output skills/finance-mcp/SKILL.md
 finance-mcp start service.mcp.prefix=finance_
 ```
