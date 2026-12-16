@@ -78,8 +78,8 @@ export function landing(page, peers, link) {
           </div>
           <div aria-live="polite">${sources.map(([connector,job],i) => `
             <div class="source-view" ${i?'hidden':''} data-view="${escape(connector)}">
-              <strong>${escape(labels[connector])}</strong><small>${escape(job)}</small>
-              ${codeBlock('finance-mcp ' + job, 'sh', t, t('After finance-mcp start', '先运行 finance-mcp start'))}
+              <strong>${escape(labels[connector])}</strong><small>${t('Run finance-mcp start first','先运行 finance-mcp start')}</small>
+              ${codeBlock('finance-mcp ' + job, 'sh', t, '')}
             </div>`).join('')}</div>
         </div>
       </div>
@@ -88,17 +88,19 @@ export function landing(page, peers, link) {
     <section id="examples" class="wrap section">
       <div class="eyebrow">${t('Interfaces','调用方式')}</div>
       <h2>${t('One job,','一个任务，')}<em>${t(' four interfaces','四种调用方式')}</em></h2>
-      <p>${t('Run finance-mcp start in terminal A. In terminal B, read up to five articles without advancing a cursor.','在终端 A 运行 finance-mcp start。用终端 B 读取最近 5 条快讯，保留阅读进度。')}</p>
+      <p>${t('Run the service in terminal A and read up to five saved articles in terminal B. The SDK can read locally on its own.','终端 A 启动服务，终端 B 读取最近 5 条已保存的快讯。SDK 可以独立读取本地文件。')}</p>
       <div class="routes" role="group" aria-label="${t('Interface','调用方式')}">
         ${routes.map(([id,label],i) => `<button data-route="${id}" aria-pressed="${!i}">${icon(id)}${label}</button>`).join('')}
       </div>
-      <div class="samples"><div aria-live="polite">
-        ${routes.map(([id, label, code, lang],i) => `<div data-panel="${id}" ${i?'hidden':''}>
-          ${codeBlock(code,lang,t,label)}
-          <p>${id === 'sdk' ? t('The SDK runs in the current Python process.','SDK 在当前 Python 进程内执行。') : t('Local access needs no token by default. Authenticated calls require a Bearer token.','本机默认无需令牌。开启鉴权后需提供 Bearer 令牌。')}</p>
-        </div>`).join('')}
+      <div class="samples">
+        ${codeBlock(start,'sh',t,t('Terminal A · CLI, MCP and HTTP','终端 A · CLI、MCP 和 HTTP'))}
+        <div aria-live="polite">
+          ${routes.map(([id, label, code, lang],i) => `<div data-panel="${id}" ${i?'hidden':''}>
+            ${codeBlock(code,lang,t,id === 'sdk' ? label : t('Terminal B · ','终端 B · ') + label)}
+            <p>${id === 'sdk' ? t('Run in process without a service or token.','SDK 在当前进程运行，无需服务和令牌。') : t('Local access needs no token by default. Authenticated calls require a Bearer token.','本机默认无需令牌。开启鉴权后需提供 Bearer 令牌。')}</p>
+          </div>`).join('')}
+        </div>
       </div>
-      ${codeBlock(start,'sh',t,t('Terminal A · Start the service','终端 A · 启动服务'))}</div>
       ${more('api.md',t('See all four examples','查看四种接入方式'))}
     </section>
     <section class="soft"><div class="wrap section">
