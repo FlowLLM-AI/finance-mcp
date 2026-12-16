@@ -4,7 +4,7 @@
 
 An MCP server for AI agents to collect and store financial data locally.
 
-Use the [quickstart](quickstart.md) to run `finance-mcp start` in terminal A and `finance-mcp health_check` in terminal B. The default service listens on `http://127.0.0.1:8080` with MCP at `/mcp`. Local calls need no token by default. Enabling credentials requires a token for every remote call.
+Follow the [three-step quickstart](quickstart.md) to install Finance MCP, run `finance-mcp start` in terminal A and read saved news with `finance-mcp cls_news_read limit=5` in terminal B. Each step includes a table of options and examples.
 
 ## Choose a guide
 

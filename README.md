@@ -35,65 +35,33 @@ Download **CLS news** and **Binance one-minute spot candles** on demand or on a 
 
 ## 🚀 Quickstart
 
-Use Python 3.11 or newer on Linux or macOS. Activate the same Python environment in both terminals.
+Open two terminals on Linux or macOS and use the same Python 3.11+ environment in both.
 
 **1. Install Finance MCP**
 
-For a published release that supports these examples, run `python -m pip install -U "finance-mcp>=0.2.0"`. To run from source, use the following commands.
-
 ```sh
-git clone https://github.com/FlowLLM-AI/finance-mcp.git
-cd finance-mcp
-pip install -e .
+python -m pip install -U "finance-mcp>=0.2.0"
 ```
 
 **2. Start the service in terminal A and leave it running**
 
 ```sh
-# HTTP  http://127.0.0.1:8080
-# MCP   http://127.0.0.1:8080/mcp
-# Optional on loopback. Uncomment and replace the token to enable authentication.
-# export FLOWLLM_TOKEN="<your-private-token>"
-
-# Host and port are optional. For these defaults, run finance-mcp start.
-finance-mcp start service.host=127.0.0.1 service.port=8080
+finance-mcp start
 ```
 
-All three data jobs are callable by default. Startup does not download data.
-
-**The local service needs no token by default.** Once the server has `FLOWLLM_TOKEN` or role credentials, all remote calls require a token, including health checks. The CLI reads its environment. HTTP and MCP use `Authorization: Bearer <token>`. Non-loopback listeners require authentication.
-
-To switch ports, run `finance-mcp daemon stop` in the launch directory, then start with `finance-mcp start service.host=127.0.0.1 service.port=8090 workspace_dir=.finance-mcp`. Run `export FLOWLLM_URL=http://127.0.0.1:8090` in terminal B. The CLI, HTTP and MCP examples below all use this address.
-
-**3. Check readiness and make a call in terminal B**
+**3. Read saved news in terminal B**
 
 ```sh
-# Optional. Override the service root if the host or port changed.
-# export FLOWLLM_URL="http://127.0.0.1:8080"
-# Required only for authenticated services. Use a valid token for this server.
-# export FLOWLLM_TOKEN="<your-private-token>"
-
-finance-mcp health_check
 finance-mcp cls_news_read limit=5
 ```
 
-Check that `answer.ready` is `true`. The second command reads up to five saved articles. A new workspace returns an empty list without contacting a data provider.
-
-Successful response, abbreviated · [Response fields](https://flowllm-ai.github.io/finance-mcp/docs/en/tools/)
-
-```json
-{
-  "success": true,
-  "answer": { "items": [] },
-  "metadata": { "job": "cls_news_read" }
-}
-```
+This reads up to five saved articles. In a new workspace, `answer.items` is `[]`. [More installation, startup and query examples](https://flowllm-ai.github.io/finance-mcp/docs/en/quickstart/)
 
 ## 🔌 Four ways to call the app
 
-Read up to five recent articles without advancing a cursor. An empty workspace returns `{"items": []}`. To see article text, run `finance-mcp cls_news_download` first.
+All four examples read up to five saved articles without advancing a cursor. CLI and HTTP return the full JSON response with articles in `answer.items`. The MCP and Python SDK examples print `answer`, which looks like `{'items': []}` in a new workspace.
 
-CLI, HTTP and MCP use the service in terminal A.
+CLI, HTTP and MCP use the service in terminal A. To see article text, run `finance-mcp cls_news_download` first.
 
 ### CLI
 

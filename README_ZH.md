@@ -35,65 +35,33 @@
 
 ## 🚀 快速开始
 
-在 Linux 或 macOS 上使用 Python 3.11 及以上版本。两个终端使用同一个 Python 环境。
+在 Linux 或 macOS 上打开两个终端，使用同一个 Python 3.11+ 环境。
 
 **1. 安装 Finance MCP**
 
-以下示例需要 0.2.0 或更高版本。可用 `python -m pip install -U "finance-mcp>=0.2.0"` 安装 PyPI 上的正式版，也可以直接从源码安装。
-
 ```sh
-git clone https://github.com/FlowLLM-AI/finance-mcp.git
-cd finance-mcp
-pip install -e .
+python -m pip install -U "finance-mcp>=0.2.0"
 ```
 
-**2. 终端 A 启动服务，保持运行**
+**2. 在终端 A 启动服务，保持运行**
 
 ```sh
-# HTTP  http://127.0.0.1:8080
-# MCP   http://127.0.0.1:8080/mcp
-# 可选：本机默认免鉴权。启用鉴权时取消下一行注释并替换令牌
-# export FLOWLLM_TOKEN="<your-private-token>"
-
-# 地址和端口均可选。使用默认值时可简写为 finance-mcp start
-finance-mcp start service.host=127.0.0.1 service.port=8080
+finance-mcp start
 ```
 
-三个数据任务默认都能通过服务调用。启动时不会自动下载数据。
-
-**只在本机使用时，默认无需 token。** 服务端设置 `FLOWLLM_TOKEN` 或配置角色令牌后，每次远程调用都必须带有效 token，包括健康检查。CLI 自动读取环境变量，HTTP 和 MCP 使用 `Authorization: Bearer <token>`。监听非回环地址必须启用鉴权。
-
-如需换端口，可先在启动目录执行 `finance-mcp daemon stop`，再用 `finance-mcp start service.host=127.0.0.1 service.port=8090 workspace_dir=.finance-mcp` 启动服务。在终端 B 执行 `export FLOWLLM_URL=http://127.0.0.1:8090`。下面的 CLI、HTTP 和 MCP 示例都会使用这个地址。
-
-**3. 终端 B 检查服务并调用**
+**3. 在终端 B 读取本地快讯**
 
 ```sh
-# 可选：改了地址或端口时，填服务根地址
-# export FLOWLLM_URL="http://127.0.0.1:8080"
-# 仅在服务启用鉴权时必填，使用服务端认可的令牌
-# export FLOWLLM_TOKEN="<your-private-token>"
-
-finance-mcp health_check
 finance-mcp cls_news_read limit=5
 ```
 
-确认 `answer.ready` 为 `true`。第二条读取最近 5 条已保存的快讯。新工作区返回空列表，整个检查无需访问数据源。
-
-成功响应节选 · [返回字段](https://flowllm-ai.github.io/finance-mcp/docs/zh/tools/)
-
-```json
-{
-  "success": true,
-  "answer": { "items": [] },
-  "metadata": { "job": "cls_news_read" }
-}
-```
+最多读取 5 条已保存的快讯。新工作区还没有数据，`answer.items` 为 `[]`。[更多安装、启动和查询示例](https://flowllm-ai.github.io/finance-mcp/docs/zh/quickstart/)
 
 ## 🔌 四种接入方式
 
-用下面任意一种方式读取最近 5 条快讯。新工作区会返回 `{"items": []}`。想看到正文，先运行 `finance-mcp cls_news_download`。省略 `consumer` 可以保留阅读进度。
+四个示例都读取最多 5 条已保存的快讯，保留阅读进度。CLI 和 HTTP 返回完整 JSON，快讯在 `answer.items` 中。MCP 和 Python SDK 示例直接打印 `answer`，新工作区会显示 `{'items': []}`。
 
-CLI、HTTP 和 MCP 使用终端 A 的服务。
+CLI、HTTP 和 MCP 使用终端 A 的服务。要查看正文，先运行 `finance-mcp cls_news_download`。
 
 ### CLI
 

@@ -16,7 +16,7 @@ function textContent(node) {
 
 // Track links as the browser resolves them, including the project path on GitHub Pages.
 function inspect(path) {
-  const page = { path, refs: [], blocks: [], ids: new Set(), sidebar: new Set(), pager: new Set(), tabs: new Set() }
+  const page = { path, refs: [], blocks: [], sections: [], ids: new Set(), sidebar: new Set(), pager: new Set(), tabs: new Set() }
   const base = new URL(path, site)
   function visit(node, nav) {
     const attrs = Object.fromEntries((node.attrs ?? []).map(({ name, value }) => [name, value]))
@@ -28,6 +28,13 @@ function inspect(path) {
     if (node.tagName === 'nav') nav = attrs.class
     if (node.tagName === 'meta' && attrs.name === 'description') page.description = attrs.content
     if (node.tagName === 'meta' && attrs.name === 'keywords') page.keywords = attrs.content
+    if (node.tagName === 'h2') page.sections.push({ firstBlock: page.blocks.length, examples: [] })
+    if (node.tagName === 'td' && page.sections.length) {
+      const examples = page.sections.at(-1).examples
+      for (const child of node.childNodes) {
+        if (child.tagName === 'code') examples.push(textContent(child))
+      }
+    }
     if (node.tagName === 'code' && attrs['data-language']) page.blocks.push(textContent(node))
     if (node.tagName === 'img' && attrs.src.includes('figure/')) {
       assert.ok(attrs.alt?.trim(), `Missing alternative text for ${attrs.src} on ${path}`)
@@ -123,27 +130,26 @@ test('repository READMEs link to published pages, including badges hidden by the
 
 test('the landing page, README and guide use the same local service examples', () => {
   for (const [lang, home] of [['en', ''], ['zh', 'zh/']]) {
-    const quickstart = pages.get(`docs/${lang}/quickstart/`).blocks
-    const readme = pages.get(home + 'readme/').blocks
+    const guide = `docs/${lang}/quickstart/`
+    const { blocks, sections } = pages.get(guide)
+    const readme = pages.get(home + 'readme/')
     const landing = pages.get(home).blocks
-    assert.deepEqual(quickstart.slice(0, 3), readme.slice(0, 3))
-    assert.ok(quickstart[0].endsWith('pip install -e .'))
-    assert.match(quickstart[1], /^finance-mcp start service\.host=127\.0\.0\.1 service\.port=8080$/m)
-    assert.ok(quickstart[1].includes('http://127.0.0.1:8080/mcp'))
-    for (const code of [quickstart[1], quickstart[2]]) {
-      assert.match(code, /^# export FLOWLLM_TOKEN=/m)
-      assert.doesNotMatch(code, /^export FLOWLLM_TOKEN=/m)
-    }
-    assert.match(quickstart[2], /^# export FLOWLLM_URL=/m)
-    assert.ok(quickstart[2].endsWith('finance-mcp health_check\nfinance-mcp cls_news_read limit=5'))
-    assert.ok(landing.includes(quickstart[0]))
-    assert.ok(landing.includes(quickstart[1]))
-    assert.ok(landing.includes(quickstart[2]))
-    assert.deepEqual(JSON.parse(quickstart[3]).answer, { items: [] })
+    const steps = [
+      'python -m pip install -U "finance-mcp>=0.2.0"',
+      'finance-mcp start',
+      'finance-mcp cls_news_read limit=5',
+    ]
+    assert.deepEqual(sections.map(s => blocks[s.firstBlock]), steps)
+    assert.deepEqual(readme.blocks.slice(0, 3), steps)
+    assert.deepEqual(landing.slice(-3), steps)
+    assert.ok(readme.refs.some(([to]) => to === guide))
+    assert.deepEqual(JSON.parse(blocks.find(code => code.startsWith('{'))), {
+      success: true, answer: { items: [] }, metadata: { job: 'cls_news_read' },
+    })
     const api = pages.get(`docs/${lang}/api/`).blocks
-    assert.equal(api[0], quickstart[1])
+    assert.deepEqual(api.slice(0, 2), steps.slice(1))
     for (const code of api.slice(1, 5)) assert.ok(landing.includes(code))
-    assert.ok(landing.includes(quickstart.find(code => code.startsWith('finance-mcp build_skill '))))
+    assert.ok(blocks.includes(`finance-mcp build_skill language=${lang} --output .finance-mcp/generated-skills/finance-mcp/SKILL.md`))
     const html = read(home + 'index.html')
     for (const name of ['cls', 'btc']) assert.ok(html.includes(`data-source="${name}"`))
     for (const method of ['cli', 'mcp', 'http', 'sdk']) assert.ok(html.includes(`data-panel="${method}"`))
@@ -151,10 +157,20 @@ test('the landing page, README and guide use the same local service examples', (
   }
 })
 
+test('each quickstart step has matching examples in the English and Chinese tables', () => {
+  const examples = lang => pages.get(`docs/${lang}/quickstart/`).sections.map(s => s.examples)
+  const en = examples('en')
+  assert.deepEqual(examples('zh'), en)
+  assert.ok(en[0].includes('pip install .'))
+  assert.ok(en[1].includes('finance-mcp start service.port=8090'))
+  assert.ok(en[1].includes('FLOWLLM_URL=http://127.0.0.1:8090 finance-mcp cls_news_read limit=5'))
+  assert.ok(en[2].includes('finance-mcp cls_news_read consumer=desk limit=5'))
+})
+
 test('each getting-started page has four copyable calls for the same job', () => {
   for (const [lang, home] of [['en', ''], ['zh', 'zh/']]) {
     const readme = pages.get(home + 'readme/').blocks
-    const start = readme.indexOf('finance-mcp cls_news_read limit=5')
+    const start = readme.lastIndexOf('finance-mcp cls_news_read limit=5')
     assert.ok(start >= 0)
     const examples = readme.slice(start, start + 4)
     assert.ok(examples[1].includes('FLOWLLM_URL'))

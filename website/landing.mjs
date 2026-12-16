@@ -44,7 +44,7 @@ export function landing(page, peers, link) {
   const { t, version, python } = page
   const get = key => peers.find(p => p.key === key)
   const readme = get('readme')
-  const { setup, start, run, skill } = get('quickstart.md').examples
+  const { setup, start, run } = get('quickstart.md').examples
   const sources = [
     ['cls', 'cls_news_download'], ['btc', 'binance_klines_download'],
   ]
@@ -116,10 +116,11 @@ export function landing(page, peers, link) {
     <section class="wrap section split last">
       <div><div class="eyebrow">${t('Quickstart','快速开始')}</div>
         <h2>${t('Start the local service','启动本机服务')}</h2>
-        <p>${t('Keep the service running at http://127.0.0.1:8080. Connect MCP at /mcp. Run the client commands in a second terminal.','默认服务地址为 http://127.0.0.1:8080，MCP 路径为 /mcp。保持服务运行，另开终端执行客户端命令。')}</p>
+        <p>${t('Keep terminal A running. In a new workspace, answer.items is empty until you download news.','保持终端 A 运行。新工作区还没有快讯，首次读取时 answer.items 为空。')}</p>
+        ${more('quickstart.md',t('Options and examples','查看参数和示例'))}
         ${more('agents.md',t('Connect an agent','接入 Agent'))}
       </div>
-      <div>${codeBlock(setup,'sh',t,t('Install','安装'))}${codeBlock(start,'sh',t,t('Terminal A · Start the service','终端 A · 启动服务'))}${codeBlock(run,'sh',t,t('Terminal B · Check and call','终端 B · 检查并调用'))}${codeBlock(skill,'sh',t,'SKILL.md')}</div>
+      <div>${codeBlock(setup,'sh',t,t('Install','安装'))}${codeBlock(start,'sh',t,t('Terminal A · Start the service','终端 A · 启动服务'))}${codeBlock(run,'sh',t,t('Terminal B · Read saved news','终端 B · 读取本地快讯'))}</div>
     </section>
   </main>`
 }

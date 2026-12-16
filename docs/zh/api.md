@@ -2,40 +2,25 @@
 
 [English](../en/api.md)
 
-**终端 A** 启动服务并保持运行。用默认值时也可以直接执行 `finance-mcp start`。
+**终端 A** 启动服务并保持运行。
 
 ```sh
-# HTTP  http://127.0.0.1:8080
-# MCP   http://127.0.0.1:8080/mcp
-# 可选：本机默认免鉴权。启用鉴权时取消下一行注释并替换令牌
-# export FLOWLLM_TOKEN="<your-private-token>"
-
-# 地址和端口均可选。使用默认值时可简写为 finance-mcp start
-finance-mcp start service.host=127.0.0.1 service.port=8080
+finance-mcp start
 ```
 
-默认只监听本机 `http://127.0.0.1:8080`，未配置鉴权时无需 token。服务端设置 `FLOWLLM_TOKEN` 或配置角色令牌后，所有远程请求都要带有效 token，包括健康检查。CLI 从环境变量读取，HTTP 和 MCP 使用 Bearer 认证。监听非回环地址必须配置鉴权。
+**终端 B** 通过 CLI、MCP 或 HTTP 调用 `cls_news_read`，读取服务端已保存的快讯。默认地址为 `http://127.0.0.1:8080`，本机无需令牌。自定义地址或开启鉴权时，按[快速开始](quickstart.md)设置 `FLOWLLM_URL` 和 `FLOWLLM_TOKEN`。Python SDK 可以直接读取本地文件。
 
-更换地址或端口时，将终端 B 的 `FLOWLLM_URL` 设为服务根地址（不带末尾的 `/`）。独立的 MCP 客户端需要单独配置新地址和 `/mcp` 路径。详见[启动参数与鉴权](configuration.md)。
-
-**终端 B** 在启用鉴权时先设置 `FLOWLLM_TOKEN`，然后用 `finance-mcp health_check` 确认 `answer.ready=true`。以下四种方式都调用 `cls_news_read`。使用进程内 SDK 时可以跳过启动和健康检查。
-
-CLI、MCP 和 HTTP 都读取服务端的工作区。新工作区会返回 `{"items":[]}`。要看真实快讯，先在终端 B 运行 `finance-mcp cls_news_download`。省略 `consumer` 时重复查询不会改变阅读进度。
+新工作区的 `answer.items` 为 `[]`。要查看正文，先运行 `finance-mcp cls_news_download`。省略 `consumer` 时，重复查询不会推进阅读进度。
 
 ## CLI
 
 <!-- example cli -->
 
 ```sh
-# 可选：改了地址或端口时，填服务根地址
-# export FLOWLLM_URL="http://127.0.0.1:8080"
-# 仅在服务启用鉴权时必填，使用服务端认可的令牌
-# export FLOWLLM_TOKEN="<your-private-token>"
-
 finance-mcp cls_news_read limit=5
 ```
 
-用 `finance-mcp help name=cls_news_read` 查看参数。`limit=5` 对应 JSON 数字 `5`。`start` 只出现在启动命令中。
+用 `finance-mcp help name=cls_news_read` 查看参数。`limit=5` 对应 JSON 数字 `5`。`finance-mcp start` 用于启动服务，查询里的 `start` 则指定起始日期。例如，`finance-mcp cls_news_read start=2026-01-01 end=2026-01-03 limit=5` 会读取北京时间 1 月 1 日和 2 日的最多 5 条快讯。
 
 ## MCP
 

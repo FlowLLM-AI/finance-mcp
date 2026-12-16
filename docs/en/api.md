@@ -2,40 +2,25 @@
 
 [中文](../zh/api.md)
 
-**Terminal A** starts the service. Leave it running. With the defaults you can also run `finance-mcp start`.
+In **terminal A**, start the service and leave it running.
 
 ```sh
-# HTTP  http://127.0.0.1:8080
-# MCP   http://127.0.0.1:8080/mcp
-# Optional on loopback. Uncomment and replace the token to enable authentication.
-# export FLOWLLM_TOKEN="<your-private-token>"
-
-# Host and port are optional. For these defaults, run finance-mcp start.
-finance-mcp start service.host=127.0.0.1 service.port=8080
+finance-mcp start
 ```
 
-The default listener is `http://127.0.0.1:8080` on this machine. No token is needed until you set `FLOWLLM_TOKEN` on the server or configure role tokens. Then every remote request, including health checks, needs a valid token. The CLI reads it from the environment. HTTP and MCP use Bearer authentication. Binding to a non-loopback address requires authentication.
+In **terminal B**, call `cls_news_read` via CLI, MCP or HTTP to read articles saved on the server. The default address is `http://127.0.0.1:8080` and local calls need no token. For a custom address or authentication, follow the [quickstart](quickstart.md) to set `FLOWLLM_URL` and `FLOWLLM_TOKEN`. The Python SDK can read local files on its own.
 
-If the host or port changes, set `FLOWLLM_URL` in terminal B to the service root without a trailing slash. In a separate MCP client, use the new address with `/mcp` appended. See [startup options and authentication](configuration.md).
-
-In **terminal B**, set `FLOWLLM_TOKEN` if authentication is enabled, then check readiness with `finance-mcp health_check`. Look for `answer.ready=true`. The four examples call `cls_news_read`. Skip startup and the health check for the embedded SDK.
-
-CLI, MCP and HTTP all read the server’s workspace. A fresh workspace returns `{"items":[]}`. To see actual news, run `finance-mcp cls_news_download` in terminal B first. Omit `consumer` to repeat a query without advancing any cursor.
+In a new workspace, `answer.items` is `[]`. To see article text, run `finance-mcp cls_news_download` first. Omit `consumer` to repeat a query without advancing a cursor.
 
 ## CLI
 
 <!-- example cli -->
 
 ```sh
-# Optional. Override the service root if the host or port changed.
-# export FLOWLLM_URL="http://127.0.0.1:8080"
-# Required only for authenticated services. Use a valid token for this server.
-# export FLOWLLM_TOKEN="<your-private-token>"
-
 finance-mcp cls_news_read limit=5
 ```
 
-Inspect parameters with `finance-mcp help name=cls_news_read`. The CLI converts `limit=5` to the JSON number `5`. Leave `start` out of client commands.
+Inspect parameters with `finance-mcp help name=cls_news_read`. The CLI converts `limit=5` to the JSON number `5`. The command `finance-mcp start` launches the service. In a query, `start` sets the first date. For example, `finance-mcp cls_news_read start=2026-01-01 end=2026-01-03 limit=5` reads up to five articles from January 1 and 2 in Shanghai time.
 
 ## MCP
 
