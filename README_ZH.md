@@ -2,7 +2,9 @@
   <a href="https://flowllm-ai.github.io/finance-mcp/zh/"><img src="https://raw.githubusercontent.com/FlowLLM-AI/finance-mcp/main/docs/figure/logo.svg" alt="Finance MCP" width="460"></a>
 </h1>
 
-<p align="center"><strong>Finance MCP 是一个面向 AI Agent 的金融数据服务，提供行情与新闻的采集、本地存储及数据使用经验。</strong></p>
+<p align="center">
+  <strong>面向 AI Agent 的金融数据 MCP 服务，支持采集与本地持久化。</strong>
+</p>
 
 <p align="center">
   <a href="https://flowllm-ai.github.io/finance-mcp/docs/zh/quickstart/"><img src="https://img.shields.io/badge/Python-3.11%2B-267ac5?logo=python&amp;logoColor=white&amp;style=flat-square" alt="Python 3.11+"></a>
@@ -15,18 +17,23 @@
   <a href="https://flowllm-ai.github.io/flowllm/"><img src="https://img.shields.io/badge/Built_with-FlowLLM-4463cf?style=flat-square" alt="FlowLLM"></a>
   <a href="https://flowllm-ai.github.io/finance-mcp/docs/zh/agents/"><img src="https://img.shields.io/badge/Agent_Skill-694ec7?style=flat-square&amp;logo=github&amp;logoColor=white" alt="Agent Skill"></a>
   <a href="https://flowllm-ai.github.io/finance-mcp/docs/zh/"><img src="https://img.shields.io/badge/中文文档-008276?style=flat-square" alt="文档"></a>
-  <a href="https://deepwiki.com/FlowLLM-AI/finance-mcp"><img src="https://deepwiki.com/badge.svg" alt="DeepWiki"></a>
+  <a href="https://deepwiki.com/FlowLLM-AI/finance-mcp"><img src="https://img.shields.io/badge/DeepWiki-Ask_Devin-152E57?style=flat-square&amp;logo=readme&amp;logoColor=white" alt="在 DeepWiki 上了解 Finance MCP"></a>
   <a href="https://flowllm-ai.github.io/finance-mcp/readme/"><img src="https://img.shields.io/badge/English-2577bd?style=flat-square&amp;logo=googletranslate&amp;logoColor=white" alt="English"></a>
   <a href="https://flowllm-ai.github.io/finance-mcp/zh/readme/"><img src="https://img.shields.io/badge/简体中文-e88b21?style=flat-square&amp;logo=googletranslate&amp;logoColor=white" alt="简体中文"></a>
 </p>
 
-## Finance MCP 是什么？
+## 📊 Finance MCP 是什么？
 
-你可以按需或定时下载**财联社快讯**和 **Binance 现货分钟线**。内置技能还会告诉 Agent，[快讯修订为什么会影响回测](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/builtin/skills/finance-mcp/references/cls_news.md)，以及[为什么查北京时间的一整天要读两个 UTC 文件](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/builtin/skills/finance-mcp/references/binance_klines.md)。
+按需或定时采集**财联社快讯**和 **Binance 现货分钟线**。Finance MCP 把数据写入服务端的 `.finance-mcp/resource/` 目录。在同一工作区重启服务后，数据仍在。用相同的 `consumer` 名称读取快讯，就能从上次的位置接着读。
 
 <img src="https://raw.githubusercontent.com/FlowLLM-AI/finance-mcp/main/docs/figure/finance-mcp-animated.svg" width="100%" alt="快讯按北京时间写入 JSONL，分钟线按 UTC 日期写入 Parquet。CLI、MCP、HTTP 和 Python 共用任务，内置技能提供数据使用经验。">
 
-## 快速开始
+| 数据 | 本地存储 | 内置 Skill 中的使用经验 |
+| --- | --- | --- |
+| [财联社快讯](https://flowllm-ai.github.io/finance-mcp/docs/zh/news/) | 按北京时间，每天一个 JSONL 文件 | [快讯修订为什么会影响回测](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/builtin/skills/finance-mcp/references/cls_news.md) |
+| [Binance 现货分钟线](https://flowllm-ai.github.io/finance-mcp/docs/zh/klines/) | 按交易对和 UTC 日期，每天一个 Parquet 文件 | [为什么查北京时间的一整天要读两个文件](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/builtin/skills/finance-mcp/references/binance_klines.md) |
+
+## 🚀 快速开始
 
 在 Linux 或 macOS 上使用 Python 3.11 及以上版本。两个终端使用同一个 Python 环境。
 
@@ -82,7 +89,7 @@ finance-mcp cls_news_read limit=5
 }
 ```
 
-## 四种接入方式
+## 🔌 四种接入方式
 
 用下面任意一种方式读取最近 5 条快讯。新工作区会返回 `{"items": []}`。想看到正文，先运行 `finance-mcp cls_news_download`。省略 `consumer` 可以保留阅读进度。
 
@@ -140,7 +147,7 @@ asyncio.run(main())
 
 [接口参数与更多示例](https://flowllm-ai.github.io/finance-mcp/docs/zh/api/) · [启动参数与鉴权示例](https://flowllm-ai.github.io/finance-mcp/docs/zh/configuration/)
 
-## 下载快讯和分钟线
+## 📥 下载快讯和分钟线
 
 服务能访问数据源后，在终端 B 执行。
 
@@ -152,7 +159,7 @@ finance-mcp binance_klines_download symbol=BTCUSDT days=1
 
 快讯正文在 `answer.items` 中。K 线下载返回行数和本次改写的文件路径，价格保存在**服务端**的 `.finance-mcp/resource/binance_klines/BTCUSDT/` 下。
 
-## 生成 Skill，接入 Agent
+## 🤖 生成 Skill，接入 Agent
 
 保持服务运行，在终端 B 执行以下命令。将 `.finance-mcp/generated-skills/finance-mcp/` 目录放入 Agent 的技能目录，并为它配置 CLI 或 MCP 访问权限。
 
@@ -164,7 +171,7 @@ finance-mcp build_skill language=zh --output .finance-mcp/generated-skills/finan
 
 生成的指南列出当前身份可用的命令和对应的 MCP 工具。需要了解数据修订、阅读进度和跨日读取时，参阅[内置 Skill 与使用经验](https://flowllm-ai.github.io/finance-mcp/docs/zh/agents/)。保留阅读进度时应省略 `consumer`。
 
-## 查看状态与停止
+## 🛑 查看状态与停止
 
 在服务启动目录执行。自定义工作区时加上相同的 `workspace_dir=…`。
 
@@ -175,7 +182,7 @@ finance-mcp daemon stop
 
 只想在本地执行一次时，运行 `finance-mcp start job=cls_news_read limit=5`。`start job=…` 会在当前进程执行后退出，不连接已运行的服务。
 
-## 文档
+## 📚 文档
 
 | 想做什么 | 阅读入口 |
 | --- | --- |
@@ -185,8 +192,10 @@ finance-mcp daemon stop
 | 配置与调度 | [任务参数与返回值](https://flowllm-ai.github.io/finance-mcp/docs/zh/tools/) · [定时更新与访问权限](https://flowllm-ai.github.io/finance-mcp/docs/zh/configuration/) |
 | 增加数据源 | [应用架构](https://flowllm-ai.github.io/finance-mcp/docs/zh/architecture/) · [自定义连接器](https://flowllm-ai.github.io/finance-mcp/docs/zh/data/) |
 
-## 参与贡献
+## 🤝 参与贡献
 
 欢迎[提交 Issue](https://github.com/FlowLLM-AI/finance-mcp/issues/new/choose)，或[贡献数据、使用经验和代码](https://flowllm-ai.github.io/finance-mcp/zh/contributing/)。只写一条亲自验证过的字段使用经验也很有帮助。
 
-[Apache License 2.0](https://github.com/FlowLLM-AI/finance-mcp/blob/main/LICENSE) · [English](https://flowllm-ai.github.io/finance-mcp/readme/)
+## 📄 许可证
+
+Finance MCP 采用 [Apache License 2.0](https://github.com/FlowLLM-AI/finance-mcp/blob/main/LICENSE) 许可证。

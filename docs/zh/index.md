@@ -2,7 +2,7 @@
 
 [English](../en/index.md)
 
-Finance MCP 是一个面向 AI Agent 的金融数据服务，提供行情与新闻的采集、本地存储及数据使用经验。
+面向 AI Agent 的金融数据 MCP 服务，支持采集与本地持久化。
 
 按[快速开始](quickstart.md)在终端 A 运行 `finance-mcp start`，在终端 B 执行 `finance-mcp health_check`。默认地址是 `http://127.0.0.1:8080`，MCP 连接 `/mcp`。本机免鉴权，配置令牌后所有远程调用都要提供 token。
 

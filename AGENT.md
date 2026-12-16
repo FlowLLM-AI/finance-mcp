@@ -1,6 +1,6 @@
 # Finance MCP development guide
 
-Finance MCP helps AI agents collect and store market data and news locally, with practical notes on how to use each dataset.
+An MCP server for AI agents to collect and store financial data locally.
 
 Keep one repository, distribution and CLI named `finance-mcp`. The Python package is `finance_mcp`. Start with the [architecture](docs/en/architecture.md), [job reference](docs/en/tools.md) and [contribution guide](CONTRIBUTING.md). Verify behavior against the current checkout and preserve unrelated work.
 
