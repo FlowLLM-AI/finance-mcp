@@ -3,7 +3,7 @@
 import json
 from datetime import datetime, timedelta
 
-from flowllm import BaseComponent, FlowError
+from flowllm import BaseComponent, FlowError, register
 
 from ..connectors import ClsNewsConnector, MarketBarsConnector, TushareDailyConnector
 from ..connectors.cls_news import SHANGHAI
@@ -23,13 +23,18 @@ def parse_date(value):
     return t.astimezone(SHANGHAI)
 
 
+_PROVIDERS = {"tushare": Tushare, "binance": Binance}
+
+
+@register(*_PROVIDERS)
 class Provider(BaseComponent):
     component_type = "provider"
 
     def build(self):
-        return {"tushare": Tushare, "binance": Binance}[self.backend](**self.settings)
+        return _PROVIDERS[self.backend](**self.settings)
 
 
+@register("local")
 class StorageFactory(BaseComponent):
     component_type = "storage_op"
 
@@ -38,6 +43,7 @@ class StorageFactory(BaseComponent):
         return LocalStorageOp(self.app.paths.workspace, name)
 
 
+@register("journal")
 class JournalFactory(BaseComponent):
     component_type = "run_store"
 
@@ -46,6 +52,7 @@ class JournalFactory(BaseComponent):
         return JournalRunStore(self.app.paths.workspace, name)
 
 
+@register("inbox")
 class HookFactory(BaseComponent):
     component_type = "event_hook"
 
@@ -54,6 +61,16 @@ class HookFactory(BaseComponent):
         return InboxHook(self.app.paths.workspace)
 
 
+_CONNECTORS = {
+    "cls_news": lambda name, client, dataset, settings: ClsNewsConnector(name, client),
+    "tushare_daily": lambda name, client, dataset, settings: TushareDailyConnector(name, client, dataset),
+    "market_bars": lambda name, client, dataset, settings: MarketBarsConnector(
+        name, client, settings.get("symbol", "BTCUSDT")
+    ),
+}
+
+
+@register(*_CONNECTORS)
 class ConnectorComponent(BaseComponent):
     component_type = "connector"
 
@@ -91,15 +108,7 @@ class Source:
         self.backend = backend
         self.settings = settings
         self.notes = {"provider": provider.backend, "dataset": dataset}
-        client = provider.build()
-        if backend == "cls_news":
-            self.connector = ClsNewsConnector(name, client)
-        elif backend == "tushare_daily":
-            self.connector = TushareDailyConnector(name, client, dataset)
-        elif backend == "market_bars":
-            self.connector = MarketBarsConnector(name, client, settings.get("symbol", "BTCUSDT"))
-        else:
-            raise ValueError("unknown source")
+        self.connector = _CONNECTORS[backend](name, provider.build(), dataset, settings)
         self.connector.replayable = settings.get("replayable") is True
         self.stream = content_revision(
             json.dumps(
@@ -162,16 +171,22 @@ class Source:
         )
 
 
-def source(ctx, name):
-    component = ctx.app.graph.items.get(("connector", name))
-    if not component or not ctx.caller.allows(ctx.execution["job"], target=name):
+async def _visible_source(ctx, name):
+    if ctx.caller.allows(ctx.execution["job"], target=name):
+        component = await ctx.app.graph.get("connector", name)
+        return component.source
+    return None
+
+
+async def source(ctx, name):
+    result = await _visible_source(ctx, name)
+    if result is None:
         raise FlowError("not_found")
-    return component.source
+    return result
 
 
-def sources(ctx):
-    return [
-        obj.source
-        for (kind, name), obj in ctx.app.graph.items.items()
-        if kind == "connector" and ctx.caller.allows(ctx.execution["job"], target=name)
-    ]
+async def sources(ctx):
+    for name in ctx.app.graph.names("connector"):
+        result = await _visible_source(ctx, name)
+        if result is not None:
+            yield result

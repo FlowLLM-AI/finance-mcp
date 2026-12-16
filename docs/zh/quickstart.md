@@ -7,7 +7,7 @@
 ```sh
 git clone https://github.com/FlowLLM-AI/finance-mcp.git &&
 cd finance-mcp &&
-pip install -e .
+pip install -c constraints.txt -e .
 ```
 
 ```sh

@@ -43,7 +43,7 @@ Finance MCP 采集行情和新闻，保留每次修订。Agent 可以先读数�
 ```sh
 git clone https://github.com/FlowLLM-AI/finance-mcp.git &&
 cd finance-mcp &&
-pip install -e .
+pip install -c constraints.txt -e .
 ```
 
 ```sh

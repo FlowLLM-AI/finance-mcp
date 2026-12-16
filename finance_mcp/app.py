@@ -1,8 +1,8 @@
 from flowllm import Application, AppSpec, run_cli
 
+from . import components, steps
 from ._version import __version__
 from .builtin import COLLECTION, DEFAULT
-from .registry import register
 
 
 class FinanceMcpApp(Application):
@@ -10,10 +10,10 @@ class FinanceMcpApp(Application):
         "finance-mcp",
         __version__,
         DEFAULT,
-        register,
         presets={"collection": COLLECTION},
         skill_locales={"zh": "finance_mcp.builtin:skill/zh.yaml"},
     )
+    modules = (components, steps)
 
 
 def main():

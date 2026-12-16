@@ -1,3 +1,4 @@
+# This preset adds jobs that use the app's registered steps, including collect_step.
 jobs:
   collect:
     description: Collect updates or backfill a time range. Reuse the request key on retries.

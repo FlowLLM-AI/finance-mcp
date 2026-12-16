@@ -7,7 +7,7 @@ Run the local catalog on Linux or macOS with Python 3.11+.
 ```sh
 git clone https://github.com/FlowLLM-AI/finance-mcp.git &&
 cd finance-mcp &&
-pip install -e .
+pip install -c constraints.txt -e .
 ```
 
 ```sh

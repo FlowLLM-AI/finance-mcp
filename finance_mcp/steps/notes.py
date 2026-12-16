@@ -1,7 +1,7 @@
 from importlib.resources import files
 from typing import Literal
 
-from flowllm import BaseStep, FlowError, Request
+from flowllm import BaseStep, FlowError, Request, register
 from pydantic import model_validator
 
 from ..components.connector import sources
@@ -37,22 +37,23 @@ def notes(provider, dataset=None, language="en"):
     return result
 
 
+@register("data_notes_step")
 class NotesStep(BaseStep):
     input_model = Notes
 
     async def execute(self):
         ctx = self.context
         req = ctx.request
-        allowed = sources(ctx)
         if not req.provider:
             ctx.response.answer = [
                 dict(connector=s.name, **s.notes, has_notes=bool(notes(**s.notes, language=req.language)))
-                for s in allowed
+                async for s in sources(ctx)
             ]
             return
-        if not any(
-            s.notes["provider"] == req.provider and (not req.dataset or s.notes["dataset"] == req.dataset)
-            for s in allowed
-        ):
-            raise FlowError("not_found")
-        ctx.response.answer = notes(req.provider, req.dataset, req.language)
+        async for src in sources(ctx):
+            if src.notes["provider"] == req.provider and (
+                not req.dataset or src.notes["dataset"] == req.dataset
+            ):
+                ctx.response.answer = notes(req.provider, req.dataset, req.language)
+                return
+        raise FlowError("not_found")

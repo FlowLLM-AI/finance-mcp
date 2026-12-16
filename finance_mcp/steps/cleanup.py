@@ -1,4 +1,4 @@
-from flowllm import BaseStep, Request
+from flowllm import BaseStep, Request, register
 from pydantic import Field
 
 from ..components.connector import source
@@ -11,6 +11,7 @@ class Cleanup(Request):
     limit: int = Field(default=100, ge=1, le=1000)
 
 
+@register("cleanup_step")
 class CleanupStep(BaseStep):
     input_model = Cleanup
     connector: str
@@ -23,7 +24,7 @@ class CleanupStep(BaseStep):
             if ctx.execution["phase"] == "call"
             else Cleanup(connector=self.connector, dry_run=self.dry_run)
         )
-        src = source(ctx, req.connector)
+        src = await source(ctx, req.connector)
         params = CleanupRequest(
             retention_days=src.settings.get("retention_days"), dry_run=req.dry_run, limit=req.limit
         )

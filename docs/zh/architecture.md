@@ -4,6 +4,8 @@
 
 [FinanceMcpApp](../../finance_mcp/app.py) 通过 [FlowLLM](https://flowllm-ai.github.io/flowllm/zh/) 注册组件和步骤。同一任务在 CLI、MCP、HTTP 和 SDK 中共用输入定义。默认服务负责查目录、读经验和本地版本。采集按需启用。
 
+`FinanceMcpApp` 继承 `Application`，通过 `modules = (components, steps)` 在 FlowLLM 内置实现上添加业务能力。组件和 Step 在类上用 `@register("dashscope")`、`@register("collect_step")` 声明后端名，并由各自包的 `__all__` 导出。应用组装时收集这些实现，YAML 的 `backend` 按名称选择它们。数据提供方和连接器复用各自工厂映射的键作为后端名。
+
 ![Finance MCP](../../docs/figure/workflow.svg)
 
 ## 从来源到版本

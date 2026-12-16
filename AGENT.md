@@ -4,7 +4,7 @@
 
 Read the [architecture](docs/en/architecture.md), [data contract](docs/en/data.md) and [package layout](docs/en/layout.md). The repository, distribution and command are `finance-mcp`. The import name is `finance_mcp`. Verify the installed versions and preserve unrelated changes.
 
-1. Extend `flowllm.Application`. Use `Component → Step → Job → HTTP / MCP / CLI / SDK`. Reuse FlowLLM for service hosting, daemon supervision, scheduling, plugins and logging.
+1. Extend `flowllm.Application`. Use `Component → Step → Job → HTTP / MCP / CLI / SDK`. Mark implementations with `@register`, then export them in `components.__all__` or `steps.__all__`. Reuse FlowLLM for service hosting, daemon supervision, scheduling, plugins and logging.
 2. Run downloads inside the calling process. Manual jobs and cron share `CollectStep`, which awaits `connector.collect` with the configured ports. Bound history batches, commit each page and resume from coverage after interruption.
 3. Keep reusable interfaces under `finance_mcp.data`. Implement `fetch` for a new source and customize `plan` or `retention_for` if necessary. Share page commits, deduplication, events and safe cleanup. The source never chooses a local path or recipient.
 4. Distinguish source identity, source revision, storage version, committed coverage and delivery receipt. Keep backfill separate from live progress. Report unverified intervals as gaps. Every accepted run needs final metadata and a retryable event.

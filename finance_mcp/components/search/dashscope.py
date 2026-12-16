@@ -1,9 +1,12 @@
 import os
 
+from flowllm import register
+
 from ...providers.http import ProviderError, request
 from .base import BaseSearch
 
 
+@register("dashscope")
 class DashscopeSearch(BaseSearch):
     async def search(self, query):
         token = os.getenv(self.settings.get("credential_ref", "DASHSCOPE_API_KEY"))

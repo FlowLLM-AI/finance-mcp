@@ -1,7 +1,7 @@
 import asyncio
 from base64 import b64encode
 
-from flowllm import BaseStep, FlowError, Ref, Request
+from flowllm import BaseStep, FlowError, Ref, Request, register
 from pydantic import Field
 
 from ..components.connector import parse_date, source
@@ -15,6 +15,7 @@ class Search(Request):
     query: str = Field(min_length=1, max_length=10000)
 
 
+@register("web_search_step")
 class WebSearchStep(BaseStep):
     input_model = Search
     search = Ref(BaseSearch)
@@ -37,13 +38,14 @@ class DataList(Request):
     cursor: int = Field(default=0, ge=0)
 
 
+@register("data_list_step")
 class DataListStep(BaseStep):
     input_model = DataList
 
     async def execute(self):
         ctx = self.context
         req = ctx.request
-        src = source(ctx, req.connector)
+        src = await source(ctx, req.connector)
         try:
             start = parse_date(req.start) if req.start is not None else None
             end = parse_date(req.end) if req.end is not None else None
@@ -76,12 +78,13 @@ class Read(Request):
     revision: str = Field(pattern=r"\S")
 
 
+@register("data_read_step")
 class DataReadStep(BaseStep):
     input_model = Read
 
     async def execute(self):
         ctx = self.context
-        src = source(ctx, ctx.request.connector)
+        src = await source(ctx, ctx.request.connector)
         saved = await asyncio.to_thread(src.store.find, ResourceKey(**ctx.request.model_dump()))
         if not saved:
             raise FlowError("not_found")

@@ -13,7 +13,6 @@ finance_mcp/
 ├── _version.py
 ├── py.typed
 ├── app.py
-├── registry.py
 ├── builtin/
 │   ├── __init__.py
 │   ├── config/

@@ -9,11 +9,42 @@ import pytest
 from flowllm.config import read_config
 from flowllm.core import Caller
 from flowllm.services import HttpService
+from flowllm.services.cli import cli
 
 from finance_mcp import FinanceMcpApp
 from finance_mcp.providers import ProviderError, Tushare, tushare
 
 EXAMPLES = Path(__file__).parents[2] / "examples"
+
+
+async def test_local_cli_starts_dynamic_connectors(tmp_path):
+    workspace = f"workspace_dir={tmp_path}"
+    notes = await cli(FinanceMcpApp, ["start", "job=data_notes", workspace])
+    assert [row["connector"] for row in notes["answer"]] == ["cls", "daily", "gold", "btc"]
+    listing = await cli(FinanceMcpApp, ["start", "job=data_list", "connector=daily", workspace])
+    assert listing["success"]
+    assert listing["answer"]["items"] == []
+
+
+async def test_notes_stop_after_the_first_matching_source(tmp_path):
+    async with FinanceMcpApp(launch=tmp_path, lazy_components=True) as app:
+        notes = await app.call("data_notes", provider="tushare")
+        assert notes.success
+        assert notes.answer
+        assert [name for kind, name in app.graph.items if kind == "connector"] == ["cls"]
+        missing = await app.call("data_list", connector="missing")
+        assert missing.metadata["error"]["code"] == "not_found"
+
+
+async def test_lazy_connectors_obey_scope_before_startup(tmp_path):
+    reader = Caller("reader", {job: {"targets": ["daily"]} for job in ("data_list", "data_notes")})
+    async with FinanceMcpApp(launch=tmp_path, lazy_components=True, scope=reader) as app:
+        denied = await app.call("data_list", connector="btc")
+        assert denied.metadata["error"]["code"] == "not_found"
+        assert not app.graph.items
+        notes = await app.call("data_notes")
+        assert [row["connector"] for row in notes.answer] == ["daily"]
+        assert [name for kind, name in app.graph.items if kind == "connector"] == ["daily"]
 
 
 async def test_backfill_filter_and_inbox_follow_caller(tmp_path, monkeypatch):

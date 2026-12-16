@@ -4,7 +4,7 @@
 
 先读 [应用架构](docs/zh/architecture.md)、[数据协议](docs/zh/data.md) 和[源码目录](docs/zh/layout.md)。沿用 `finance-mcp` 仓库、发行包和 CLI，Python 包名为 `finance_mcp`。应用使用 FlowLLM，按框架开发范式扩展。先核对所在仓库、版本和已实现接口，保留无关工作。
 
-1. 应用继承 `flowllm.Application`。按 `Component → Step → Job → HTTP / MCP / CLI / SDK` 设计。注册后端和配置预设复用框架。不要重写服务、守护进程、定时循环、插件加载或全局日志。
+1. 应用继承 `flowllm.Application`。按 `Component → Step → Job → HTTP / MCP / CLI / SDK` 设计。用 `@register` 标记实现类，再通过 `components.__all__` 或 `steps.__all__` 导出。配置预设复用框架。不要重写服务、守护进程、定时循环、插件加载或全局日志。
 2. 下载在当前进程内执行。手动 Job 和定时 Job 共用 `CollectStep`，直接调用 `connector.collect`。启动分批补历史，到点先追增量再补缺。按页提交，中断后从已保存的进度恢复。
 3. 数据基类放在 `finance_mcp.data`，供 ReMe 直接导入。新增来源先实现 `fetch`，按需实现 `plan` 和 `retention_for`。复用统一的逐页提交、去重、事件、清理与故障恢复。来源不决定本机路径或最终收件人。
 4. 分开来源 ID、来源版本、存储版本、已提交进度和消费回执。回溯不能覆盖实时进度。无法证明完整时列出缺口。所有受理的运行都需最终 metadata 和可重试事件。

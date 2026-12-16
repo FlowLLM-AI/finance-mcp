@@ -4,6 +4,8 @@
 
 [FinanceMcpApp](../../finance_mcp/app.py) registers components and steps through [FlowLLM](https://flowllm-ai.github.io/flowllm/). Each named job has one input contract across CLI, MCP, HTTP and the SDK. The default service reads the catalog, notes and stored versions. Enable collection separately.
 
+`FinanceMcpApp` extends `Application` and adds `modules = (components, steps)` to the FlowLLM built-ins. Classes declare their backend names with `@register("dashscope")` or `@register("collect_step")`. When assembling the app, FlowLLM collects decorated classes exported in each package’s `__all__`. YAML selects them by `backend`. Provider and connector factories use their mapping keys as backend names.
+
 ![Finance MCP](../../docs/figure/workflow.svg)
 
 ## From a source to a saved revision

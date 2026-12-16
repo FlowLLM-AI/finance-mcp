@@ -112,7 +112,7 @@ test('the landing page, README and guide use the same install and catalog exampl
     const readme = pages.get(home + 'readme/').blocks
     const landing = pages.get(home).blocks
     assert.deepEqual(quickstart.slice(0, 3), readme.slice(0, 3))
-    assert.ok(quickstart[0].endsWith('pip install -e .'))
+    assert.ok(quickstart[0].endsWith('pip install -c constraints.txt -e .'))
     assert.equal(quickstart[1], 'finance-mcp start job=data_notes')
     for (const code of quickstart.slice(0, 2)) assert.ok(landing.includes(code))
     const { answer } = JSON.parse(quickstart[2])

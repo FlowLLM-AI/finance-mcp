@@ -1,6 +1,6 @@
 import asyncio
 
-from flowllm import BaseStep, FlowError, Request
+from flowllm import BaseStep, FlowError, Request, register
 from pydantic import Field
 
 from ..components import InboxHook
@@ -8,16 +8,18 @@ from ..components.connector import sources
 from ..data.delivery import deliver
 
 
+@register("recover_runs_step")
 class RecoverRunsStep(BaseStep):
     async def execute(self):
-        for src in sources(self.context):
+        async for src in sources(self.context):
             await asyncio.to_thread(src.store.recover)
 
 
+@register("deliver_events_step")
 class DeliverEventsStep(BaseStep):
     async def execute(self):
         count = 0
-        for src in sources(self.context):
+        async for src in sources(self.context):
             for event in await src.store.pending(limit=getattr(self, "limit", 100)):
                 count += int(await deliver(src.ports, event))
         self.context.response.answer = {"delivered": count}
@@ -28,12 +30,13 @@ class ListInbox(Request):
     unread: bool = True
 
 
+@register("inbox_list_step")
 class InboxListStep(BaseStep):
     input_model = ListInbox
 
     async def execute(self):
         ctx = self.context
-        allowed = {s.name: s for s in sources(ctx)}
+        allowed = {s.name: s async for s in sources(ctx)}
 
         def visible(metadata):
             src = allowed.get(metadata["connector"])
@@ -49,6 +52,7 @@ class Ack(Request):
     event_id: str = Field(pattern="^collection[.]finished/[a-f0-9]{32}$")
 
 
+@register("inbox_ack_step")
 class InboxAckStep(BaseStep):
     input_model = Ack
 
@@ -56,7 +60,7 @@ class InboxAckStep(BaseStep):
         ctx = self.context
         event_id = ctx.request.event_id
         run_id = event_id.split("/")[1]
-        for src in sources(ctx):
+        async for src in sources(ctx):
             if not src.can_access_run(ctx.caller, run_id):
                 continue
             if isinstance(src.hook, InboxHook) and src.store.result(run_id):

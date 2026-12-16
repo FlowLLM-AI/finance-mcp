@@ -2,7 +2,7 @@ import asyncio
 import json
 from typing import Literal
 
-from flowllm import BaseStep, FlowError, Request
+from flowllm import BaseStep, FlowError, Request, register
 from pydantic import Field, model_validator
 
 from ..components.connector import source, sources
@@ -29,6 +29,7 @@ class Collect(Request):
         return self
 
 
+@register("collect_step")
 class CollectStep(BaseStep):
     input_model = Collect
     connector: str
@@ -40,9 +41,9 @@ class CollectStep(BaseStep):
         if phase == "call":
             phase = "manual"
             args = ctx.request
-            src = source(ctx, args.connector)
+            src = await source(ctx, args.connector)
         else:
-            src = source(ctx, self.connector)
+            src = await source(ctx, self.connector)
             slot = ctx.execution.get("scheduled_at") or ctx.execution["execution_id"]
             mode = "backfill" if phase == "init" or self.backfill else "incremental"
             params = {}
@@ -89,13 +90,14 @@ class GetRun(Request):
     run_id: str = Field(pattern=r"^[a-f0-9]{32}$")
 
 
+@register("collection_get_step")
 class CollectionGetStep(BaseStep):
     input_model = GetRun
 
     async def execute(self):
         ctx = self.context
         run_id = ctx.request.run_id
-        for src in sources(ctx):
+        async for src in sources(ctx):
             if not src.can_access_run(ctx.caller, run_id):
                 continue
             event = src.store.result(run_id)

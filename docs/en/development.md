@@ -2,10 +2,10 @@
 
 [中文](../zh/development.md)
 
-Install the checkout with development tools. Both local tests and GitHub Actions use the released FlowLLM package.
+Install development tools from the repository root. Source installs and regular CI use the FlowLLM 0.4.2 commit pinned in [constraints.txt](../../constraints.txt). Release checks install from PyPI, so publish the required FlowLLM version first.
 
 ```sh
-pip install -e '.[dev]'
+pip install -c constraints.txt -e '.[dev]'
 pip check
 pre-commit run --all-files
 python -m pyright
@@ -13,6 +13,13 @@ python -m pytest tests -q --cov
 ```
 
 The [integration test](../../tests/integration/test_collection.py) starts a loopback provider, interrupts a collection during a worker restart and verifies recovery. Live provider credentials and data entitlements are checked separately.
+
+## Add a component or step
+
+1. Import `register` from `flowllm` and name the backend on the class. See [DashscopeSearch](../../finance_mcp/components/search/dashscope.py) and [CollectStep](../../finance_mcp/steps/collect.py).
+2. Import the class in the [components](../../finance_mcp/components/__init__.py) or [steps](../../finance_mcp/steps/__init__.py) initializer and add it to `__all__`. The application already includes both packages.
+3. Define component instances in the [defaults](../../finance_mcp/builtin/config/default.yaml), select implementations by `backend` and add the step to a job. Put collection-only jobs in the [collection preset](../../finance_mcp/builtin/config/collection.yaml).
+4. Run `python -m pytest tests/unit/test_exports.py -q` to check exports and `finance-mcp start job=data_notes` to try a local call.
 
 ## Build distributions
 

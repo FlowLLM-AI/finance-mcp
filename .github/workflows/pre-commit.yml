@@ -29,6 +29,8 @@ jobs:
       - name: Validate GitHub Actions
         uses: docker://rhysd/actionlint:1.7.12
       - name: Install development tools
+        env:
+          PIP_CONSTRAINT: ${{ github.event_name != 'release' && 'constraints.txt' || '' }}
         run: python -m pip install '.[dev]'
       - run: pre-commit run --all-files --show-diff-on-failure
       - run: python -m pyright
