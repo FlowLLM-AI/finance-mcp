@@ -19,8 +19,10 @@ Run `finance-mcp start`, then `finance-mcp help` in another terminal to list ava
 | `start` and `end` | Two `YYYY-MM-DD` dates with `start < end` | Includes the first day, excludes the end day. Shanghai dates for news, UTC for candles |
 | `days` | Integer 1–3660, used instead of both dates | News counts calendar days including today. Candles use the last N × 24 hours |
 | `symbol` | 2–32 uppercase letters or digits | `BTCUSDT`. The provider must list the pair |
-| `limit` | Positive integer | At most 50 articles by default |
+| `limit` | Integer from 1 to Python’s `sys.maxsize` | At most 50 articles by default |
 | `consumer` | Name of 1–128 characters | Omit to preview. A name saves the next position by date in the current workspace |
+
+In JSON, send `days` and `limit` as integers, for example `{"days":1,"limit":5}`. Use date strings for `start` and `end`.
 
 Without a date range, downloads start with 24 hours and later run incrementally. Reads search all saved dates up to the limit.
 
@@ -33,11 +35,14 @@ Both reads return `{"items": []}` in `answer` when the workspace is empty. With 
 
 ## When a call fails
 
-Check `success` before using `answer`. For a failed job inspect `metadata.error.code`. A transport failure can occur before any job runs.
+Check `success` before using `answer`. For a failed job, inspect `metadata.error.code` and check `metadata.error.retryable` before retrying. A transport failure can occur before any job runs.
 
 | Symptom | What to check |
 | --- | --- |
 | `invalid_request` | Check the field names, both date boundaries and whether `days` was mixed with dates |
+| `provider_http_400` | The provider rejected the request. Check the trading pair and date range before trying again |
+| `invalid_kline` | A candle has invalid prices, volumes or trade count. Retry the affected range after the source corrects it |
+| `invalid_cls_news` | The source returned an invalid article or timestamp. The download did not write this batch |
 | `provider_busy` or `provider_unreachable` | Check source connectivity. Retry later with a small, fixed range |
 | `incomplete_cls_page` or `incomplete_klines` | The provider returned an incomplete page or minute sequence. Verify the requested period and retry it |
 | HTTP 401 | Authentication is enabled. Check `FLOWLLM_TOKEN` for the CLI or the Bearer token for HTTP and MCP |

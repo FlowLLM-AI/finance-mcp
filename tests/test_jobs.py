@@ -4,6 +4,7 @@ import asyncio
 from datetime import UTC, datetime
 from unittest.mock import AsyncMock
 
+import httpx
 import pandas as pd
 import pytest
 from flowllm.core import Caller
@@ -12,6 +13,7 @@ from flowllm.services import Access
 from finance_mcp import FinanceMcpApp
 from finance_mcp.steps.connector.binance import klines
 from finance_mcp.steps.connector.news import cls
+from finance_mcp.utils import http
 
 
 @pytest.fixture
@@ -33,6 +35,13 @@ async def test_loopback_publishes_data_jobs_without_credentials(app, monkeypatch
     guide = await app.job_manager.call("build_skill", {"language": "zh"}, caller)
     assert guide.success
     assert "finance-mcp cls_news_read" in guide.answer
+
+
+@pytest.mark.parametrize("limit", [True, 2.0, 10**24])
+async def test_invalid_limit_does_not_advance_a_reader(app, tmp_path, limit):
+    result = await app.call("cls_news_read", limit=limit, consumer="desk")
+    assert result.metadata["error"]["code"] == "invalid_request"
+    assert not (tmp_path / "resource/cls_news/cursors.json").exists()
 
 
 async def test_news_revisions_keep_reader_positions(app, tmp_path, monkeypatch):
@@ -76,14 +85,44 @@ async def test_news_keeps_latest_revision_within_one_download(app, monkeypatch):
     assert [item["content"] for item in read.answer["items"]] == ["corrected"]
 
 
+@pytest.mark.parametrize("bad", [{"ctime": 0}, {"ctime": True}, {"id": 1.5}])
+async def test_invalid_article_cannot_end_pagination_or_replace_another_id(app, tmp_path, monkeypatch, bad):
+    stamp = int(datetime(2025, 1, 2, tzinfo=UTC).timestamp())
+    first = {"id": "1", "ctime": str(stamp), "content": "valid"}
+    rows = [first, {**first, "id": 2, "content": "invalid", **bad}]
+    monkeypatch.setattr(cls, "request", AsyncMock(return_value={"errno": 0, "data": {"roll_data": rows}}))
+    result = await app.call("cls_news_download", start="2025-01-02", end="2025-01-03")
+    assert result.metadata["error"]["code"] == "invalid_cls_news"
+    assert not list(tmp_path.rglob("*.jsonl"))
+
+
+@pytest.mark.parametrize("job", ["cls_news_download", "binance_klines_download"])
+@pytest.mark.parametrize(
+    ("status", "code", "retryable"), [(400, "provider_http_400", False), (429, "provider_busy", True)]
+)
+async def test_provider_retries_match_job_errors(app, monkeypatch, job, status, code, retryable):
+    send = AsyncMock(return_value=httpx.Response(status))
+    monkeypatch.setattr(httpx.AsyncClient, "request", send)
+    monkeypatch.setattr(http.asyncio, "sleep", AsyncMock())
+    result = await app.call(job, days=1)
+    error = result.metadata["error"]
+    assert error["code"] == code
+    assert error["retryable"] is retryable
+    assert send.await_count == (3 if retryable else 1)
+
+
+def candle_page(params, trades):
+    return [
+        [t, "1", "2", "1", "2", "3", t + 59_999, "6", trades.get(t, 4), "1", "2", "0"]
+        for t in range(params["startTime"], params["endTime"], 60_000)
+    ]
+
+
 async def test_candles_merge_by_utc_minute_across_pages_and_days(app, tmp_path, monkeypatch):
     trades = {}
 
     async def candles(method, url, *, params):
-        return [
-            [t, "1", "2", "1", "2", "3", t + 59_999, "6", trades.get(t, 4), "1", "2", "0"]
-            for t in range(params["startTime"], params["endTime"], 60_000)
-        ]
+        return candle_page(params, trades)
 
     monkeypatch.setattr(klines, "request", candles)
     job = "binance_klines_download"
@@ -113,6 +152,10 @@ async def test_reject_invalid_ranges_and_denied_targets_before_io(app, job, tmp_
     for module in (cls, klines):
         monkeypatch.setattr(module, "request", request)
     for args in (
+        {"days": True},
+        {"days": 2.0},
+        {"start": 0, "end": 86400},
+        {"start": "2025-01-01T00:00:00", "end": "2025-01-02"},
         {"start": "2025-01-01"},
         {"start": "2025-01-02", "end": "2025-01-01"},
         {"start": "2025-01-01", "end": "2025-01-02", "days": 1},
@@ -123,6 +166,19 @@ async def test_reject_invalid_ranges_and_denied_targets_before_io(app, job, tmp_
     assert not (await app.job_manager.call(job, {}, denied)).success
     request.assert_not_awaited()
     assert not (tmp_path / "resource").exists()
+
+
+@pytest.mark.parametrize(("column", "value"), [(4, "3"), (5, "-1"), (7, "NaN"), (8, True), (8, -1)])
+async def test_invalid_candles_do_not_reach_parquet(app, tmp_path, monkeypatch, column, value):
+    async def candles(method, url, *, params):
+        rows = candle_page(params, {})
+        rows[-1][column] = value
+        return rows
+
+    monkeypatch.setattr(klines, "request", candles)
+    result = await app.call("binance_klines_download", days=1)
+    assert result.metadata["error"]["code"] == "invalid_kline"
+    assert not list(tmp_path.rglob("*.parquet"))
 
 
 async def test_missing_candles_do_not_publish_a_partial_file(app, tmp_path, monkeypatch):

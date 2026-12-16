@@ -19,6 +19,7 @@ from finance_mcp.components.connector import (
 )
 from finance_mcp.components.connector.delivery import deliver
 from finance_mcp.components.connector.ports import EventHook
+from finance_mcp.utils.http import ProviderError
 
 START = datetime(2025, 1, 1, tzinfo=UTC)
 END = START + timedelta(days=1)
@@ -69,6 +70,14 @@ async def test_replay_and_revisions_survive_index_rebuild(feed):
     assert (await feed.position("default", "incremental", scope=None)).anchor == END
 
 
+async def test_provider_rejection_stays_non_retryable_in_the_journal(feed):
+    fetch = AsyncMock(side_effect=ProviderError("provider_http_400", retryable=False))
+    request = window()
+    result = await feed.collect(request, scope=None, fetch_window=fetch)
+    assert result.error == {"code": "provider_http_400", "retryable": False}
+    assert await feed.collect(request, scope=None) == result
+
+
 async def test_retry_starts_at_first_unfinished_page(feed):
     fetch = AsyncMock(
         side_effect=[
@@ -87,14 +96,15 @@ async def test_retry_starts_at_first_unfinished_page(feed):
     assert [call.args[0].page_token for call in fetch.await_args_list] == [None, "next", "next"]
 
 
-async def test_scheduled_pagination_resumes_before_the_window_moves(feed, monkeypatch):
+@pytest.mark.parametrize("mode", ["incremental", "backfill"])
+async def test_scheduled_pagination_resumes_before_the_window_moves(feed, monkeypatch, mode):
     async def tick(minute):
         monkeypatch.setattr(time_window, "utcnow", lambda: END + timedelta(minutes=minute))
         return await feed.build_request(
             run_id=f"tick{minute}",
             stream="default",
             phase="scheduled",
-            mode="incremental",
+            mode=mode,
             boundary=lambda t: t,
             scope=None,
             page_limit=1,
@@ -103,6 +113,11 @@ async def test_scheduled_pagination_resumes_before_the_window_moves(feed, monkey
     fetch = AsyncMock(side_effect=[WindowPage(next_token="next", has_more=True), article("last")])
     first = await feed.collect(await tick(0), scope=None, fetch_window=fetch)
     assert first.has_more
+    if mode == "backfill":
+        assert await feed.history_window("default", END + timedelta(days=1), scope=None) == (
+            END,
+            END + timedelta(days=1),
+        )
     resumed = await feed.collect(await tick(1), scope=None, fetch_window=fetch)
     assert fetch.await_args_list[1].args[0].page_token == "next"
     assert resumed.covered == [(START, END)]

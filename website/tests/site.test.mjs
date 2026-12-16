@@ -95,12 +95,14 @@ test('site keywords and the English tagline match the Python package', () => {
 test('repository READMEs link to published pages, including badges hidden by the site navigation', () => {
   for (const [file, lang, home] of [['README.md', 'en', ''], ['README_ZH.md', 'zh', 'zh/']]) {
     const markdown = readFileSync(new URL('../../' + file, import.meta.url), 'utf8')
+    const figures = 'https://raw.githubusercontent.com/FlowLLM-AI/finance-mcp/main/docs/figure/'
     for (const name of ['logo.svg', 'finance-mcp-animated.svg', 'clones.svg']) {
-      assert.ok(markdown.includes(`src="docs/figure/${name}"`), `${file} is missing ${name}`)
+      assert.ok(markdown.includes(`src="${figures}${name}"`), `${file} is missing ${name}`)
       assert.ok(files.has('figure/' + name), name)
     }
     const targets = new Set()
-    for (const [, href] of markdown.matchAll(/(?:href="|\]\()([^")\s]+)/g)) {
+    for (const [, href] of markdown.matchAll(/(?:(?:href|src)="|\]\()([^")\s]+)/g)) {
+      assert.match(href, /^https:\/\//, `${file} needs an absolute URL for ${href}`)
       if (!href.startsWith(site.href)) continue
       const url = new URL(href)
       const path = url.pathname.slice(site.pathname.length)

@@ -5,20 +5,22 @@ import hashlib
 import json
 import random
 import re
+import sys
 from collections import defaultdict
 from collections.abc import Mapping
-from datetime import date, datetime, time, timedelta
+from datetime import datetime, time, timedelta
 from html import unescape
 from itertools import islice
 from operator import itemgetter
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from flowllm import BaseStep, FlowError, Request, register
-from pydantic import Field, model_validator
+from flowllm import BaseStep, FlowError, register
+from pydantic import Field
 
 from ....utils.files import atomic, lock_directory, read
 from ....utils.http import ProviderError, request
+from ..date_range import DateRange
 
 SHANGHAI = ZoneInfo("Asia/Shanghai")
 URL = "https://www.cls.cn/v1/roll/get_roll_list"
@@ -26,21 +28,7 @@ HEADERS = {"User-Agent": "Mozilla/5.0", "Referer": "https://www.cls.cn/telegraph
 BY_TIME = itemgetter("published_at", "news_id")
 
 
-class NewsRange(Request):
-    days: int | None = Field(
-        default=None, gt=0, le=3660, description="Shanghai calendar days including today."
-    )
-    start: date | None = Field(default=None, description="First day, inclusive.")
-    end: date | None = Field(default=None, description="Last boundary, exclusive.")
-
-    @model_validator(mode="after")
-    def check_range(self):
-        if self.start is None and self.end is None:
-            return self
-        if self.days is not None or self.start is None or self.end is None or self.start >= self.end:
-            raise ValueError("Use days or a complete [start, end) range")
-        return self
-
+class NewsRange(DateRange):
     def bounds(self):
         now = datetime.now(SHANGHAI)
         if self.start and self.end:
@@ -57,7 +45,7 @@ class NewsRead(NewsRange):
     consumer: str | None = Field(
         None, min_length=1, max_length=128, description="Advance this consumer on read."
     )
-    limit: int = Field(50, gt=0)
+    limit: int = Field(50, strict=True, gt=0, le=sys.maxsize)
 
 
 def _directory(ctx) -> Path:
@@ -111,13 +99,22 @@ def _text(value):
     return " ".join(unescape(re.sub(r"</?[a-zA-Z][^>]*>", " ", value or "")).split())
 
 
-def _article(row):
-    news_id = int(row["id"])
-    published = datetime.fromtimestamp(int(row["ctime"]), SHANGHAI)
-    modified = datetime.fromtimestamp(int(row.get("modified_time") or row["ctime"]), SHANGHAI)
+def _positive_int(value):
+    # int(True) and int(1.5) would silently collide with article ID 1.
+    if isinstance(value, str) and value.isdecimal():
+        value = int(value)
+    if type(value) is not int or value <= 0:
+        raise ProviderError("invalid_cls_news")
+    return value
+
+
+def _article(row, stamp):
+    news_id = _positive_int(row["id"])
+    published = datetime.fromtimestamp(stamp, SHANGHAI)
+    modified = datetime.fromtimestamp(_positive_int(row.get("modified_time") or stamp), SHANGHAI)
     title = _text(row.get("title"))
     content = _text(row.get("content") or row.get("brief")) or title
-    if not content or news_id <= 0:
+    if not content:
         raise ProviderError("invalid_cls_news")
     return {
         "news_id": str(news_id),
@@ -164,10 +161,10 @@ class ClsNewsDownloadStep(BaseStep):
             oldest = cursor
             try:
                 for row in rows:
-                    stamp = int(row["ctime"])
+                    stamp = _positive_int(row["ctime"])
                     oldest = min(oldest, stamp)
                     if since <= stamp < until:
-                        article = _article(row)
+                        article = _article(row, stamp)
                         key = article["news_id"]
                         if key not in items or article["modified_at"] > items[key]["modified_at"]:
                             items[key] = article
@@ -223,7 +220,7 @@ class ClsNewsDownloadStep(BaseStep):
         try:
             articles = await self.download(start, end, recent=recent)
         except ProviderError as error:
-            raise FlowError(error.code, retryable=True) from error
+            raise FlowError(error.code, retryable=error.retryable) from error
         ctx.response.answer = await asyncio.to_thread(self._save, root, articles)
 
 

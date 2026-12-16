@@ -92,6 +92,8 @@ python -m twine check --strict dist/*
 python .github/scripts/check_distributions.py
 ```
 
+Before publishing, add the planned tag to the last command, for example `--tag v0.2.0`. Pushing to `main` runs CI and deploys the docs. Publishing a GitHub Release starts the package release.
+
 The [installation check](.github/scripts/check_installation.py) compares packaged files with configuration, skill and references. The [release workflow](.github/workflows/release-python.yml) checks the tag, attaches the tested files to GitHub Releases and publishes stable releases to PyPI.
 
 In the [pull request](.github/PULL_REQUEST_TEMPLATE.md), describe user-visible changes and verification, including anything you could not test. See [development conventions](AGENT.md) and the [documentation index](docs/en/index.md).

@@ -4,16 +4,17 @@ from __future__ import annotations
 
 import asyncio
 import random
-from datetime import UTC, date, datetime, time, timedelta
+from datetime import UTC, datetime, time, timedelta
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from flowllm import BaseStep, FlowError, Request, register
-from pydantic import Field, model_validator
+from flowllm import BaseStep, FlowError, register
+from pydantic import Field
 
 from ....utils.files import atomic, lock_directory
 from ....utils.http import ProviderError, request
+from ..date_range import DateRange
 
 if TYPE_CHECKING:
     import pandas as pd
@@ -34,21 +35,8 @@ COLUMNS = (
 )
 
 
-class KlinesRequest(Request):
+class KlinesRequest(DateRange):
     symbol: str = Field(default="BTCUSDT", pattern=r"^[A-Z0-9]{2,32}$")
-    days: int | None = Field(
-        default=None, gt=0, le=3660, description="Refresh the last N complete 24-hour periods."
-    )
-    start: date | None = Field(default=None, description="First UTC day, inclusive.")
-    end: date | None = Field(default=None, description="End UTC day, exclusive.")
-
-    @model_validator(mode="after")
-    def check_range(self):
-        if self.start is None and self.end is None:
-            return self
-        if self.days is not None or self.start is None or self.end is None or self.start >= self.end:
-            raise ValueError("Use days or a complete [start, end) range")
-        return self
 
 
 def _checked(path: Path) -> Path:
@@ -102,16 +90,20 @@ def _candle(row, expected: int) -> tuple:
         raise ProviderError("invalid_kline")
     if row[0] != expected or row[6] != expected + MINUTE_MS - 1:
         raise ProviderError("incomplete_klines")
+    trades = row[8]
+    if type(trades) is not int or not 0 <= trades < 2**63:
+        raise ProviderError("invalid_kline")
     # Skip close time (derived) and the final unused field.
     try:
-        ohlcv = [Decimal(v) for v in row[1:6]]
-        volumes = [Decimal(v) for v in (row[7], row[9], row[10])]
-    except (InvalidOperation, TypeError) as error:
+        values = [Decimal(str(v)) for v in (*row[1:6], row[7], row[9], row[10])]
+    except InvalidOperation as error:
         raise ProviderError("invalid_kline") from error
-    if not all(v.is_finite() for v in ohlcv + volumes) or not isinstance(row[8], int):
+    if not all(v.is_finite() and v >= 0 for v in values):
         raise ProviderError("invalid_kline")
-    quote, buy, buy_quote = volumes
-    return expected, *ohlcv, quote, row[8], buy, buy_quote
+    opened, high, low, close, volume, quote, buy, buy_quote = values
+    if not (low <= opened <= high and low <= close <= high):
+        raise ProviderError("invalid_kline")
+    return expected, opened, high, low, close, volume, quote, trades, buy, buy_quote
 
 
 @register("binance_klines_download_step")
@@ -183,7 +175,7 @@ class BinanceKlinesDownloadStep(BaseStep):
             try:
                 frame = await self.download(args.symbol, start, stop)
             except ProviderError as error:
-                raise FlowError(error.code, retryable=True) from error
+                raise FlowError(error.code, retryable=error.retryable) from error
             files.update(await asyncio.to_thread(_save, root, frame))
             rows += len(frame)
             start = stop

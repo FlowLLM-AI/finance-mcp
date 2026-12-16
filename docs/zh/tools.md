@@ -19,8 +19,10 @@
 | `start` 和 `end` | 两个 `YYYY-MM-DD` 日期，`start < end` | 包含起始日，排除结束日。快讯按北京时间，K 线按 UTC |
 | `days` | 1 到 3660 的整数，与起止日期二选一 | 快讯按含今天在内的自然日计算，K 线按最近 N × 24 小时计算 |
 | `symbol` | 2 到 32 个大写字母或数字 | 默认 `BTCUSDT`，交易对须在数据源中存在 |
-| `limit` | 正整数 | 默认最多返回 50 条快讯 |
+| `limit` | 1 到 Python 的 `sys.maxsize` 之间的整数 | 默认最多返回 50 条快讯 |
 | `consumer` | 长度为 1 到 128 的名称 | 省略时临时查看，传入时在当前工作区按日期保存这个读者的进度 |
+
+用 JSON 传参时，`days` 和 `limit` 要用整数，例如 `{"days":1,"limit":5}`。`start` 和 `end` 要用日期字符串。
 
 省略范围时，下载任务首次取最近 24 小时，之后增量更新。读取任务会查所有已保存日期，直到达到条数上限。
 
@@ -33,11 +35,14 @@ finance-mcp cls_news_read consumer=desk limit=50
 
 ## 调用失败时
 
-先看 `success`，成功后再读 `answer`。任务执行失败看 `metadata.error.code`。连接失败时请求可能还没到达任务。
+先看 `success`，成功后再读 `answer`。任务失败时查看 `metadata.error.code`，重试前先检查 `metadata.error.retryable`。连接失败时请求可能还没到达任务。
 
 | 现象 | 检查方法 |
 | --- | --- |
 | `invalid_request` | 核对字段名、两个日期是否齐全、是否混用了 `days` 和日期 |
+| `provider_http_400` | 数据源拒绝了请求，先核对交易对和日期范围再试 |
+| `invalid_kline` | 分钟线的价格、成交量或成交笔数异常，等数据源修正后再补该区间 |
+| `invalid_cls_news` | 数据源返回了无效的快讯或时间戳，本批快讯未写入 |
 | `provider_busy` 或 `provider_unreachable` | 检查能否连接数据源，稍后用较短的固定日期范围重试 |
 | `incomplete_cls_page` 或 `incomplete_klines` | 快讯页或分钟序列不完整，核对数据源是否覆盖所选时段，再重试该区间 |
 | HTTP 401 | 服务已启用鉴权，检查 CLI 的 `FLOWLLM_TOKEN` 或 HTTP、MCP 的 Bearer Token |

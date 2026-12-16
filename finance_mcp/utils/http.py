@@ -6,8 +6,9 @@ import httpx
 
 
 class ProviderError(Exception):
-    def __init__(self, code):
+    def __init__(self, code, *, retryable=True):
         self.code = code
+        self.retryable = retryable
         super().__init__(code)
 
 
@@ -16,9 +17,9 @@ async def request(method, url, **options):
         try:
             async with httpx.AsyncClient(timeout=20) as client:
                 response = await client.request(method, url, **options)
-                if response.status_code < 500 and response.status_code != 429:
+                if response.status_code < 500 and response.status_code not in (408, 429):
                     if response.status_code != 200:
-                        raise ProviderError("provider_http_" + str(response.status_code))
+                        raise ProviderError(f"provider_http_{response.status_code}", retryable=False)
                     try:
                         return response.json()
                     except ValueError:

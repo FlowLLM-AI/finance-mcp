@@ -1,5 +1,5 @@
 <h1 align="center">
-  <a href="https://flowllm-ai.github.io/finance-mcp/"><img src="docs/figure/logo.svg" alt="Finance MCP" width="460"></a>
+  <a href="https://flowllm-ai.github.io/finance-mcp/"><img src="https://raw.githubusercontent.com/FlowLLM-AI/finance-mcp/main/docs/figure/logo.svg" alt="Finance MCP" width="460"></a>
 </h1>
 
 <p align="center"><strong>Finance MCP helps AI agents collect and store market data and news locally, with practical notes on how to use each dataset.</strong></p>
@@ -9,7 +9,7 @@
   <a href="https://pypi.org/project/finance-mcp/"><img src="https://img.shields.io/pypi/v/finance-mcp?style=flat-square&amp;logo=pypi&amp;logoColor=white" alt="PyPI"></a>
   <a href="https://pypi.org/project/finance-mcp/"><img src="https://img.shields.io/pypi/dm/finance-mcp?style=flat-square&amp;logo=pypi&amp;logoColor=white" alt="Monthly downloads"></a>
   <a href="https://github.com/FlowLLM-AI/finance-mcp/graphs/commit-activity"><img src="https://img.shields.io/github/commit-activity/m/FlowLLM-AI/finance-mcp?style=flat-square&amp;logo=github&amp;logoColor=white" alt="Monthly commits"></a>
-  <a href="https://flowllm-ai.github.io/finance-mcp/contributing/#clone-badge"><img src="docs/figure/clones.svg" alt="GitHub clones in the last 14 days"></a>
+  <a href="https://flowllm-ai.github.io/finance-mcp/contributing/#clone-badge"><img src="https://raw.githubusercontent.com/FlowLLM-AI/finance-mcp/main/docs/figure/clones.svg" alt="GitHub clones in the last 14 days"></a>
   <a href="https://github.com/FlowLLM-AI/finance-mcp/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-297ca7?style=flat-square" alt="Apache 2.0"></a>
   <br>
   <a href="https://flowllm-ai.github.io/flowllm/"><img src="https://img.shields.io/badge/Built_with-FlowLLM-4463cf?style=flat-square" alt="FlowLLM"></a>
@@ -22,15 +22,17 @@
 
 ## What is Finance MCP?
 
-Download **CLS news** and **Binance one-minute spot candles** on demand or on a schedule. The bundled agent skill explains [how news revisions affect a backtest](finance_mcp/builtin/skills/finance-mcp/references/cls_news.md) and [why a Shanghai trading day spans two UTC files](finance_mcp/builtin/skills/finance-mcp/references/binance_klines.md). Both notes are in Chinese.
+Download **CLS news** and **Binance one-minute spot candles** on demand or on a schedule. The bundled agent skill explains [how news revisions affect a backtest](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/builtin/skills/finance-mcp/references/cls_news.md) and [why a Shanghai trading day spans two UTC files](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/builtin/skills/finance-mcp/references/binance_klines.md). Both notes are in Chinese.
 
-<img src="docs/figure/finance-mcp-animated.svg" width="100%" alt="News goes to JSONL by Shanghai date and candles to Parquet by UTC date. CLI, MCP, HTTP and Python share jobs. The bundled skill includes field notes.">
+<img src="https://raw.githubusercontent.com/FlowLLM-AI/finance-mcp/main/docs/figure/finance-mcp-animated.svg" width="100%" alt="News goes to JSONL by Shanghai date and candles to Parquet by UTC date. CLI, MCP, HTTP and Python share jobs. The bundled skill includes field notes.">
 
 ## Quickstart
 
 Use Python 3.11 or newer on Linux or macOS. Activate the same Python environment in both terminals.
 
-**1. Install from source**
+**1. Install Finance MCP**
+
+For a published release that supports these examples, run `python -m pip install -U "finance-mcp>=0.2.0"`. To run from source, use the following commands.
 
 ```sh
 git clone https://github.com/FlowLLM-AI/finance-mcp.git
@@ -187,4 +189,4 @@ For a one-off local run, use `finance-mcp start job=cls_news_read limit=5`. The 
 
 [Open an issue](https://github.com/FlowLLM-AI/finance-mcp/issues/new/choose) or [contribute a dataset, field note or code change](https://flowllm-ai.github.io/finance-mcp/contributing/). A reproducible observation about a single field is welcome on its own.
 
-[Apache License 2.0](https://github.com/FlowLLM-AI/finance-mcp/blob/main/LICENSE) · [简体中文](README_ZH.md)
+[Apache License 2.0](https://github.com/FlowLLM-AI/finance-mcp/blob/main/LICENSE) · [简体中文](https://flowllm-ai.github.io/finance-mcp/zh/readme/)

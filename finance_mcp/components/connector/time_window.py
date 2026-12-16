@@ -69,6 +69,11 @@ class TimeWindowConnector(BaseConnector):
         missing = gaps((start, end), [*history.covered, *live.covered])
         if not missing:
             return None
+        # A rolling horizon must not invalidate a token for an unfinished page.
+        if history.page_token and history.window:
+            first, last = history.window
+            if last <= end and any(first < right and left < last for left, right in missing):
+                return history.window
         left, right = missing[-1]
         batch = timedelta(days=self.settings.get("history_batch_days", 7))
         return max(left, right - batch), right

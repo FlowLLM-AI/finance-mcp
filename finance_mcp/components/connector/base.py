@@ -217,7 +217,7 @@ class BaseConnector(BaseComponent, ABC):
         except Exception as exc:
             error = {
                 "code": getattr(exc, "code", type(exc).__name__),
-                "retryable": not isinstance(exc, ValueError),
+                "retryable": getattr(exc, "retryable", not isinstance(exc, ValueError)),
             }
             log.warning("collection %s failed: %s", request.run_id, error["code"])
         status = "succeeded" if created else "unchanged"

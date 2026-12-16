@@ -4,7 +4,9 @@
 
 Use Python 3.11 or newer on Linux or macOS. Activate the same Python environment in both terminals.
 
-**1. Install from source**
+**1. Install Finance MCP**
+
+For a published release that supports these examples, run `python -m pip install -U "finance-mcp>=0.2.0"`. To run from source, use the following commands.
 
 <!-- example setup -->
 

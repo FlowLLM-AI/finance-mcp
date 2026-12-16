@@ -4,7 +4,9 @@
 
 在 Linux 或 macOS 上使用 Python 3.11 及以上版本。两个终端使用同一个 Python 环境。
 
-**1. 从源码安装**
+**1. 安装 Finance MCP**
+
+以下示例需要 0.2.0 或更高版本。可用 `python -m pip install -U "finance-mcp>=0.2.0"` 安装 PyPI 上的正式版，也可以直接从源码安装。
 
 <!-- example setup -->
 

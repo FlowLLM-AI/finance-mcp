@@ -92,6 +92,8 @@ python -m twine check --strict dist/*
 python .github/scripts/check_distributions.py
 ```
 
+发布前，在最后一条命令后加上计划使用的标签，例如 `--tag v0.2.0`。推送到 `main` 会运行检查、部署文档。发布 GitHub Release 才会启动发包流程。
+
 [安装检查](.github/scripts/check_installation.py)核对随包安装的配置、技能和参考文档。[发布流程](.github/workflows/release-python.yml)核对标签，把已测试的文件附到 GitHub Release，正式版还会上传到 PyPI。
 
 在 [PR](.github/PULL_REQUEST_TEMPLATE.md) 中说明用户能看到的变化、验证结果和未测试的部分。另见[开发约定](AGENT.md)和[文档首页](docs/zh/index.md)。

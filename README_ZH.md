@@ -1,5 +1,5 @@
 <h1 align="center">
-  <a href="https://flowllm-ai.github.io/finance-mcp/zh/"><img src="docs/figure/logo.svg" alt="Finance MCP" width="460"></a>
+  <a href="https://flowllm-ai.github.io/finance-mcp/zh/"><img src="https://raw.githubusercontent.com/FlowLLM-AI/finance-mcp/main/docs/figure/logo.svg" alt="Finance MCP" width="460"></a>
 </h1>
 
 <p align="center"><strong>Finance MCP 是一个面向 AI Agent 的金融数据服务，提供行情与新闻的采集、本地存储及数据使用经验。</strong></p>
@@ -9,7 +9,7 @@
   <a href="https://pypi.org/project/finance-mcp/"><img src="https://img.shields.io/pypi/v/finance-mcp?style=flat-square&amp;logo=pypi&amp;logoColor=white" alt="PyPI"></a>
   <a href="https://pypi.org/project/finance-mcp/"><img src="https://img.shields.io/pypi/dm/finance-mcp?style=flat-square&amp;logo=pypi&amp;logoColor=white" alt="月下载量"></a>
   <a href="https://github.com/FlowLLM-AI/finance-mcp/graphs/commit-activity"><img src="https://img.shields.io/github/commit-activity/m/FlowLLM-AI/finance-mcp?style=flat-square&amp;logo=github&amp;logoColor=white" alt="月提交量"></a>
-  <a href="https://flowllm-ai.github.io/finance-mcp/zh/contributing/#克隆量徽章"><img src="docs/figure/clones.svg" alt="近 14 天克隆量"></a>
+  <a href="https://flowllm-ai.github.io/finance-mcp/zh/contributing/#克隆量徽章"><img src="https://raw.githubusercontent.com/FlowLLM-AI/finance-mcp/main/docs/figure/clones.svg" alt="近 14 天克隆量"></a>
   <a href="https://github.com/FlowLLM-AI/finance-mcp/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-297ca7?style=flat-square" alt="Apache 2.0"></a>
   <br>
   <a href="https://flowllm-ai.github.io/flowllm/"><img src="https://img.shields.io/badge/Built_with-FlowLLM-4463cf?style=flat-square" alt="FlowLLM"></a>
@@ -22,15 +22,17 @@
 
 ## Finance MCP 是什么？
 
-你可以按需或定时下载**财联社快讯**和 **Binance 现货分钟线**。内置技能还会告诉 Agent，[快讯修订为什么会影响回测](finance_mcp/builtin/skills/finance-mcp/references/cls_news.md)，以及[为什么查北京时间的一整天要读两个 UTC 文件](finance_mcp/builtin/skills/finance-mcp/references/binance_klines.md)。
+你可以按需或定时下载**财联社快讯**和 **Binance 现货分钟线**。内置技能还会告诉 Agent，[快讯修订为什么会影响回测](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/builtin/skills/finance-mcp/references/cls_news.md)，以及[为什么查北京时间的一整天要读两个 UTC 文件](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/builtin/skills/finance-mcp/references/binance_klines.md)。
 
-<img src="docs/figure/finance-mcp-animated.svg" width="100%" alt="快讯按北京时间写入 JSONL，分钟线按 UTC 日期写入 Parquet。CLI、MCP、HTTP 和 Python 共用任务，内置技能提供数据使用经验。">
+<img src="https://raw.githubusercontent.com/FlowLLM-AI/finance-mcp/main/docs/figure/finance-mcp-animated.svg" width="100%" alt="快讯按北京时间写入 JSONL，分钟线按 UTC 日期写入 Parquet。CLI、MCP、HTTP 和 Python 共用任务，内置技能提供数据使用经验。">
 
 ## 快速开始
 
 在 Linux 或 macOS 上使用 Python 3.11 及以上版本。两个终端使用同一个 Python 环境。
 
-**1. 从源码安装**
+**1. 安装 Finance MCP**
+
+以下示例需要 0.2.0 或更高版本。可用 `python -m pip install -U "finance-mcp>=0.2.0"` 安装 PyPI 上的正式版，也可以直接从源码安装。
 
 ```sh
 git clone https://github.com/FlowLLM-AI/finance-mcp.git
@@ -187,4 +189,4 @@ finance-mcp daemon stop
 
 欢迎[提交 Issue](https://github.com/FlowLLM-AI/finance-mcp/issues/new/choose)，或[贡献数据、使用经验和代码](https://flowllm-ai.github.io/finance-mcp/zh/contributing/)。只写一条亲自验证过的字段使用经验也很有帮助。
 
-[Apache License 2.0](https://github.com/FlowLLM-AI/finance-mcp/blob/main/LICENSE) · [English](README.md)
+[Apache License 2.0](https://github.com/FlowLLM-AI/finance-mcp/blob/main/LICENSE) · [English](https://flowllm-ai.github.io/finance-mcp/readme/)

@@ -15,6 +15,8 @@ A step calls the connector. Set `enable_serve: true` on jobs you intend to publi
 
 Keep each workspace, connector instance, dataset and mode separate. Use a distinct stream when filters change. Incremental and backfill checkpoints are independent. A backfill skips verified intervals unless `rescan` is set.
 
+When a page limit interrupts a time window, return `has_more=true` and a new `next_token` from the provider adapter. The next scheduled run resumes that same window before moving on. A backfill drops the token once the window no longer overlaps missing history.
+
 ## Identify a revision
 
 A `ResourceKey` combines the connector instance, stable source ID and source revision. When the source lacks a revision, hash stable content, excluding fetch times and temporary URLs. This offline check compares keys in memory.
