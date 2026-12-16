@@ -1,154 +1,247 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="368" viewBox="0 0 1000 368"
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="458" viewBox="0 0 1080 458"
      role="img" aria-labelledby="title desc">
-  <title id="title">Finance MCP pairs local financial data with field notes for AI agents</title>
-  <desc id="desc">CLS news goes into daily JSONL files by Shanghai date. Binance one-minute candles go into daily Parquet files by UTC date. CLI, MCP, HTTP and Python share the same jobs. The agent skill includes notes on both datasets.</desc>
+  <title id="title">How an AI agent uses Finance MCP</title>
+  <desc id="desc">An AI agent calls Finance MCP through the CLI, MCP, HTTP or Python SDK. CLS news is saved as JSONL and Binance candles as Parquet. Tushare is marked TODO. The Data Pitfalls Guide helps the agent check news revisions and UTC day boundaries.</desc>
   <defs>
     <style>
       :root {
-        --bg:#f6fafb; --card:#fff; --line:#d6e3e9; --ink:#112f41; --muted:#4f6878;
-        --news:#009478; --price:#316cd4; --wash:#ecf9f6; --ice:#edf4ff; --pipe:#9bb2c3;
+        --ink:#142e42; --secondary:#50667d; --line:#ccd9e4; --track:#9cb1c4;
+        --blue:#326dda; --green:#00866f; --amber:#a46412; --sheet:#f7fafc;
+        --mint:#def7ef; --ice:#e8f1ff; --surface:#fff;
       }
       @media (prefers-color-scheme:dark) {
         :root {
-          --bg:#0e1824; --card:#142131; --line:#304356; --ink:#edf7ff; --muted:#aec4d5;
-          --news:#41dfb7; --price:#79afff; --wash:#133c39; --ice:#1c3454; --pipe:#5a7892;
+          --ink:#eaf2fc; --secondary:#acbfd3; --line:#34475b; --track:#59738e;
+          --blue:#88b5ff; --green:#52ddbc; --amber:#f2bc6a; --sheet:#111e2b;
+          --mint:#103831; --ice:#162e50; --surface:#0d1621;
         }
       }
-      text { font:650 24px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif; letter-spacing:-.55px; fill:var(--ink) }
-      .sub { font-size:18px; font-weight:500; fill:var(--muted); letter-spacing:0 }
-      .code { font:16px ui-monospace,Menlo,Consolas,monospace; letter-spacing:0; fill:var(--muted) }
-      .badge { font-size:17px; letter-spacing:0; font-weight:600 }
-      .plate { fill:var(--card); stroke:var(--line); stroke-width:1.5 }
-      .track,.packet,.art { fill:none; stroke-linejoin:round; stroke-linecap:round }
-      .track { stroke:var(--pipe); stroke-width:2; marker-end:url(#arrow) }
-      .packet { stroke:currentColor; stroke-width:4; stroke-dasharray:18 110; opacity:0 }
-      .news { color:var(--news) }
-      .price { color:var(--price) }
-      .art { stroke:currentColor; stroke-width:2.6 }
-      .halo { fill:currentColor; opacity:0 }
+      text { font:500 19px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif; fill:var(--ink) }
+      .title { font-size:27px; font-weight:700; letter-spacing:-.8px; text-anchor:middle }
+      .heading { font-size:24px; font-weight:650; letter-spacing:-.5px }
+      .label { font-size:20px; font-weight:600 }
+      .detail { fill:var(--secondary) }
+      .todo { font:600 18px ui-monospace,Menlo,Consolas,monospace; fill:var(--amber) }
+      .stroke,.wire,.pulse,.icon { fill:none; stroke-linejoin:round; stroke-linecap:round }
+      .wire { stroke:var(--track); stroke-width:2 }
+      .icon { stroke:currentColor; stroke-width:2.3 }
+      .port { fill:var(--surface); stroke:var(--line); stroke-width:1.6 }
+      .interface { color:var(--secondary) }
+      .news { color:var(--green); --tint:var(--mint); --phase:0s }
+      .price { color:var(--blue); --tint:var(--ice); --phase:-4s }
+      .pulse { stroke:currentColor; stroke-width:4; stroke-dasharray:19 110; opacity:0 }
+      .active { fill:var(--ice); stroke:var(--blue); stroke-width:2; opacity:0 }
+      .focus { fill:var(--tint); opacity:0 }
+      .halo { fill:none; stroke:var(--green); stroke-width:2; opacity:0 }
+      .compact { display:none }
       @media (prefers-reduced-motion:no-preference) {
-        .packet { animation:travel 5.6s var(--start) ease-in-out infinite }
-        .output { animation-delay:calc(var(--start) + 1.15s) }
-        .halo { animation:write 5.6s calc(var(--start) + 2.1s) ease-out infinite }
-        .headline { animation:draw 5.6s var(--start) ease-out infinite }
-        .candle { transform-box:fill-box; transform-origin:center; animation:grow 5.6s var(--start) ease-in-out infinite }
+        /* A four-second round trip. Each interface takes one turn, alternating the two live sources. */
+        .interface .pulse { stroke:var(--blue); animation:request 16s var(--turn) ease-in-out infinite }
+        .interface .forward { animation-delay:calc(var(--turn) + .84s) }
+        .active { animation:select 16s var(--turn) ease-in-out infinite }
+        .halo { animation:ping 4s ease-out infinite; transform-origin:550px 148px }
+        .source .pulse { animation:fetch 8s var(--phase) ease-in-out infinite }
+        .source .focus { animation:source 8s var(--phase) ease-in-out infinite }
+        .tip .focus { animation:read 8s var(--phase) ease-in-out infinite }
+        .guide { animation:feedback 4s -1.7s ease-in-out infinite }
+        .reply { animation:feedback 4s -.85s ease-in-out infinite }
+        .headline { animation:write 8s ease-in-out infinite }
+        .candle { transform-origin:38px 26px; animation:grow 8s -4s ease-in-out infinite }
+        .eyes { transform-origin:94px 145px; animation:blink 4s ease-in-out infinite }
+        .spark { transform-origin:143px 91px; animation:sparkle 4s ease-in-out infinite }
       }
-      @keyframes travel {
-        0% { opacity:0; stroke-dashoffset:19 }
-        4%,14% { opacity:1 }
-        19%,100% { opacity:0; stroke-dashoffset:-99 }
+      @keyframes request {
+        0% { stroke-dashoffset:20; opacity:0 }
+        .7%,3.6% { opacity:1 }
+        4.6%,100% { stroke-dashoffset:-100; opacity:0 }
       }
-      @keyframes write {
-        0% { opacity:.45; r:5px }
-        18%,100% { opacity:0; r:19px }
+      @keyframes select { 0%,2%,10%,100% { opacity:0 } 4%,8% { opacity:1 } }
+      @keyframes ping {
+        0%,33% { opacity:0; transform:scale(.95) }
+        39% { opacity:.65 }
+        59%,100% { opacity:0; transform:scale(1.26) }
       }
-      @keyframes draw {
-        0%,100% { stroke-dasharray:34 34; stroke-dashoffset:0 }
-        5%,87% { stroke-dashoffset:0 }
-        94% { stroke-dashoffset:34 }
+      @keyframes fetch {
+        0%,19% { stroke-dashoffset:20; opacity:0 }
+        20%,27% { opacity:1 }
+        29%,100% { stroke-dashoffset:-100; opacity:0 }
       }
-      @keyframes grow {
-        0%,90%,100% { transform:scaleY(1) }
-        95% { transform:scaleY(.35) }
+      @keyframes source { 0%,24%,43%,100% { opacity:0 } 29%,38% { opacity:1 } }
+      @keyframes read { 0%,32%,50%,100% { opacity:0 } 37%,45% { opacity:1 } }
+      @keyframes feedback {
+        0% { stroke-dashoffset:20; opacity:0 }
+        3%,15% { opacity:1 }
+        20%,100% { stroke-dashoffset:-100; opacity:0 }
       }
-      @media (max-width:600px) {
-        .sub { font-size:23px }
-        .code { display:none }
-        .badge { font-size:21px }
-        text { font-size:28px }
-        .file { transform:translate(0,14px) }
+      @keyframes write { 0%,25%,40%,100% { stroke-dasharray:18 18; stroke-dashoffset:0 } 31% { stroke-dashoffset:18 } }
+      @keyframes grow { 0%,25%,40%,100% { transform:scaleY(1) } 31% { transform:scaleY(.48) } }
+      @keyframes blink { 0%,85%,92%,100% { transform:scaleY(1) } 88% { transform:scaleY(.13) } }
+      @keyframes sparkle { 0%,100% { transform:scale(1) } 44%,80% { transform:scale(.55) } }
+      @media (max-width:680px) {
+        .wide,.interface .icon,.detail { display:none }
+        .compact { display:inline }
+        .interface text { text-anchor:middle; transform:translate(37px,3px); font-size:31px }
+        .title { font-size:32px }
+        .heading { font-size:32px }
+        .source text { transform:translate(0,12px) }
+        .todo { font-size:24px }
+        .label,.tip .compact { font-size:29px }
+        .book-title { text-anchor:middle; transform:translate(32px,-3px); font-size:34px }
+        .book-title:last-of-type { transform:translate(32px,5px) }
       }
     </style>
-    <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse">
-      <circle cx="8" cy="8" r="1.1" fill="var(--pipe)" opacity=".32"/>
-    </pattern>
-    <linearGradient id="tile" x1=".1" y1="0" x2=".85" y2="1">
-      <stop stop-color="#13c699"/><stop offset=".56" stop-color="#009591"/><stop offset="1" stop-color="#1767a9"/>
+    <linearGradient id="brand" x1=".1" y1="0" x2=".85" y2="1">
+      <stop stop-color="#14c99b"/><stop offset=".56" stop-color="#009591"/><stop offset="1" stop-color="#1767a9"/>
     </linearGradient>
-    <marker id="arrow" markerWidth="10" markerHeight="14" refX="8" refY="7" orient="auto" markerUnits="userSpaceOnUse">
-      <path d="M2 1l6 6-6 6" fill="none" stroke="var(--pipe)" stroke-width="2" stroke-linecap="round"/>
+    <linearGradient id="visor" x2="1" y2="1">
+      <stop stop-color="#184465"/><stop offset="1" stop-color="#10263e"/>
+    </linearGradient>
+    <marker id="arrow" markerWidth="12" markerHeight="14" refX="9" refY="7" orient="auto" markerUnits="userSpaceOnUse">
+      <path class="wire" d="m3 1 6 6-6 6"/>
     </marker>
-    <path id="in" pathLength="100" d="M284 100h35c30 0 27 40 54 40h13"/>
-    <path id="out" pathLength="100" d="M608 140h15c32 0 25-40 56-40h31"/>
-    <g id="lane">
-      <rect class="plate" x="30" y="35" width="254" height="130" rx="19"/>
-      <rect class="plate" x="716" y="35" width="254" height="130" rx="19"/>
-      <use href="#in" class="track"/>
-      <use href="#out" class="track"/>
+    <rect id="pill" x="233" y="-24" width="178" height="48" rx="13"/>
+    <g id="row">
+      <use href="#pill" class="port"/>
+      <use href="#pill" class="active"/>
     </g>
-    <g id="saved">
-      <circle cx="941" cy="64" r="5" fill="currentColor"/>
-      <circle cx="941" cy="64" r="5" class="halo"/>
-    </g>
+    <path id="outer" pathLength="100" d="M163 148C204 148 184 49 233 49"/>
+    <path id="inner" pathLength="100" d="M163 148C201 148 190 115 233 115"/>
+    <path id="outerOut" pathLength="100" d="M411 49C460 49 440 148 481 148"/>
+    <path id="innerOut" pathLength="100" d="M411 115C454 115 443 148 481 148"/>
+    <path id="news" pathLength="100" d="M620 148C664 148 652 58 702 58"/>
+    <path id="prices" pathLength="100" d="M620 148H702"/>
+    <path id="toGuide" pathLength="100" d="M550 248V304"/>
+    <path id="toAgent" pathLength="100" d="M193 373H124Q91 373 91 340V248"/>
   </defs>
-  <rect width="1000" height="368" rx="24" fill="var(--bg)"/>
-  <rect width="1000" height="368" rx="24" fill="url(#dots)"/>
-  <use href="#lane"/>
-  <use href="#lane" transform="translate(0 368) scale(1 -1)"/>
-  <!-- Source and file panels stay visible throughout the animation. -->
-  <g class="news" style="--start:-.4s">
-    <use href="#in" class="packet"/>
-    <use href="#out" class="packet output"/>
-    <g transform="translate(49 66)">
-      <rect width="68" height="68" rx="15" fill="var(--wash)"/>
-      <g class="art">
-        <path d="M17 15h30v33q0 5 5 5H22q-5 0-5-5Zm30 9h8v24q0 5-4 5"/>
-        <path d="M24 23h16v7H24Z" fill="currentColor" stroke="none"/>
-        <path d="M24 37h16m-16 7h11" class="headline"/>
+
+  <!-- The same four routes are available to the agent. -->
+  <g class="interface" style="--turn:0s">
+    <use href="#outer" class="wire"/><use href="#outer" class="pulse"/>
+    <use href="#outerOut" class="wire"/><use href="#outerOut" class="pulse forward"/>
+    <use href="#row" y="49"/>
+    <path class="icon" d="m252 41 8 8-8 8m11 0h10"/>
+    <text x="285" y="56" class="label">CLI</text>
+  </g>
+  <g class="interface" style="--turn:-12s">
+    <use href="#inner" class="wire"/><use href="#inner" class="pulse"/>
+    <use href="#innerOut" class="wire"/><use href="#innerOut" class="pulse forward"/>
+    <use href="#row" y="115"/>
+    <path class="icon" d="m250 115 10-10a4.5 4.5 0 0 1 6.4 6.4l-8 8m-4-2 9-9a4.5 4.5 0 0 1 6.4 6.4l-5.6 5.6 4.5 4.5M255 123l6-6"/>
+    <text x="285" y="122" class="label">MCP</text>
+  </g>
+  <g class="interface" style="--turn:-8s">
+    <g transform="translate(0 296) scale(1 -1)">
+      <use href="#inner" class="wire"/><use href="#inner" class="pulse"/>
+      <use href="#innerOut" class="wire"/><use href="#innerOut" class="pulse forward"/>
+    </g>
+    <use href="#row" y="181"/>
+    <g class="icon" transform="translate(-3 0)">
+      <circle cx="265" cy="181" r="11"/>
+      <ellipse cx="265" cy="181" rx="4.5" ry="11"/>
+      <path d="M254 181h22"/>
+    </g>
+    <text x="285" y="188" class="label">HTTP</text>
+  </g>
+  <g class="interface" style="--turn:-4s">
+    <g transform="translate(0 296) scale(1 -1)">
+      <use href="#outer" class="wire"/><use href="#outer" class="pulse"/>
+      <use href="#outerOut" class="wire"/><use href="#outerOut" class="pulse forward"/>
+    </g>
+    <use href="#row" y="247"/>
+    <path class="icon" d="m255 241-6 6 6 6m14-12 6 6-6 6m-4-16-6 20"/>
+    <text x="285" y="254" class="label"><tspan>Python</tspan><tspan class="wide"> SDK</tspan></text>
+  </g>
+
+  <!-- Agent, with a small acknowledgment at the end of each round trip. -->
+  <g class="stroke" stroke="var(--ink)" stroke-width="3.5">
+    <path d="M91 109V91"/>
+    <circle cx="91" cy="87" r="6.5" fill="var(--mint)" stroke="var(--green)"/>
+    <rect x="34" y="135" width="114" height="25" rx="9" fill="var(--ice)"/>
+    <rect x="42" y="109" width="98" height="77" rx="26" fill="var(--surface)"/>
+  </g>
+  <rect x="51" y="119" width="80" height="56" rx="18" fill="url(#visor)"/>
+  <path class="stroke eyes" stroke="#76f8d9" stroke-width="7" d="M78 139v11m32-11v11"/>
+  <path class="stroke" stroke="#b5fff1" stroke-width="3" d="M87 159q7 6 14 0"/>
+  <path class="spark" fill="var(--green)" d="M143 77Q144 90 157 91Q144 92 143 105Q142 92 129 91Q142 90 143 77Z"/>
+  <text x="91" y="229" class="title">AI agent</text>
+
+  <!-- Finance MCP brand mark. -->
+  <rect class="halo" x="502" y="100" width="96" height="96" rx="28"/>
+  <g transform="translate(502 100) scale(.75)">
+    <rect x="4" y="4" width="120" height="120" rx="32" fill="url(#brand)"/>
+    <path d="M32 39a9 9 0 0 1 9-9h61l-7 13a8 8 0 0 1-7 4H51v42a5 5 0 0 1-5 5h-9a5 5 0 0 1-5-5Z" fill="white"/>
+    <path d="M41.5 89v13" stroke="white" stroke-width="5" stroke-linecap="round"/>
+    <path d="M61 63a4 4 0 0 1 4-4h24l-7 13a7 7 0 0 1-6 4H65a4 4 0 0 1-4-4Z" fill="#b2ffdb"/>
+    <path d="M70 54v28" stroke="#b2ffdb" stroke-width="5" stroke-linecap="round"/>
+  </g>
+  <text x="550" y="229" class="title">Finance MCP</text>
+  <g fill="var(--track)">
+    <circle cx="163" cy="148" r="4"/><circle cx="481" cy="148" r="4"/><circle cx="620" cy="148" r="4"/>
+  </g>
+
+  <!-- The dashed Tushare branch never receives a request. -->
+  <g class="source news">
+    <use href="#news" class="wire" marker-end="url(#arrow)"/><use href="#news" class="pulse"/>
+    <rect class="focus" x="709" y="19" width="347" height="78" rx="16"/>
+    <g class="icon" transform="translate(734 36)" style="stroke-width:3">
+      <path d="M4 3h31v33q0 6 6 6H10q-6 0-6-6Zm31 9h9v25q0 5-4 5"/>
+      <path class="headline" d="M12 24h15m-15 9h10"/>
+      <path d="M12 12h15v4H12z" fill="currentColor"/>
+    </g>
+    <text class="heading" x="798" y="54">CLS News</text>
+    <text class="detail" x="798" y="80">JSONL · Shanghai time</text>
+  </g>
+  <g class="source price">
+    <use href="#prices" class="wire" marker-end="url(#arrow)"/><use href="#prices" class="pulse"/>
+    <rect class="focus" x="709" y="109" width="347" height="78" rx="16"/>
+    <g transform="translate(735 125)" fill="currentColor">
+      <path class="icon" style="stroke-width:3" d="M6 17v27M22 3v32"/>
+      <rect x="1" y="23" width="10" height="15" rx="2"/>
+      <rect x="17" y="10" width="10" height="17" rx="2"/>
+      <g class="candle">
+        <path class="icon" style="stroke-width:3" d="M38 0v26"/>
+        <rect x="33" y="6" width="10" height="13" rx="2"/>
       </g>
     </g>
-    <text x="134" y="96">CLS News</text>
-    <text x="134" y="124" class="sub">news_id</text>
-    <g class="file">
-      <path class="art" d="M757 59h-4q-4 0-4 4v5l-4 3 4 3v5q0 4 4 4h4m8-24h4q4 0 4 4v5l4 3-4 3v5q0 4-4 4h-4"/>
-      <text x="790" y="80">JSONL</text>
-      <text x="743" y="112" class="sub">Asia/Shanghai</text>
-      <text x="743" y="141" class="code">20261215.jsonl</text>
-    </g>
-    <use href="#saved"/>
+    <text class="heading" x="798" y="144">Binance</text>
+    <text class="detail" x="798" y="170">1m candles · Parquet · UTC</text>
   </g>
-  <g class="price" style="--start:-3.2s">
-    <g transform="translate(0 368) scale(1 -1)">
-      <use href="#in" class="packet"/>
-      <use href="#out" class="packet output"/>
+  <g class="source">
+    <use href="#news" class="wire" transform="translate(0 296) scale(1 -1)" stroke-dasharray="5 6"/>
+    <g class="icon" transform="translate(757 238)" style="color:var(--amber);stroke-width:3">
+      <ellipse cy="-13" rx="19" ry="8"/>
+      <path d="M-19-13v26a19 8 0 0 0 38 0v-26M-19 0a19 8 0 0 0 38 0"/>
     </g>
-    <g transform="translate(49 234)">
-      <rect width="68" height="68" rx="15" fill="var(--ice)"/>
-      <g fill="currentColor">
-        <path class="art" d="M19 29v25m15-37v30"/>
-        <rect x="14" y="34" width="10" height="15" rx="2"/>
-        <rect x="29" y="23" width="10" height="19" rx="2"/>
-        <g class="candle">
-          <path class="art" d="M49 12v25"/>
-          <rect x="44" y="17" width="10" height="15" rx="2"/>
-        </g>
-      </g>
-    </g>
-    <text x="134" y="264">Binance</text>
-    <text x="134" y="292" class="sub">Spot · 1m</text>
-    <g class="file">
-      <path class="art" d="M748 228h26v23h-26Zm0 8h26m-26 7h26m-17-15v23m9-23v23"/>
-      <text x="790" y="248">Parquet</text>
-      <text x="743" y="280" class="sub">BTCUSDT · UTC</text>
-      <text x="743" y="309" class="code">2026/12/15.parquet</text>
-    </g>
-    <use href="#saved" y="168"/>
+    <text class="heading" x="798" y="234">Tushare <tspan class="todo">(TODO)</tspan></text>
+    <text class="detail" x="798" y="260">China A-shares</text>
   </g>
-  <g text-anchor="middle">
-    <rect x="392" y="48" width="216" height="272" rx="28" class="plate"/>
-    <g transform="translate(463 63) scale(.58)">
-      <rect x="4" y="4" width="120" height="120" rx="32" fill="url(#tile)"/>
-      <path d="M32 39a9 9 0 0 1 9-9h61l-7 13a8 8 0 0 1-7 4H51v42a5 5 0 0 1-5 5h-9a5 5 0 0 1-5-5Z" fill="white"/>
-      <path d="M41.5 89v13" stroke="white" stroke-width="5" stroke-linecap="round"/>
-      <path d="M61 63a4 4 0 0 1 4-4h24l-7 13a7 7 0 0 1-6 4H65a4 4 0 0 1-4-4Z" fill="#b2ffdb"/>
-      <path d="M70 54v28" stroke="#b2ffdb" stroke-width="5" stroke-linecap="round"/>
-    </g>
-    <text x="500" y="166">Finance MCP</text>
-    <text class="sub" x="500" y="194">Skill + field notes</text>
-    <path d="M412 213h176m-88 12v70" stroke="var(--line)" stroke-width="1.5"/>
-    <text class="badge" x="455" y="248">CLI</text>
-    <text class="badge" x="545" y="248">MCP</text>
-    <text class="badge" x="455" y="283">HTTP</text>
-    <text class="badge" x="545" y="283">Python</text>
+
+  <!-- Practical notes travel back to the agent with the bundled skill. -->
+  <g style="color:var(--green)">
+    <use href="#toGuide" class="wire" marker-end="url(#arrow)"/><use href="#toGuide" class="pulse guide"/>
+    <use href="#toAgent" class="wire" marker-end="url(#arrow)"/><use href="#toAgent" class="pulse reply"/>
+  </g>
+  <rect x="193" y="311" width="854" height="125" rx="20" fill="var(--sheet)" stroke="var(--line)" stroke-width="1.6"/>
+  <g class="stroke wide" transform="translate(248 374)" stroke="var(--green)" stroke-width="2.8">
+    <path fill="var(--mint)" d="M0-15q-12-8-28-5v39q16-3 28 5 12-8 28-5v-39q-16-3-28 5Z"/>
+    <path d="M0-15v39M-20-9l11 2m-11 7 11 2m-11 7 7 1"/>
+    <path fill="var(--green)" d="M10-19V2l5-4 5 3v-21Z"/>
+  </g>
+  <text x="295" y="368" class="heading book-title">Data Pitfalls</text>
+  <text x="295" y="396" class="heading book-title">Guide</text>
+  <path d="M462 336v75" stroke="var(--line)" stroke-width="1.5"/>
+  <g class="tip news">
+    <rect class="focus" x="480" y="326" width="548" height="44" rx="10"/>
+    <circle cx="500" cy="348" r="5" fill="currentColor"/>
+    <text class="label" x="518" y="355">CLS News</text>
+    <text class="detail" x="638" y="355">Check edit times before backtesting.</text>
+    <text class="compact" x="695" y="356">Check edit times</text>
+  </g>
+  <g class="tip price">
+    <rect class="focus" x="480" y="378" width="548" height="44" rx="10"/>
+    <circle cx="500" cy="400" r="5" fill="currentColor"/>
+    <text class="label" x="518" y="407">Binance</text>
+    <text class="detail" x="638" y="407">A Shanghai day spans two UTC files.</text>
+    <text class="compact" x="695" y="408">Check UTC dates</text>
   </g>
 </svg>

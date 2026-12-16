@@ -26,7 +26,7 @@
 
 Download **CLS news** and **Binance one-minute spot candles** on demand or on a schedule. Finance MCP saves the data in the server’s `.finance-mcp/resource/` directory. After restarting in the same workspace, use the same `consumer` name to pick up where you left off.
 
-<img src="https://raw.githubusercontent.com/FlowLLM-AI/finance-mcp/main/docs/figure/finance-mcp-animated.svg" width="100%" alt="News goes to JSONL by Shanghai date and candles to Parquet by UTC date. CLI, MCP, HTTP and Python share jobs. The bundled skill includes field notes.">
+<img src="https://raw.githubusercontent.com/FlowLLM-AI/finance-mcp/main/docs/figure/finance-mcp-animated.svg" width="100%" alt="An AI agent calls Finance MCP via CLI, MCP, HTTP or the Python SDK. CLS news and Binance candles are available. Tushare is marked TODO. The Data Pitfalls Guide explains news revisions and UTC day boundaries.">
 
 | Dataset | Local storage | Notes from the built-in skill (in Chinese) |
 | --- | --- | --- |

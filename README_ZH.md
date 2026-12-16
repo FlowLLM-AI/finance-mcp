@@ -26,7 +26,7 @@
 
 按需或定时采集**财联社快讯**和 **Binance 现货分钟线**。Finance MCP 把数据写入服务端的 `.finance-mcp/resource/` 目录。在同一工作区重启服务后，数据仍在。用相同的 `consumer` 名称读取快讯，就能从上次的位置接着读。
 
-<img src="https://raw.githubusercontent.com/FlowLLM-AI/finance-mcp/main/docs/figure/finance-mcp-animated.svg" width="100%" alt="快讯按北京时间写入 JSONL，分钟线按 UTC 日期写入 Parquet。CLI、MCP、HTTP 和 Python 共用任务，内置技能提供数据使用经验。">
+<img src="https://raw.githubusercontent.com/FlowLLM-AI/finance-mcp/main/docs/figure/finance-mcp-animated.svg" width="100%" alt="AI Agent 通过 CLI、MCP、HTTP 或 Python SDK 调用 Finance MCP。已支持财联社快讯和 Binance 分钟线，Tushare 待接入。数据踩坑指南提醒 Agent 留意快讯修订和 UTC 日期边界。">
 
 | 数据 | 本地存储 | 内置 Skill 中的使用经验 |
 | --- | --- | --- |
