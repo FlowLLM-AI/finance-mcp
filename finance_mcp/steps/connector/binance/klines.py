@@ -1,10 +1,10 @@
-"""Closed Binance spot candles, partitioned by symbol and UTC day."""
+"""Binance spot candles. Only closed minutes enter the UTC archive."""
 
 from __future__ import annotations
 
 import asyncio
 import random
-from datetime import UTC, datetime, time, timedelta
+from datetime import UTC, datetime, time, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -21,7 +21,8 @@ if TYPE_CHECKING:
 
 URL = "https://data-api.binance.vision/api/v3/klines"
 MINUTE_MS = 60_000
-COLUMNS = (
+SHANGHAI = timezone(timedelta(hours=8))
+COLUMNS: tuple[str, ...] = (
     "open_time",
     "open",
     "high",
@@ -85,10 +86,10 @@ def _save(root: Path, frame: pd.DataFrame) -> list[str]:
     return written
 
 
-def _candle(row, expected: int) -> tuple:
+def _candle(row, expected: int, duration_ms: int = MINUTE_MS) -> tuple:
     if not isinstance(row, list) or len(row) != 12:
         raise ProviderError("invalid_kline")
-    if row[0] != expected or row[6] != expected + MINUTE_MS - 1:
+    if row[0] != expected or row[6] != expected + duration_ms - 1:
         raise ProviderError("incomplete_klines")
     trades = row[8]
     if type(trades) is not int or not 0 <= trades < 2**63:
@@ -143,6 +144,25 @@ class BinanceKlinesDownloadStep(BaseStep):
         frame = pd.DataFrame.from_records(records, columns=COLUMNS)
         frame["open_time"] = pd.to_datetime(frame["open_time"], unit="ms", utc=True)
         return frame
+
+    @staticmethod
+    async def download_daily(symbol: str = "BTCUSDT") -> dict[str, datetime | Decimal | int]:
+        """Read today's UTC+8 candle with the latest price as its live close."""
+        params = {
+            "symbol": KlinesRequest(symbol=symbol).symbol,
+            "interval": "1d",
+            "timeZone": "8",
+            "limit": 1,
+        }
+        rows = await request("GET", URL, params=params)
+        if not isinstance(rows, list) or len(rows) != 1:
+            raise ProviderError("incomplete_klines")
+        midnight = datetime.now(SHANGHAI).replace(hour=0, minute=0, second=0, microsecond=0)
+        values = _candle(rows[0], int(midnight.timestamp()) * 1000, duration_ms=86_400_000)
+        candle = dict(zip(COLUMNS, (midnight, *values[1:]), strict=True))
+        if candle["low"] == 0:
+            raise ProviderError("invalid_kline")
+        return candle
 
     async def execute(self):
         ctx = self.context

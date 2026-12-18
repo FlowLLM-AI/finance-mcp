@@ -38,6 +38,8 @@ asyncio.run(main())
 
 Each schedule reuses the download Step at startup and on each tick. The Step’s `download()` fetches data into memory via the [HTTP helper](../../finance_mcp/utils/http.py). Its `execute()` checks the target, selects dates and writes through [directory locks and atomic replacement](../../finance_mcp/utils/files.py).
 
+Python callers can use `await BinanceKlinesDownloadStep.download_daily("BTCUSDT")` to fetch one live candle for the current UTC+8 day. The dictionary contains an aware midnight `open_time` and decimal `open` and `close` prices. The close is the latest price during the day. This call never writes to the minute archive.
+
 A write replaces one file at a time. A long candle download saves batches of up to seven days. After an interruption, repeat the fixed range and let the writer merge it with saved rows.
 
 ## Add a source

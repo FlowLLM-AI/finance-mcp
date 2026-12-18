@@ -2,7 +2,8 @@
 
 import asyncio
 from datetime import UTC, datetime
-from unittest.mock import AsyncMock
+from decimal import Decimal
+from unittest.mock import AsyncMock, Mock
 
 import httpx
 import pandas as pd
@@ -186,3 +187,33 @@ async def test_missing_candles_do_not_publish_a_partial_file(app, tmp_path, monk
     result = await app.call("binance_klines_download", days=1)
     assert result.metadata["error"]["code"] == "incomplete_klines"
     assert not list(tmp_path.rglob("*.parquet"))
+
+
+async def test_live_daily_candle_uses_one_shanghai_day(monkeypatch):
+    start = datetime(2025, 1, 1, 16, tzinfo=UTC)
+    clock = Mock(wraps=datetime)
+    clock.now.side_effect = lambda tz: start.replace(minute=1).astimezone(tz)
+    monkeypatch.setattr(klines, "datetime", clock)
+    ms = int(start.timestamp()) * 1000
+    row = [ms, "100", "106", "90", "105.01", "1", ms + 86_399_999, "100", 2, "1", "1", "0"]
+    fetch = AsyncMock(return_value=[row])
+    monkeypatch.setattr(klines, "request", fetch)
+    download = klines.BinanceKlinesDownloadStep.download_daily
+    candle = await download("ETHUSDT")
+    fetch.assert_awaited_once_with(
+        "GET", klines.URL, params={"symbol": "ETHUSDT", "interval": "1d", "timeZone": "8", "limit": 1}
+    )
+    assert str(candle["open_time"]) == "2025-01-02 00:00:00+08:00"
+    assert candle["open"] == 100
+    assert candle["close"] == Decimal("105.01")
+    yesterday = [ms - 86_400_000, *row[1:6], ms - 1, *row[7:]]
+    for rows in ([], [row, row], [yesterday]):
+        fetch.return_value = rows
+        with pytest.raises(http.ProviderError):
+            await download()
+    for index, value in [(6, ms + 59_999), (4, "NaN"), (3, "0")]:
+        invalid = row.copy()
+        invalid[index] = value
+        fetch.return_value = [invalid]
+        with pytest.raises(http.ProviderError):
+            await download()

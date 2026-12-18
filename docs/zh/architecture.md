@@ -38,6 +38,8 @@ asyncio.run(main())
 
 定时任务在启动时和每次触发时复用下载 Step。`download()` 通过 [HTTP 工具](../../finance_mcp/utils/http.py)把数据取到内存。`execute()` 检查目标权限、决定时间范围，调用[文件工具](../../finance_mcp/utils/files.py)加目录锁并原子替换文件。
 
+从 Python 调用 `await BinanceKlinesDownloadStep.download_daily("BTCUSDT")` 可直接读取北京时间当天的一根日 K。返回字典中的 `open_time` 是带时区的午夜时间，`open` 和 `close` 是十进制开盘价和最新价。当天尚未收盘，结果只在内存里使用，不写入分钟线文件。
+
 每次原子替换只涉及一个文件。长区间 K 线按每批最多 7 天保存。中途打断后，可再次下载同一固定区间，写入时会和已有记录合并。
 
 ## 新增数据源
