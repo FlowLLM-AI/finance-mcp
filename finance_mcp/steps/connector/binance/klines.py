@@ -169,7 +169,7 @@ class BinanceKlinesDownloadStep(BaseStep):
         args = ctx.request if isinstance(ctx.request, KlinesRequest) else KlinesRequest(symbol=self.symbol)
         if not ctx.caller.allows(ctx.execution["job"], target=args.symbol):
             raise FlowError("not_found")
-        root = _checked(ctx.app.paths.workspace / "resource" / "binance_klines" / args.symbol)
+        root = _checked(ctx.app.paths.resource / "binance_klines" / args.symbol)
         if self.random_delay_seconds:
             await asyncio.sleep(random.uniform(0, self.random_delay_seconds))
 

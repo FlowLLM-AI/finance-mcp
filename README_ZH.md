@@ -26,7 +26,7 @@
 
 按需或定时采集**财联社快讯**和 **Binance 现货分钟线**。Finance MCP 把数据写入服务端的 `.finance-mcp/resource/` 目录。在同一工作区重启服务后，数据仍在。用相同的 `consumer` 名称读取快讯，就能从上次的位置接着读。
 
-开发版另支持 [Tushare 历史与实时行情](https://flowllm-ai.github.io/finance-mcp/docs/zh/tools/)，并提供共享模拟交易账本和三个只读研究页面。请从本地源码安装开发版，运行方式见 [Studio](https://github.com/FlowLLM-AI/finance-mcp/tree/main/studio)。
+开发版提供 [Tushare 历史与实时数据](https://flowllm-ai.github.io/finance-mcp/docs/zh/tools/)，支持按权限定时采集、分区校验和本地查询。请从源码安装开发版。
 
 <img src="https://raw.githubusercontent.com/FlowLLM-AI/finance-mcp/main/docs/figure/finance-mcp-animated.svg" width="100%" alt="AI Agent 通过 CLI、MCP、HTTP 或 Python SDK 调用 Finance MCP。已支持财联社快讯和 Binance 分钟线，Tushare 按权限启用。数据踩坑指南提醒 Agent 留意快讯修订和 UTC 日期边界。">
 

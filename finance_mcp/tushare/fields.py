@@ -104,10 +104,7 @@ FINA_INDICATOR_FIELDS: list[str] = [
 ]
 
 
-RT_K_FIELDS = ("ts_code", "name", "pre_close", "open", "vol", "trade_time")
-
-
-ETF_RT_K_FIELDS = (
+RT_K_FIELDS = (
     "ts_code",
     "name",
     "pre_close",

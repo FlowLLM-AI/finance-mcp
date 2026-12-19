@@ -4,7 +4,15 @@ import asyncio
 from datetime import datetime
 
 from . import client
-from .collect import SHANGHAI, grid
+from .api import API_REGISTRY
+from .collect import SHANGHAI, slots
+
+SLOTS = slots(15)
+WINDOWS = {
+    f"{prefix}_{slot}": prefix + ("_k" if slot == "0930" else "_min")
+    for prefix in ("rt", "rt_etf")
+    for slot in SLOTS
+}
 
 
 async def capture(store, now, etf=False, threshold=0.8):
@@ -19,8 +27,7 @@ async def capture(store, now, etf=False, threshold=0.8):
         for c, s in basic.select("ts_code", "list_status").iter_rows()
         if s == "L" and c.endswith((".SH", ".SZ"))
     )
-    slots = sorted(x[11:16].replace(":", "") for x in grid(day, "15min"))
-    due = [s for s in slots if s <= now.strftime("%H%M")]
+    due = [s for s in SLOTS if s <= now.strftime("%H%M")]
     if not codes or not due:
         return []
     slot = due[-1]
@@ -32,11 +39,17 @@ async def capture(store, now, etf=False, threshold=0.8):
         return []
     opening = slot == "0930"
     parts = []
-    for i in range(0, len(codes), 900):
-        args = {"ts_code": ",".join(codes[i : i + 900])}
+    endpoint = WINDOWS[name]
+    if opening:
+        # Opening snapshots support exchange wildcards. The timestamp is opt-in.
+        symbols = sorted({code[0] + "*" + code[-3:] for code in codes})
+    else:
+        symbols = [",".join(codes[i : i + 900]) for i in range(0, len(codes), 900)]
+    for symbol in symbols:
+        args = {"ts_code": symbol}
         if not opening:
             args["freq"] = "15MIN"
-        part = await client.query(prefix + ("_k" if opening else "_min"), args)
+        part = await client.query(endpoint, args, API_REGISTRY[endpoint].request_fields)
         if not part.empty:
             parts.append(part)
     if not parts:

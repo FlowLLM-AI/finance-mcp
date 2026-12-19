@@ -4,6 +4,8 @@
 
 [默认配置](../../finance_mcp/builtin/config/default.yaml)下，`finance-mcp start` 在 `127.0.0.1:8080` 提供数据服务，定时下载关闭。同一工作区切换示例前先停止服务。
 
+工作区根目录由 `workspace_dir` 决定。`resource_dir` 是根目录下的相对路径，默认值为 `resource`。例如 `finance-mcp start workspace_dir=/data/finance resource_dir=feeds` 会将数据分别写入 `/data/finance/feeds/tushare`、`/data/finance/feeds/cls_news` 和 `/data/finance/feeds/binance_klines`。
+
 ## 启动参数和客户端地址
 
 | 启动参数 | 默认值 | 作用 |

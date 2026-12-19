@@ -51,7 +51,7 @@ class NewsRead(NewsRange):
 def _directory(ctx) -> Path:
     if not ctx.caller.allows(ctx.execution["job"], target="cls_news"):
         raise FlowError("not_found")
-    root = ctx.app.paths.workspace / "resource" / "cls_news"
+    root = ctx.app.paths.resource / "cls_news"
     if root.resolve() != root:
         raise FlowError("invalid_path")
     return root

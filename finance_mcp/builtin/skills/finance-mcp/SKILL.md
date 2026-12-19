@@ -78,6 +78,8 @@ finance-mcp start jobs.cls_news_cron.enabled=true jobs.binance_klines_cron.enabl
 
 ## Tushare 行情
 
+[使用提醒 · 权限、开盘快照、缺口和版本](references/tushare.md)
+
 先调用 `finance-mcp tushare_catalog` 核对参数与实时标记。远程下载和查询要求鉴权，服务端单独配置 `TUSHARE_TOKEN`。只请求需要的数据，先检查本地分区。
 
 ```sh

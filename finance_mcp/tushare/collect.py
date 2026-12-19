@@ -21,13 +21,16 @@ SHANGHAI = ZoneInfo("Asia/Shanghai")
 CATALOG = json.loads(Path(__file__).with_name("catalog.json").read_text())
 
 
+def slots(step):
+    return [
+        f"{m // 60:02d}{m % 60:02d}"
+        for m in (570, *range(570 + step, 691, step), *range(780 + step, 901, step))
+    ]
+
+
 def grid(day, freq):
     date = datetime.strptime(day, "%Y%m%d").date()
-    step = 1 if freq == "1min" else 15
-    return {
-        f"{date} {m // 60:02d}:{m % 60:02d}:00"
-        for m in [570, *range(570 + step, 691, step), *range(780 + step, 901, step)]
-    }
+    return {f"{date} {s[:2]}:{s[2:]}:00" for s in slots(1 if freq == "1min" else 15)}
 
 
 def minute_gaps(frame, day, freq, codes):
@@ -119,22 +122,29 @@ async def collect(store, name, day, params, *, realtime=False):
     if (
         spec
         and spec.market in ("cn", "cn_etf")
-        and (spec.mode == "mins" or spec.date_param == "trade_date")
+        and ((spec.mode == "mins" and not params) or spec.date_param == "trade_date")
         and open_day(store, day) is False
     ):
         return {"dataset": name, "day": day, "status": "closed"}
     saved = []
     partition = day
-    if spec and spec.mode == "mins":
-        if params:
-            raise ValueError("Minute downloads use the daily security universe")
+    if spec and spec.mode == "mins" and not params:
         frame, saved = await minutes(store, spec, day)
     else:
         args = dict(params)
+        if spec and spec.mode == "mins":
+            if not args.get("ts_code"):
+                raise ValueError("A custom minute query requires ts_code")
+            date = datetime.strptime(day, "%Y%m%d").date()
+            args.setdefault("freq", "1min" if name.endswith("_1min") else "15min")
+            args.setdefault("start_date", f"{date} 09:30:00")
+            args.setdefault("end_date", f"{date} 15:00:00")
         if spec and spec.mode == "static":
             partition = "static"
         date_field = spec.date_param if spec else meta.get("date")
         if date_field:
+            if date_field in args and str(args[date_field]) != day:
+                raise ValueError(f"{date_field} must match day")
             args[date_field] = day
         if spec and spec.mode == "financial":
             partition = params["ts_code"]
@@ -171,6 +181,8 @@ async def collect(store, name, day, params, *, realtime=False):
                 raise ValueError(f"Empty required dataset {name}")
             return {"dataset": name, "day": day, "status": "empty"}
         frame = pd.concat(frames, ignore_index=True)
+        if spec and spec.mode == "mins":
+            frame["freq"] = args["freq"]
         if spec and set(spec.request_fields) - set(frame.columns):
             raise ValueError(f"Incomplete schema for {name}")
         if date_field in frame and not frame[date_field].astype(str).eq(day).all():

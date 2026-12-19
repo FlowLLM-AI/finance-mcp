@@ -9,7 +9,6 @@ from typing import Literal
 from .fields import (
     DAILY_FIELDS,
     ETF_BASIC_FIELDS,
-    ETF_RT_K_FIELDS,
     ETF_SHARE_SIZE_FIELDS,
     FINA_INDICATOR_FIELDS,
     FUND_ADJ_FIELDS,
@@ -82,6 +81,15 @@ API_SPECS: tuple[ApiSpec, ...] = (
         request_variants=(
             (("src", "SW2014"),),
             (("src", "SW2021"),),
+        ),
+        request_fields=(
+            "index_code",
+            "industry_name",
+            "parent_code",
+            "level",
+            "industry_code",
+            "is_pub",
+            "src",
         ),
         sort_fields=("src", "index_code"),
     ),
@@ -328,7 +336,7 @@ API_SPECS: tuple[ApiSpec, ...] = (
         "rt_etf_k",
         "cn_etf",
         "realtime",
-        request_fields=ETF_RT_K_FIELDS,
+        request_fields=RT_K_FIELDS,
     ),
     ApiSpec("rt_etf_min", "cn_etf", "realtime"),
     ApiSpec("rt_etf_min_daily", "cn_etf", "realtime"),

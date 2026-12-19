@@ -26,7 +26,7 @@
 
 Download **CLS news** and **Binance one-minute spot candles** on demand or on a schedule. Finance MCP saves the data in the server’s `.finance-mcp/resource/` directory. After restarting in the same workspace, use the same `consumer` name to pick up where you left off.
 
-The development build adds [historical and live Tushare data](https://flowllm-ai.github.io/finance-mcp/docs/en/tools/), a shared simulation ledger and three read-only research views. Install this build from source. See [Studio](https://github.com/FlowLLM-AI/finance-mcp/tree/main/studio).
+The development build adds [historical and live Tushare data](https://flowllm-ai.github.io/finance-mcp/docs/en/tools/), scheduled collection, partition verification and local queries. Install from source.
 
 <img src="https://raw.githubusercontent.com/FlowLLM-AI/finance-mcp/main/docs/figure/finance-mcp-animated.svg" width="100%" alt="An AI agent calls Finance MCP via CLI, MCP, HTTP or the Python SDK. CLS news and Binance candles are available. Tushare access depends on account permissions. The Data Pitfalls Guide explains news revisions and UTC day boundaries.">
 

@@ -36,13 +36,25 @@ def exclusive(root):
 class LocalStorageOp(StorageOp):
     def open(self, connector, scope):
         workspace = self.app.paths.workspace if self.app else self.settings["workspace"]
-        return LocalResources(workspace, connector)
+        resource_dir = (
+            self.app.config.resource_dir if self.app else self.settings.get("resource_dir", "resource")
+        )
+        return LocalResources(workspace, connector, resource_dir)
 
 
 class LocalResources:
-    def __init__(self, workspace, instance):
+    def __init__(self, workspace, instance, resource_dir="resource"):
         self.instance = instance
-        self.root = child(workspace, "resource", instance, "items")
+        base = Path(workspace).resolve()
+        resources = base / resource_dir
+        if (
+            resources.resolve() != resources
+            or base not in resources.parents
+            or Path(resource_dir).is_absolute()
+        ):
+            raise ValueError("unsafe resource directory")
+        self.root = child(resources, instance, "items")
+        self.prefix = self.root.relative_to(base).as_posix()
         self.state = child(workspace, "state", instance)
 
     def directory(self, key):
@@ -96,7 +108,7 @@ class LocalResources:
             if not saved:
                 saved = SavedResource(
                     key=key,
-                    uri=f"resource/{self.instance}/items/{directory.name}/content{item.suffix}",
+                    uri=f"{self.prefix}/{directory.name}/content{item.suffix}",
                     storage_version=uuid4().hex,
                     sha256=sha,
                     size=len(data),

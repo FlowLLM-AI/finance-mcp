@@ -4,6 +4,8 @@
 
 By [default](../../finance_mcp/builtin/config/default.yaml), `finance-mcp start` serves data jobs on `127.0.0.1:8080`. Scheduled downloads are off. Stop the service before switching examples in the same workspace.
 
+Set `workspace_dir` to the workspace root and `resource_dir` to a relative path under it (default `resource`). For example, `finance-mcp start workspace_dir=/data/finance resource_dir=feeds` puts the three sources under `/data/finance/feeds/`.
+
 ## Startup options and client addresses
 
 | Startup option | Default | Purpose |

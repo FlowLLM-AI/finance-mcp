@@ -10,7 +10,7 @@ from pydantic import Field
 from ..tushare import Market
 from ..tushare.api import API_REGISTRY
 from ..tushare.collect import CATALOG, SHANGHAI, collect, open_day
-from ..tushare.live import capture
+from ..tushare.live import WINDOWS, capture
 from ..utils.http import ProviderError
 
 __all__ = ["Catalog", "Coverage", "Download", "Read", "Realtime"]
@@ -37,7 +37,10 @@ class Batch(Request):
 class MarketStep(BaseStep):
     @property
     def store(self):
-        return Market(self.context.app.paths.workspace / "tushare")
+        path = self.context.app.paths.resource / "tushare"
+        if path.resolve() != path:
+            raise FlowError("invalid_path")
+        return Market(path)
 
     def check(self, name):
         ctx = self.context
@@ -115,7 +118,7 @@ class Coverage(MarketStep):
 
     async def execute(self):
         req = self.context.request
-        self.check(req.dataset)
+        self.check(WINDOWS.get(req.dataset, req.dataset))
         info = self.store.info(req.dataset, req.partition)
         ok = bool(
             info
@@ -132,7 +135,7 @@ class Read(MarketStep):
 
     async def execute(self):
         req = self.context.request
-        self.check(req.dataset)
+        self.check(WINDOWS.get(req.dataset, req.dataset))
         store = self.store
         info = store.info(req.dataset, req.partition)
         if not info:

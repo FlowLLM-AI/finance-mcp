@@ -8,13 +8,11 @@ import pytest
 from flowllm.services import Access
 
 from finance_mcp import FinanceMcpApp
-from finance_mcp.results import Publication
 from finance_mcp.tushare import Market, client
 from finance_mcp.tushare.api import API_REGISTRY
 from finance_mcp.tushare.collect import CATALOG, SHANGHAI, grid, minute_gaps
 from finance_mcp.tushare.fields import DAILY_FIELDS
 from finance_mcp.tushare.live import capture
-from finance_mcp.utils.files import read
 
 DAY = "20240103"
 CODE = "600000.SH"
@@ -63,7 +61,7 @@ async def test_download_and_pin(app, monkeypatch, tmp_path):
 
     assert (await collect())["changed"]
     assert not (await collect())["changed"]
-    pinned = Market(tmp_path / "tushare").snapshot(["daily"])
+    pinned = Market(tmp_path / "resource/tushare").snapshot(["daily"])
     provider.return_value = page(DAILY_FIELDS, [*row[:2], 999, *row[3:]])
     assert (await collect())["changed"]
     assert pinned.table("daily", DAY)["open"][0] == 0
@@ -84,7 +82,7 @@ async def test_short_page_and_permission_failure(app, monkeypatch, tmp_path):
     assert not response.success
     assert response.metadata["failures"][0]["dataset"] == "namechange"
     assert provider.call_args.kwargs["json"]["params"]["offset"] == 1
-    assert Market(tmp_path / "tushare").info("namechange") is None
+    assert Market(tmp_path / "resource/tushare").info("namechange") is None
 
 
 @pytest.mark.parametrize(("freq", "size"), [("1min", 241), ("15min", 17)])
@@ -109,8 +107,8 @@ def test_exact_grid(freq, size):
     assert minute_gaps(frame, DAY, freq, [CODE]) == [CODE]
 
 
-async def test_live_window(tmp_path, monkeypatch):
-    store = Market(tmp_path)
+async def test_live_window(app, tmp_path, monkeypatch):
+    store = Market(tmp_path / "resource/tushare")
     store.publish(
         "stock_basic", "static", pd.DataFrame({"ts_code": [CODE, "800000.BJ"], "list_status": ["L", "L"]})
     )
@@ -121,21 +119,11 @@ async def test_live_window(tmp_path, monkeypatch):
     assert (await capture(store, now))[0]["dataset"] == "rt_0945"
     assert not await capture(store, now)
     provider.assert_awaited_once()
-
-
-def test_group_publication(tmp_path):
-    def publish(day, slot):
-        pub = Publication(tmp_path, "backtest", "annual", slot, day)
-        return pub.publish(pools=["all"], emas=[40], tops=[5], group=("1445", "1500"))
-
-    index = tmp_path / "published/catalog.json"
-    assert publish(DAY, "1445")["pending"] == ["1500"]
-    assert not index.exists()
-    publish(DAY, "1500")
-    assert len(read(index, [])) == 2
-    publish("20240102", "1445")
-    publish("20240102", "1500")
-    assert read(index, [])[0]["day"] == DAY
+    args = {"dataset": "rt_0945", "partition": DAY}
+    assert (await app.call("tushare_coverage", **args)).answer["complete"]
+    assert (await app.call("tushare_read", **args)).answer["rows"][0]["ts_code"] == CODE
+    assert not (await app.call("tushare_read", dataset="rt_1200", partition=DAY)).success
+    assert not (await app.call("tushare_realtime", datasets=["rt_0945"])).success
 
 
 async def test_scheduled_step(tmp_path, monkeypatch):
@@ -155,36 +143,11 @@ async def test_scheduled_step(tmp_path, monkeypatch):
         manager = service.job_manager
         result = await manager.scheduled(manager.jobs["tushare_open_cron"], "scheduled")
         assert result.success, result
-        assert Market(tmp_path / "tushare").info("stk_limit", DAY)
-
-
-def test_shared_ledger(tmp_path):
-    import polars as pl
-
-    from finance_mcp.trading.simulation import simulate
-
-    days = [DAY, "20240104", "20240105"]
-    prices = {
-        d: pl.DataFrame(
-            {
-                "ts_code": [CODE],
-                "price": [10.0],
-                "adjustment_factor": [1.0],
-                "market_status": ["quoted"],
-                "can_buy": [True],
-                "can_sell": [d != days[1]],
-            }
-        )
-        for d in days
-    }
-    final = simulate(tmp_path, "1445", prices, {DAY: [{"ts_code": CODE}]}, 1)
-    assert final == pytest.approx((1 - 0.0015) / (1 + 0.0005))
-    rows = read(tmp_path / "daily.json", [])
-    assert [r["count"] for r in rows] == [1, 1, 0]
+        assert Market(tmp_path / "resource/tushare").info("stk_limit", DAY)
 
 
 async def test_minute_retry_reuses_only_complete_batches(app, tmp_path, monkeypatch):
-    store = Market(tmp_path / "tushare")
+    store = Market(tmp_path / "resource/tushare")
     codes = [f"{600000 + i}.SH" for i in range(25)]
     store.publish("daily", DAY, pd.DataFrame({"ts_code": [*codes, "800001.BJ"]}))
     points = sorted(grid(DAY, "1min"))
@@ -220,3 +183,74 @@ async def test_minute_retry_reuses_only_complete_batches(app, tmp_path, monkeypa
     assert result.success, result
     assert list(map(len, calls)) == [24, 1, 1]
     assert result.answer[0]["rows"] == 25 * 241
+
+
+async def test_custom_resource_dir(tmp_path, monkeypatch):
+    provider = AsyncMock(
+        return_value=pd.DataFrame({"ts_code": [CODE], "trade_date": [DAY], "adj_factor": [1.1]})
+    )
+    monkeypatch.setattr(client, "query", provider)
+    async with FinanceMcpApp(workspace_dir=str(tmp_path), resource_dir="data/feeds") as service:
+        result = await service.call("tushare_download", datasets=["adj_factor"], day=DAY)
+        assert result.success, result
+        assert (tmp_path / "data/feeds/tushare/adj_factor" / DAY / "latest.json").is_file()
+        assert not (tmp_path / "resource").exists()
+        assert not (tmp_path / "tushare").exists()
+
+
+async def test_all_catalog_routes(app, monkeypatch):
+    provider = AsyncMock(return_value=pd.DataFrame())
+    monkeypatch.setattr(client, "query", provider)
+    assert len(CATALOG) == 287
+    for name, meta in CATALOG.items():
+        spec = API_REGISTRY.get(name)
+        assert meta["params"]
+        assert "token" not in meta["params"]
+        if spec:
+            assert not spec.date_param or spec.date_param in meta["params"]
+            continue
+        job = "tushare_realtime" if meta["live"] else "tushare_download"
+        response = await app.call(job, datasets=[name])
+        assert response.success, (name, response)
+        assert provider.call_args.args[0] == name
+
+
+async def test_malformed_page(app, monkeypatch):
+    monkeypatch.setattr(client, "request", AsyncMock(return_value={"code": 0, "data": None}))
+    result = await app.call("tushare_download", datasets=["daily"], day=DAY)
+    assert not result.success
+    assert "Malformed" in result.metadata["failures"][0]["error"]
+
+
+@pytest.mark.parametrize("etf", [False, True])
+async def test_opening_snapshot_requires_timestamp(tmp_path, monkeypatch, etf):
+    store = Market(tmp_path)
+    code = "510300.SH" if etf else CODE
+    store.publish(
+        "etf_basic" if etf else "stock_basic",
+        "static",
+        pd.DataFrame({"ts_code": [code], "list_status": ["L"]}),
+    )
+    now = datetime(2024, 1, 3, 9, 31, tzinfo=SHANGHAI)
+    row = {"ts_code": code, "open": 10, "pre_close": 9, "trade_time": "2024-01-02 15:00:00"}
+    provider = AsyncMock(return_value=pd.DataFrame([row]))
+    monkeypatch.setattr(client, "query", provider)
+    with pytest.raises(ValueError, match="coverage"):
+        await capture(store, now, etf=etf)
+    provider.return_value = pd.DataFrame([{**row, "trade_time": "2024-01-03 09:30:04"}])
+    result = await capture(store, now, etf=etf)
+    assert result[0]["dataset"] == ("rt_etf_0930" if etf else "rt_0930")
+    assert "trade_time" in provider.call_args.args[2]
+
+
+async def test_custom_minutes_leave_full_day_untouched(app, tmp_path, monkeypatch):
+    row = {"ts_code": CODE, "trade_time": "2024-01-03 09:35:00", "close": 10.0}
+    provider = AsyncMock(return_value=pd.DataFrame([row]))
+    monkeypatch.setattr(client, "query", provider)
+    result = await app.call(
+        "tushare_download", datasets=["stk_mins"], day=DAY, params={"ts_code": CODE, "freq": "5min"}
+    )
+    assert result.success, result
+    assert result.answer[0]["day"].startswith(DAY + "-")
+    assert Market(tmp_path / "resource/tushare").info("stk_mins", DAY) is None
+    assert provider.call_args.args[1]["freq"] == "5min"

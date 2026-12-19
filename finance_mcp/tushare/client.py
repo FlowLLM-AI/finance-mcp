@@ -34,9 +34,17 @@ async def query(endpoint, params, fields=(), *, paginated=False):
         )
         if result.get("code") != 0:
             raise ProviderError(f"tushare_{result.get('code')}", retryable=False)
-        data = result["data"]
+        data = result.get("data")
+        if (
+            not isinstance(data, dict)
+            or not isinstance(data.get("items"), list)
+            or not isinstance(data.get("fields"), list)
+        ):
+            raise ValueError("Malformed Tushare response")
         items = data["items"]
         if not items:
+            if data.get("has_more"):
+                raise ValueError("Empty intermediate page")
             break
         if items == previous or (columns is not None and columns != data["fields"]):
             raise ValueError("Repeated page or changed schema")

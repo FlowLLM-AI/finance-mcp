@@ -75,6 +75,7 @@ finance-mcp tushare_realtime 'datasets=["rt_k"]' 'params={"ts_code":"600000.SH"}
 
 - `tushare_catalog` 读取随包提供的[接口目录](../../finance_mcp/tushare/catalog.json)。`docs` 对应 [Tushare 文档](https://tushare.pro/document/2)的页面编号。287 个逻辑名称包含频率变体和 VIP 接口。54 项使用专用规则，其余使用通用参数转发。目录不代表当前账号全部可用。`pro_bar` 需另装 `python -m pip install '.[bar]'`。
 - 历史下载的 `day` 是上海日期，`days` 向前计数并包含当日。静态资料只下载一次。实时查询只允许当天。分钟线以日线证券为准，沪深逐代码逐时间点检查，排除北交所。ETF 还需 `etf_basic` 和 `fund_daily`。已完成的小批次可在中断后复用。失败详情见 `metadata.failures`。
-- 每个已发布分区保存在 `tushare/<dataset>/<partition>/`。`latest.json` 指向按内容摘要命名的 Parquet。静态表传 `static`，按日表传日期，自定义参数查询使用返回的 `day` 作为分区键。`tushare_read` 支持 `columns`、`offset`、`limit`，每次最多 2,000 行。`tushare_coverage` 校验指定文件的完整性。
+- 每个已发布分区保存在 `<workspace_dir>/<resource_dir>/tushare/<dataset>/<partition>/`。`latest.json` 指向按内容摘要命名的 Parquet。静态表传 `static`，按日表传日期，自定义参数查询使用返回的 `day` 作为分区键。`tushare_read` 支持 `columns`、`offset`、`limit`，每次最多 2,000 行。`tushare_coverage` 校验指定文件的完整性。
 - [定时配置](../../finance_mcp/builtin/config/default.yaml)默认关闭。`tushare_daily_cron` 在 16:00 和 20:00 刷新基础表和最近七天，`tushare_reference_cron` 在早上单独刷新基础表，`tushare_open_cron` 在 09:26 补涨跌停价，`tushare_minutes_cron` 在盘后补 15 分钟线，`tushare_minute_repair_cron` 在 22:00 补 1 分钟线。`tushare_live_cron` 与 `tushare_etf_cron` 分别发布股票与 ETF 开盘快照和已结束的 15 分钟窗口。盘中采集依赖交易日历和证券基础表，覆盖率低于 80% 时拒绝发布。其他接口可在 cron_steps 中复用 `tushare_download` 并设置 `batch.datasets`、`batch.params`。
-- 研究服务只读已发布的行情。此应用只注册 Job 和 Step，共享模拟账本和结果读取代码不会在数据服务中启动模型任务。
+- 定时窗口通过 `tushare_read dataset=rt_0945` 等读取，分区为交易日。开盘和分钟窗口分别沿用对应实时接口的授权。
+- 自定义分钟查询需指定 `params.ts_code`，可选 `freq`、`start_date` 和 `end_date`。结果单独保存，不覆盖整日分区。
