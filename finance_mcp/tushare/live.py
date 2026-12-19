@@ -71,7 +71,7 @@ async def capture(store, now, etf=False, threshold=0.8):
             & frame.amount.ge(0)
         )
         frame["freq"] = "15min"
-    frame = frame[use].drop_duplicates("ts_code", keep="last")
+    frame = frame.loc[use, :].drop_duplicates("ts_code", keep="last")
     coverage = len(frame) / len(codes)
     if coverage < threshold:
         raise ValueError(f"Insufficient coverage {coverage:.3f} for {name}")

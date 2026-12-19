@@ -3,6 +3,7 @@
 import asyncio
 import os
 import time
+from importlib import import_module
 
 from ..utils.http import ProviderError, request
 
@@ -63,7 +64,7 @@ async def query(endpoint, params, fields=(), *, paginated=False):
 async def pro_bar(params):
     """The SDK computes adjusted prices locally. Route its raw reads through our quota."""
     try:
-        import tushare
+        tushare = import_module("tushare")
     except ImportError as exc:
         raise ValueError("Install finance-mcp[bar] for pro_bar") from exc
     loop = asyncio.get_running_loop()

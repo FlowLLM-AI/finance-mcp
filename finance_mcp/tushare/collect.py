@@ -81,7 +81,7 @@ async def minutes(store, spec, day) -> tuple[pd.DataFrame, list[Path]]:
     if store.info(spec.name, day):
         cached = pd.read_parquet(store.snapshot([spec.name], day, day).path(spec.name, day))
         pending = minute_gaps(cached, day, freq, codes)
-        frames.append(cached[cached.ts_code.isin(codes - set(pending))])
+        frames.append(cached.loc[cached.ts_code.isin(codes - set(pending)), :])
     checkpoint = store.folder(spec.name, day) / "partial"
     saved = []
     for i in range(0, len(pending), batch):
@@ -185,7 +185,7 @@ async def collect(store, name, day, params, *, realtime=False):
             frame["freq"] = args["freq"]
         if spec and set(spec.request_fields) - set(frame.columns):
             raise ValueError(f"Incomplete schema for {name}")
-        if date_field in frame and not frame[date_field].astype(str).eq(day).all():
+        if date_field in frame and not frame[date_field].astype(str).eq(day).to_numpy().all():
             raise ValueError("Provider returned a different date")
     if spec and spec.sort_fields:
         frame = frame.sort_values(list(spec.sort_fields), kind="stable").reset_index(drop=True)

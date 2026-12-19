@@ -108,7 +108,7 @@ jobs:
           cat "$RUNNER_TEMP/minimum.txt"
           echo "PIP_CONSTRAINT=$RUNNER_TEMP/minimum.txt" >> "$GITHUB_ENV"
       - name: Install the candidate wheel
-        run: python -m pip install dist/*.whl
+        run: bash .github/scripts/install_candidate.sh dist/*.whl
       - name: Check the CLI and packaged resources without development dependencies
         working-directory: ${{ runner.temp }}
         run: |
