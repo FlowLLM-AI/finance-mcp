@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1080" height="458" viewBox="0 0 1080 458"
      role="img" aria-labelledby="title desc">
   <title id="title">How an AI agent uses Finance MCP</title>
-  <desc id="desc">An AI agent calls Finance MCP through the CLI, MCP, HTTP or Python SDK. CLS news is saved as JSONL and Binance candles as Parquet. Tushare is marked TODO. The Data Pitfalls Guide helps the agent check news revisions and UTC day boundaries.</desc>
+  <desc id="desc">An AI agent calls Finance MCP through the CLI, MCP, HTTP or Python SDK. CLS news is saved as JSONL and Binance candles as Parquet. Tushare access requires permission. The Data Pitfalls Guide helps the agent check news revisions and UTC day boundaries.</desc>
   <defs>
     <style>
       :root {
@@ -21,7 +21,7 @@
       .heading { font-size:24px; font-weight:650; letter-spacing:-.5px }
       .label { font-size:20px; font-weight:600 }
       .detail { fill:var(--secondary) }
-      .todo { font:600 18px ui-monospace,Menlo,Consolas,monospace; fill:var(--amber) }
+      .provider { font:600 18px ui-monospace,Menlo,Consolas,monospace; fill:var(--amber) }
       .stroke,.wire,.pulse,.icon { fill:none; stroke-linejoin:round; stroke-linecap:round }
       .wire { stroke:var(--track); stroke-width:2 }
       .icon { stroke:currentColor; stroke-width:2.3 }
@@ -84,7 +84,7 @@
         .title { font-size:32px }
         .heading { font-size:32px }
         .source text { transform:translate(0,12px) }
-        .todo { font-size:24px }
+        .provider { font-size:24px }
         .label,.tip .compact { font-size:29px }
         .book-title { text-anchor:middle; transform:translate(32px,-3px); font-size:34px }
         .book-title:last-of-type { transform:translate(32px,5px) }
@@ -179,7 +179,7 @@
     <circle cx="163" cy="148" r="4"/><circle cx="481" cy="148" r="4"/><circle cx="620" cy="148" r="4"/>
   </g>
 
-  <!-- The dashed Tushare branch never receives a request. -->
+  <!-- Optional provider access. -->
   <g class="source news">
     <use href="#news" class="wire" marker-end="url(#arrow)"/><use href="#news" class="pulse"/>
     <rect class="focus" x="709" y="19" width="347" height="78" rx="16"/>
@@ -212,7 +212,7 @@
       <ellipse cy="-13" rx="19" ry="8"/>
       <path d="M-19-13v26a19 8 0 0 0 38 0v-26M-19 0a19 8 0 0 0 38 0"/>
     </g>
-    <text class="heading" x="798" y="234">Tushare <tspan class="todo">(TODO)</tspan></text>
+    <text class="heading" x="798" y="234">Tushare <tspan class="provider">(Pro)</tspan></text>
     <text class="detail" x="798" y="260">China A-shares</text>
   </g>
 

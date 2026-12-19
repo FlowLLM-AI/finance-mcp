@@ -1,6 +1,6 @@
 ---
 name: finance-mcp
-description: 用 finance-mcp CLI 下载、定时更新和读取本地财联社快讯，下载 Binance 现货分钟线。包含快讯修订、阅读进度、K 线收盘延迟和跨日读取的数据使用经验。
+description: 用 finance-mcp CLI 下载、定时更新和读取本地财联社快讯，下载 Binance 现货分钟线和按权限获取 Tushare 数据。包含快讯修订、阅读进度、K 线收盘延迟和跨日读取的数据使用经验。
 ---
 
 # Finance MCP
@@ -75,3 +75,16 @@ finance-mcp start jobs.cls_news_cron.enabled=true jobs.binance_klines_cron.enabl
 ```json
 {"name": "cls_news_read", "arguments": {"limit": 5}}
 ```
+
+## Tushare 行情
+
+先调用 `finance-mcp tushare_catalog` 核对参数与实时标记。远程下载和查询要求鉴权，服务端单独配置 `TUSHARE_TOKEN`。只请求需要的数据，先检查本地分区。
+
+```sh
+finance-mcp tushare_coverage dataset=daily 'partition="20261218"'
+finance-mcp tushare_download 'datasets=["daily"]' 'day="20261218"'
+finance-mcp tushare_read dataset=daily 'partition="20261218"' limit=5
+finance-mcp tushare_realtime 'datasets=["rt_k"]' 'params={"ts_code":"600000.SH"}'
+```
+
+MCP 对应 `tushare_read`，参数 `{"dataset":"daily","partition":"20261218","limit":5}`。`day` 为含当日的截止日期，`days` 向前计数。自定义参数下载后，用返回的 `day` 作分区键。读取失败时检查 `metadata.error`，批量下载的失败明细在 `metadata.failures`。

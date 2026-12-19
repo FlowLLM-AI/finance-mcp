@@ -2,7 +2,7 @@
 
 [中文](../zh/configuration.md)
 
-By [default](../../finance_mcp/builtin/config/default.yaml), `finance-mcp start` serves all three data jobs on `127.0.0.1:8080`. Scheduled downloads are off. Stop the service before switching examples in the same workspace.
+By [default](../../finance_mcp/builtin/config/default.yaml), `finance-mcp start` serves data jobs on `127.0.0.1:8080`. Scheduled downloads are off. Stop the service before switching examples in the same workspace.
 
 ## Startup options and client addresses
 
@@ -85,7 +85,7 @@ Keep only the switch you need. The scheduler uses `Asia/Shanghai` and adds a ran
 
 Set `jobs.<job>.enable_serve=false` to hide a job from the remote CLI, HTTP and MCP. The SDK and scheduler are unaffected. Use `jobs.<job>.requires_auth=true` to exclude it from anonymous access.
 
-With no credentials configured, any local process can call the data jobs. To expose only the news reader among them, disable both downloads.
+With no credentials configured, local processes can list the catalog and use news and Binance jobs. Disable the two public downloads to keep the reader and catalog.
 
 ```sh
 finance-mcp start jobs.cls_news_download.enable_serve=false jobs.binance_klines_download.enable_serve=false
@@ -115,7 +115,7 @@ access:
         cls_news_read: {targets: [cls_news]}
 ```
 
-Start with `finance-mcp start config=news.yaml`. Give the client the reader token as its `FLOWLLM_TOKEN`. The reader can call `finance-mcp health_check`, `finance-mcp help` and `finance-mcp build_skill`. Of the three data jobs, it can only read saved news and can advance a cursor if it sends `consumer`. Omit that field for previews.
+Start with `finance-mcp start config=news.yaml`. Give the client the reader token as its `FLOWLLM_TOKEN`. The reader can call `finance-mcp health_check`, `finance-mcp help` and `finance-mcp build_skill`. Of the data jobs, it can only read saved news and can advance a cursor if it sends `consumer`. Omit that field for previews.
 
 ## Check or stop the service
 

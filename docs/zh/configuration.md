@@ -2,7 +2,7 @@
 
 [English](../en/configuration.md)
 
-[默认配置](../../finance_mcp/builtin/config/default.yaml)下，`finance-mcp start` 在 `127.0.0.1:8080` 提供三个数据任务，定时下载关闭。同一工作区切换示例前先停止服务。
+[默认配置](../../finance_mcp/builtin/config/default.yaml)下，`finance-mcp start` 在 `127.0.0.1:8080` 提供数据服务，定时下载关闭。同一工作区切换示例前先停止服务。
 
 ## 启动参数和客户端地址
 
@@ -85,7 +85,7 @@ finance-mcp start jobs.cls_news_cron.enabled=true jobs.binance_klines_cron.enabl
 
 `jobs.<任务名>.enable_serve=false` 同时隐藏该任务的 CLI、HTTP 和 MCP 入口。它不影响 SDK 或定时任务。要保留接口但禁止匿名调用，可设置 `jobs.<任务名>.requires_auth=true`。
 
-没有配置令牌时，本机其他进程也能调用三个数据任务。若只想提供快讯查询，可以关闭两个下载接口。
+没有配置令牌时，本机其他进程也能读取目录、调用快讯和币安任务。可以关闭两个公开下载接口，保留快讯查询和目录。
 
 ```sh
 finance-mcp start jobs.cls_news_download.enable_serve=false jobs.binance_klines_download.enable_serve=false
@@ -115,7 +115,7 @@ access:
         cls_news_read: {targets: [cls_news]}
 ```
 
-执行 `finance-mcp start config=news.yaml`。将读者令牌交给客户端，作为客户端的 `FLOWLLM_TOKEN`。读者可以执行 `finance-mcp health_check`、`finance-mcp help` 和 `finance-mcp build_skill`，三个数据任务中只能查本地快讯，传入 `consumer` 也会推进阅读进度，临时查看时请省略这个参数。
+执行 `finance-mcp start config=news.yaml`。将读者令牌交给客户端，作为客户端的 `FLOWLLM_TOKEN`。读者可以执行 `finance-mcp health_check`、`finance-mcp help` 和 `finance-mcp build_skill`，数据任务中只能查本地快讯，传入 `consumer` 也会推进阅读进度，临时查看时请省略这个参数。
 
 ## 查看状态与停止服务
 

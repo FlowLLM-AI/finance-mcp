@@ -2,7 +2,7 @@
 
 [English](../en/tools.md)
 
-运行 `finance-mcp start` 后，在另一个终端执行 `finance-mcp help`，查看当前身份可用的任务。三个数据任务默认都能通过服务调用。远程 CLI、HTTP 路径和默认 MCP 工具共用任务名，JSON 请求体只包含任务参数。见[四种接入方式](api.md)。
+运行 `finance-mcp start` 后，在另一个终端执行 `finance-mcp help`，查看当前身份可用的任务。Tushare 下载与本地分区查询需要鉴权。远程 CLI、HTTP 路径和默认 MCP 工具共用任务名，JSON 请求体只包含任务参数。见[四种接入方式](api.md)。
 
 ## 数据任务
 
@@ -51,3 +51,30 @@ finance-mcp cls_news_read consumer=desk limit=50
 用 `finance-mcp help name=cls_news_read` 查看已安装版本的参数定义。[默认配置](../../finance_mcp/builtin/config/default.yaml)还定义了两个可选定时任务。
 
 [配置与调度](configuration.md) · [文档首页](index.md)
+
+## Tushare 历史与实时行情
+
+从仓库根目录安装本地开发版。在服务端环境设置 `TUSHARE_TOKEN` 和私有 `FLOWLLM_TOKEN`。前者只供服务访问数据源，后者用于客户端访问本服务。每个服务进程的限流由 `TUSHARE_RPM` 控制，默认每分钟 180 次。账户权限、积分和每个接口的限额仍由供应商决定。
+
+```sh
+python -m pip install .
+finance-mcp start workspace_dir="$HOME/market/finance" jobs.tushare_daily_cron.enabled=true
+```
+
+在另一个终端设置同一服务令牌后调用。示例会实际消耗额度，先看目录再选接口。
+
+```sh
+finance-mcp tushare_catalog
+finance-mcp tushare_download 'datasets=["trade_cal","stock_basic","namechange"]'
+finance-mcp tushare_download 'datasets=["daily","adj_factor","stk_limit","index_weight","daily_basic","bak_basic"]' 'day="20261218"' days=7
+finance-mcp tushare_download 'datasets=["stk_mins"]' 'day="20261218"'
+finance-mcp tushare_coverage dataset=daily 'partition="20261218"'
+finance-mcp tushare_read dataset=daily 'partition="20261218"' 'columns=["ts_code","close"]' limit=5
+finance-mcp tushare_realtime 'datasets=["rt_k"]' 'params={"ts_code":"600000.SH"}'
+```
+
+- `tushare_catalog` 读取随包提供的[接口目录](../../finance_mcp/tushare/catalog.json)。`docs` 对应 [Tushare 文档](https://tushare.pro/document/2)的页面编号。287 个逻辑名称包含频率变体和 VIP 接口。54 项使用专用规则，其余使用通用参数转发。目录不代表当前账号全部可用。`pro_bar` 需另装 `python -m pip install '.[bar]'`。
+- 历史下载的 `day` 是上海日期，`days` 向前计数并包含当日。静态资料只下载一次。实时查询只允许当天。分钟线以日线证券为准，沪深逐代码逐时间点检查，排除北交所。ETF 还需 `etf_basic` 和 `fund_daily`。已完成的小批次可在中断后复用。失败详情见 `metadata.failures`。
+- 每个已发布分区保存在 `tushare/<dataset>/<partition>/`。`latest.json` 指向按内容摘要命名的 Parquet。静态表传 `static`，按日表传日期，自定义参数查询使用返回的 `day` 作为分区键。`tushare_read` 支持 `columns`、`offset`、`limit`，每次最多 2,000 行。`tushare_coverage` 校验指定文件的完整性。
+- [定时配置](../../finance_mcp/builtin/config/default.yaml)默认关闭。`tushare_daily_cron` 在 16:00 和 20:00 刷新基础表和最近七天，`tushare_reference_cron` 在早上单独刷新基础表，`tushare_open_cron` 在 09:26 补涨跌停价，`tushare_minutes_cron` 在盘后补 15 分钟线，`tushare_minute_repair_cron` 在 22:00 补 1 分钟线。`tushare_live_cron` 与 `tushare_etf_cron` 分别发布股票与 ETF 开盘快照和已结束的 15 分钟窗口。盘中采集依赖交易日历和证券基础表，覆盖率低于 80% 时拒绝发布。其他接口可在 cron_steps 中复用 `tushare_download` 并设置 `batch.datasets`、`batch.params`。
+- 研究服务只读已发布的行情。此应用只注册 Job 和 Step，共享模拟账本和结果读取代码不会在数据服务中启动模型任务。

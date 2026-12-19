@@ -2,7 +2,7 @@
 
 [中文](../zh/tools.md)
 
-Run `finance-mcp start`, then `finance-mcp help` in another terminal to list available jobs. The default service publishes all three data jobs. The remote CLI, HTTP paths and default MCP tools share the job name. The JSON body contains only job arguments. See [four interfaces](api.md).
+Run `finance-mcp start`, then `finance-mcp help` in another terminal to list available jobs. Remote Tushare downloads and partition queries require authentication. The remote CLI, HTTP paths and default MCP tools share the job name. The JSON body contains only job arguments. See [four interfaces](api.md).
 
 ## Data jobs
 
@@ -51,3 +51,30 @@ Check `success` before using `answer`. For a failed job, inspect `metadata.error
 For the installed schema, run `finance-mcp help name=cls_news_read`. The [default configuration](../../finance_mcp/builtin/config/default.yaml) also defines two optional schedules.
 
 [Configuration](configuration.md) · [Documentation](index.md)
+
+## Historical and real-time Tushare data
+
+Install the development build from the repository root. Set `TUSHARE_TOKEN` and a private `FLOWLLM_TOKEN` on the server. Only the data service needs the provider token. `TUSHARE_RPM` defaults to 180 requests per process per minute. Provider permissions, credits and endpoint limits still apply.
+
+```sh
+python -m pip install .
+finance-mcp start workspace_dir="$HOME/market/finance" jobs.tushare_daily_cron.enabled=true
+```
+
+Use the same service token in a second terminal. Review the catalog first. Downloads consume quota.
+
+```sh
+finance-mcp tushare_catalog
+finance-mcp tushare_download 'datasets=["trade_cal","stock_basic","namechange"]'
+finance-mcp tushare_download 'datasets=["daily","adj_factor","stk_limit","index_weight","daily_basic","bak_basic"]' 'day="20261218"' days=7
+finance-mcp tushare_download 'datasets=["stk_mins"]' 'day="20261218"'
+finance-mcp tushare_coverage dataset=daily 'partition="20261218"'
+finance-mcp tushare_read dataset=daily 'partition="20261218"' 'columns=["ts_code","close"]' limit=5
+finance-mcp tushare_realtime 'datasets=["rt_k"]' 'params={"ts_code":"600000.SH"}'
+```
+
+- `tushare_catalog` lists the bundled [catalog](../../finance_mcp/tushare/catalog.json). The `docs` field contains [Tushare documentation](https://tushare.pro/document/2) page IDs. Its 287 logical names include frequency variants and VIP calls. There are 54 specialized contracts and a generic adapter for the remaining entries. Availability depends on the account. Install `python -m pip install '.[bar]'` to use `pro_bar`.
+- Historical `days` counts backwards from `day` inclusive in Shanghai time. Static tables run once. Real-time calls accept today only. Minute collection checks exact symbol and timestamp grids for Shanghai and Shenzhen, excluding Beijing listings. ETF checks also require `etf_basic` and `fund_daily`. Complete chunks survive an interruption. Inspect `metadata.failures` after a failed batch.
+- Under `tushare/<dataset>/<partition>/`, `latest.json` points to content-addressed Parquet. Select `static`, a date or the returned `day` key for a parameterized call. `tushare_read` accepts `columns`, `offset` and `limit` up to 2,000 rows. `tushare_coverage` verifies the selected file.
+- [Schedules](../../finance_mcp/builtin/config/default.yaml) default to off. `tushare_daily_cron` refreshes reference tables and seven days of history at 16:00 and 20:00. `tushare_reference_cron` refreshes reference tables in the morning. `tushare_open_cron` fetches limits at 09:26. `tushare_minutes_cron` collects closed 15-minute bars. `tushare_minute_repair_cron` collects one-minute data at 22:00. `tushare_live_cron` and `tushare_etf_cron` capture stock and ETF opening snapshots and closed 15-minute windows. They need a trading calendar and security master and reject coverage below 80%. For other APIs, reuse `tushare_download` in cron_steps with `batch.datasets` and `batch.params`.
+- Research services read published data. Finance MCP runs Jobs and Steps only. Its shared ledger and result readers do not launch model tasks in the data service.

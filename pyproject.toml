@@ -32,12 +32,14 @@ classifiers = [
 dependencies = [
     "flowllm>=0.4.3,<0.5",
     "httpx>=0.29.0",
+    "polars>=1.40,<2",
     "pandas>=3.0.6",
     "pyarrow>=25.0.1",
     "pydantic>=2.14.4,<3",
 ]
 
 [project.optional-dependencies]
+bar = ["tushare>=1.4.29,<2"]
 dev = [
     "build==1.6.1",
     "pre-commit==4.7.0",
@@ -71,6 +73,7 @@ namespaces = false
 [tool.setuptools.package-data]
 finance_mcp = [
     "py.typed",
+    "tushare/catalog.json",
     "builtin/config/default.yaml",
     "builtin/skills/finance-mcp/SKILL.md",
     "builtin/skills/finance-mcp/references/*.md",
