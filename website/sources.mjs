@@ -160,7 +160,7 @@ export function explorer(page) {
     <div class="record-head"><span>${t('Source','数据 · 来源')}</span><span>${t('Identifier','调用名称')}</span><span>${t('Coverage','数据范围')}</span><span>${t('Access','访问条件')}</span></div>
     <div class="records">${renderRecords(home?catalog.slice(0,6):catalog,t,guide)}</div>
     <div class="browse bottom"><output aria-live="polite">${catalog.length} ${t('entries','条目录记录')}</output>
-      <div><button data-reset>${t('Reset','重置')}</button><button data-prev>← ${t('Previous','上一页')}</button><button data-next>${t('Next','下一页')} →</button></div></div>
+      <div><button data-reset>${t('Reset','重置')}</button><button data-prev disabled>← ${t('Previous','上一页')}</button><button data-next disabled>${t('Next','下一页')} →</button></div></div>
     ${home?`<a class="more" data-all href="${guide}sources/">${escape(t('Open full catalog','打开完整目录'))} ${icon('arrow')}</a>`:''}
   </div>`
 }

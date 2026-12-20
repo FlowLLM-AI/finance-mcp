@@ -66,25 +66,35 @@ function render(id='',scroll=false) {
   sync(target?.id)
   if (scroll) (target || element).scrollIntoView({block:'start'})
 }
-function restore() {
+function restore(initial=false) {
   const params = new URLSearchParams(location.search)
-  field.value = params.get('q') || ''
+  const typed = initial && field.value && field.value!==params.get('q')
+  if (!typed) field.value = params.get('q') || ''
   setGroup(params.get('group'))
   type.value = params.get('type') || ''
   market.value = group==='tushare' ? params.get('market')||'' : ''
-  page = Number.parseInt(params.get('page'),10) || 1
-  const id = location.hash.slice(1)
-  render(id,rows.some(r=>r.id===id))
+  page = typed ? 1 : Number.parseInt(params.get('page'),10) || 1
+  return typed ? '' : location.hash.slice(1)
 }
-function change() { page=1; render() }
 async function start() {
-  const response = await fetch(root.dataset.root+'data/'+lang+'.json')
-  if (!response.ok) throw Error('catalog unavailable')
-  rows = await response.json()
-  restore()
+  // Controls can receive input before the catalog request finishes.
+  let id = restore(true)
+  function change() {
+    page = 1
+    id = ''
+    if (rows) render()
+  }
   for (const b of buttons) b.onclick=()=>{setGroup(b.dataset.group); change()}
   field.oninput = type.onchange = market.onchange = change
   find('[data-reset]').onclick = ()=>{setGroup('all');field.value='';change();field.focus()}
+  addEventListener('hashchange',()=>{
+    id = restore()
+    if (rows) render(id,rows.some(r=>r.id===id))
+  })
+  const response = await fetch(root.dataset.root+'data/'+lang+'.json')
+  if (!response.ok) throw Error('catalog unavailable')
+  rows = await response.json()
+  render(id,rows.some(r=>r.id===id))
   find('[data-prev]').onclick = ()=>{page--;render('',true)}
   find('[data-next]').onclick = ()=>{page++;render('',true)}
   element.addEventListener('toggle',event=>{
@@ -95,7 +105,6 @@ async function start() {
       sync(row.id)
     } else if ('#'+row.id===location.hash) sync()
   },true)
-  addEventListener('hashchange',restore)
   addEventListener('keydown',event=>{
     if (event.key==='/' && !event.target.matches('input,textarea,select') && !document.querySelector('dialog[open]')) {
       event.preventDefault()
