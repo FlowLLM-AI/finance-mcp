@@ -204,6 +204,18 @@ test('both languages show the same examples and link back to the same tab', () =
   }
 })
 
+test('each page uses the same versioned mark for navigation, footer and favicon', () => {
+  const marks = new Set()
+  for (const path of pages.keys()) {
+    const html = read(path + 'index.html')
+    const refs = html.match(/assets\/mark\.svg\?v=[a-f0-9]{12}/g) ?? []
+    assert.equal(refs.length,3,path)
+    for (const ref of refs) marks.add(ref)
+    if (path.endsWith('readme/')) assert.match(html,/figure\/logo\.svg\?v=[a-f0-9]{12}/)
+  }
+  assert.equal(marks.size,1)
+})
+
 test('all illustrations are reproducible, transparent and English-only', async () => {
   const { figures } = await import('../art.mjs')
   const generated = figures(JSON.parse(read('data/en.json')))

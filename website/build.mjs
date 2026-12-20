@@ -1,4 +1,5 @@
 import { records, explorer } from './sources.mjs'
+import { createHash } from 'node:crypto'
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, normalize } from 'node:path/posix'
 import { fileURLToPath } from 'node:url'
@@ -16,6 +17,13 @@ function write(file, source) {
   mkdirSync(dirname(join(out, file)), { recursive: true })
   writeFileSync(join(out, file), source)
 }
+
+// The brand can change between package releases. Refresh cached icons with the artwork.
+function brandUrl(path) {
+  const digest = createHash('sha256').update(read(path)).digest('hex').slice(0,12)
+  return path.split('/').slice(1).join('/') + '?v=' + digest
+}
+const brand = { mark:brandUrl('website/assets/mark.svg'), logo:brandUrl('docs/figure/logo.svg') }
 
 const version = read('finance_mcp/_version.py').match(/__version__\s*=\s*["']([\w.+-]+)["']/)[1]
 const { project } = parseToml(read('pyproject.toml'))
@@ -58,7 +66,7 @@ for (const lang of ['en', 'zh']) {
   ]
 
   function add(key, url, file, tab, group) {
-    const page = { lang, t, catalog, key, url, file, tab, group, version, author, keywords, python, root: '../'.repeat(url.split('/').length - 1) }
+    const page = { lang, t, catalog, key, url, file, tab, group, version, author, keywords, python, brand, root: '../'.repeat(url.split('/').length - 1) }
     if (file) {
       if (sources.has(file)) throw Error('Duplicate tab entry for ' + file)
       const content = read(file)

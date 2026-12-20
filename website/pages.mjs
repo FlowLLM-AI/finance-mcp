@@ -10,7 +10,7 @@ function navigation(page, peers, alternate, link) {
   const language = t('Switch to Simplified Chinese', '切换到英文')
   return `<a class="skip" href="#main">${t('Skip to content', '跳到正文')}</a>
     <header class="navbar"><div class="nav-inner">
-      <a class="brand" href="${link('home')}"><img width="31" height="29" alt="" src="${root}assets/mark.svg">Finance MCP</a>
+      <a class="brand" href="${link('home')}"><img width="31" height="31" alt="" src="${root}${page.brand.mark}">Finance MCP</a>
       <button class="search-btn" type="button" aria-label="${scope}" aria-haspopup="dialog">
         ${icon('search')}<span>${search}</span><kbd>⌘ K</kbd></button>
       <nav class="tabs">${tabs}</nav>
@@ -74,7 +74,7 @@ function guideLinks(page) {
 
 function reader(page, peers) {
   const { t, root, title, file, toc } = page
-  const heading = page.key === 'readme' ? `<img src="${root}figure/logo.svg" alt="Finance MCP">` : escape(title)
+  const heading = page.key === 'readme' ? `<img src="${root}${page.brand.logo}" alt="Finance MCP">` : escape(title)
   const i = peers.indexOf(page)
   const adjacent = (p, label) => p?.file ? `<a href="${root}${p.url}"><small>${label}</small>${escape(p.title)}</a>` : '<span></span>'
   const source = `<a class="source" href="${repo}/blob/main/${file}">${t('View source', '查看源码')}${icon('external')}</a>`
@@ -110,7 +110,7 @@ export function renderPage(page, peers, other) {
   <meta name="author" content="${escape(page.author)}">
   <meta name="description" content="${escape(description)}">
   <meta name="keywords" content="${escape(page.keywords)}">
-  <link rel="icon" type="image/svg+xml" href="${root}assets/mark.svg">
+  <link rel="icon" type="image/svg+xml" href="${root}${page.brand.mark}">
   <link rel="alternate" ${alternate}>
   <link rel="preload" href="${root}assets/geist.woff2" as="font" type="font/woff2" crossorigin>
   <script>try { if (localStorage.getItem('theme') === 'dark') document.documentElement.dataset.theme = 'dark' } catch {}</script>
@@ -126,7 +126,7 @@ export function renderPage(page, peers, other) {
 <body>
   ${navigation(page, peers, alternate, link)}
   ${file ? reader(page, peers.filter(p => p.tab === page.tab)) : landing(page, peers, link)}
-  <footer><div><a class="brand" href="${link('home')}"><img src="${root}assets/mark.svg" width="27" height="26" alt="">Finance MCP</a>
+  <footer><div><a class="brand" href="${link('home')}"><img src="${root}${page.brand.mark}" width="27" height="27" alt="">Finance MCP</a>
     <span>${escape(page.author)} · <a href="${repo}/blob/main/LICENSE">Apache 2.0</a></span>
     <a href="${link('index.md')}">${t('Docs', '文档')}</a><a href="${link('tools.md')}">${t('Tools', '工具')}</a><a href="${link('readme')}">README</a>
     <a href="${link('contributing.md')}">${t('Contributing', '参与贡献')}</a><a href="${repo}">GitHub ${icon('external')}</a>
