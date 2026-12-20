@@ -89,7 +89,7 @@ export function hubSvg(w,h,title,description,body) {
 
 // All coordinates are relative to the centre of the top plate.
 export function hub(x,y,scale=1) {
-  const lights = [[-73,-212,1],[117,-157,.75],[129,-89,.6],[-128,-57,.5],[163,43,.72],[-154,52,.6]]
+  const lights = [[-95,-190,1],[117,-157,.75],[129,-89,.6],[-128,-57,.5],[163,43,.72],[-154,52,.6]]
   return `<g transform="translate(${x} ${y}) scale(${scale})">
     <ellipse cy="100" rx="173" ry="68" fill="url(#shade)"/>
     <use href="#layer" y="69"/>
@@ -99,10 +99,10 @@ export function hub(x,y,scale=1) {
     <ellipse rx="104" ry="51" fill="url(#beam)"/>
     <ellipse rx="78" ry="35" stroke="#c5ffff" stroke-width="1.6"/>
     <ellipse rx="85" ry="39" stroke="#fff" stroke-width="2.5" pathLength="100" stroke-dasharray="15 35" class="scan"/>
-    <path d="M-66-90V0M-48-65V17M-24-50V8M27-76V9M53-90V21M70-88V-6" stroke="#9cffff" stroke-width="2" opacity=".8"/>
+    <path d="M-66-90V0M-48-76V17M-24-72V8M27-76V9M53-90V21M70-88V-6" stroke="#9cffff" stroke-width="2" opacity=".8"/>
     <g class="float">
-      <g transform="translate(-82 -184) matrix(1.25 -.15 0 1.25 0 0)">
-        <rect x="1" y="10" rx="33" width="120" height="120" fill="url(#edge)"/>
+      <g transform="translate(-80 -208) scale(1.25)">
+        <rect x="4" y="8" rx="33" width="120" height="120" fill="url(#edge)"/>
         <use href="#mark"/>
         <rect x="4" y="4" width="120" height="120" rx="33" stroke="url(#rim)" stroke-width="1.5"/>
       </g>
