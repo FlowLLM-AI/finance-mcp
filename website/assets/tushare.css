@@ -1,0 +1,176 @@
+/* Give the interactive guides more room while keeping both navigation columns. */
+@media (min-width:1151px) {
+  .docs { max-width:1560px; grid-template-columns:210px minmax(0,1fr) 185px; gap:clamp(28px,3vw,50px) }
+}
+@media (min-width:641px) and (max-width:960px) {
+  .docs { max-width:850px }
+}
+.docs { padding-top:32px }
+article h1 { font-size:clamp(30px,3.2vw,42px); margin:8px 0 12px }
+article h1 + p { margin:0; color:var(--muted); font-size:15px; line-height:1.7; text-wrap:pretty }
+article .ts-links { display:flex; flex-wrap:wrap; gap:8px 20px; margin:14px 0 10px; line-height:1.5 }
+.ts-links a { display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:550 }
+.ts-links .icon,.ts-explorer .icon { width:16px; height:16px }
+.ts-links + h2 { margin:24px 0 8px; padding-top:20px; font-size:22px }
+.ts-links + h2 + p { font-size:14px; margin:0 0 12px }
+
+/* Shared filters */
+.ts-explorer { container-type:inline-size; margin:6px 0 28px; font-size:14px; line-height:1.5; --soft:color-mix(in srgb,var(--link) 8%,var(--bg)) }
+.ts-controls { position:sticky; top:var(--bar); z-index:2; background:var(--bg); display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; padding:12px 0 }
+.ts-controls :is(select,input,button) { min-width:0; width:100%; height:40px; padding:0 12px; border:1px solid color-mix(in srgb,var(--muted) 24%,transparent); border-radius:9px; font:inherit; font-size:13px; color:var(--ink); background:var(--bg) }
+.ts-controls :is(select,input):hover { border-color:var(--muted) }
+.ts-controls :is(select,input):focus { border-color:var(--link); box-shadow:0 0 0 3px var(--soft) }
+.ts-explorer :focus-visible { outline-offset:1px }
+.ts-controls label { position:relative; grid-column:1/-1 }
+.ts-controls label .icon { position:absolute; top:12px; left:13px; color:var(--muted); pointer-events:none }
+.ts-controls input { padding-left:37px; background:var(--surface) }
+.ts-controls input::placeholder { color:var(--muted) }
+.ts-controls select { cursor:pointer; font-weight:500; white-space:nowrap }
+.ts-controls button { display:flex; gap:6px; align-items:center; justify-content:center; font-weight:600; color:var(--link); border-color:transparent; background:var(--soft) }
+.ts-controls button:hover { border-color:var(--link) }
+@container (min-width:660px) {
+  .ts-controls { grid-template-columns:1fr repeat(3,8.6em) auto }
+  .ts-schedule .ts-controls { grid-template-columns:1fr 10.5em 10.5em 7.25em auto }
+  .ts-controls label { grid-column:auto }
+}
+@container (min-width:660px) and (max-width:680px) {
+  .ts-controls { gap:6px }
+  .ts-controls :is(select,button) { padding-inline:8px }
+  .ts-controls input { padding-right:4px }
+}
+@container (max-width:340px) {
+  .ts-controls select { padding-inline:6px }
+}
+/* Keep native selection and keyboard handling, with the picker outside the field. */
+@supports (appearance:base-select) {
+  .ts-controls select,.ts-controls select::picker(select) { appearance:base-select }
+  .ts-controls select { align-items:center; justify-content:space-between; gap:6px }
+  .ts-controls select:open { border-color:var(--link) }
+  .ts-controls select::picker-icon { content:""; width:7px; height:7px; margin-inline:2px; border:solid currentColor; border-width:0 1.5px 1.5px 0; transform:translateY(-2px) rotate(45deg) }
+  .ts-controls select::picker(select) { margin-block:6px; padding:4px; max-height:min(320px,45vh); overscroll-behavior:contain; border:1px solid var(--border); border-radius:10px; color:var(--ink); background:var(--overlay); box-shadow:0 6px 20px #11223722 }
+  .ts-controls option { padding:6px; gap:6px; border-radius:6px; cursor:pointer }
+  .ts-controls option::checkmark { order:1; margin-left:auto; color:var(--link) }
+  .ts-controls option:checked { color:var(--link); background:var(--surface); font-weight:500 }
+  .ts-controls option:is(:hover,:focus-visible) { background:color-mix(in srgb,var(--link) 10%,var(--overlay)) }
+}
+
+/* Table and disclosures */
+.ts-results { border:1px solid var(--border); border-radius:15px; overflow:clip; background:var(--bg); box-shadow:0 3px 12px #14355608 }
+.ts-columns,.ts-entry summary { display:grid; align-items:center; padding-inline:18px; grid-template-columns:var(--columns) }
+.ts-columns { position:sticky; top:var(--bar); z-index:1; min-height:38px; background:var(--surface); font-size:12px; font-weight:600; color:var(--muted); box-shadow:0 1px var(--border) }
+@container (min-width:660px) {
+  .ts-controls:not([hidden]) + .ts-results .ts-columns { top:calc(var(--bar) + 64px) }
+}
+.ts-columns output { margin-left:6px; font:11px var(--mono); white-space:nowrap; color:var(--link) }
+.ts-empty { display:flex; align-items:center; justify-content:center; gap:8px; padding:36px 16px; color:var(--muted); border-top:1px solid var(--border) }
+.ts-explorer details.ts-entry { margin:0; padding:0; border:0; border-top:1px solid var(--border); border-radius:0; scroll-margin-top:110px }
+.ts-entry summary { cursor:pointer; list-style:none; color:var(--body); font-weight:400 }
+.ts-entry summary::-webkit-details-marker { display:none }
+.ts-entry summary:focus-visible { outline-offset:-2px }
+.ts-entry summary:hover,.ts-entry[open] { background:var(--hover) }
+.ts-entry[open] { box-shadow:inset 3px 0 var(--link) }
+.ts-entry summary strong { display:flex; gap:8px; align-items:center; font-size:14px; font-weight:520 }
+.ts-entry .next { color:var(--muted) }
+.ts-entry[open] .next { transform:rotate(90deg) }
+.ts-entry[open] strong,.ts-entry summary:hover strong { color:var(--link) }
+.ts-entry > div { padding:0 18px 16px 42px }
+.ts-entry .arrow { width:13px; height:13px; vertical-align:middle }
+
+/* Schedule */
+.ts-schedule { --columns:clamp(168px,22cqi,196px) minmax(0,1fr); --band:color-mix(in srgb,var(--accent) 9%,transparent); --grid:12.5% }
+.ts-heading,.ts-heading strong,.ts-window,.ts-views { display:flex; align-items:center }
+.ts-heading { gap:20px; padding:14px 18px; border-bottom:1px solid var(--border) }
+.ts-heading strong { gap:8px; font-size:15px; margin-right:auto }
+.ts-heading strong .icon { color:var(--link); width:18px; height:18px }
+.ts-heading small { font:11px var(--mono); color:var(--muted) }
+.ts-window { gap:6px; color:var(--link); font-size:12px; font-weight:500; font-variant-numeric:tabular-nums }
+.ts-window:before { content:""; width:10px; height:10px; border-radius:3px; background:var(--band); border:1px solid color-mix(in srgb,var(--link) 30%,transparent) }
+.ts-views { padding:3px; border-radius:8px; background:var(--surface); border:1px solid var(--border) }
+.ts-views button { display:grid; place-items:center; width:34px; height:25px; color:var(--muted); border-radius:5px }
+.ts-views button:hover { color:var(--link) }
+.ts-views [aria-pressed=true] { color:var(--link); background:var(--overlay); box-shadow:0 1px 4px #10284129 }
+.ts-schedule .ts-columns,.ts-schedule summary { padding-right:34px }
+.ts-axis,.ts-track { position:relative }
+.ts-axis span { position:absolute; top:50%; transform:translate(-50%,-50%); font:11px var(--mono); white-space:nowrap }
+.ts-axis b { font-weight:inherit }
+.ts-schedule summary { min-height:36px }
+.ts-track {
+  align-self:stretch;
+  background:linear-gradient(90deg,transparent 38.889%,var(--band) 38.889% 63.194%,transparent 63.194%),
+    linear-gradient(90deg,var(--border) 1px,transparent 1px) 0 0/var(--grid) 100%;
+  box-shadow:1px 0 var(--border)
+}
+.ts-closed { --band:transparent }
+.ts-selected .ts-track:after { content:""; position:absolute; top:0; height:100%; left:var(--selected); width:1px; background:var(--link); pointer-events:none }
+.ts-track i { position:absolute; top:50%; transform:translate(-50%,-50%); width:8px; height:8px; border-radius:5px; background:var(--mark) }
+.ts-track i.ts-range { transform:translateY(-50%) }
+@media (hover:hover) {
+  .ts-track i:hover { box-shadow:0 0 0 4px color-mix(in srgb,var(--mark) 18%,transparent); z-index:2 }
+  .ts-track i:hover:after { content:attr(data-time); position:absolute; bottom:calc(100% + 7px); left:50%; transform:translateX(-50%); white-space:nowrap; font:11px var(--mono); padding:4px 7px; border-radius:6px; color:var(--bg); background:var(--ink); pointer-events:none }
+}
+[data-market=global] { --mark:#d58123 }
+[data-market=us] { --mark:#4f72dc }
+[data-market=hk] { --mark:#9970db }
+[data-market=cn] { --mark:#0c9989 }
+[data-market=stock] { --mark:#2484bf }
+[data-market=etf] { --mark:#d35b89 }
+[data-theme=dark] .ts-track i { background:color-mix(in srgb,var(--mark) 75%,white) }
+.ts-track:empty:before { content:"—"; color:var(--muted); position:absolute; inset:0; display:grid; place-items:center }
+.ts-inactive strong { color:var(--muted) }
+.ts-times { font:12px/1.8 var(--mono); color:var(--muted); padding-block:8px }
+.ts-schedule:not(.ts-list) .ts-times { grid-column:1/-1; padding:0 0 10px 24px }
+.ts-schedule:not(.ts-list) .ts-entry:not([open]) .ts-times,.ts-schedule:not(.ts-list) .ts-list-label,.ts-list :is(.ts-window,.ts-track,.ts-axis) { display:none }
+.ts-schedule:not(.ts-list) summary strong { min-height:36px }
+.ts-schedule .ts-entry > div { display:flex; flex-wrap:wrap; gap:6px }
+.ts-schedule .ts-entry a { display:inline-flex; align-items:center; gap:6px; padding:4px 8px; font:12px var(--mono); background:var(--bg); border:1px solid var(--border); border-radius:6px; max-width:100% }
+.ts-schedule .ts-entry a:hover { border-color:var(--link); text-decoration:none }
+
+/* API catalog */
+.ts-catalog { --columns:minmax(0,1fr) 24% 15% }
+.ts-catalog summary { min-height:46px }
+.ts-catalog summary strong { font:600 14px var(--mono) }
+.ts-catalog summary span { color:var(--muted); font-size:13px }
+.ts-catalog small { justify-self:start; font-size:12px; color:var(--muted) }
+.ts-catalog small:before { content:""; display:inline-block; width:6px; height:6px; margin-right:6px; border-radius:50%; background:var(--border); vertical-align:2px }
+.ts-catalog [data-filters~="live"] small { color:var(--link) }
+.ts-catalog [data-filters~="live"] small:before { background:var(--accent) }
+.ts-entry dl { margin:0; display:grid; grid-template-columns:auto 1fr; gap:8px 18px; font-size:13px; line-height:1.8 }
+.ts-entry dt { color:var(--muted) }
+.ts-entry dd { margin:0 }
+.ts-entry dd code { display:inline-block; margin-bottom:3px }
+
+@container (width < 660px) {
+  .ts-controls { position:static }
+  .ts-heading { gap:8px; padding:10px 12px; flex-wrap:wrap }
+  .ts-heading strong { font-size:14px }
+  .ts-schedule .ts-results { --columns:148px minmax(0,1fr); --grid:25% }
+  .ts-columns,.ts-entry summary { padding-inline:10px }
+  .ts-schedule .ts-columns,.ts-schedule summary { padding-right:18px }
+  .ts-axis span:nth-child(even),.ts-axis b { display:none }
+  .ts-entry summary strong { font-size:12px; gap:4px }
+  .ts-track i { width:6px; height:6px }
+  .ts-entry > div { padding-left:30px }
+  .ts-schedule:not(.ts-list) .ts-times { padding-left:20px }
+  .ts-catalog .ts-results { --columns:minmax(0,1fr) 25% 22% }
+}
+@container (max-width:460px) {
+  .ts-heading .ts-window { order:1; width:100%; font-size:11px }
+  .ts-schedule .ts-results { --columns:clamp(115px,39cqi,146px) minmax(0,1fr) }
+  .ts-entry summary { min-height:42px }
+  .ts-schedule:not(.ts-list) summary strong { min-height:42px; padding-right:6px }
+  .ts-columns output { margin-left:2px; font-size:10px }
+  .ts-list summary { grid-template-columns:1fr; padding:9px 10px }
+  .ts-list .ts-times { font-size:11px; padding:4px 0 0 20px }
+  .ts-list .ts-columns { grid-template-columns:1fr auto }
+  .ts-catalog .ts-results { --columns:minmax(0,1fr) auto }
+  .ts-catalog .ts-columns span:nth-child(2) { display:none }
+  .ts-catalog summary { padding-block:9px }
+  .ts-catalog summary span { grid-row:2; font-size:11px; padding-left:20px }
+  .ts-catalog summary small { grid-column:2; grid-row:1/3 }
+  .ts-entry dl { grid-template-columns:1fr; gap:3px }
+}
+@media (max-width:640px) {
+  .ts-links { column-gap:14px }
+  .ts-links a { font-size:12px; gap:4px }
+  .ts-links .icon { width:14px }
+}

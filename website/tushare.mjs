@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { parse } from 'csv-parse/sync'
 import { parse as yaml } from 'yaml'
 import { escape, icon } from './ui.mjs'
-import { schedule, track, timeLabel, clock } from './assets/timeline.mjs'
+import { schedule, track, timeLabel, clock, marketForGroup } from './assets/timeline.mjs'
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8')
 const catalog = yaml(read('finance_mcp/components/tushare/catalog.yaml'))
@@ -83,8 +83,7 @@ function timelineView(t) {
       <div class="ts-axis" aria-hidden="true">${ticks}</div><span class="ts-list-label">${t('Request times','计划请求时点')}</span></div>`
   const list = groups.map(([zh,en,points],i)=>{
     const apis = entries.filter(e=>e.group===zh)
-    const market = i === 0 ? 'global' : i < 4 ? 'us' : i < 7 ? 'hk' : i < 10 ? 'cn' : i < 15 ? 'stock' : 'etf'
-    return `<details class="ts-entry" data-market="${market}" data-search="${apis.map(e=>e.id+' '+e.name).join(' ')}">
+    return `<details class="ts-entry" data-market="${marketForGroup(i)}" data-search="${apis.map(e=>e.id+' '+e.name).join(' ')}">
       <summary><strong>${icon('next')}${t(en,zh)}</strong>
         <span class="ts-track" aria-hidden="true">${track(points)}</span>
         <span class="ts-times">${timeLabel(points,t(false,true))}</span></summary>
@@ -97,8 +96,8 @@ export function enhance(page) {
   if (['tushare/catalog.md','tushare/schedule.md'].includes(page.key)) {
     const icons = page.key === 'tushare/catalog.md' ? ['download','timeline','file'] : ['timeline','sliders','http']
     page.article = page.article.replace(/<p>(<a .*?)<\/p>/, (_, links) =>
-      `<p class="ts-links">${links.split(' · <a ').map((part,i) =>
-        (i ? '<a ' + part : part).replace('>', '>' + icon(icons[i]))).join('')}</p>`)
+      `<p class="ts-links">${links.replaceAll('</a> · <a ', '</a><a ').replace(/<a [^>]+>/g,
+        tag => tag + icon(icons.shift() || 'file'))}</p>`)
   }
   if (page.key === 'tushare/catalog.md') {
     const next = page.article.indexOf('<h2 ', page.article.indexOf('<h2 ') + 1)

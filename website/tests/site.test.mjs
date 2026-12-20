@@ -107,7 +107,7 @@ test('repository READMEs link to published pages, including badges hidden by the
   for (const [file, lang, home] of [['README.md', 'en', ''], ['README_ZH.md', 'zh', 'zh/']]) {
     const markdown = readFileSync(new URL('../../' + file, import.meta.url), 'utf8')
     const figures = 'https://raw.githubusercontent.com/FlowLLM-AI/finance-mcp/main/docs/figure/'
-    for (const name of ['logo.svg', 'finance-mcp-animated.svg', 'clones.svg']) {
+    for (const name of ['logo.svg', 'finance-mcp-animated.svg']) {
       assert.ok(markdown.includes(`src="${figures}${name}"`), `${file} is missing ${name}`)
       assert.ok(files.has('figure/' + name), name)
     }
@@ -235,6 +235,31 @@ test('each tab has its own sidebar, pagination and search index', () => {
     for (const [path, hash] of results) checkTarget(path, hash, file)
     assert.deepEqual(new Set(results.map(([path]) => path)), paths, file)
   }
+})
+
+test('Tushare timeline and list have matching times and expandable API links', async () => {
+  const {schedule, track, timeLabel} = await import('../assets/timeline.mjs')
+  for (const lang of ['en','zh']) {
+    const html = read(`docs/${lang}/tushare/schedule/index.html`)
+    assert.match(html, /assets\/tushare\.css/)
+    assert.match(read(`docs/${lang}/tushare/catalog/index.html`), /assets\/tushare\.css/)
+    assert.match(html, /data-view="timeline"/)
+    assert.match(html, /data-view="list"/)
+    const rows = [...html.matchAll(/<details class="ts-entry"[^>]*>([\s\S]*?)<\/details>/g)]
+    assert.equal(rows.length,19)
+    assert.equal([...html.matchAll(/href="\.\.\/catalog\/#api-/g)].length,55)
+    for (const [i,[zh,en,points]] of schedule().entries()) {
+      const row = rows[i][1]
+      const times = timeLabel(points, lang === 'zh')
+      assert.ok(row.includes(lang === 'zh' ? zh : en))
+      assert.ok(row.includes(`<span class="ts-times">${times}</span>`))
+      assert.deepEqual([...row.matchAll(/data-time="([^"]+)"/g)].map(m=>m[1]),times.split(' · '))
+    }
+  }
+  const live = schedule().find(([name])=>name === '股票实时行情')[2]
+  assert.equal(timeLabel(live,false),'09:30–11:30 · 13:01–15:00 · 15:05')
+  assert.equal(track([]),'')
+  assert.equal(timeLabel([],true),'休市')
 })
 
 test('Tushare ships all catalog entries, schedules, static diagrams and data', async () => {

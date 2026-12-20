@@ -1,4 +1,4 @@
-import {schedule, track, timeLabel, clock} from './timeline.mjs'
+import {schedule, track, timeLabel, dayPosition} from './timeline.mjs'
 
 const panel = document.querySelector('.ts-explorer')
 const form = panel.querySelector('form')
@@ -33,20 +33,23 @@ function renderSchedule([mainland, us, time]) {
       row.classList.toggle('ts-inactive',!points.length)
     })
   }
+  panel.classList.toggle('ts-selected', !!time)
+  if (!time) return null
   const [hours, minutes] = time.split(':').map(Number)
-  if (time) panel.style.setProperty('--selected', (hours * 60 + minutes) / 14.4 + '%')
-  else panel.style.removeProperty('--selected')
+  const selected = hours * 60 + minutes
+  panel.style.setProperty('--selected', dayPosition(selected))
+  return selected
 }
 
 function update() {
   const term = query.value.trim().toLowerCase()
   const values = selects.map(s=>s.value)
-  if (views) renderSchedule(values)
+  const selected = views ? renderSchedule(values) : null
   let visible = 0
   rows.forEach((row,i)=>{
     let match = row.dataset.search.includes(term)
     if (views) {
-      match &&= !values[2] || groups[i][2].some(t=>clock(t) === values[2])
+      match &&= selected === null || groups[i][2].includes(selected)
     } else {
       match &&= values.every(value => !value || row.dataset.filters.split(' ').includes(value))
     }
@@ -69,8 +72,20 @@ function reveal() {
 }
 form.hidden = false
 form.onsubmit = event => event.preventDefault()
-form.oninput = update
-form.onreset = () => requestAnimationFrame(update)
+// A sticky toolbar can be hundreds of rows below the first matching result.
+function showFirstRow() {
+  if (panel.getBoundingClientRect().top < form.getBoundingClientRect().top) {
+    panel.scrollIntoView({block:'start'})
+  }
+}
+form.oninput = () => {
+  showFirstRow()
+  update()
+}
+form.onreset = () => {
+  showFirstRow()
+  requestAnimationFrame(update)
+}
 query.value = new URLSearchParams(location.search).get('api') || ''
 window.addEventListener('hashchange', reveal)
 update()

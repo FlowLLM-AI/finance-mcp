@@ -32,26 +32,42 @@ export function schedule(open = true, winter = true) {
   ]
 }
 
+export function marketForGroup(i) {
+  return i === 0 ? 'global' : i < 4 ? 'us' : i < 7 ? 'hk' : i < 10 ? 'cn' : i < 15 ? 'stock' : 'etf'
+}
+
+// Combine consecutive minutes in live feeds, keeping the final snapshot separate.
+function intervals(points) {
+  const spans = []
+  for (const t of points) {
+    const last = spans.at(-1)
+    if (points.length > 200 && last && last[1] + 1 === t) last[1] = t
+    else spans.push([t,t])
+  }
+  return spans.map(([start,end]) => ({
+    start, end, label: start === end ? clock(start) : clock(start) + '–' + clock(end)
+  }))
+}
+
+export const dayPosition = minutes => minutes / 1440 * 100 + '%'
+
 // Position the marks relative to a full day so the labels can stay at reading size.
 export function track(points) {
-  const spans = points.length > 200 ? [[570,690],[781,900],[905]] : points.map(t => [t])
-  return spans.map(([start,end]) => {
-    const title = end ? clock(start) + '–' + clock(end) : clock(start)
-    const width = end ? `;width:${(end - start) / 14.4}%` : ''
-    return `<i title="${title}" style="left:${start / 14.4}%${width}"></i>`
+  return intervals(points).map(({start,end,label}) => {
+    const width = end > start ? `;width:${dayPosition(end-start)}` : ''
+    return `<i${width ? ' class="ts-range"' : ''} data-time="${label}" style="left:${dayPosition(start)}${width}"></i>`
   }).join('')
 }
 
 export function timeLabel(points, zh) {
   if (!points.length) return zh ? '休市' : 'Closed'
-  if (points.length > 200) return '09:30–11:30 · 13:01–15:00 · 15:05'
-  return points.map(clock).join(' · ')
+  return intervals(points).map(span => span.label).join(' · ')
 }
 
 export function chart(zh, open = true, winter = true, selected = '') {
   const x = t => 184 + t * 0.49
   const title = zh ? '北京时间  ·  常规交易日' : 'BEIJING TIME  ·  REGULAR SESSIONS'
-  const colors = ['#a45209','#355cbf','#8970bc','#008275','#3267a4','#a05278']
+  const colors = {global:'#a45209',us:'#355cbf',hk:'#8970bc',cn:'#008275',stock:'#3267a4',etf:'#a05278'}
   const label = zh ? '盘中保护' : 'Protected'
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 916 644" role="img" aria-label="${title}" font-family="system-ui,sans-serif" fill="#283952">
     <rect width="916" height="644" rx="16" fill="#f7f9fc"/>
@@ -59,7 +75,7 @@ export function chart(zh, open = true, winter = true, selected = '') {
     ${open ? `<rect x="${x(560)}" y="42" width="171.5" height="590" rx="7" fill="#e5f3f2"/><text x="${x(735)}" y="31" font-size="14" text-anchor="middle" fill="#007567">${label}</text>` : ''}
     ${range(0,1440,180).map(t=>`<path d="M${x(t)} 69v560" stroke="#dce4ec"/><text x="${x(t)}" y="59" text-anchor="middle" font-size="14">${clock(t)}</text>`).join('')}
     ${schedule(open,winter).map(([name,en,points],i) => {
-      const color = colors[i === 0 ? 0 : i < 4 ? 1 : i < 7 ? 2 : i < 10 ? 3 : i < 15 ? 4 : 5]
+      const color = colors[marketForGroup(i)]
       const active = !selected || points.some(t => clock(t) === selected)
       const marks = points.length > 200
         ? `<path d="M${x(570)} 0H${x(690)}M${x(781)} 0H${x(900)}" stroke="${color}" stroke-width="8" stroke-linecap="round"/><circle cx="${x(905)}" r="3"/>`

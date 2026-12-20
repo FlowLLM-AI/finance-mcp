@@ -78,10 +78,6 @@ python -m http.server 4178 --bind 127.0.0.1 --directory website/dist
 
 检查 SVG 在浅色、深色、手机宽度和减少动态效果时的显示。[文档检查](.github/workflows/ci-docs.yml)验证 PR，[部署流程](.github/workflows/deploy-docs.yml)从 `main` 发布网站。
 
-### 克隆量徽章
-
-[徽章](docs/figure/clones.svg)显示上次刷新时近 14 天的克隆量。使用已获授权的 GitHub CLI 运行 `python .github/scripts/update_clone_badge.py` 可手动刷新。[定时流程](.github/workflows/clone-badge.yml)使用仅有仓库管理读取权限的 `FINANCE_MCP_TRAFFIC_TOKEN`，未配置时保留原值。
-
 ## 构建与发布
 
 从空的 `dist/` 目录开始。[版本文件](finance_mcp/_version.py)统一提供安装包、运行时和网站版本。检查脚本要求目录里恰好有一个 wheel 和一个源码包。

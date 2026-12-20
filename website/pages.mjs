@@ -85,7 +85,8 @@ export function renderPage(page, peers, other) {
   <link rel="stylesheet" href="${root}assets/base.css">
   <link rel="stylesheet" href="${root}assets/${file ? 'docs' : 'landing'}.css">
   <script defer src="${root}assets/site.js"></script>
-  ${['tushare/catalog.md','tushare/schedule.md'].includes(page.key) ? `<script type="module" src="${root}assets/tushare.mjs"></script>` : ''}
+  ${['tushare/catalog.md','tushare/schedule.md'].includes(page.key) ? `<link rel="stylesheet" href="${root}assets/tushare.css">
+  <script type="module" src="${root}assets/tushare.mjs"></script>` : ''}
   ${file ? '' : `<script defer src="${root}assets/landing.js"></script>`}
 </head>
 <body>

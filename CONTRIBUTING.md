@@ -78,10 +78,6 @@ python -m http.server 4178 --bind 127.0.0.1 --directory website/dist
 
 Check SVGs in light and dark themes, at phone width and with reduced motion. The [documentation workflow](.github/workflows/ci-docs.yml) checks pull requests. The [deployment workflow](.github/workflows/deploy-docs.yml) publishes from `main`.
 
-### Clone badge
-
-The [badge](docs/figure/clones.svg) shows the 14-day clone count at the last refresh. Run `python .github/scripts/update_clone_badge.py` with authorized GitHub CLI access. The [scheduled workflow](.github/workflows/clone-badge.yml) uses `FINANCE_MCP_TRAFFIC_TOKEN` with read-only repository administration access and keeps the existing value when unset.
-
 ## Build and release
 
 Start with an empty `dist/`. The [version file](finance_mcp/_version.py) supplies the package, runtime and site version. The archive check expects one wheel and one source archive.
