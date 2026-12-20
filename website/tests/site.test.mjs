@@ -99,6 +99,9 @@ test('site keywords and the English tagline match the Python package', () => {
   assert.equal(pages.get('').description, project.description)
   for (const [lang, home] of [['en', ''], ['zh', 'zh/']]) {
     const tagline = pages.get(home).description
+    const html = read(home + 'index.html')
+    assert.ok(html.includes(`<p class="tagline">${tagline}</p>`))
+    assert.ok(html.includes(`<title>Finance MCP — ${tagline.replace(/[.。]$/, '')}</title>`))
     assert.equal(pages.get(home + 'readme/').description, tagline)
     assert.ok(pages.get(`docs/${lang}/`).description.startsWith(tagline))
   }

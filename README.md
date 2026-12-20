@@ -3,7 +3,7 @@
 </h1>
 
 <p align="center">
-  <strong>One place for AI agents to find financial data, manage downloads and check how to use each dataset.</strong>
+  <strong>A unified financial data infrastructure for AI agents.</strong>
 </p>
 
 <p align="center">

@@ -47,7 +47,7 @@ export function illustration(compact=false) {
     <ellipse cx="400" cy="343" rx="158" ry="102" opacity=".30" stroke-dasharray="2 8"/>
     <ellipse cx="400" cy="343" rx="148" ry="91" opacity=".32"/>
   </g>`
-  return hubSvg(800,596,'One place for financial data',
+  return hubSvg(800,596,'Financial data sources in Finance MCP',
     nodes.map(n=>n.label+' — '+n.detail).join('. ')+'. Finance MCP collects data in a local workspace.',
     (compact?'':rings)+tracks+hub(400,315,compact ? .87 : 1)+tiles)
 }

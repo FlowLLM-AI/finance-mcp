@@ -99,8 +99,8 @@ export function renderPage(page, peers, other) {
     if (!target) throw Error('Missing page ' + key)
     return root + (target.url || './')
   }
-  const title = file ? escape(page.title) + ' · Finance MCP' : 'Finance MCP — ' + t('Financial data and download management for AI agents','面向 AI Agent 的一站式金融数据服务')
   const description = page.search?.[0].text.trim().slice(0, 175) || peers.find(p => p.key === 'readme').tagline
+  const title = file ? escape(page.title) + ' · Finance MCP' : 'Finance MCP — ' + escape(description.replace(/[.。]$/, ''))
   return `<!doctype html>
 <html lang="${lang === 'zh' ? 'zh-CN' : 'en'}" data-root="${root}" data-tab="${page.tab}" data-theme="light">
 <head>

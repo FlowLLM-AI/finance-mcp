@@ -3,7 +3,7 @@
 </h1>
 
 <p align="center">
-  <strong>面向 AI Agent 的一站式金融数据服务，集成数据接口、下载管理与Agent 调用指南。</strong>
+  <strong>面向 AI Agent 的统一金融数据基础设施。</strong>
 </p>
 
 <p align="center">

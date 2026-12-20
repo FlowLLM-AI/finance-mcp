@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "finance-mcp"
 dynamic = ["version"]
 requires-python = ">=3.11"
-description = "One place for AI agents to find financial data, manage downloads and check how to use each dataset."
+description = "A unified financial data infrastructure for AI agents."
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]

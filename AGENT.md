@@ -1,6 +1,6 @@
 # Finance MCP development guide
 
-One place for AI agents to find financial data, manage downloads and check how to use each dataset.
+A unified financial data infrastructure for AI agents.
 
 Keep one repository, distribution and CLI named `finance-mcp`. The Python package is `finance_mcp`. Start with the [architecture](docs/en/architecture.md), [job reference](docs/en/tools.md) and [contribution guide](CONTRIBUTING.md). Verify behavior against the current checkout and preserve unrelated work.
 

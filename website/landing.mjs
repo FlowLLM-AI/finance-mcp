@@ -2,7 +2,7 @@ import { codeBlock, escape, icon, repo } from './ui.mjs'
 import { cards } from './art.mjs'
 import { explorer, timetable } from './sources.mjs'
 
-function hero(page, link) {
+function hero(page, link, tagline) {
   const {t, root, version, python, catalog} = page
   const mobile = cards(true)
   const areas = cards(false).map(({label,id,x,y,w,h,group},i)=>{
@@ -15,7 +15,7 @@ function hero(page, link) {
     <div class="headline">
       <a class="version" href="${repo}"><i></i>v${version}<span></span>Python ${python} ${icon('next')}</a>
       <h1>Finance <span>MCP</span></h1>
-      <p class="tagline">${t('One place for your agent’s financial data.','面向 AI Agent 的<br>一站式金融数据服务。')}</p>
+      <p class="tagline">${escape(tagline)}</p>
       <p class="lede">${t(`Explore ${catalog.length} entries across markets, macro data and news. Use the Agent Skill to query local data, download updates and check for gaps.`,`从股票、ETF 到比特币、金银和财经快讯，收录 ${catalog.length} 项数据与接口。用 Agent Skill 查询本地数据、下载更新和检查缺口。`)}</p>
       <div class="actions">
         <a href="#data">${t('Explore data','浏览数据目录')} ${icon('arrow')}</a>
@@ -121,7 +121,7 @@ export function landing(page, peers, link) {
     [count('calendar'),t('Calendars','发布日历'),'calendars.md']
   ]
   return `<main id="main">
-    ${hero(page,link)}
+    ${hero(page, link, get('readme').tagline)}
     <section class="wrap section" id="data">
       <div class="eyebrow">Data catalog</div>
       <h2>${t('Explore ', '一站查找 ')}<em>${catalog.length} ${t('catalog entries','项金融数据')}</em></h2>

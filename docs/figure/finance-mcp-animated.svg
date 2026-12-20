@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="800" height="596" viewBox="0 0 800 596" fill="none" stroke-linecap="round" stroke-linejoin="round" role="img" aria-labelledby="title desc">
-  <title id="title">One place for financial data</title>
+  <title id="title">Financial data sources in Finance MCP</title>
   <desc id="desc">Tushare — Stocks and ETFs. Macro — CPI and GDP. Crypto — Binance BTC. Commodities — Oil and metals. News — CLS and Fed. Calendars — NBS and FOMC. Finance MCP collects data in a local workspace.</desc>
   <style>
     :root { --ink:#102345; --note:#4a6081; --line:#9ebef3; --face:#f1f7ff; --reflection:#fff; --blue:#2565f1; --purple:#7d51e8; --gold:#dd8200; --teal:#018f8d }

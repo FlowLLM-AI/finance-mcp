@@ -2,7 +2,7 @@
 
 [中文](../zh/index.md)
 
-One place for AI agents to find financial data, manage downloads and check how to use each dataset.
+A unified financial data infrastructure for AI agents.
 
 - [Find data](sources.md) Search 301 entries by instrument, provider or API name.
 - [Manage downloads](downloads.md) Schedule updates, inspect missing dates and resume work.
