@@ -8,8 +8,8 @@ import pytest
 from flowllm.core import Caller
 
 from finance_mcp import FinanceMcpApp
-from finance_mcp.components.collection import SHANGHAI
-from finance_mcp.feeds import cls, news
+from finance_mcp.components.news import cls, rolling
+from finance_mcp.utils.dates import SHANGHAI
 from finance_mcp.utils.http import ProviderError
 
 
@@ -27,7 +27,7 @@ def rss(title="first", key="a"):
 
 async def test_revision_cursor_cutoff_and_recovery(app, monkeypatch, tmp_path):
     provider = AsyncMock(return_value=rss())
-    monkeypatch.setattr(news, "request", provider)
+    monkeypatch.setattr(rolling, "request", provider)
 
     async def poll():
         return (await app.call("news_download", sources=["fed"])).answer[0]
@@ -58,7 +58,7 @@ async def test_revision_cursor_cutoff_and_recovery(app, monkeypatch, tmp_path):
 
 async def test_authorization_and_unsupported_ranges_before_io(app, monkeypatch):
     request = AsyncMock()
-    monkeypatch.setattr(news, "request", request)
+    monkeypatch.setattr(rolling, "request", request)
     monkeypatch.setattr(cls, "request", request)
     job = "news_download"
     caller = Caller("desk", {job: {"targets": ["cls"]}, "news_catalog": {"targets": ["fed"]}})
@@ -96,7 +96,7 @@ async def test_cls_backfill_does_not_move_the_poll_cursor_or_skip_startup(tmp_pa
 async def test_rollover_partial_failure_and_date_precision(app, monkeypatch):
     notice = {"title": "release", "link": "https://example.org/release", "date": "2025-01-02"}
     payload = {"header": {"success": True}, "result": {"records": [notice]}}
-    monkeypatch.setattr(news, "request", AsyncMock(side_effect=[b"bad", payload]))
+    monkeypatch.setattr(rolling, "request", AsyncMock(side_effect=[b"bad", payload]))
     result = await app.call("news_download", sources=["ecb", "hkma"])
     assert result.metadata["failures"][0]["error"] == "invalid_news_feed"
     assert result.metadata["completed"][0]["inserted"] == 1
@@ -116,7 +116,7 @@ async def test_rescheduled_calendar_and_cross_month_meeting(app, monkeypatch):
     fomc = b"""<section><div><h4>2025 FOMC Meetings</h4></div>
     <div class="fomc-meeting__month">Jan/Feb</div><div>31-1*</div></section>"""
     provider = AsyncMock(side_effect=[calendar(7), fomc, calendar(9)])
-    monkeypatch.setattr(news, "request", provider)
+    monkeypatch.setattr(rolling, "request", provider)
     assert (await app.call("news_download", sources=["nbs_calendar", "fomc_calendar"])).success
     result = await app.call("news_download", sources=["nbs_calendar"])
     assert result.answer[0]["updated"] == 1
@@ -132,10 +132,10 @@ async def test_rescheduled_calendar_and_cross_month_meeting(app, monkeypatch):
 async def test_poll_schedule_selects_sources_and_isolates_init_errors(tmp_path, monkeypatch):
     job = "news_poll_cron"
     async with FinanceMcpApp(workspace_dir=str(tmp_path), jobs={job: {"enabled": True}}) as service:
-        monkeypatch.setattr(news, "request", AsyncMock(return_value=calendar(7)))
+        monkeypatch.setattr(rolling, "request", AsyncMock(return_value=calendar(7)))
         assert (await service.call("news_download", sources=["nbs_calendar"])).success
         poll = AsyncMock(side_effect=ProviderError("provider_busy"))
-        monkeypatch.setattr(news, "download", poll)
+        monkeypatch.setattr(rolling, "download", poll)
         monkeypatch.setattr(cls, "download", poll)
         manager = service.job_manager
         init = await manager.scheduled(manager.jobs[job], "init")
@@ -153,7 +153,7 @@ async def test_poll_schedule_selects_sources_and_isolates_init_errors(tmp_path, 
 
 async def test_interrupted_index_publication_recovers_from_journal(app, monkeypatch, tmp_path):
     fetch = AsyncMock(return_value=rss())
-    monkeypatch.setattr(news, "request", fetch)
+    monkeypatch.setattr(rolling, "request", fetch)
     assert (await app.call("news_download", sources=["fed"])).success
     journal = next((tmp_path / "resource/news/fed").rglob("*.jsonl"))
     original = json.loads(journal.read_bytes())

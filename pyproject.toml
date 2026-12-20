@@ -77,11 +77,11 @@ namespaces = false
 finance_mcp = [
     "py.typed",
     "components/tushare/catalog.yaml",
-    "feeds/sources.json",
+    "components/market/catalog.json",
+    "components/news/catalog.json",
     "builtin/config/*.yaml",
     "builtin/skills/finance-mcp/SKILL.md",
-    "builtin/skills/finance-mcp/references/*.md",
-    "builtin/skills/finance-mcp/references/*/*.md",
+    "builtin/skills/finance-mcp/*.yaml",
 ]
 
 [tool.setuptools.dynamic]

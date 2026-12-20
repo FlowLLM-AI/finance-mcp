@@ -1,6 +1,19 @@
 presets: [tushare]
 timezone: Asia/Shanghai
 
+skill:
+  examples:
+    news_read: {source: cls, limit: 5}
+    news_download: {sources: [cls]}
+    market_read: {dataset: binance_daily, symbol: BTCUSDT, days: 7}
+    market_coverage: {dataset: binance_1min, symbol: BTCUSDT, days: 1}
+    market_download: {datasets: [binance_1min], days: 1}
+    market_realtime: {dataset: binance_daily, symbols: [BTCUSDT]}
+    tushare_coverage: {dataset: daily, partition: "20261218"}
+    tushare_read: {dataset: daily, partition: "20261218", limit: 5}
+    tushare_download: {datasets: [daily], day: "20261218"}
+    tushare_realtime: {datasets: [rt_k], params: {ts_code: 600000.SH}}
+
 jobs:
   market_catalog:
     description: Discover free market datasets, symbols, units and time zones.

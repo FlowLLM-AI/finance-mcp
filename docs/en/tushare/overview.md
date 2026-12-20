@@ -24,7 +24,14 @@ finance-mcp tushare_coverage dataset=daily 'partition="20261218"'
 finance-mcp tushare_read dataset=daily 'partition="20261218"' 'columns=["ts_code","close"]' limit=5
 ```
 
-A true `complete` means the file passes checksum verification. Check session dates, row counts and symbols separately. Distinguish a holiday from an empty response, a denied request or a failed download.
+A true `complete` means the file passed checksum verification and has no flagged key conflicts. Check dates, counts and symbols separately. Distinguish a closed market, a suspension, a pending update and a failed download.
+
+## Backtests and joins
+
+- Manual downloads count `days` calendar days back from `day` in Shanghai, including that date. Use `trade_cal`, `stock_basic` and `namechange` to reconstruct listings and names. Check when a report was announced before using it in a backtest. It may have been released after the period ended.
+- Shanghai and Shenzhen stock minutes depend on that session’s `daily`. ETFs require `fund_daily` and `etf_basic`. Fill those tables first and check timestamps per security and session. See [stock minutes](stocks.md) and [ETFs](etf.md).
+- Before joining daily, minute and live data, check each API’s volume units, turnover units and price adjustments. Keep the raw values and compare on a common basis. An afternoon quote cannot replace a missing opening snapshot. See [window repair](realtime.md).
+- Check `partition.status`. Investigate [conflicting records](storage.md) when it is `conflicted`. Save the query and `revision` to reproduce the read while that version remains available.
 
 ## Choose a market
 

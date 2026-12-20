@@ -57,6 +57,13 @@ def scheduled_days(store, window, now, count):
     """Return most recent first. A missing calendar entry must never imply a holiday."""
     today = now.strftime("%Y%m%d")
     at = now.hour * 100 + now.minute
+    if window == "margin":
+        if at not in (835, 905):
+            return []
+        local = calendar(store)
+        return trading_days(local, now - timedelta(days=1), 1) if local[today] else []
+    if window == "open" and not 900 <= at <= 929:
+        return []
     if window == "us_financial":
         return [(now - timedelta(days=1)).strftime("%Y%m%d")]
     if window == "hk_financial":

@@ -17,6 +17,12 @@ finance-mcp news_read source=nbs_calendar scheduled_day=2026-12-15
 
 An item published at 10:00 arrived at 10:03 and was corrected at 10:09. A 10:05 cutoff returns the first version. See [calendars](calendars.md) for future releases.
 
+## Checking corrections and late arrivals
+
+One observation of [CLS item 2563592](https://www.cls.cn/detail/2563592) showed publication at 14:18:26 and an edit at 14:19:12, 46 seconds later. The provider’s edit time cannot tell you when the local archive received that version. For backtests, supply a timezone-aware `as_of` and check the returned `received_at`.
+
+Backfills append older stories to the end of the file. When reading JSONL directly, filter by the receipt cutoff first, keep the last version received for each `news_id`, then sort by `published_at`. Use `content` when the title is empty. Keep every version when tracking revisions.
+
 ## Collection windows
 
 Every five minutes `news_poll_cron` selects due feeds. CLS (`cls`) starts with 24 hours, then revisits ten recent IDs every five minutes. Only CLS supports historical downloads with `days` or `start` and `end`. Rolling feeds expose the current list. Disjoint lists flag a `possible_gap`.

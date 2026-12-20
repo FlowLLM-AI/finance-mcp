@@ -1,0 +1,6 @@
+description: Use Finance MCP to read financial news, calendars and market prices, check coverage and download missing data.
+templates:
+  $version: |
+    Check the catalog and read saved data first. Downloads and live requests can consume provider quota. The default service also starts collection at launch.
+
+    Omit `consumer` to preserve a news reader's position. Use a timezone-aware `as_of` for historical news. News and market date ranges exclude `end`. Tushare includes `day` and counts backwards. Keep eight-digit dates quoted as strings and check for partition conflicts before combining rows.

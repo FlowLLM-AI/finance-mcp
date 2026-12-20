@@ -24,7 +24,14 @@ finance-mcp tushare_coverage dataset=daily 'partition="20261218"'
 finance-mcp tushare_read dataset=daily 'partition="20261218"' 'columns=["ts_code","close"]' limit=5
 ```
 
-返回的 `complete` 表示文件通过摘要校验。再查看行数、交易日和代码范围。上游返回空表、休市、权限不足和请求失败需要分别处理。
+`complete=true` 表示文件通过摘要校验且未标记记录冲突。仍需核对交易日、行数和证券名单。休市、停牌、上游尚未更新和下载失败要分别处理。
+
+## 回测和跨表核对
+
+- 手动下载按上海日期从 `day` 向前数 `days` 个自然日，包含当天。回测股票名单时结合 `trade_cal`、`stock_basic` 和 `namechange` 核对当时的证券与名称。财报按公告日判断可见性，报告期末可能尚未披露。
+- 沪深股票分钟线依赖当日 `daily`，ETF 依赖 `fund_daily` 和 `etf_basic`。先补依赖表，再按证券和交易日检查时间点。详见[股票分钟线](stocks.md)和 [ETF](etf.md)。
+- 合并日线、分钟线和实时报价前，逐接口核对成交量、成交额的单位和价格复权方式。保留原始值，统一口径后再比较。开盘快照缺失时不能用下午的最新价替代，参见[窗口补缺](realtime.md)。
+- 核对 `partition.status`，遇到 `conflicted` 先排查[冲突记录](storage.md)。保存查询参数和 `revision`，以便在版本保留期内复查。
 
 ## 按市场选择
 

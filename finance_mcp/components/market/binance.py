@@ -4,7 +4,7 @@ import re
 from datetime import UTC, datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 
-from ..utils.http import ProviderError, request
+from ...utils.http import ProviderError, request
 
 SYMBOL_PATTERN = r"^[A-Z0-9]{2,32}$"
 URL = "https://data-api.binance.vision/api/v3/klines"
@@ -47,7 +47,7 @@ def candle_values(row, expected: int, duration_ms: int = MINUTE_MS) -> tuple:
     return expected, opened, high, low, close, volume, quote, trades, buy, buy_quote
 
 
-async def current_day(symbol: str) -> dict[str, datetime | Decimal | int]:
+async def current_day(symbol: str) -> dict[str, datetime | Decimal | int | str]:
     """Read today's UTC+8 candle with the latest price as its live close."""
     if not re.fullmatch(SYMBOL_PATTERN, symbol):
         raise ValueError("Invalid Binance symbol")
@@ -63,13 +63,23 @@ async def current_day(symbol: str) -> dict[str, datetime | Decimal | int]:
     midnight = datetime.now(SHANGHAI).replace(hour=0, minute=0, second=0, microsecond=0)
     values = candle_values(rows[0], int(midnight.timestamp()) * 1000, duration_ms=86_400_000)
     candle = dict(zip(COLUMNS, (midnight, *values[1:]), strict=True))
-    return candle
+    return {"symbol": symbol, "closed": False, **candle}
 
 
 async def history(symbol: str, start: datetime, end: datetime, *, daily: bool):
     """Fetch complete closed bars in [start, end), with exchange timestamps checked."""
+    if not re.fullmatch(SYMBOL_PATTERN, symbol):
+        raise ValueError("Invalid Binance symbol")
     duration = 86_400_000 if daily else MINUTE_MS
     zone = SHANGHAI if daily else UTC
+    for bound in (start, end):
+        if bound.utcoffset() is None:
+            raise ValueError("Use timezone-aware datetimes")
+        local = bound.astimezone(zone)
+        if local.second or local.microsecond or (daily and (local.hour or local.minute)):
+            raise ValueError("Use whole minutes or Shanghai midnights for daily candles")
+    if start >= end or end > datetime.now(zone):
+        raise ValueError("Expected a nonempty range of closed bars")
     first, stop = int(start.timestamp()) * 1000, int(end.timestamp()) * 1000
     interval = {"interval": "1d", "timeZone": "8"} if daily else {"interval": "1m"}
     records = []

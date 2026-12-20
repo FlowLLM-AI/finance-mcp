@@ -3,54 +3,21 @@
 import hashlib
 import time
 from collections import defaultdict
-from dataclasses import dataclass
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from io import BytesIO
 from pathlib import Path
 
 from flowllm import FlowError
 
-from ..feeds.catalog import MARKET
-from ..utils.files import atomic, lock_directory, read
-from ..utils.http import ProviderError
-from .collection import SHANGHAI, checked
-
-DAY = timedelta(days=1)
-MINUTE = timedelta(minutes=1)
-
-
-@dataclass(frozen=True)
-class Dataset:
-    symbols: tuple[str, ...]
-    frequency: str
-    unit: str
-    key: str
-    zone: str
-    live: bool = False
-
-
-CATALOG = {
-    name: Dataset(
-        tuple(spec["symbols"]), spec["frequency"], spec["unit"], spec["key"], spec["zone"], spec["live"]
-    )
-    for name, spec in MARKET.items()
-}
+from ...utils.dates import DAY, SHANGHAI
+from ...utils.files import atomic, checked, lock_directory, read
+from ...utils.http import ProviderError
+from .catalog import CATALOG
 
 
 def as_day(value):
     return value.date() if isinstance(value, datetime) else value
-
-
-def compact(values, step):
-    """Turn ordered missing dates/minutes into half-open intervals."""
-    groups = []
-    for point in values:
-        if not groups or groups[-1][1] != point:
-            groups.append([point, point + step])
-        else:
-            groups[-1][1] += step
-    return groups
 
 
 def parquet(rows, zone):
@@ -235,48 +202,6 @@ class Series:
                 if len(items) == req.limit:
                     return {"rows": items, "versions": versions}
         return {"rows": items, "versions": versions}
-
-    def coverage(self, start, end):
-        days = []
-        for day, rows, _, meta, valid in self.scan(start, end, verify=True):
-            keys = [row[self.key] for row in rows]
-            unique = set(keys)
-            missing = []
-            expected = None
-            if self.minute:
-                left = datetime.combine(day, datetime.min.time(), UTC)
-                first, stop = max(start, left), min(end, left + DAY)
-                expected = (stop - first) // MINUTE
-                missing = compact(
-                    (first + i * MINUTE for i in range(expected) if first + i * MINUTE not in unique), MINUTE
-                )
-            elif self.dataset == "binance_daily":
-                expected = 1
-                if not rows:
-                    missing = [[day, day + DAY]]
-            status = "available" if rows else "unknown"
-            if expected is not None:
-                status = "complete" if not missing and len(unique) == expected == len(rows) else "missing"
-            if not valid and (meta or rows):
-                status = "damaged"
-            days.append(
-                {
-                    "day": day.isoformat(),
-                    "status": status,
-                    "expected": expected,
-                    "rows": len(rows),
-                    "duplicates": len(rows) - len(unique),
-                    "verified": bool(valid and meta),
-                    "last": max(unique).isoformat() if unique else None,
-                    "missing": [[a.isoformat(), b.isoformat()] for a, b in missing],
-                }
-            )
-        return {
-            "days": days,
-            "complete": bool(days) and all(d["status"] == "complete" for d in days)
-            if self.dataset.startswith("binance_")
-            else None,
-        }
 
     def mark(self, start: datetime, end: datetime, failed: bool):
         """Add or subtract a retry window, keeping disjoint intervals in order."""

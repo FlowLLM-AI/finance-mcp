@@ -22,14 +22,14 @@ jobs:
 
 Reference tables, month-end weights, industry quotes and announcement data run ten times daily at 08:00, 09:00, 09:10 and hourly from 16:00 to 22:00. On mainland holidays the third check moves to 09:26. Seven evening passes refresh daily tables newest first. At 20:30 the minute job covers two sessions. Parallel jobs share account capacity. Hong Kong financials follow the 22:00 Hong Kong daily batch.
 
-## Switches for the 19 collection groups
+## Switches for the 20 collection groups
 
 All 13 schedules are enabled by default. One job can run several groups, and an evening job can revisit premarket data. Cron expressions supply candidate times. The [schedule code](../../../finance_mcp/steps/tushare/schedule.py) filters these by session and time zone. If you enable only evening jobs, load calendars and listings first.
 
 | Job in the preset | Coverage |
 | --- | --- |
 | `tushare_reference_cron` | Mainland reference, month-end weights and repeat observations |
-| `tushare_open_cron` | Five stock premarket datasets |
+| `tushare_open_cron` | Five same-day stock datasets plus the previous session’s `margin_detail` at 08:35 and 09:05 |
 | `tushare_auction_cron` | Stock and ETF opening auctions |
 | `tushare_daily_cron` | Stock and ETF daily tables, including premarket and auction rechecks |
 | `tushare_minutes_cron` | Stock and ETF historical minutes for two sessions |

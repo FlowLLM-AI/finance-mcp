@@ -1,8 +1,8 @@
-# Data pitfalls and the bundled Skill
+# Interpreting financial data
 
 [中文](../zh/field-notes.md)
 
-Give an agent both the commands and the rules for interpreting their results. The [bundled Skill](../../finance_mcp/builtin/skills/finance-mcp/SKILL.md) links to three field notes under `references/`. Keep that directory when installing it.
+Use these examples to check when a record became visible, whether a series is complete and when you can join datasets. See [Agent Skill](agents.md) for commands.
 
 ## Which news version was visible?
 
@@ -14,7 +14,7 @@ A 10:00 headline was first saved at 10:03. A correction arrived at 10:09. A 10:0
 finance-mcp news_read source=cls start=2026-12-15 end=2026-12-16 as_of=2026-12-15T10:05:00+08:00
 ```
 
-[News field note](../../finance_mcp/builtin/skills/finance-mcp/references/news.md) · [Read without moving a cursor](news.md)
+[Corrections, late arrivals and reader positions](news.md)
 
 ## How many minutes make a day?
 
@@ -22,7 +22,7 @@ A Shanghai day spans two UTC files. You need 1,440 unique bars for the day, or 1
 
 ![A Shanghai day across UTC partitions](../figure/utc-day.svg)
 
-[Market field note](../../finance_mcp/builtin/skills/finance-mcp/references/market.md) · [BTC guide](klines.md)
+[Close times, write delays and day boundaries](klines.md)
 
 ## Why can a full file still have a gap?
 
@@ -30,8 +30,6 @@ A duplicate minute can replace a missing one without changing the row count. For
 
 ![Equal counts with different timestamps](../figure/coverage.svg)
 
-[Tushare field note](../../finance_mcp/builtin/skills/finance-mcp/references/tushare.md) · [Repair real-time windows](tushare/realtime.md)
+[Stock minutes](tushare/stocks.md) · [Live window repair](tushare/realtime.md) · [Backtests and joins](tushare/overview.md)
 
-## Keep knowledge and permissions separate
-
-Install the [whole Skill directory](../../finance_mcp/builtin/skills/finance-mcp/) to preserve the notes. Generate a [role-specific command guide](agents.md) separately. The service enforces access on each call. You can also [contribute one verified observation](../../CONTRIBUTING.md).
+[Contribute a verified observation](../../CONTRIBUTING.md)

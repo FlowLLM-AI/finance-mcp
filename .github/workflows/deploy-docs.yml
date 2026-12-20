@@ -13,7 +13,8 @@ on:
       - CONTRIBUTING.md
       - CONTRIBUTING_ZH.md
       - finance_mcp/builtin/**
-      - finance_mcp/feeds/sources.json
+      - finance_mcp/components/market/catalog.json
+      - finance_mcp/components/news/catalog.json
       - finance_mcp/components/tushare/**
       - pyproject.toml
       - finance_mcp/_version.py

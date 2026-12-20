@@ -8,13 +8,13 @@ Contribute an API, improve a download rule or share a reproducible observation. 
 
 ## Share a field note
 
-Edit the relevant Markdown file in the [bundled skill’s references](finance_mcp/builtin/skills/finance-mcp/references/). See the examples on [CLS revisions](finance_mcp/builtin/skills/finance-mcp/references/news.md) and [Binance time boundaries](finance_mcp/builtin/skills/finance-mcp/references/market.md). Link new files from [SKILL.md](finance_mcp/builtin/skills/finance-mcp/SKILL.md) so an agent can find them.
+Add the observation to the corresponding guide in both `docs/en/` and `docs/zh/`. See [news revisions](docs/en/news.md), [minute bar delays](docs/en/klines.md) and [Tushare joins](docs/en/tushare/overview.md). Link common questions from the [field notes](docs/en/field-notes.md).
 
 - Give the observation a short heading. Name the source, fields, units, market, time zone and dates that matter.
 - Describe what you observed, how you verified it and any account or version limits. Separate observations from hypotheses.
 - Explain how to handle the issue and what remains uncertain. If it is fixed, add the date you checked and any historical impact.
 
-These notes ship with the skill. A deployed MCP client discovers the [jobs it can call](docs/en/agents.md). It needs the skill files to read the notes.
+When calls change, update the CLI examples and MCP mapping in the [bundled SKILL.md](finance_mcp/builtin/skills/finance-mcp/SKILL.md). FlowLLM generates [role-specific guides](docs/en/agents.md). Keep English job descriptions in the job configuration, Chinese translations in [zh.yaml](finance_mcp/builtin/skills/finance-mcp/zh.yaml) and local introductions in the two locale files. Put shared arguments in `skill.examples` in [default.yaml](finance_mcp/builtin/config/default.yaml).
 
 ## Contribute a dataset
 
@@ -22,7 +22,7 @@ Document the source, access and redistribution rights, coverage, field definitio
 
 ## Develop a new source
 
-Start with an entry in the [public source definitions](finance_mcp/feeds/sources.json). The package and the website both read this file. Tushare uses its own [catalog](finance_mcp/components/tushare/catalog.yaml) and [documentation table](docs/data/tushare.csv).
+Add an entry to the [market catalog](finance_mcp/components/market/catalog.json) or the [news and calendar catalog](finance_mcp/components/news/catalog.json). The package and website share these files. Tushare uses its own [catalog](finance_mcp/components/tushare/catalog.yaml) and [documentation table](docs/data/tushare.csv).
 
 | Item | Include in the change |
 | --- | --- |
@@ -42,13 +42,14 @@ pip check
 | File or directory | What to change |
 | --- | --- |
 | [Application](finance_mcp/app.py) and [job configuration](finance_mcp/builtin/config/default.yaml) | Registration modules, job descriptions, access and schedules |
-| [Source Steps](finance_mcp/steps/) | Input models, downloads, validation, merge rules and local reads |
+| [Market](finance_mcp/components/market/) and [news](finance_mcp/components/news/) components | Fetch and normalize data in memory. Keep publication, merges and reads in each domain’s `store.py`. |
+| [Source Steps](finance_mcp/steps/) | Validate requests, check permissions, select windows and coordinate downloads and reads. |
 | [File](finance_mcp/utils/files.py) and [HTTP](finance_mcp/utils/http.py) helpers | Locks, atomic replacement, provider errors and retries |
 | [Tushare component](finance_mcp/components/tushare/component.py) | [Shared rate limit and market storage](docs/en/data.md) |
-| [Skill and references](finance_mcp/builtin/skills/finance-mcp/) | Agent instructions and verified source observations |
+| [Bundled Skill](finance_mcp/builtin/skills/finance-mcp/SKILL.md) | CLI workflows, operational cautions and an MCP example |
 
 1. Follow the [application architecture](docs/en/architecture.md). Define a request model, a stable record key and time boundaries. Keep the network fetch separate from writing files.
-2. Register the Step with `@register`, export it through [steps](finance_mcp/steps/__init__.py) and add its job to the defaults. Check the caller’s target before fetching or writing. Decide whether to expose the job on the local service. Enable built-in collection schedules by default. Skip credentialed sources when their keys are missing.
+2. Reuse the domain’s existing Steps where possible. For a new operation, register the Step with `@register`, export it through [steps](finance_mcp/steps/__init__.py) and add its job to the defaults. Check the caller’s target before fetching or writing. Decide whether to expose the job on the local service. Enable built-in collection schedules by default. Skip credentialed sources when their keys are missing.
 3. Cover missing pages, repeated downloads, revisions, invalid ranges and unauthorized targets. Update the [job reference](docs/en/tools.md), source guide and skill together.
 
 ## Run checks
@@ -102,6 +103,6 @@ python .github/scripts/check_distributions.py
 
 Before publishing, add the planned tag to the last command, for example `--tag v0.2.0`. Pushing to `main` runs CI and deploys the docs. Publishing a GitHub Release starts the package release.
 
-The [installation check](.github/scripts/check_installation.py) compares packaged files with configuration, skill and references. The [release workflow](.github/workflows/release-python.yml) checks the tag, attaches the tested files to GitHub Releases and publishes stable releases to PyPI.
+The [installation check](.github/scripts/check_installation.py) compares packaged files with the configuration, catalogs, `SKILL.md` and both locales. The [release workflow](.github/workflows/release-python.yml) checks the tag, attaches the tested files to GitHub Releases and publishes stable releases to PyPI.
 
 In the [pull request](.github/PULL_REQUEST_TEMPLATE.md), describe user-visible changes and verification, including anything you could not test. See [development conventions](AGENT.md) and the [documentation index](docs/en/index.md).

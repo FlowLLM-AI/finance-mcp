@@ -24,6 +24,19 @@ A full UTC day has 1,440 distinct minutes. Comparing two closing prices exactly 
 
 ![A Shanghai day spans two UTC files](../figure/utc-day.svg)
 
+## Why does the latest minute look old?
+
+[Binance bars](https://developers.binance.com/docs/binance-spot-api-docs/rest-api/market-data-endpoints) use `open_time` to label the start of the interval. At 15:57:30 Shanghai time, the 15:57 bar is still open. The last closed bar is labeled 15:56. Measure the write delay from `open_time + 1 minute` to the first local write.
+
+These two local BTCUSDT observations use Shanghai time. Network and disk latency vary, so neither sample sets an upper bound.
+
+| Open | Close | First write | Delay after close |
+| --- | --- | --- | ---: |
+| 15:55:00 | 15:56:00 | 15:56:05.23 | 5.23 s |
+| 15:56:00 | 15:57:00 | 15:57:00.62 | 0.62 s |
+
+Repeated writes to the daily file make its modification time unsuitable for measuring individual bars. A six-row response can add just one new bar when five overlap. Compare `rows` with `inserted`. UTC files roll over at 08:00 Shanghai time.
+
 ## Oil and metals
 
 At 08:05 and 20:05 update `wti_daily` in USD per barrel. Use actual EIA Cushing spot observation dates from DataHub. A day with no quote yields `no_observation`, never a zero price.

@@ -6,7 +6,8 @@ import { renderRecords, categories } from './assets/records.mjs'
 import { escape, icon } from './ui.mjs'
 
 const read = name => readFileSync(new URL('../finance_mcp/' + name, import.meta.url), 'utf8')
-const { news, market } = JSON.parse(read('feeds/sources.json'))
+const news = JSON.parse(read('components/news/catalog.json'))
+const market = JSON.parse(read('components/market/catalog.json'))
 const { jobs, timezone } = parse(read('builtin/config/default.yaml'), { merge: true })
 const scheduled = Object.entries(jobs).filter(([,job]) => job.backend === 'cron' && job.enabled)
   .map(([id,job]) => ({

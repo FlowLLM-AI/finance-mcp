@@ -73,6 +73,15 @@ class Download(MarketStep):
     def plan(self, req, now):
         store = self.tushare.store
         end = datetime.strptime(req.day, "%Y%m%d") if req.day else now
+        if self.window == "open":
+            for day in scheduled_days(store, "open", now, req.days):
+                for name in req.datasets:
+                    if name != "margin_detail":
+                        yield name, day, req.params
+            if "margin_detail" in req.datasets:
+                for day in scheduled_days(store, "margin", now, 1):
+                    yield "margin_detail", day, req.params
+            return
         if self.window:
             days = scheduled_days(store, self.window, now, req.days)
         else:

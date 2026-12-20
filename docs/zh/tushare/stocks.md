@@ -32,7 +32,7 @@
 | 24 | [`bak_daily`](https://tushare.pro/document/2?doc_id=255) | 备用日线行情，按交易日分页并核对相邻页 |
 | 25 | [`stk_limit`](https://tushare.pro/document/2?doc_id=183) | 每只股票的涨停价和跌停价 |
 | 26 | [`stk_factor`](catalog.md) | 股票技术指标 |
-| 27 | [`margin_detail`](https://tushare.pro/document/2?doc_id=59) | 个股融资融券明细，已确定归入盘后，回查上一交易日补发数据 |
+| 27 | [`margin_detail`](https://tushare.pro/document/2?doc_id=59) | 08:35、09:05 回查上一交易日，盘后复查最近 7 个交易日 |
 | 28 | [`moneyflow`](https://tushare.pro/document/2?doc_id=170) | 个股资金流向 |
 | 29 | [`fina_indicator_vip`](https://tushare.pro/document/2?doc_id=79) | A 股财务指标，与境内整表共用触发时点，按 ann_date 查公告，包含休市日 |
 | 30 | [`stk_premarket`](https://tushare.pro/document/2?doc_id=329) | 盘前股本等数据 |
@@ -50,4 +50,6 @@
 
 ## 融资融券数据迟到时
 
-2026-12-20 通过代理复查 `margin_detail`。12 月 17 日沪、深、北分别返回 2,019、2,118、356 行，共 4,493 行。12 月 18 日仅沪市返回 2,019 行。全市场请求缺少任一交易所时，结果标记为 `pending`，查看 `exchange_rows` 定位缺失市场。已有完整文件保持不变，后续盘后批次继续回查。
+2026-12-20 通过代理复查 `margin_detail`。12 月 17 日沪、深、北分别返回 2,019、2,118、356 行，共 4,493 行。12 月 18 日仅沪市返回 2,019 行。全市场请求缺少任一交易所时，结果标记为 `pending`，查看 `exchange_rows` 定位缺失市场。已有完整文件保持不变，后续批次继续回查。
+
+按 [Tushare 的更新说明](https://tushare.pro/document/2?doc_id=59)，深市和北交所的周五数据通常到周一上午才更新。每个境内交易日 08:35 和 09:05 只查上一个交易日，遇节假日向前跳过休市日。16:00–22:00 的整点批次仍回查包含当天在内的 7 个交易日。

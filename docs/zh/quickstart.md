@@ -265,7 +265,7 @@ finance-mcp build_skill language=zh --output .finance-mcp/generated-skills/finan
 
 > 下载最新的财联社快讯，摘要最近 5 条，附上发布时间和原文链接。保留我的阅读进度。
 
-生成的指南列出当前身份可用的命令和对应的 MCP 工具。需要了解数据修订、阅读进度和跨日读取时，参阅[内置 Skill 与使用经验](agents.md)。保留阅读进度时应省略 `consumer`。
+生成的指南列出当前身份可用的命令和对应的 MCP 工具。需要了解数据修订、阅读进度和跨日读取时，参阅[数据使用经验](field-notes.md)。保留阅读进度时应省略 `consumer`。
 
 ### 查看状态与停止
 

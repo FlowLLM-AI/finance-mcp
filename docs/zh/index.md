@@ -2,7 +2,7 @@
 
 [English](../en/index.md)
 
-面向 AI Agent 的一站式金融数据服务，集成数据接口、下载管理与数据避坑 Skill。
+面向 AI Agent 的一站式金融数据服务，集成数据接口、下载管理与Agent 调用指南。
 
 - [找数据](sources.md) 按标的、机构或接口名搜索 301 项数据与接口。
 - [管下载](downloads.md) 设置更新计划，定位缺失日期，中断后继续采集。
@@ -23,7 +23,7 @@
 
 - [配置定时任务](configuration.md) · [查看 Tushare 时间线](tushare/schedule.md) · [免密 SSH 部署与维护](maintenance.md)
 - [检查工作区与补缺](workspace.md) · [定位 Tushare 分区](tushare/workspace.md)
-- [生成 Agent 调用指南](agents.md) · [查任务参数](tools.md) · [选择客户端](api.md)
+- [安装或生成 Agent Skill](agents.md) · [查任务参数](tools.md) · [选择客户端](api.md)
 
 ## 开发与贡献
 

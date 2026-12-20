@@ -9,6 +9,7 @@ const dist = new URL('../dist/', import.meta.url)
 const read = path => readFileSync(new URL(path, dist), 'utf8')
 const files = new Set(readdirSync(dist, { recursive: true }).map(file => file.replaceAll('\\', '/')))
 const pages = new Map()
+const readmeFigures = ['logo.svg', 'readme-catalog.svg', 'readme-repair.svg', 'readme-skill.svg']
 
 function textContent(node) {
   return node.value ?? node.childNodes.map(textContent).join('')
@@ -103,16 +104,19 @@ test('site keywords and the English tagline match the Python package', () => {
   }
 })
 
-test('repository READMEs link to published pages, including badges hidden by the site navigation', () => {
+test('the PyPI README uses public diagrams and the Chinese README previews local diagrams', () => {
   for (const [file, lang, home] of [['README.md', 'en', ''], ['README_ZH.md', 'zh', 'zh/']]) {
     const markdown = readFileSync(new URL('../../' + file, import.meta.url), 'utf8')
-    const figures = 'https://raw.githubusercontent.com/FlowLLM-AI/finance-mcp/main/docs/figure/'
-    for (const name of ['logo.svg', 'finance-mcp-animated.svg']) {
+    const figures = lang === 'en'
+      ? 'https://raw.githubusercontent.com/flowllm-ai/finance-mcp/main/docs/figure/'
+      : 'docs/figure/'
+    for (const name of readmeFigures) {
       assert.ok(markdown.includes(`src="${figures}${name}"`), `${file} is missing ${name}`)
       assert.ok(files.has('figure/' + name), name)
     }
     const targets = new Set()
     for (const [, href] of markdown.matchAll(/(?:(?:href|src)="|\]\()([^")\s]+)/g)) {
+      if (href.startsWith(figures) && readmeFigures.includes(href.slice(figures.length))) continue
       assert.match(href, /^https:\/\//, `${file} needs an absolute URL for ${href}`)
       if (!href.startsWith(site.href)) continue
       const url = new URL(href)
@@ -203,8 +207,7 @@ test('both languages show the same examples and link back to the same tab', () =
 test('the README and both dataset guides render their diagrams in each language', () => {
   for (const [lang, home] of [['en', ''], ['zh', 'zh/']]) {
     for (const [path, name] of [
-      [home + 'readme/', 'logo.svg'],
-      [home + 'readme/', 'finance-mcp-animated.svg'],
+      ...readmeFigures.map(name => [home+'readme/', name]),
       [`docs/${lang}/news/`, 'news-cursor.svg'],
       [`docs/${lang}/klines/`, 'utc-day.svg'],
     ]) {
@@ -245,7 +248,7 @@ test('Tushare timeline and list have matching times and expandable API links', a
     assert.match(html, /data-view="timeline"/)
     assert.match(html, /data-view="list"/)
     const rows = [...html.matchAll(/<details class="ts-entry"[^>]*>([\s\S]*?)<\/details>/g)]
-    assert.equal(rows.length,19)
+    assert.equal(rows.length,20)
     assert.equal([...html.matchAll(/href="\.\.\/catalog\/#api-/g)].length,55)
     for (const [i,[zh,en,points]] of schedule().entries()) {
       const row = rows[i][1]
@@ -276,7 +279,8 @@ test('Tushare ships all catalog entries, schedules, static diagrams and data', a
   for (const open of [true, false]) {
     for (const winter of [true, false]) {
       const groups = new Map(schedule(open, winter).map(([name, , times]) => [name,times]))
-      assert.equal(groups.size,19)
+      assert.equal(groups.size,20)
+      assert.deepEqual(groups.get('融资融券明细'),open ? [515,545,960,1020,1080,1140,1200,1260,1320] : [])
       assert.equal(groups.get('美股整表').length,4)
       assert.equal(groups.get('全球指数').length,open ? 9 : 12)
       assert.equal(groups.get('美股日表').includes(910),open)
@@ -352,10 +356,48 @@ test('the homepage prioritizes data, download management and the bundled Skill',
       assert.ok(pages.get('docs/'+lang+'/').refs.some(([url])=>url===path))
       assert.ok(pages.get(home+'readme/').refs.some(([url])=>url===path))
     }
-    for (const name of ['news','market','tushare']) {
-      const ref = 'references/'+name+'.md'
-      assert.ok(html.includes(ref))
-      assert.ok(read('docs/'+lang+'/field-notes/index.html').includes(ref))
+    for (const key of ['agents','field-notes','news','klines','tushare/stocks']) {
+      const target = 'docs/'+lang+'/'+key+'/'
+      assert.ok(pages.get(home).refs.some(([url])=>url===target),target)
+      if (key!=='field-notes') {
+        const notes = pages.get('docs/'+lang+'/field-notes/')
+        assert.ok(notes.refs.some(([url])=>url===target),target)
+      }
+    }
+    assert.ok(read('docs/'+lang+'/agents/index.html').includes('finance-mcp/SKILL.md'))
+  }
+})
+
+test('README diagrams reflect the public catalog, recovery commands and Skill', async () => {
+  const { readmeCatalog } = await import('../art.mjs')
+  const rows = JSON.parse(read('data/en.json'))
+  assert.equal(read('figure/readme-catalog.svg'), readmeCatalog(rows))
+  for (const [lang,home] of [['en',''],['zh','zh/']]) {
+    const path = home + 'readme/'
+    const html = read(path + 'index.html')
+    const examples = pages.get(path).blocks.flatMap(block => block.split('\n'))
+    for (const [doc, prefix] of [
+      ['tushare/overview', 'tushare_download '],
+      ['tushare/overview', 'tushare_coverage '],
+      ['tushare/overview', 'tushare_read '],
+      ['downloads', 'market_coverage '],
+      ['downloads', 'start job=market_download '],
+      ['klines', 'market_read dataset=binance_daily '],
+      ['field-notes', 'news_read source=cls start='],
+    ]) {
+      const commands = pages.get(`docs/${lang}/${doc}/`).blocks.flatMap(block => block.split('\n'))
+      const matches = examples.filter(line => line.startsWith('finance-mcp ' + prefix))
+      assert.ok(matches.length, prefix)
+      for (const cmd of matches) assert.ok(commands.includes(cmd), cmd)
+    }
+    const positions = readmeFigures.map(name=>html.indexOf('figure/'+name))
+    assert.ok(positions.every((pos,i)=>pos>=0 && (!i || pos>positions[i-1])))
+    assert.ok(positions.at(-1) < html.indexOf('<div class="code-block">'))
+    assert.match(html, /<details>\s*<summary>[^<]*Python SDK[^<]*<\/summary>/)
+    assert.ok(html.includes(String(rows.length)))
+    assert.ok(html.includes('finance-mcp/SKILL.md'))
+    for (const guide of ['news','klines','tushare/overview','agents']) {
+      assert.ok(pages.get(path).refs.some(([url])=>url==='docs/'+lang+'/'+guide+'/'),guide)
     }
   }
 })

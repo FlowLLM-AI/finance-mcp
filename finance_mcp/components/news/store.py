@@ -6,8 +6,8 @@ import sqlite3
 from contextlib import closing, contextmanager
 from datetime import datetime, timedelta
 
-from ..utils.files import atomic, lock_directory, read
-from .collection import SHANGHAI, checked
+from ...utils.dates import SHANGHAI
+from ...utils.files import atomic, checked, lock_directory, read
 
 
 def fingerprint(row):

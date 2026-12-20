@@ -49,11 +49,11 @@ for (const lang of ['en', 'zh']) {
   const files = readdirSync(folder, { recursive: true }).filter(file => file.endsWith('.md')).sort()
   const tabs = [
     ['start', t('Docs', '文档'), ['index.md', 'quickstart.md', 'tools.md', 'api.md']],
-    ['guides', t('Data catalog', '数据目录'), ['sources.md', 'news.md', 'calendars.md', 'klines.md', 'commodities.md',
+    ['guides', t('Data catalog', '数据目录'), ['sources.md', 'field-notes.md', 'news.md', 'calendars.md', 'klines.md', 'commodities.md',
       ...['overview','catalog','schedule','stocks','etf','indices','hk','us-global','realtime','workspace','storage','limits']
         .map(name => 'tushare/' + name + '.md')]],
     ['reference', t('Downloads', '下载管理'), ['downloads.md', 'configuration.md', 'workspace.md', 'maintenance.md']],
-    ['skills', 'Agent Skill', ['field-notes.md', 'agents.md']],
+    ['skills', 'Agent Skill', ['agents.md']],
     ['developers', t('Developers', '开发与贡献'), ['architecture.md', 'data.md', 'contributing.md', 'readme']],
   ]
 

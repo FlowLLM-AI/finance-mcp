@@ -11,11 +11,11 @@ import pytest
 from flowllm.core import Caller
 
 from finance_mcp import FinanceMcpApp
-from finance_mcp.components import market as storage
-from finance_mcp.components.collection import SHANGHAI
-from finance_mcp.components.market import Series
-from finance_mcp.feeds import binance, commodities
-from finance_mcp.steps import market
+from finance_mcp.components.market import binance, commodities, store
+from finance_mcp.components.market.coverage import coverage
+from finance_mcp.components.market.store import Series
+from finance_mcp.steps.shared import collection
+from finance_mcp.utils.dates import SHANGHAI
 from finance_mcp.utils.http import ProviderError
 
 NOW = datetime(2025, 1, 3, 8, 10, tzinfo=SHANGHAI)
@@ -26,7 +26,7 @@ PERIOD = {"start": "2024-12-27", "end": "2025-01-03"}
 
 @pytest.fixture
 async def app(tmp_path, monkeypatch):
-    monkeypatch.setattr(market, "clock", lambda ctx: NOW)
+    monkeypatch.setattr(collection, "clock", lambda ctx: NOW)
     monkeypatch.delenv("GOLD_API_KEY", raising=False)
     monkeypatch.delenv("FINANCE_METALS_ENABLED", raising=False)
     async with FinanceMcpApp(workspace_dir=str(tmp_path)) as application:
@@ -80,7 +80,9 @@ async def test_daily_cross_year_revisions_and_closed_boundary(app, monkeypatch, 
 
 
 async def test_live_candle_does_not_publish_history(app, monkeypatch, tmp_path):
-    quote = AsyncMock(return_value={"open_time": NOW, "close": Decimal("123.4")})
+    quote = AsyncMock(
+        return_value={"symbol": "BTCUSDT", "closed": False, "open_time": NOW, "close": Decimal("123.4")}
+    )
     monkeypatch.setattr(binance, "current_day", quote)
     result = await app.call("market_realtime", dataset="binance_daily")
     assert result.answer[0]["closed"] is False
@@ -93,21 +95,21 @@ async def test_interrupted_market_publication_recovers_only_the_matching_file(ap
     args = {"datasets": ["binance_daily"], "days": 1}
     series = Series(tmp_path / "resource/market", "binance_daily", "BTCUSDT")
     path, info = series.paths("2025")
-    original = storage.atomic
+    original = store.atomic
 
     def interrupt(target, data):
         if target == info:
             raise OSError("interrupted after writing parquet")
         original(target, data)
 
-    monkeypatch.setattr(storage, "atomic", interrupt)
+    monkeypatch.setattr(store, "atomic", interrupt)
     failed = await app.call("market_download", **args)
     assert failed.metadata["error"]["code"] == "storage_error"
     assert not info.exists()
     assert (await app.call("market_coverage", **PAIR)).answer["complete"]
     assert len((await app.call("market_read", **PAIR)).answer["rows"]) == 1
     assert not info.exists()
-    monkeypatch.setattr(storage, "atomic", original)
+    monkeypatch.setattr(store, "atomic", original)
     retry = await app.call("market_download", **args)
     assert retry.answer[0]["unchanged"] == 1
     assert info.exists()
@@ -126,13 +128,13 @@ async def test_unknown_column_is_rejected_even_without_rows(app):
 
 async def test_startup_before_check_time_uses_last_due_day(tmp_path, monkeypatch):
     job = "market_check_cron"
-    monkeypatch.setattr(market, "clock", lambda ctx: NOW.replace(hour=6))
+    monkeypatch.setattr(collection, "clock", lambda ctx: NOW.replace(hour=6))
     monkeypatch.setattr(binance, "request", candles)
     async with FinanceMcpApp(workspace_dir=str(tmp_path), jobs={job: {"enabled": True}}) as service:
         manager = service.job_manager
         result = await manager.scheduled(manager.jobs[job], "init")
         assert result.answer[0]["start"] == "2025-01-01T00:00:00+00:00"
-        monkeypatch.setattr(market, "clock", lambda ctx: NOW)
+        monkeypatch.setattr(collection, "clock", lambda ctx: NOW)
         result = await manager.scheduled(manager.jobs[job], "scheduled", NOW.isoformat())
         assert result.answer[0]["start"] == "2025-01-02T00:00:00+00:00"
 
@@ -249,7 +251,7 @@ async def test_metals_quotes_and_hourly_budget(app, monkeypatch):
 async def test_concurrent_metals_share_rolling_budget_including_retries(app, monkeypatch):
     monkeypatch.setenv("GOLD_API_KEY", "fixture")
     now = NOW.timestamp()
-    monkeypatch.setattr(storage, "time", SimpleNamespace(time=lambda: now))
+    monkeypatch.setattr(store, "time", SimpleNamespace(time=lambda: now))
     calls = []
 
     async def send(method, url, **kwargs):
@@ -300,7 +302,7 @@ async def test_check_repairs_exact_missing_minute(tmp_path, monkeypatch):
         omitted = rows.pop(93)
         series = Series(tmp_path / "resource/market", "binance_1min", "BTCUSDT")
         series.publish(rows)
-        report = series.coverage(start, stop)["days"][0]
+        report = coverage(series, start, stop)["days"][0]
         assert report["missing"] == [["2025-01-02T01:33:00+00:00", "2025-01-02T01:34:00+00:00"]]
         request.reset_mock()
         manager = service.job_manager
@@ -311,4 +313,4 @@ async def test_check_repairs_exact_missing_minute(tmp_path, monkeypatch):
         params = request.await_args.kwargs["params"]
         assert params["limit"] == 1
         assert params["startTime"] == int(omitted["open_time"].timestamp() * 1000)
-        assert series.coverage(start, stop)["complete"]
+        assert coverage(series, start, stop)["complete"]

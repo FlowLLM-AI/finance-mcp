@@ -1,19 +1,25 @@
 """Exercise the real jobs against synthetic provider responses and local files."""
 
 import asyncio
+import json
+import re
+import shlex
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from importlib.resources import files
 from unittest.mock import AsyncMock, Mock
 
 import httpx
 import pandas as pd
 import pytest
+from flowllm.config import parse, resource
 from flowllm.core import Caller
 from flowllm.services import Access
 
 from finance_mcp import FinanceMcpApp
-from finance_mcp.feeds import binance, cls, market_realtime
-from finance_mcp.steps import news
+from finance_mcp.components.market import binance
+from finance_mcp.components.news import cls
+from finance_mcp.steps.shared import collection
 from finance_mcp.utils import http
 
 
@@ -21,6 +27,71 @@ from finance_mcp.utils import http
 async def app(tmp_path):
     async with FinanceMcpApp(workspace_dir=str(tmp_path)) as application:
         yield application
+
+
+async def test_bundled_skill_examples_match_published_jobs(app):
+    """Validate the packaged instructions without downloading or advancing a cursor."""
+    skill = files("finance_mcp").joinpath("builtin/skills/finance-mcp/SKILL.md").read_text(encoding="utf-8")
+    caller = Caller(protocol="http")
+    jobs = app.job_manager.public(caller)
+    commands = []
+    for example in re.findall(r"^finance-mcp (.+)$", skill, re.MULTILINE):
+        name, *args = shlex.split(example)
+        params = parse(args)
+        jobs[name].prepare_call(params, caller)
+        commands.append((name, params))
+    assert {name for name, _ in commands} >= {"news_read", "market_read", "tushare_read"}
+    assert {args["language"] for name, args in commands if name == "build_skill"} == {"zh", "en"}
+    tool = json.loads(skill.split("```json\n")[1].split("```")[0])
+    mcp = Caller(protocol="mcp")
+    assert (tool["name"], tool["arguments"]) in commands
+    app.job_manager.public(mcp)[tool["name"]].prepare_call(tool["arguments"], mcp)
+
+
+async def test_skill_language_and_localized_job_examples(app):
+    default = await app.call("build_skill")
+    chinese = await app.call("build_skill", language="zh")
+    assert default.success
+    assert chinese.success
+    assert default.metadata["language"] == "en"
+    assert chinese.metadata["language"] == "zh"
+    translations = resource(app.spec.skill_locales["zh"])["jobs"]
+    published = {
+        name
+        for name, job in app.config.jobs.items()
+        if name.startswith(("news_", "market_", "tushare_")) and job.enable_serve
+    }
+    assert translations.keys() == published
+    for name in published:
+        english = app.config.jobs[name].description
+        assert english in default.answer
+        assert english not in chinese.answer
+        assert translations[name] in chinese.answer
+    for guide in (default, chinese):
+        headings = re.findall(r"^### `finance-mcp (.+)`$", guide.answer, re.MULTILINE)
+        examples = {}
+        for heading in headings:
+            job, *args = shlex.split(heading)
+            if args:
+                examples[job] = parse(args)
+        assert examples == app.config.skill.examples
+        assert examples["tushare_read"]["partition"] == "20261218"
+    assert not (await app.call("build_skill", language="fr")).success
+
+
+async def test_request_language_overrides_config_without_changing_it(tmp_path):
+    async with FinanceMcpApp(workspace_dir=str(tmp_path), skill={"language": "zh"}) as app:
+        caller = Caller(protocol="http", rules={"build_skill": {}, "news_read": {}})
+        for args, expected in [({}, "zh"), ({"language": "en"}, "en"), ({}, "zh")]:
+            guide = await app.job_manager.call("build_skill", args, caller)
+            assert guide.success
+            assert guide.metadata["language"] == expected
+            assert ("按截止时间读取快讯" in guide.answer) == (expected == "zh")
+            assert "finance-mcp news_read" in guide.answer
+            assert "market_read" not in guide.answer
+            assert "news_download" not in guide.answer
+            assert "source=cls" not in guide.answer
+            assert "127.0.0.1" not in guide.answer
 
 
 async def test_default_collection_jobs(app):
@@ -63,7 +134,8 @@ async def test_loopback_publishes_data_jobs_without_credentials(app, monkeypatch
     guide = await app.job_manager.call("build_skill", {"language": "zh"}, caller)
     assert guide.success
     assert "finance-mcp news_read" in guide.answer
-    assert app.config.jobs["news_read"].description in guide.answer
+    assert "按截止时间读取快讯" in guide.answer
+    assert "news_download" not in guide.answer
     assert "| 参数 | 类型 |" in guide.answer
 
 
@@ -98,7 +170,7 @@ async def test_news_revisions_keep_reader_positions(app, tmp_path, monkeypatch):
     assert await read(consumer="desk", limit=1) == ["original"]
     first.update(content="edited", modified_time=stamp + 1)
     now = datetime.fromtimestamp(stamp, UTC) + timedelta(hours=24)
-    monkeypatch.setattr(news, "clock", lambda ctx: now)
+    monkeypatch.setattr(collection, "clock", lambda ctx: now)
     update = await app.call("news_download", sources=["cls"])
     assert {"inserted": 0, "updated": 1, "unchanged": 1}.items() <= update.answer[0].items()
     assert await read(consumer="desk") == ["second", "edited"]
@@ -239,7 +311,7 @@ async def test_live_daily_candle_uses_one_shanghai_day(monkeypatch):
     monkeypatch.setattr(binance, "request", fetch)
 
     async def download(symbol="BTCUSDT"):
-        return await market_realtime(dataset="binance_daily", symbol=symbol)
+        return await binance.current_day(symbol)
 
     candle = await download("ETHUSDT")
     fetch.assert_awaited_once_with(

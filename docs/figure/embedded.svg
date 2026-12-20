@@ -44,7 +44,7 @@
 <path d="M300 293h44m-8 -7l8 7 -8 7" class="line" />
 <rect x="354" y="247" width="252" height="92" rx="12" fill="var(--bluebg)" stroke="none" stroke-width="1.6" />
 <text x="480" y="284" class="bold blue" text-anchor="middle">Fetch in memory</text>
-<text x="480" y="315" class="small" text-anchor="middle">finance_mcp.feeds</text>
+<text x="480" y="315" class="small" text-anchor="middle">News &amp; market providers</text>
 <path d="M616 293h44m-8 -7l8 7 -8 7" class="line" />
 <rect x="670" y="247" width="254" height="92" rx="12" fill="var(--tealbg)" stroke="none" stroke-width="1.6" />
 <text x="797" y="284" class="bold teal" text-anchor="middle">ReMe backend</text>

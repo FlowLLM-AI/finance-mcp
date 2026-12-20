@@ -50,11 +50,12 @@ jobs:
   tushare_open_cron:
     enabled: true
     backend: cron
-    cron: "0-25/5 9 * * 1-5"
+    # Plan both windows in one batch so the 09:05 refresh survives partial failures.
+    cron: "0-25/5,35 8,9 * * 1-5"
     cron_steps:
       - <<: *history
         window: open
-        batch: {datasets: [adj_factor, stk_limit, stk_premarket, stock_st, suspend_d]}
+        batch: {datasets: [adj_factor, stk_limit, stk_premarket, stock_st, suspend_d, margin_detail]}
   tushare_auction_cron:
     enabled: true
     backend: cron

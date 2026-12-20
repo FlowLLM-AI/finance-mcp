@@ -1022,6 +1022,50 @@ async def test_incomplete_index_refresh_cannot_replace_full_file(app, client, mo
     assert old == client.store.info("index_global")
 
 
+async def test_margin_schedule_uses_previous_open_day(app, client, monkeypatch):
+    from croniter import croniter
+
+    monday = datetime(2026, 12, 21, 8, 0, tzinfo=SHANGHAI)
+    dates = pd.date_range("2026-12-17", "2026-12-22")
+    calendar = pd.DataFrame({"cal_date": dates.strftime("%Y%m%d"), "is_open": [1, 1, 0, 0, 1, 0]})
+    client.store.publish("trade_cal", "static", calendar)
+    manager = app.job_manager
+    job = manager.jobs["tushare_open_cron"]
+
+    async def query(endpoint, params, *args, **kwargs):
+        if endpoint in {"adj_factor", "stk_limit"}:
+            return pd.DataFrame({"ts_code": [CODE], "trade_date": [params["trade_date"]]})
+        return pd.DataFrame()
+
+    provider = AsyncMock(side_effect=query)
+    monkeypatch.setattr(client, "query", provider)
+    for offset in range(121):
+        now = monday + timedelta(minutes=offset)
+        if not croniter.match(job.config.cron, now):
+            continue
+        provider.reset_mock()
+        result = await manager.scheduled(job, "scheduled", now.isoformat())
+        assert result.success, result.metadata
+        requests = {call.args[0]: call.args[1]["trade_date"] for call in provider.await_args_list}
+        expected = {}
+        if now.hour == 9 and now.minute <= 25:
+            expected = dict.fromkeys(schedule.PREOPEN, "20261221")
+        if offset in (35, 65):
+            expected["margin_detail"] = "20261218"
+        assert requests == expected
+        assert {item["dataset"]: item["day"] for item in result.answer} == expected
+    assert all(croniter.match(job.config.cron, monday + timedelta(minutes=m)) for m in (35, 65))
+    # A missing premarket table must not suppress the previous session's refresh.
+    provider.reset_mock()
+    provider.side_effect = None
+    provider.return_value = pd.DataFrame()
+    failed = await manager.scheduled(job, "scheduled", monday.replace(hour=9, minute=5).isoformat())
+    assert not failed.success
+    assert any(call.args[0] == "margin_detail" for call in provider.await_args_list)
+    holiday = monday.replace(day=22, minute=35)
+    assert not schedule.scheduled_days(client.store, "margin", holiday, 1)
+
+
 async def test_late_margin_reports_exchange_counts_without_overwriting(app, client, monkeypatch):
     name = "margin_detail"
     complete = pd.DataFrame({"trade_date": [DAY] * 3, "ts_code": [CODE, "000001.SZ", "800001.BJ"]})

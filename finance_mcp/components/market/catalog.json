@@ -1,0 +1,74 @@
+{
+  "binance_1min": {
+    "title": [
+      "BTC minutes",
+      "BTC 分钟线"
+    ],
+    "symbols": [
+      "BTCUSDT"
+    ],
+    "frequency": "1m",
+    "unit": "quote asset",
+    "key": "open_time",
+    "zone": "UTC",
+    "live": false
+  },
+  "binance_daily": {
+    "title": [
+      "BTC daily",
+      "BTC 日线"
+    ],
+    "symbols": [
+      "BTCUSDT"
+    ],
+    "frequency": "1d",
+    "unit": "quote asset",
+    "key": "open_time",
+    "zone": "Asia/Shanghai",
+    "live": true
+  },
+  "wti_daily": {
+    "title": [
+      "WTI crude oil",
+      "WTI 原油"
+    ],
+    "symbols": [
+      "WTI"
+    ],
+    "frequency": "1d",
+    "unit": "USD/barrel",
+    "key": "trade_date",
+    "zone": "observation date",
+    "live": false
+  },
+  "metals_daily": {
+    "title": [
+      "Gold & silver daily",
+      "金银日线"
+    ],
+    "symbols": [
+      "XAU",
+      "XAG"
+    ],
+    "frequency": "1d",
+    "unit": "USD/oz",
+    "key": "trade_date",
+    "zone": "UTC",
+    "live": false
+  },
+  "metals_spot": {
+    "title": [
+      "Gold & silver spot",
+      "金银快照"
+    ],
+    "symbols": [
+      "XAU",
+      "XAG"
+    ],
+    "frequency": "spot",
+    "unit": "USD/oz",
+    "key": "quoted_at",
+    "zone": "UTC",
+    "live": true
+  }
+}

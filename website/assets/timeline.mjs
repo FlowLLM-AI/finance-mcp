@@ -20,6 +20,7 @@ export function schedule(open = true, winter = true) {
     ['境内整表', 'CN reference', reference],
     ['月末权重', 'Index weights', reference],
     ['盘前与盘后观察', 'Observations', reference],
+    ['融资融券明细', 'Margin details', open ? [515, 545, ...post] : []],
     ['A 股盘前当日', 'Stock premarket', open ? [...range(540, 565, 5), ...post] : []],
     ['A 股集合竞价', 'Stock auction', auction],
     ['股票实时行情', 'Stock live', minutes],
@@ -33,7 +34,7 @@ export function schedule(open = true, winter = true) {
 }
 
 export function marketForGroup(i) {
-  return i === 0 ? 'global' : i < 4 ? 'us' : i < 7 ? 'hk' : i < 10 ? 'cn' : i < 15 ? 'stock' : 'etf'
+  return i === 0 ? 'global' : i < 4 ? 'us' : i < 7 ? 'hk' : i < 10 ? 'cn' : i < 16 ? 'stock' : 'etf'
 }
 
 // Combine consecutive minutes in live feeds, keeping the final snapshot separate.
@@ -69,11 +70,11 @@ export function chart(zh, open = true, winter = true, selected = '') {
   const title = zh ? '北京时间  ·  常规交易日' : 'BEIJING TIME  ·  REGULAR SESSIONS'
   const colors = {global:'#a45209',us:'#355cbf',hk:'#8970bc',cn:'#008275',stock:'#3267a4',etf:'#a05278'}
   const label = zh ? '盘中保护' : 'Protected'
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 916 644" role="img" aria-label="${title}" font-family="system-ui,sans-serif" fill="#283952">
-    <rect width="916" height="644" rx="16" fill="#f7f9fc"/>
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 916 673" role="img" aria-label="${title}" font-family="system-ui,sans-serif" fill="#283952">
+    <rect width="916" height="673" rx="16" fill="#f7f9fc"/>
     <text x="20" y="31" font-weight="650" font-size="14">${title}</text>
-    ${open ? `<rect x="${x(560)}" y="42" width="171.5" height="590" rx="7" fill="#e5f3f2"/><text x="${x(735)}" y="31" font-size="14" text-anchor="middle" fill="#007567">${label}</text>` : ''}
-    ${range(0,1440,180).map(t=>`<path d="M${x(t)} 69v560" stroke="#dce4ec"/><text x="${x(t)}" y="59" text-anchor="middle" font-size="14">${clock(t)}</text>`).join('')}
+    ${open ? `<rect x="${x(560)}" y="42" width="171.5" height="619" rx="7" fill="#e5f3f2"/><text x="${x(735)}" y="31" font-size="14" text-anchor="middle" fill="#007567">${label}</text>` : ''}
+    ${range(0,1440,180).map(t=>`<path d="M${x(t)} 69v589" stroke="#dce4ec"/><text x="${x(t)}" y="59" text-anchor="middle" font-size="14">${clock(t)}</text>`).join('')}
     ${schedule(open,winter).map(([name,en,points],i) => {
       const color = colors[marketForGroup(i)]
       const active = !selected || points.some(t => clock(t) === selected)

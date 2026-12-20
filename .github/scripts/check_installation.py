@@ -13,14 +13,17 @@ SOURCE = Path(__file__).resolve().parents[2] / "finance_mcp"
 def main() -> None:
     installed = files("finance_mcp")
     configs = list((SOURCE / "builtin/config").glob("*.yaml"))
-    skill = SOURCE / "builtin/skills/finance-mcp"
+    skill = "builtin/skills/finance-mcp"
+    resources = {"SKILL.md", "en.yaml", "zh.yaml"}
+    if {item.name for item in installed.joinpath(skill).iterdir()} != resources:
+        raise ValueError("Expected a bilingual Skill entry point and both FlowLLM locales")
     for path in (
         SOURCE / "py.typed",
         SOURCE / "components/tushare/catalog.yaml",
-        SOURCE / "feeds/sources.json",
+        SOURCE / "components/market/catalog.json",
+        SOURCE / "components/news/catalog.json",
         *configs,
-        skill / "SKILL.md",
-        *(skill / "references").rglob("*.md"),
+        *(SOURCE / skill / name for name in resources),
     ):
         relative = path.relative_to(SOURCE)
         if installed.joinpath(*relative.parts).read_bytes() != path.read_bytes():

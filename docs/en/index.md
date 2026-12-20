@@ -6,7 +6,7 @@ One place for AI agents to find financial data, manage downloads and check how t
 
 - [Find data](sources.md) Search 301 entries by instrument, provider or API name.
 - [Manage downloads](downloads.md) Schedule updates, inspect missing dates and resume work.
-- [Use the bundled Skill](field-notes.md) Check revisions, time zones and coverage before analysis.
+- [Interpret the data](field-notes.md) Check revisions, time zones and coverage before analysis.
 
 ## Choose a dataset
 
@@ -23,7 +23,7 @@ Follow the [quickstart](quickstart.md). Start the service in terminal A and run 
 
 - [Configure schedules](configuration.md) · [Tushare timeline](tushare/schedule.md) · [SSH maintenance](maintenance.md)
 - [Inspect storage and retry gaps](workspace.md) · [Find Tushare partitions](tushare/workspace.md)
-- [Generate an agent guide](agents.md) · [Look up a job](tools.md) · [Choose a client](api.md)
+- [Install or generate an Agent Skill](agents.md) · [Look up a job](tools.md) · [Choose a client](api.md)
 
 ## Develop and contribute
 

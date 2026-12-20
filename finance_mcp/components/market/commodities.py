@@ -6,7 +6,8 @@ import os
 from datetime import UTC, date, datetime, time
 from decimal import Decimal, InvalidOperation
 
-from ..utils.http import ProviderError, request
+from ...utils.http import ProviderError, request
+from .catalog import CATALOG
 
 WTI = "https://datahub.io/core/oil-prices/_r/-/data/wti-daily.csv"
 GOLD = "https://api.gold-api.com"
@@ -35,6 +36,8 @@ async def wti():
 
 
 async def spot(symbol):
+    if symbol not in CATALOG["metals_spot"].symbols:
+        raise ValueError("Invalid metal symbol")
     data = await request("GET", f"{GOLD}/price/{symbol}")
     try:
         stamp = datetime.fromisoformat(data["updatedAt"])
@@ -47,6 +50,8 @@ async def spot(symbol):
 
 
 async def daily(symbol, day, admit):
+    if symbol not in CATALOG["metals_daily"].symbols:
+        raise ValueError("Invalid metal symbol")
     token = os.getenv("GOLD_API_KEY")
     if not token:
         raise ProviderError("missing_gold_api_key", retryable=False)

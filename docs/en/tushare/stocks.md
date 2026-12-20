@@ -32,7 +32,7 @@ At 20:30 use `daily` for Shanghai and Shenzhen symbols over two sessions. Verify
 | 24 | [`bak_daily`](https://tushare.pro/document/2?doc_id=255) | Supplemental prices, checked across pages per session |
 | 25 | [`stk_limit`](https://tushare.pro/document/2?doc_id=183) | Price limits |
 | 26 | [`stk_factor`](catalog.md) | Factors |
-| 27 | [`margin_detail`](https://tushare.pro/document/2?doc_id=59) | Margin balances |
+| 27 | [`margin_detail`](https://tushare.pro/document/2?doc_id=59) | Margin balances for the previous session at 08:35 and 09:05, then seven sessions after close |
 | 28 | [`moneyflow`](https://tushare.pro/document/2?doc_id=170) | Cash flows |
 | 29 | [`fina_indicator_vip`](https://tushare.pro/document/2?doc_id=79) | Financial indicators by announcement |
 | 30 | [`stk_premarket`](https://tushare.pro/document/2?doc_id=329) | Premarket |
@@ -50,4 +50,6 @@ At 20:30 use `daily` for Shanghai and Shenzhen symbols over two sessions. Verify
 
 ## Late margin records
 
-In the December 20, 2026 proxy check, `margin_detail` returned 2,019 Shanghai, 2,118 Shenzhen and 356 Beijing rows for December 17, totaling 4,493. December 18 returned only 2,019 Shanghai rows. Full-market requests with a missing exchange return `pending`. Inspect `exchange_rows` to identify the gap. The previous complete file remains available while later evening batches recheck the date.
+In the December 20, 2026 proxy check, `margin_detail` returned 2,019 Shanghai, 2,118 Shenzhen and 356 Beijing rows for December 17, totaling 4,493. December 18 returned only 2,019 Shanghai rows. Full-market requests with a missing exchange return `pending`. Inspect `exchange_rows` to identify the gap. The previous complete file remains available while later batches recheck the date.
+
+[Tushare's publication notes](https://tushare.pro/document/2?doc_id=59) explain that Friday's Shenzhen and Beijing data usually arrives on Monday morning. At 08:35 and 09:05 on mainland trading days, request only the previous open session, skipping holidays and weekends. The hourly passes from 16:00 through 22:00 still include the current session and six earlier ones.

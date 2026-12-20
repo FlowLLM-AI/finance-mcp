@@ -1,8 +1,12 @@
-# 按权限生成调用指南
+# 让 Agent 调用 Finance MCP
 
 [English](../en/agents.md)
 
-先用[内置 Skill 与避坑经验](field-notes.md)教 Agent 如何判断数据，再单独生成当前身份的调用指南。权限变更后请重新生成。
+将[双语 SKILL.md](../../finance_mcp/builtin/skills/finance-mcp/SKILL.md) 保存到 Agent 技能目录下的 `finance-mcp/SKILL.md`，重新加载即可。它用 CLI 示例说明如何查目录、读取、下载和补缺，并给出 MCP 参数对照。快讯修订、跨日和覆盖率详见[数据使用经验](field-notes.md)。
+
+如果只希望 Agent 看到当前账号可用的命令，可以改用下面生成的同名指南。权限变化后重新生成。
+
+## 连接服务
 
 按[快速开始](quickstart.md)安装。已有服务可跳过这一步。要启动本机服务，请在终端 A 执行。
 
@@ -18,9 +22,35 @@ finance-mcp start service.host=127.0.0.1 service.port=8080
 
 本机默认无需 token。开启鉴权后，在终端 B 设置 `FLOWLLM_TOKEN`，使用 Agent 实际获授权的令牌。服务地址有变时设置 `FLOWLLM_URL`，例如 `http://127.0.0.1:8090`。
 
+## 选择 CLI 或 MCP
+
+在终端 B 先试一次只读查询。`answer.items` 是服务已保存的快讯。空列表表示没有匹配结果，阅读进度保持不变。
+
+```sh
+finance-mcp health_check
+finance-mcp news_catalog
+finance-mcp news_read source=cls limit=5
+```
+
+| 入口 | 配置 | 验证 |
+| --- | --- | --- |
+| CLI | 确保 Agent 能执行 `finance-mcp`，在其环境设置所需的地址和令牌 | `finance-mcp news_read source=cls limit=5` |
+| MCP | Streamable HTTP · `http://127.0.0.1:8080/mcp` · 开启鉴权时填 Bearer Token | `news_read` · `{"source":"cls","limit":5}` |
+
+在允许下载的服务上试试这条指令。
+
+> 下载最新财联社快讯，摘要最近 5 条，附上发布时间和原文链接，保留我的阅读进度。
+
+检查调用记录。先调用 `news_download`，再调用 `news_read source=cls limit=5`，省略 `consumer`。只能读取时，直接查询已保存的数据。
+
 ## 按当前权限生成 Skill
 
-在终端 B 执行。`--output` 把服务返回的 Markdown 保存到客户端，`language` 可选 `zh` 或 `en`。
+内置文件同时包含中英文。需要单一语言的指南时，让 Agent 根据用户指定的语言或对话语言，调用一次 FlowLLM 的 `build_skill`。命令名、参数名和 JSON 字段保持不变。
+
+- `language=zh` 生成中文，`language=en` 生成英文。单次指定只影响这次输出。
+- 省略 `language` 时使用服务配置 `skill.language`，默认 `en`。例如在终端 A 用 `finance-mcp start skill.language=zh` 启动服务，终端 B 执行 `finance-mcp build_skill` 就会得到中文。FlowLLM 不读取聊天内容。
+
+在终端 B 执行以下命令，用 `--output` 将 Markdown 保存到客户端。
 
 <!-- example build -->
 
@@ -33,7 +63,7 @@ finance-mcp build_skill language=zh --output .finance-mcp/generated-skills/finan
 ```markdown
 ### `finance-mcp news_read`
 
-Read news as of a cutoff or follow new versions by consumer or cursor.
+按截止时间读取快讯，也可通过具名读者或游标订阅后续修订。
 
 | 参数 | 类型 | 必填 | 默认值 |
 |---|---|---|---|
@@ -50,29 +80,18 @@ Read news as of a cutoff or follow new versions by consumer or cursor.
 
 远程指南只列出当前身份可用的命令和 MCP 工具，不包含服务地址、自定义示例或参数默认值。表格中的 `—` 表示未展示。生成指南不会改变权限，也不会把 token 写入文件。
 
-## 选择 CLI 或 MCP
+将生成的 `.finance-mcp/generated-skills/finance-mcp/` 文件夹复制到 Agent 的技能目录并重新加载。
 
-将生成的 `.finance-mcp/generated-skills/finance-mcp/` 文件夹复制到 Agent 的技能目录并重新加载。再给 Agent 配置一种调用方式。
+## 在本地生成指南
 
-| 入口 | 配置 | 验证 |
-| --- | --- | --- |
-| CLI | 确保 Agent 能执行 `finance-mcp`，在其环境设置所需的地址和令牌 | `finance-mcp news_read source=cls limit=5` |
-| MCP | Streamable HTTP · `http://127.0.0.1:8080/mcp` · 开启鉴权时填 Bearer Token | `news_read` · `{"source":"cls","limit":5}` |
-
-在允许下载的服务上试试这条指令。
-
-> 下载最新财联社快讯，摘要最近 5 条，附上发布时间和原文链接，保留我的阅读进度。
-
-检查调用记录。先调用 `news_download`，再调用 `news_read source=cls limit=5`，省略 `consumer`。只能读取时，直接查询已保存的数据。若为本例启动了服务，用完后在启动目录运行 `finance-mcp daemon stop`。
-
-## 本地生成和内置技能
-
-要包含部署地址和非敏感参数的默认值，用启动时的配置在本地生成。令牌单独放在 Agent 的环境变量中。可按需添加 `config=app.yaml`。此命令不需要服务，也不访问数据源。选择中文时，指南标题和表头使用中文，Finance MCP 的任务说明保留英文。
+要包含部署地址和非敏感参数的默认值，用启动时的配置在本地生成。令牌单独放在 Agent 的环境变量中。可按需添加 `config=app.yaml`。此命令不需要服务，也不访问数据源。标题、表头和 Finance MCP 的任务说明都随语言切换。本地指南还会包含经过参数校验的调用示例，生成时不会执行示例。
 
 ```sh
 finance-mcp start job=build_skill language=zh --output .finance-mcp/local-skills/finance-mcp/SKILL.md
 ```
 
-需要数据使用经验时，复制完整的[内置技能目录](../../finance_mcp/builtin/skills/finance-mcp/)，保留 `references/` 中的[快讯修订](../../finance_mcp/builtin/skills/finance-mcp/references/news.md)、[Tushare 覆盖检查](../../finance_mcp/builtin/skills/finance-mcp/references/tushare.md)和[分钟线跨日读取](../../finance_mcp/builtin/skills/finance-mcp/references/market.md)。仓库根目录的 `skills/` 是指向内置技能的链接。生成的同名指南请另存，避免覆盖。
+仓库根目录的 `skills/` 指向内置 Skill。将生成结果保存在独立目录中，避免覆盖源文件。服务在每次调用时检查权限。
+
+若为本例启动了服务，用完后在启动目录运行 `finance-mcp daemon stop`。
 
 [四种接入方式](api.md) · [给 Agent 单独的令牌](configuration.md) · [文档首页](index.md)

@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="294" viewBox="0 0 1120 294" role="img" aria-labelledby="title desc">
+  <title id="title">Repair one missing BTC minute</title>
+  <desc id="desc">Example for one UTC day. The 12:03 bar is missing. Download that date again and verify 1,440 unique closed minutes.</desc>
+  <style>
+    :root{color-scheme:light dark;--paper:#f5f9ff;--line:#d4e2fa;--ink:#14284e;--dim:#47618b;--gap:#bc5611;--chip:#fff;--blue:#2563eb;--good:#007666}
+    @media(prefers-color-scheme:dark){:root{--paper:#0c1830;--line:#2a426a;--ink:#eef6ff;--dim:#b4c8ea;--gap:#ffb76d;--chip:#14274b;--blue:#84c5ff;--good:#68f1cb}}
+    text{font:500 21px system-ui,sans-serif;fill:var(--dim);letter-spacing:-.4px}
+    .step{font:600 18px ui-monospace,monospace;fill:var(--blue);letter-spacing:.7px}
+    .title{font-weight:700;font-size:28px;fill:var(--ink);letter-spacing:-.9px}
+    .gap{fill:var(--gap)}.good{fill:var(--good)}
+    .route{fill:none;stroke:var(--blue);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+    .bar{fill:url(#bar)}.line{stroke:var(--line);fill:none}
+  </style>
+  <defs>
+    <linearGradient id="bar" x2="0" y2="1"><stop stop-color="#31cde5"/><stop offset="1" stop-color="#4766ec"/></linearGradient>
+    <linearGradient id="retry" x2="1" y2="1"><stop stop-color="#0bcebf"/><stop offset=".58" stop-color="#2477fa"/><stop offset="1" stop-color="#7f4fff"/></linearGradient>
+    <g id="sample">
+      <path d="M0 79H228M0 40H228M0 1H228" class="line" stroke-dasharray="3 5"/>
+      <g class="bar">
+        <rect x="0" y="35" width="24" height="44" rx="5"/>
+        <rect x="34" y="16" width="24" height="63" rx="5"/>
+        <rect x="68" y="26" width="24" height="53" rx="5"/>
+        <rect x="136" y="11" width="24" height="68" rx="5"/>
+        <rect x="170" y="24" width="24" height="55" rx="5"/>
+        <rect x="204" y="2" width="24" height="77" rx="5"/>
+      </g>
+    </g>
+  </defs>
+  <rect x="1" y="1" width="1118" height="292" rx="24" fill="var(--paper)" stroke="var(--line)"/>
+  <g text-anchor="middle">
+    <text class="step" x="183" y="44">01 / CHECK</text>
+    <text class="step" x="560" y="44">02 / RETRY</text>
+    <text class="step" x="937" y="44">03 / VERIFY</text>
+    <text class="title" x="183" y="86">1,439 minutes</text>
+    <text class="title" x="560" y="86">One UTC day</text>
+    <text class="title" x="937" y="86">1,440 minutes</text>
+    <use href="#sample" x="69" y="122"/>
+    <use href="#sample" x="823" y="122"/>
+    <rect x="171" y="130" width="24" height="71" rx="5" fill="var(--gap)" fill-opacity=".07" stroke="var(--gap)" stroke-width="2" stroke-dasharray="5 4"/>
+    <rect x="925" y="130" width="24" height="71" rx="5" fill="#0eba99"/>
+    <path d="M931 165l5 5 8-11" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <g class="route"><path d="M329 161h85m-10-10 10 10-10 10M706 161h85m-10-10 10 10-10 10"/></g>
+    <circle cx="560" cy="160" r="53" fill="var(--chip)" stroke="var(--line)"/>
+    <circle cx="560" cy="160" r="43" fill="url(#retry)"/>
+    <path d="M583 156a24 24 0 1 0-4 18m4-34v16h-16m-7-9v24m-10-10 10 10 10-10" fill="none" stroke="white" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <text class="gap" x="183" y="254">12:03 is missing</text>
+    <text x="560" y="254">Merge by open time</text>
+    <text class="good" x="937" y="254">Every minute exactly once</text>
+  </g>
+</svg>

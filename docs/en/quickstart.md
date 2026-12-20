@@ -265,7 +265,7 @@ finance-mcp build_skill language=en --output .finance-mcp/generated-skills/finan
 
 > Download the latest CLS news. Summarize five articles with timestamps and source links. Keep my reading position unchanged.
 
-The guide lists CLI commands and MCP tools visible to the caller. See the [bundled skill and field notes](agents.md) for revisions, cursors and day boundaries. Omit `consumer` to preserve the reading position.
+The guide lists CLI commands and MCP tools visible to the caller. See the [field notes](field-notes.md) for revisions, cursors and day boundaries. Omit `consumer` to preserve the reading position.
 
 ### Check status and stop
 

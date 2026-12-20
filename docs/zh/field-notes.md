@@ -1,8 +1,8 @@
-# 数据避坑 Skill
+# 数据使用经验
 
 [English](../en/field-notes.md)
 
-把查询方法和判断数据的经验一起交给 Agent。[内置 Skill](../../finance_mcp/builtin/skills/finance-mcp/SKILL.md) 在 `references/` 下附带三份使用笔记，安装时请保留整个目录。
+从三个常见问题入手，判断一条记录什么时候可见、一段行情是否完整、两张表能否合并。需要调用命令时查看 [Agent Skill](agents.md)。
 
 ## 回测到底能看见哪一版快讯？
 
@@ -14,7 +14,7 @@
 finance-mcp news_read source=cls start=2026-12-15 end=2026-12-16 as_of=2026-12-15T10:05:00+08:00
 ```
 
-[快讯原始笔记](../../finance_mcp/builtin/skills/finance-mcp/references/news.md) · [保留阅读进度](news.md)
+[快讯修订、漏采与阅读进度](news.md)
 
 ## 一天到底要读多少根分钟线？
 
@@ -22,7 +22,7 @@ finance-mcp news_read source=cls start=2026-12-15 end=2026-12-16 as_of=2026-12-1
 
 ![北京时间自然日跨两个 UTC 分区](../figure/utc-day.svg)
 
-[行情原始笔记](../../finance_mcp/builtin/skills/finance-mcp/references/market.md) · [BTC 操作指南](klines.md)
+[分钟线收盘延迟与跨日读取](klines.md)
 
 ## 行数对了，怎么还会缺数据？
 
@@ -30,8 +30,6 @@ finance-mcp news_read source=cls start=2026-12-15 end=2026-12-16 as_of=2026-12-1
 
 ![行数相同也可能有缺口](../figure/coverage.svg)
 
-[Tushare 原始笔记](../../finance_mcp/builtin/skills/finance-mcp/references/tushare.md) · [实时窗口补缺](tushare/realtime.md)
+[股票分钟线](tushare/stocks.md) · [实时窗口补缺](tushare/realtime.md) · [回测和跨表核对](tushare/overview.md)
 
-## 经验和权限分开管理
-
-安装[完整 Skill 目录](../../finance_mcp/builtin/skills/finance-mcp/)保留上述经验。另存一份[按当前权限生成的调用指南](agents.md)，实际调用时仍由服务检查授权。也欢迎[贡献一条验证过的使用经验](../../CONTRIBUTING_ZH.md)。
+[贡献一条验证过的使用经验](../../CONTRIBUTING_ZH.md)

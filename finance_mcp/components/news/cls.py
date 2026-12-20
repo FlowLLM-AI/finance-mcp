@@ -7,13 +7,12 @@ from collections.abc import Mapping
 from datetime import datetime, timedelta
 from html import unescape
 from operator import itemgetter
-from zoneinfo import ZoneInfo
 
-from ..utils.http import ProviderError, request
-from .catalog import NEWS
+from ...utils.dates import SHANGHAI
+from ...utils.http import ProviderError, request
+from .catalog import SOURCES
 
-SHANGHAI = ZoneInfo("Asia/Shanghai")
-URL = NEWS["cls"]["url"]
+URL = SOURCES["cls"]["url"]
 HEADERS = {"User-Agent": "Mozilla/5.0", "Referer": "https://www.cls.cn/telegraph"}
 BY_TIME = itemgetter("published_at", "news_id")
 
@@ -110,3 +109,60 @@ async def download(
         cursor = oldest
         await asyncio.sleep(1)
     return sorted(items.values(), key=BY_TIME)
+
+
+async def read_changes(
+    *,
+    start: datetime,
+    end: datetime,
+    cursor: dict | None = None,
+    limit: int = 20,
+) -> dict:
+    """Read one page of changes. Persist next_cursor with the items, never ahead of them.
+
+    start is the initial lower bound. Later pages resume from the cursor, even after downtime.
+    """
+    if type(limit) is not int or limit < 1:
+        raise ValueError("Expected a positive page size")
+    lower = since = start
+    seen = {}
+    if cursor is not None:
+        try:
+            since = datetime.fromisoformat(cursor["until"])
+            lower = datetime.fromisoformat(cursor["from"])
+            seen = cursor["seen"].copy()
+        except (KeyError, TypeError, ValueError, AttributeError) as exc:
+            raise ValueError("Invalid news cursor") from exc
+        if not isinstance(seen, dict) or not all(
+            isinstance(k, str) and isinstance(v, str) for k, v in seen.items()
+        ):
+            raise ValueError("Invalid news cursor")
+    if any(bound.utcoffset() is None for bound in (start, lower, since, end)):
+        raise ValueError("Use timezone-aware datetimes")
+    if lower > since or since - lower > timedelta(minutes=2):
+        raise ValueError("Invalid news cursor window")
+    if not cursor and end <= start:
+        raise ValueError("Expected start before end")
+    if end <= since:
+        return {"items": [], "next_cursor": cursor}
+
+    # Revisit recent stories for edits, but bound catch-up work after downtime.
+    overlap = timedelta(minutes=2)
+    end = min(end, since + timedelta(hours=1))
+    rows = await download(start=lower, end=end)
+    changes = [row for row in rows if seen.get(row["news_id"], "") < row["modified_at"]]
+    batch = changes[:limit]
+    if len(changes) > limit:
+        # Unread articles can share a second with the last item, or arrive late.
+        end = max(since, datetime.fromisoformat(changes[limit]["published_at"]))
+    boundary = max(lower, end - overlap)
+    seen.update({row["news_id"]: row["modified_at"] for row in batch})
+    keep = {
+        row["news_id"]: seen[row["news_id"]]
+        for row in rows
+        if datetime.fromisoformat(row["published_at"]) >= boundary and row["news_id"] in seen
+    }
+    return {
+        "items": batch,
+        "next_cursor": {"from": boundary.isoformat(), "until": end.isoformat(), "seen": keep},
+    }

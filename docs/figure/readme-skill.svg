@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="304" viewBox="0 0 1120 304" role="img" aria-labelledby="title desc">
+  <title id="title">Which version could the agent see at 10:05?</title>
+  <desc id="desc">Example from the news field notes. The original arrived at 10:03. A 10:05 query must exclude the correction received at 10:09.</desc>
+  <style>
+    :root{color-scheme:light dark;--paper:#f6f9ff;--ink:#12284f;--dim:#4c6188;--edge:#d4e2fa;--blue:#275cd8;--good:#007560;--page:white}
+    @media(prefers-color-scheme:dark){:root{--paper:#0c1830;--ink:#edf6ff;--dim:#b6c9e8;--edge:#314872;--blue:#8bc7ff;--good:#6cf5cc;--page:#122548}}
+    text{font:500 22px system-ui,sans-serif;fill:var(--dim);letter-spacing:-.5px}
+    .time{font:650 25px ui-monospace,monospace;fill:var(--ink)}
+    .label{font-weight:680;font-size:26px;fill:var(--ink)}
+    .blue{fill:var(--blue)}.good{fill:var(--good)}
+  </style>
+  <defs>
+    <linearGradient id="active" gradientUnits="userSpaceOnUse" x1="64" x2="560"><stop stop-color="#11c6a9"/><stop offset="1" stop-color="#3a7bfa"/></linearGradient>
+    <linearGradient id="cut" x2="1" y2="1"><stop stop-color="#0876e7"/><stop offset="1" stop-color="#6648e3"/></linearGradient>
+    <g id="sheet">
+      <rect x="0" y="0" width="316" height="100" rx="16" fill="var(--page)" stroke="var(--edge)"/>
+      <rect x="24" y="23" width="42" height="54" rx="7" stroke="currentColor" stroke-width="2" fill="currentColor" fill-opacity=".08"/>
+      <path d="M34 39h21m-21 10h21m-21 10h13" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+    </g>
+  </defs>
+  <rect x="1" y="1" width="1118" height="302" rx="24" fill="var(--paper)" stroke="var(--edge)"/>
+  <rect x="21" y="21" width="539" height="262" rx="16" fill="#00c49d" opacity=".07"/>
+  <path d="M560 20V282" stroke="var(--blue)" stroke-width="2" stroke-dasharray="6 6"/>
+  <use href="#sheet" x="59" y="40" color="var(--good)"/>
+  <text x="146" y="82" class="label">Version 1</text>
+  <text x="146" y="114" class="good">First received</text>
+  <use href="#sheet" x="745" y="40" color="var(--dim)"/>
+  <text x="832" y="82" class="label">Version 2</text>
+  <text x="832" y="114">Correction</text>
+  <rect x="434" y="56" width="252" height="66" rx="33" fill="url(#cut)"/>
+  <text x="560" y="98" text-anchor="middle" class="time" style="fill:white">as_of 10:05</text>
+  <path d="M64 184H560" stroke="url(#active)" stroke-width="5" stroke-linecap="round"/>
+  <path d="M560 184H1058" stroke="var(--dim)" stroke-width="3" stroke-dasharray="7 7" opacity=".6"/>
+  <path d="M217 140v42M903 140v42" stroke="var(--edge)" stroke-width="2"/>
+  <circle cx="217" cy="184" r="9" fill="var(--good)"/>
+  <circle cx="560" cy="184" r="20" fill="var(--blue)" opacity=".14"/>
+  <circle cx="560" cy="184" r="10" fill="var(--blue)"/>
+  <circle cx="903" cy="184" r="8" fill="var(--paper)" stroke="var(--dim)" stroke-width="3"/>
+  <g text-anchor="middle">
+    <text class="time" x="217" y="227">10:03</text>
+    <text class="time" x="903" y="227">10:09</text>
+    <text x="217" y="260" class="good">Available</text>
+    <text x="903" y="260">Too late for this query</text>
+    <rect x="433" y="217" width="254" height="53" rx="13" fill="var(--page)" stroke="var(--edge)"/>
+    <text x="560" y="252" class="label blue">Use version 1</text>
+  </g>
+</svg>

@@ -24,6 +24,19 @@ finance-mcp start job=market_realtime dataset=binance_daily 'symbols=["BTCUSDT"]
 
 ![北京时间一天跨两个 UTC 文件](../figure/utc-day.svg)
 
+## 最新一分钟为什么看起来偏早？
+
+[币安 K 线](https://developers.binance.com/docs/binance-spot-api-docs/rest-api/market-data-endpoints)用 `open_time` 标记开盘时间。北京时间 15:57:30 查询时，15:57 这一根还没收盘，最新已收盘的一根标记为 15:56。计算落盘延迟时，用首次写入时间减去 `open_time + 1 分钟`。
+
+以下是两次 BTCUSDT 本地观察，时间均为北京时间。网络和写盘耗时会变化，这两个样本无法保证延迟上限。
+
+| 开盘 | 收盘 | 首次写入 | 收盘后延迟 |
+| --- | --- | --- | ---: |
+| 15:55:00 | 15:56:00 | 15:56:05.23 | 5.23 秒 |
+| 15:56:00 | 15:57:00 | 15:57:00.62 | 0.62 秒 |
+
+日文件会反复改写，文件修改时间无法还原每根线的首次写入时间。每轮重读 5 根已保存的线时，返回 6 根可能只新增 1 根。核对下载结果中的 `rows` 和 `inserted`。北京时间 08:00 切换 UTC 日文件。
+
 ## 油价和金银
 
 08:05 和 20:05 更新 `wti_daily`，单位美元/桶。取 DataHub 的 EIA 库欣现货实际报价日。缺报价用 `no_observation` 表示，不能把休市当作价格为零。

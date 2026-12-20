@@ -1,48 +1,17 @@
-"""Shared on-disk boundaries for market and news collections."""
+"""Scheduling, observations and partial failures for collection Steps."""
 
-import asyncio
-import fcntl
 import json
-import os
-from contextlib import asynccontextmanager
 from datetime import datetime
-from pathlib import Path
-from zoneinfo import ZoneInfo
 
 from flowllm import FlowError
 
-from ..utils.files import lock_directory
-
-SHANGHAI = ZoneInfo("Asia/Shanghai")
-
-
-def checked(root: Path, *parts) -> Path:
-    path = root.joinpath(*parts)
-    if path.resolve() != path or not path.is_relative_to(root):
-        raise FlowError("invalid_path")
-    return path
+from ...utils.dates import SHANGHAI
+from ...utils.files import checked, lock_directory
 
 
 def clock(ctx):
     due = ctx.execution.get("scheduled_at")
     return datetime.fromisoformat(due).astimezone(SHANGHAI) if due else datetime.now(SHANGHAI)
-
-
-@asynccontextmanager
-async def collecting(folder: Path):
-    """Serialize upstream requests per target across workers, without blocking the event loop."""
-    await asyncio.to_thread(folder.mkdir, parents=True, exist_ok=True, mode=0o700)
-    fd = os.open(folder, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
-    try:
-        while True:
-            try:
-                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                break
-            except BlockingIOError:
-                await asyncio.sleep(0.1)
-        yield
-    finally:
-        os.close(fd)
 
 
 def observe(root, job, started, result):

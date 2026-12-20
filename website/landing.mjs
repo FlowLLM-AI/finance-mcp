@@ -2,8 +2,6 @@ import { codeBlock, escape, icon, repo } from './ui.mjs'
 import { cards } from './art.mjs'
 import { explorer, timetable } from './sources.mjs'
 
-const note = name => repo+'/blob/main/finance_mcp/builtin/skills/finance-mcp/references/'+name+'.md'
-
 function hero(page, link) {
   const {t, root, version, python, catalog} = page
   const mobile = cards(true)
@@ -18,7 +16,7 @@ function hero(page, link) {
       <a class="version" href="${repo}"><i></i>v${version}<span></span>Python ${python} ${icon('next')}</a>
       <h1>Finance <span>MCP</span></h1>
       <p class="tagline">${t('One place for your agent’s financial data.','面向 AI Agent 的<br>一站式金融数据服务。')}</p>
-      <p class="lede">${t(`Explore ${catalog.length} entries across markets, macro data and news. Schedule downloads, check for gaps and use the bundled Skill to catch common mistakes.`,`从股票、ETF 到比特币、金银和财经快讯，收录 ${catalog.length} 项数据与接口。支持定时下载、补缺和版本核对，附带数据避坑 Skill。`)}</p>
+      <p class="lede">${t(`Explore ${catalog.length} entries across markets, macro data and news. Use the Agent Skill to query local data, download updates and check for gaps.`,`从股票、ETF 到比特币、金银和财经快讯，收录 ${catalog.length} 项数据与接口。用 Agent Skill 查询本地数据、下载更新和检查缺口。`)}</p>
       <div class="actions">
         <a href="#data">${t('Explore data','浏览数据目录')} ${icon('arrow')}</a>
         <a href="#start">${icon('cli')} ${t('Get started','快速开始')}</a>
@@ -72,23 +70,22 @@ function fieldNotes(page,link) {
     ['market','utc-day','klines.md',t('Why read two files for one day?','为什么一天要读两个文件？'),
       t('Binance minute files roll over at 08:00 Shanghai time. A local day spans two UTC files.','BTC 分钟线按 UTC 日存储，北京时间 08:00 换文件。还原一个北京时间自然日要跨两个分区。')],
     ['tushare','coverage','tushare/stocks.md',t('Can the row count hide a gap?','行数对了，为什么还缺一分钟？'),
-      t('One duplicate can hide a missing timestamp. Check each mainland stock against its expected session times.','重复一条记录刚好能抵消一个缺口。检查沪深分钟线时，要逐只股票、逐个交易日核对每个时间点。')]
+      t('One duplicate can hide a missing timestamp. Check the expected session times for each Shanghai or Shenzhen stock.','重复一条记录刚好能抵消一个缺口。检查沪深分钟线时，要逐只股票、逐个交易日核对每个时间点。')]
   ]
   return `<section class="wrap section" id="skill">
-    <div class="eyebrow">Agent Skill / Field notes</div>
-    <h2>${t('Teach your agent ', '把数据里的坑，')}<em>${t('what to check.', '写进 Skill。')}</em></h2>
-    <p>${t('The bundled Skill pairs commands with field notes on real data. Select a question to explore the evidence.','内置 Skill 把命令和真实数据的使用经验放在一起。选一个问题，看看 Agent 该如何判断。')}</p>
+    <div class="eyebrow">Agent Skill</div>
+    <h2>${t('From a question to ', '让 Agent ')}<em>${t('the right command','选对调用方式')}</em></h2>
+    <p>${t('Use the CLI examples in SKILL.md or call the same job over MCP. Pick a question to see how to check the result.','SKILL.md 提供 CLI 调用示例和 MCP 参数对照。选一个问题，看看如何核对返回的数据。')}</p>
     <div class="lessons">
       <div>${notes.map(([id,,,question,answer],i)=>`<button data-route="${id}" aria-pressed="${!i}">
-        <small>references/${id}.md</small><b>${question}</b><span>${answer}</span></button>`).join('')}</div>
+        <small>${id}_read</small><b>${question}</b><span>${answer}</span></button>`).join('')}</div>
       ${notes.map(([id,image,guide,title],i)=>`<div class="note" data-panel="${id}" ${i?'hidden':''}>
         <img loading="lazy" src="${root}figure/${image}.svg" alt="${title}">
-        <a class="more" href="${note(id)}">${t('Read field notes (Chinese)','阅读原始避坑笔记')} ${icon('external')}</a>
-        <a class="more" href="${link(guide)}">${t('Usage guide','查看操作指南')} ${icon('arrow')}</a></div>`).join('')}
+        <a class="more" href="${link(guide)}">${t('Check the data','查看数据核对方法')} ${icon('arrow')}</a></div>`).join('')}
     </div>
     <div class="skill-links">
-      <a href="${link('field-notes.md')}">${icon('file')} ${t('Explore the bundled Skill','查看数据避坑 Skill')} ${icon('arrow')}</a>
-      <a href="${link('agents.md')}">${t('Generate a command guide for your role','按权限生成调用指南')} ${icon('arrow')}</a>
+      <a href="${link('agents.md')}">${icon('file')} ${t('Install or generate a Skill','安装或生成 Skill')} ${icon('arrow')}</a>
+      <a href="${link('field-notes.md')}">${t('Read field notes','查看数据使用经验')} ${icon('arrow')}</a>
       <a href="${link('contributing.md')}">${t('Contribute a field note','贡献避坑经验')} ${icon('arrow')}</a>
     </div>
   </section>`

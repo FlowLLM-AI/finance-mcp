@@ -3,10 +3,10 @@
 from typing import TYPE_CHECKING
 
 from ._version import __version__
-from .components.tushare.store import Market, Snapshot
 
 if TYPE_CHECKING:
     from .app import FinanceMcpApp
+    from .components.tushare.store import Market, Snapshot
 
 __all__ = ["FinanceMcpApp", "Market", "Snapshot", "__version__"]
 
@@ -16,7 +16,11 @@ def __dir__() -> list[str]:
 
 
 def __getattr__(name: str):
-    # Readers can use Tushare snapshots without importing the application or FlowLLM.
+    # Embedded providers need neither the application nor a local store.
+    if name in {"Market", "Snapshot"}:
+        from .components.tushare import store
+
+        return getattr(store, name)
     if name == "FinanceMcpApp":
         from .app import FinanceMcpApp
 

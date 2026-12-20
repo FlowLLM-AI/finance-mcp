@@ -1,80 +1,24 @@
-"""Collection, schedules and read-only point-in-time queries for news feeds."""
+"""Schedule and persist news and release calendar updates."""
 
 import asyncio
 import sqlite3
-from datetime import date, datetime, time, timedelta
+from datetime import datetime, time, timedelta
 
 from flowllm import BaseStep, FlowError, register
-from pydantic import AwareDatetime, Field, model_validator
+from pydantic import Field
 
-from ..components.collection import SHANGHAI, clock, collecting, finish, observe
-from ..components.news import Archive
-from ..feeds import cls, news
-from ..utils.date_range import DateRange
-from ..utils.http import ProviderError
+from ...components.news import cls, rolling
+from ...components.news.catalog import SOURCES
+from ...utils.dates import SHANGHAI
+from ...utils.files import collecting
+from ...utils.http import ProviderError
+from ..shared import collection
+from ..shared.date_range import DateRange
+from .base import NewsQuery, archive
 
 
 class NewsBatch(DateRange):
     sources: list[str] = Field(min_length=1)
-
-
-class NewsQuery(DateRange):
-    source: str
-    consumer: str | None = Field(None, min_length=1, max_length=128)
-    cursor: str | None = Field(None, pattern=r"^(?:[0-9]{8}:[0-9]{1,12})?$")
-    as_of: AwareDatetime | None = None
-    scheduled_day: date | None = None
-    limit: int = Field(50, gt=0, le=2000, strict=True)
-
-    @model_validator(mode="after")
-    def check_mode(self):
-        if self.scheduled_day and (self.days or self.start or not self.source.endswith("_calendar")):
-            raise ValueError("Use scheduled_day for calendar sources only")
-        if (self.consumer or self.cursor is not None) and (
-            self.start
-            or self.days
-            or self.scheduled_day
-            or self.as_of
-            or (self.consumer and self.cursor is not None)
-        ):
-            raise ValueError("Choose a historical query, consumer, or cursor")
-        return self
-
-
-def allowed(ctx, key):
-    return key in news.SOURCES and ctx.caller.allows(ctx.execution["job"], target=key)
-
-
-def archive(ctx, key):
-    if not allowed(ctx, key):
-        raise FlowError("not_found")
-    return Archive(ctx.app.paths.resource / "news", key)
-
-
-@register("news_catalog")
-class NewsCatalog(BaseStep):
-    async def execute(self):
-        ctx = self.context
-        ctx.response.answer = {
-            key: {
-                "interval_minutes": spec["interval_minutes"],
-                "history": spec["history"],
-                "type": "schedule" if spec["interval_minutes"] is None else "news",
-                "time_precision": spec["time_precision"],
-                **await asyncio.to_thread(archive(ctx, key).status),
-            }
-            for key, spec in news.SOURCES.items()
-            if allowed(ctx, key)
-        }
-
-
-@register("news_read")
-class NewsRead(BaseStep):
-    input_model = NewsQuery
-
-    async def execute(self):
-        ctx = self.context
-        ctx.response.answer = await asyncio.to_thread(archive(ctx, ctx.request.source).query, ctx.request)
 
 
 @register("news_download")
@@ -83,7 +27,7 @@ class NewsDownload(BaseStep):
     sources = None
 
     async def due(self, key, now):
-        minutes = news.SOURCES[key]["interval_minutes"]
+        minutes = SOURCES[key]["interval_minutes"]
         if not minutes or now.minute % minutes == 0:
             return True
         if key != "nbs":
@@ -99,7 +43,7 @@ class NewsDownload(BaseStep):
 
     async def download(self, store, req, now):
         if store.source != "cls":
-            return await news.download(store.source)
+            return await rolling.download(store.source)
         if req.start:
             return await cls.download(
                 datetime.combine(req.start, time.min, SHANGHAI),
@@ -113,10 +57,10 @@ class NewsDownload(BaseStep):
     async def execute(self):
         ctx = self.context
         req = NewsBatch(sources=self.sources) if self.sources else ctx.request
-        now = clock(ctx)
+        now = collection.clock(ctx)
         stores = [archive(ctx, key) for key in dict.fromkeys(req.sources)]
         explicit = bool(req.start or req.days)
-        if explicit and any(not news.SOURCES[store.source]["history"] for store in stores):
+        if explicit and any(not SOURCES[store.source]["history"] for store in stores):
             raise FlowError("history_unavailable", "Rolling feeds only expose their current window")
         results = []
         for store in stores:
@@ -139,5 +83,5 @@ class NewsDownload(BaseStep):
                     error=getattr(exc, "code", "storage_error"), retryable=getattr(exc, "retryable", False)
                 )
             results.append(result)
-            await asyncio.to_thread(observe, store.root, ctx.execution["job"], now, result)
-        finish(ctx, results)
+            await asyncio.to_thread(collection.observe, store.root, ctx.execution["job"], now, result)
+        collection.finish(ctx, results)

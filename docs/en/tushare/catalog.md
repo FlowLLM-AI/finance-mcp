@@ -4,7 +4,7 @@
 
 Look up the logical name and accepted parameters, then check the collection group. A listed API can still require separate account privileges.
 
-55 dedicated datasets use 19 collection groups. The other 232 entries accept parameterized requests without dedicated schedules. Provider access depends on the account. Expand an entry to inspect parameters and storage.
+55 dedicated datasets use 20 collection groups. The other 232 entries accept parameterized requests without dedicated schedules. Provider access depends on the account. Expand an entry to inspect parameters and storage.
 
 [Download the 18-column CSV (Chinese)](../../data/tushare.csv) · [Schedule](schedule.md) · [Parameter definitions](../../../finance_mcp/components/tushare/catalog.yaml)
 
