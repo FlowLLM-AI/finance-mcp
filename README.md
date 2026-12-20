@@ -46,6 +46,8 @@ python -m pip install .
 
 **2. Start the service in terminal A and leave it running**
 
+All 19 schedules are enabled. Startup collects news, calendars and market data. Daily metals require `GOLD_API_KEY`. Scheduled Tushare requests use quota for `TUSHARE_TOKEN`. Missing credentials skip the corresponding collection.
+
 ```sh
 finance-mcp start
 ```
@@ -56,13 +58,13 @@ finance-mcp start
 finance-mcp news_read source=cls limit=5
 ```
 
-This reads up to five saved articles. In a new workspace, `answer.items` is `[]`. [More installation, startup and query examples](https://flowllm-ai.github.io/finance-mcp/docs/en/quickstart/)
+This reads up to five saved articles. Before the first batch is saved, `answer.items` is `[]`. [More installation, startup and query examples](https://flowllm-ai.github.io/finance-mcp/docs/en/quickstart/)
 
 ## 🔌 Four ways to call the app
 
-All four examples read up to five saved articles without advancing a cursor. CLI and HTTP return the full JSON response with articles in `answer.items`. The MCP and Python SDK examples print `answer`, which looks like `{'items': []}` in a new workspace.
+All four examples read up to five saved articles without advancing a cursor. CLI and HTTP return the full JSON response with articles in `answer.items`. The MCP and Python SDK examples print `answer`, which looks like `{'items': []}` before the first batch is saved.
 
-CLI, HTTP and MCP use the service in terminal A. To see article text, run `finance-mcp start job=news_download 'sources=["cls"]'` first.
+CLI, HTTP and MCP use the service in terminal A. To refresh manually, run `finance-mcp start job=news_download 'sources=["cls"]'` first.
 
 ### CLI
 

@@ -2,7 +2,7 @@
 
 [中文](../zh/quickstart.md)
 
-Open two terminals on Linux or macOS and use the same Python 3.11+ environment in both. **For your first run, copy just the first code block in each step.** The default example reads local files without contacting a provider.
+Open two terminals on Linux or macOS and use the same Python 3.11+ environment in both. **For your first run, copy just the first code block in each step.** Starting the service contacts providers, writes to the workspace and uses configured provider quotas.
 
 ## 1. Install Finance MCP from the repository root
 
@@ -30,7 +30,7 @@ Choose one of these alternatives if needed.
 finance-mcp start
 ```
 
-The default address is `http://127.0.0.1:8080`. Local calls need no token. Finance MCP stores data under `.finance-mcp/resource/` in the launch directory. Automatic downloads are off by default. Skip to [step 3](#3-read-saved-news-in-terminal-b) to try a local read.
+The default address is `http://127.0.0.1:8080`. Local calls need no token. Finance MCP stores data under `.finance-mcp/resource/` in the launch directory. The first collection runs in the background. Skip to [step 3](#3-read-saved-news-in-terminal-b) to try a local read.
 
 ### Change the address, workspace or token
 
@@ -107,15 +107,11 @@ At startup, command-line options override YAML settings. For client calls, `FLOW
 </details>
 
 <details>
-<summary>Enable scheduled downloads</summary>
+<summary>Adjust automatic downloads</summary>
 
-These commands contact providers at startup. Skip them for a local read.
+[All 19 schedules](configuration.md) are on by default. Startup collects news, calendars, BTC, WTI and metal snapshots and checks BTC gaps. Daily metals require `GOLD_API_KEY`. Scheduled Tushare calls use the account quota for `TUSHARE_TOKEN`. Missing credentials skip the corresponding collection.
 
-| Goal | Terminal A · Start | Frequency after startup |
-| --- | --- | --- |
-| Poll rolling news feeds | `finance-mcp start jobs.news_poll_cron.enabled=true` | Every five minutes |
-| Update BTCUSDT candles only | `finance-mcp start jobs.market_minutes_cron.enabled=true` | Every minute |
-| Update both datasets | `finance-mcp start jobs.news_poll_cron.enabled=true jobs.market_minutes_cron.enabled=true` | Each job keeps its own schedule |
+Use `finance-mcp start jobs.market_spot_cron.enabled=false` to disable only metal snapshots. For a local read without running schedules, use `finance-mcp start job=news_read source=cls limit=5`.
 
 </details>
 
@@ -127,7 +123,7 @@ These commands contact providers at startup. Skip them for a local read.
 finance-mcp news_read source=cls limit=5
 ```
 
-This reads up to five saved articles. In a new workspace, `answer.items` is `[]`. Omit `consumer` to preview articles newest first without changing your position. With `consumer`, the reader starts with the oldest day that has unread articles, reads in file order and saves a single position per source.
+This reads up to five saved articles. Before the first batch is saved, `answer.items` is `[]`. Omit `consumer` to preview articles newest first without changing your position. With `consumer`, the reader starts with the oldest day that has unread articles, reads in file order and saves a single position per source.
 
 | Goal | Command | Result |
 | --- | --- | --- |

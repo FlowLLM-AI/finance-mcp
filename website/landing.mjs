@@ -89,7 +89,7 @@ export function landing(page, peers, link) {
     <section id="examples" class="wrap section">
       <div class="eyebrow">${t('Interfaces','调用方式')}</div>
       <h2>${t('One job,','一个任务，')}<em>${t(' four interfaces','四种调用方式')}</em></h2>
-      <p>${t('Run the service in terminal A and read up to five saved articles in terminal B. The SDK can read locally on its own.','终端 A 启动服务，终端 B 读取最近 5 条已保存的快讯。SDK 可以独立读取本地文件。')}</p>
+      <p>${t('Starting the service in terminal A enables automatic downloads and may use provider quotas. Read up to five saved articles in terminal B. The SDK can read locally on its own.','终端 A 启动服务后会自动联网下载，并可能消耗账号额度。终端 B 读取最近 5 条已保存的快讯。SDK 可以独立读取本地文件。')}</p>
       <div class="routes" role="group" aria-label="${t('Interface','调用方式')}">
         ${routes.map(([id,label],i) => `<button data-route="${id}" aria-pressed="${!i}">${icon(id)}${label}</button>`).join('')}
       </div>

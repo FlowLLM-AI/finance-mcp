@@ -6,14 +6,14 @@ Times use Beijing time throughout. Marks indicate planned requests. Actual avail
 
 [Static timeline](../../figure/tushare-en.svg) · [Schedule preset](../../../finance_mcp/builtin/config/tushare.yaml) · [Shared quota](limits.md)
 
-## Enable a schedule
+## Adjust a schedule
 
-Fetch calendars and security lists first. Override only the required jobs in workspace configuration and restart the service. This example enables reference data and repeat observations. Stock and ETF live jobs are separate.
+Schedules use provider quota when `TUSHARE_TOKEN` is set and skip otherwise. Check calendars and listings first. Merge this override into your workspace configuration and restart to disable only live stock collection.
 
 ```yaml
 jobs:
-  tushare_reference_cron:
-    enabled: true
+  tushare_live_cron:
+    enabled: false
 ```
 
 ## Read the schedule
@@ -22,7 +22,7 @@ Reference tables, month-end weights, industry quotes and announcement data run t
 
 ## Switches for the 19 collection groups
 
-All 13 scheduled jobs default to off. One job can run several groups, and an evening job can revisit premarket data. Cron expressions supply candidate times. The [schedule code](../../../finance_mcp/steps/tushare/schedule.py) filters these by session and time zone. If you enable only evening jobs, load calendars and listings first.
+All 13 schedules are enabled by default. One job can run several groups, and an evening job can revisit premarket data. Cron expressions supply candidate times. The [schedule code](../../../finance_mcp/steps/tushare/schedule.py) filters these by session and time zone. If you enable only evening jobs, load calendars and listings first.
 
 | Job in the preset | Coverage |
 | --- | --- |

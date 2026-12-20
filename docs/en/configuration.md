@@ -2,7 +2,7 @@
 
 [中文](../zh/configuration.md)
 
-By [default](../../finance_mcp/builtin/config/default.yaml), `finance-mcp start` serves data jobs on `127.0.0.1:8080`. Scheduled downloads are off. Stop the service before switching examples in the same workspace.
+By [default](../../finance_mcp/builtin/config/default.yaml), `finance-mcp start` serves data jobs on `127.0.0.1:8080`. All 19 collection and verification schedules are on by default. Stop the service before switching examples in the same workspace.
 
 Set `workspace_dir` to the workspace root and `resource_dir` to a relative path under it (default `resource`). For example, `finance-mcp start workspace_dir=/data/finance resource_dir=feeds` puts `market/`, `news/` and `tushare/` under `/data/finance/feeds/`.
 
@@ -40,7 +40,7 @@ MCP now connects to `http://127.0.0.1:8090/mcp`. Send HTTP requests to `http://1
 
 The default listener is `http://127.0.0.1:8080` on this machine. Anonymous calls can read local files. Downloads and live quotes need credentials. Set `FLOWLLM_TOKEN` on the server or configure role tokens. Then every remote request, including health checks, needs a valid token. The CLI reads it from the environment. HTTP and MCP use Bearer authentication. Binding to a non-loopback address requires authentication.
 
-For a local test, generate one value with `openssl rand -hex 32` and use that same value in both terminals. Replace the placeholders below. The app does not load `.env` automatically. Keep tokens out of YAML, skills and Git.
+For a local test, generate one value with `openssl rand -hex 32` and use that same value in both terminals. Replace the placeholders below. FlowLLM 0.4.5+ automatically reads the nearest `.env` in the current directory or up to five parents. Export variables with earlier versions. Keep tokens out of YAML, skills and Git.
 
 **Terminal A starts the service**
 
@@ -80,14 +80,16 @@ Update client calls, role grants and schedule settings. Remote downloads now req
 
 The new jobs use `resource/news/` and `resource/market/`. Existing CLS and Binance archives stay in place. Download the history you need into the new layout and start fresh reader cursors. Old reader positions do not carry over.
 
+With FlowLLM 0.4.5+, you can put `GOLD_API_KEY` and `TUSHARE_TOKEN` in a private `.env` in the trusted launch directory. Exported values take priority. After editing the file, run `finance-mcp daemon restart request_key=rotate-1` with a new key per restart. Check `finance-mcp market_catalog` for `metals_daily.enabled`. A configured key still needs upstream authorization.
+
 ## Schedule downloads
 
 If the previous example is still running, first run `finance-mcp daemon stop` from the launch directory.
 
-The following options enable automatic downloads. Use `finance-mcp news_read source=cls limit=5` in a second terminal to check the saved articles.
+The six jobs below also run at startup. The [13 Tushare jobs](tushare/schedule.md) run at scheduled times and use account quota when `TUSHARE_TOKEN` is set. Without it they skip with `metadata.skipped=missing_tushare_token`. This example disables only metal snapshots.
 
 ```sh
-finance-mcp start jobs.news_poll_cron.enabled=true jobs.market_minutes_cron.enabled=true
+finance-mcp start jobs.market_spot_cron.enabled=false
 ```
 
 | Job | At startup | Scheduled runs |
@@ -99,7 +101,7 @@ finance-mcp start jobs.news_poll_cron.enabled=true jobs.market_minutes_cron.enab
 | `market_check_cron` | BTC checks and repairs | `10 8 * * *` |
 | `market_spot_cron` | metals_spot | `*/5 * * * *` |
 
-Schedules use Shanghai time. [News feeds](news.md) have individual polling intervals. [Market data](klines.md) uses separate daily windows. Metals are opt-in.
+Schedules use Shanghai time. [News feeds](news.md) have individual polling intervals. [Market data](klines.md) uses separate daily windows. Metal snapshots run by default. Daily bars require `GOLD_API_KEY`. Set `FINANCE_METALS_ENABLED=0` to disable both.
 
 ## Control access
 

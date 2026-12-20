@@ -23,6 +23,22 @@ async def app(tmp_path):
         yield application
 
 
+async def test_default_collection_jobs(app):
+    for name in (
+        "news_poll_cron",
+        "news_calendar_cron",
+        "market_minutes_cron",
+        "market_daily_cron",
+        "market_check_cron",
+        "market_spot_cron",
+    ):
+        config = app.config.jobs[name]
+        assert config.enabled
+        assert config.init_steps
+        assert config.cron_steps
+        assert name in app.job_manager.jobs
+
+
 @pytest.mark.parametrize("protocol", ["http", "mcp"])
 async def test_loopback_publishes_data_jobs_without_credentials(app, monkeypatch, protocol):
     monkeypatch.delenv("FLOWLLM_TOKEN", raising=False)

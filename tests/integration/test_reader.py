@@ -26,6 +26,11 @@ async def test_reader_continues_over_mcp_after_http_worker_restart(tmp_path, unu
         "service": {"port": unused_tcp_port},
         "jobs": {name: {"enable_serve": True} for name in ("manage_service", "manage_task")},
     }
+    # Keep this worker offline and preserve the two synthetic articles across restarts.
+    defaults = Path(finance_mcp.__file__).parent / "builtin/config/default.yaml"
+    for name, job in yaml.safe_load(defaults.read_text())["jobs"].items():
+        if job.get("backend") == "cron":
+            config["jobs"][name] = {"enabled": False}
     (tmp_path / "test.yaml").write_text(yaml.safe_dump(config))
     paths = [str(Path(finance_mcp.__file__).parents[1]), str(Path(flowllm.__file__).parents[1])]
     env = dict(os.environ, FLOWLLM_TOKEN="test-only", PYTHONPATH=os.pathsep.join(paths))

@@ -32,8 +32,8 @@ def main() -> None:
     for name, job in jobs.items():
         if settings.jobs[name].enabled != job.get("enabled", True):
             raise ValueError(f"Unexpected default state for job: {name}")
-        if job.get("backend") == "cron" and settings.jobs[name].enabled:
-            raise ValueError(f"Scheduled job must be disabled by default: {name}")
+        if job.get("backend") == "cron" and not settings.jobs[name].enabled:
+            raise ValueError(f"Scheduled job must be enabled by default: {name}")
 
 
 if __name__ == "__main__":

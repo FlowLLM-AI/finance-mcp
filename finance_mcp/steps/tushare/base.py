@@ -1,6 +1,7 @@
 """Common request models, authorization and per-batch validation."""
 
 import json
+import os
 from datetime import datetime
 from hashlib import sha256
 
@@ -45,6 +46,13 @@ class Batch(Request):
 
 class MarketStep(BaseStep):
     tushare = Ref(Tushare)
+
+    def skip_unconfigured_schedule(self):
+        if os.getenv("TUSHARE_TOKEN"):
+            return False
+        self.context.response.metadata["skipped"] = "missing_tushare_token"
+        self.context.response.answer = []
+        return True
 
     def check(self, name):
         ctx = self.context

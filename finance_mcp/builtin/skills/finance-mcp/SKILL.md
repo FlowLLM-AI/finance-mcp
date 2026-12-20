@@ -40,14 +40,14 @@ finance-mcp market_coverage dataset=binance_1min symbol=BTCUSDT days=1
 finance-mcp market_realtime dataset=binance_daily 'symbols=["BTCUSDT"]'
 ```
 
-下载返回各标的结果列表，`rows` 含重叠行，`inserted` 只计新增。分钟线按 UTC 存，日线按北京时间划日。昨日涨跌比较最近两根完整日线。今日涨跌使用 `closed=false` 的实时日线与今日开盘价。油价显示实际报价日。金银默认关闭。参见[收盘与跨天读取](references/market.md)。
+下载返回各标的结果列表，`rows` 含重叠行，`inserted` 只计新增。分钟线按 UTC 存，日线按北京时间划日。昨日涨跌比较最近两根完整日线。今日涨跌使用 `closed=false` 的实时日线与今日开盘价。油价显示实际报价日。金银快照默认开启，日线需要 `GOLD_API_KEY`。参见[收盘与跨天读取](references/market.md)。
 
 ## 定时更新
 
-只启用需要的批次。启动后会立即访问数据源，已有实例先确认能否重启。新闻每 5 分钟检查到期来源，日历每天 06:05 更新。BTC 分钟线每分钟更新，日线每天 00:05 更新，08:10 校验。WTI 每天 08:05 和 20:05 更新。均为北京时间。
+默认开启 19 个任务，配置 `TUSHARE_TOKEN` 后按计划使用账号额度。启动后会立即访问数据源，已有实例先确认能否重启。新闻每 5 分钟检查到期来源，日历每天 06:05 更新。BTC 分钟线每分钟更新，日线每天 00:05 更新，08:10 校验。WTI 每天 08:05 和 20:05 更新。均为北京时间。
 
 ```sh
-finance-mcp start jobs.news_poll_cron.enabled=true jobs.news_calendar_cron.enabled=true jobs.market_minutes_cron.enabled=true jobs.market_daily_cron.enabled=true jobs.market_check_cron.enabled=true
+finance-mcp start
 ```
 
 ## MCP 示例

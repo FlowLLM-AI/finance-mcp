@@ -2,7 +2,7 @@
 
 [English](../en/quickstart.md)
 
-在 Linux 或 macOS 上打开两个终端，使用同一个 Python 3.11+ 环境。**第一次只需运行每一步的第一个代码块。** 默认示例只读本地文件，无需访问数据源。
+在 Linux 或 macOS 上打开两个终端，使用同一个 Python 3.11+ 环境。**第一次只需运行每一步的第一个代码块。** 启动服务会联网采集并写入工作区。已配置的供应商账号会消耗额度。
 
 ## 1. 在仓库根目录安装 Finance MCP
 
@@ -30,7 +30,7 @@ python -m pip install .
 finance-mcp start
 ```
 
-默认地址为 `http://127.0.0.1:8080`，本机无需令牌。数据保存在启动目录下的 `.finance-mcp/resource/`。默认启动时不会下载数据。使用默认值时，直接跳到[第 3 步](#3-在终端-b-读取本地快讯)。
+默认地址为 `http://127.0.0.1:8080`，本机无需令牌。数据保存在启动目录下的 `.finance-mcp/resource/`。首次采集在后台运行。使用默认值时，直接跳到[第 3 步](#3-在终端-b-读取本地快讯)。
 
 ### 换地址、工作区或令牌
 
@@ -107,15 +107,11 @@ service:
 </details>
 
 <details>
-<summary>按需开启定时下载</summary>
+<summary>调整自动下载</summary>
 
-以下命令启动后会立即访问数据源。只查本地快讯时可以跳过。
+[19 个定时任务](configuration.md)默认开启。启动时会先采集新闻、日历、BTC、WTI 和金银快照，并检查 BTC 缺口。金银日线需要 `GOLD_API_KEY`。Tushare 在计划时点使用 `TUSHARE_TOKEN` 对应账号的额度。缺少密钥时跳过相应采集。
 
-| 场景 | 终端 A 启动 | 后续频率 |
-| --- | --- | --- |
-| 轮询新闻 | `finance-mcp start jobs.news_poll_cron.enabled=true` | 每 5 分钟 |
-| 只更新 BTCUSDT 分钟线 | `finance-mcp start jobs.market_minutes_cron.enabled=true` | 每分钟 |
-| 同时更新两种数据 | `finance-mcp start jobs.news_poll_cron.enabled=true jobs.market_minutes_cron.enabled=true` | 两个任务各按自己的频率运行 |
+用 `finance-mcp start jobs.market_spot_cron.enabled=false` 单独关闭快照。若只想执行一次本地读取，可用 `finance-mcp start job=news_read source=cls limit=5`。
 
 </details>
 
@@ -127,7 +123,7 @@ service:
 finance-mcp news_read source=cls limit=5
 ```
 
-最多读取 5 条已保存的快讯。新工作区还没有数据，`answer.items` 为 `[]`。省略 `consumer` 时，按发布时间从新到旧查看，不改变阅读进度。指定 `consumer` 时，从最早还有未读内容的日期开始，按文件行序读取，并为每个来源保存独立进度。
+最多读取 5 条已保存的快讯。首批数据写入前，`answer.items` 为 `[]`。省略 `consumer` 时，按发布时间从新到旧查看，不改变阅读进度。指定 `consumer` 时，从最早还有未读内容的日期开始，按文件行序读取，并为每个来源保存独立进度。
 
 | 场景 | 命令 | 结果 |
 | --- | --- | --- |

@@ -1,7 +1,9 @@
 """End-to-end market jobs with deterministic exchange and commodity responses."""
 
+import asyncio
 from datetime import UTC, datetime
 from decimal import Decimal
+from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import httpx
@@ -25,6 +27,7 @@ PERIOD = {"start": "2024-12-27", "end": "2025-01-03"}
 @pytest.fixture
 async def app(tmp_path, monkeypatch):
     monkeypatch.setattr(market, "clock", lambda ctx: NOW)
+    monkeypatch.delenv("GOLD_API_KEY", raising=False)
     monkeypatch.delenv("FINANCE_METALS_ENABLED", raising=False)
     async with FinanceMcpApp(workspace_dir=str(tmp_path)) as application:
         yield application
@@ -208,8 +211,22 @@ async def test_wti_real_observation_date_and_empty_range(app, monkeypatch):
     assert not (await app.call("market_download", datasets=["wti_daily"])).success
 
 
-async def test_metals_opt_in_quotes_and_hourly_budget(app, monkeypatch):
-    monkeypatch.setenv("FINANCE_METALS_ENABLED", "1")
+async def test_metal_schedule_defaults_and_opt_out(app, monkeypatch):
+    catalog = (await app.call("market_catalog")).answer
+    assert catalog["metals_spot"]["enabled"]
+    assert not catalog["metals_daily"]["enabled"]
+    monkeypatch.setenv("GOLD_API_KEY", "fixture")
+    monkeypatch.setenv("FINANCE_METALS_ENABLED", "0")
+    catalog = (await app.call("market_catalog")).answer
+    assert not catalog["metals_spot"]["enabled"]
+    assert not catalog["metals_daily"]["enabled"]
+    manager = app.job_manager
+    result = await manager.scheduled(manager.jobs["market_spot_cron"], "init")
+    assert result.success
+    assert result.answer == []
+
+
+async def test_metals_quotes_and_hourly_budget(app, monkeypatch):
     monkeypatch.setenv("GOLD_API_KEY", "fixture")
 
     async def send(method, url, **kwargs):
@@ -229,9 +246,38 @@ async def test_metals_opt_in_quotes_and_hourly_budget(app, monkeypatch):
     assert provider.await_count == 12
 
 
+async def test_concurrent_metals_share_rolling_budget_including_retries(app, monkeypatch):
+    monkeypatch.setenv("GOLD_API_KEY", "fixture")
+    now = NOW.timestamp()
+    monkeypatch.setattr(storage, "time", SimpleNamespace(time=lambda: now))
+    calls = []
+
+    async def send(method, url, **kwargs):
+        calls.append(url)
+        if len(calls) == 1:
+            return httpx.Response(503)
+        return httpx.Response(200, json={**kwargs["params"], "open": 1, "high": 2, "low": 1, "close": 2})
+
+    monkeypatch.setattr(httpx.AsyncClient, "request", AsyncMock(side_effect=send))
+
+    async def download(symbol, days):
+        return await app.call("market_download", datasets=["metals_daily"], symbols=[symbol], days=days)
+
+    results = await asyncio.gather(download("XAU", 5), download("XAG", 5))
+    errors = [f["error"] for result in results for f in result.metadata.get("failures", [])]
+    assert errors == ["gold_hourly_limit"]
+    assert len(calls) == 10
+    now += 3599
+    assert not (await download("XAG", 1)).success
+    assert len(calls) == 10
+    now += 1
+    assert (await download("XAG", 1)).success
+    assert len(calls) == 11
+
+
 async def test_daily_schedule_runs_only_due_datasets(tmp_path, monkeypatch):
     job = "market_daily_cron"
-    monkeypatch.delenv("FINANCE_METALS_ENABLED", raising=False)
+    monkeypatch.delenv("GOLD_API_KEY", raising=False)
     monkeypatch.setattr(binance, "request", candles)
     monkeypatch.setattr(commodities, "request", AsyncMock(return_value=b"Date,Price\n2025-01-01,70.21"))
     async with FinanceMcpApp(workspace_dir=str(tmp_path), jobs={job: {"enabled": True}}) as service:

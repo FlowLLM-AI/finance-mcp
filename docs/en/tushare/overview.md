@@ -2,7 +2,7 @@
 
 [中文](../../zh/tushare/overview.md)
 
-Start with the exchange calendar and security list, then fetch one session. Downloads need provider access. Reading local files needs no provider token. These examples target the source checkout. All schedules default to off.
+Start with the exchange calendar and security list, then fetch one session. Downloads need provider access. Reading local files needs no provider token. These examples target the source checkout. All 13 Tushare schedules are enabled by default and skip when `TUSHARE_TOKEN` is missing.
 
 [Browse 287 APIs](catalog.md) · [Explore the schedule](schedule.md) · [Workspace layout](workspace.md) · [Retention](storage.md)
 

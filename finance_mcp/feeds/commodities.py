@@ -1,4 +1,4 @@
-"""Daily WTI observations and opt-in Gold API prices."""
+"""Daily WTI observations and Gold API prices."""
 
 import csv
 import io

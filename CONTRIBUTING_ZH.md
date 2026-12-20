@@ -36,7 +36,7 @@ pip check
 | [技能与参考资料](finance_mcp/builtin/skills/finance-mcp/) | Agent 操作说明、经过验证的数据源使用经验 |
 
 1. 参考[应用架构](docs/zh/architecture.md)定义请求模型、稳定的记录标识和时间边界。把网络取数和文件写入分开。
-2. 用 `@register` 注册 Step，从 [steps](finance_mcp/steps/__init__.py) 导出，并在默认配置中增加任务。取数或写文件前检查调用者对目标的权限，明确是否在本机服务中开放新任务，定时任务默认关闭。
+2. 用 `@register` 注册 Step，从 [steps](finance_mcp/steps/__init__.py) 导出，并在默认配置中增加任务。取数或写文件前检查调用者对目标的权限，明确是否在本机服务中开放新任务，内置采集计划默认开启，缺少密钥时跳过相应来源。
 3. 测试漏页、重复下载、修订、无效区间和访问越权。同步更新[任务参考](docs/zh/tools.md)、数据源指南和技能。
 
 ## 检查与测试

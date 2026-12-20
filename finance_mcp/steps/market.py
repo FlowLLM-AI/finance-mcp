@@ -54,7 +54,7 @@ class Query(Selection):
 def enabled(name):
     if not name.startswith("metals_"):
         return True
-    return os.getenv("FINANCE_METALS_ENABLED") == "1" and (
+    return os.getenv("FINANCE_METALS_ENABLED", "1") == "1" and (
         name == "metals_spot" or bool(os.getenv("GOLD_API_KEY"))
     )
 

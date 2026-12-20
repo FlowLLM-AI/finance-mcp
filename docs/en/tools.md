@@ -44,7 +44,7 @@ Install the development build from the repository root. Set `TUSHARE_TOKEN` and 
 
 ```sh
 python -m pip install .
-finance-mcp start workspace_dir="$HOME/market/finance" jobs.tushare_daily_cron.enabled=true
+finance-mcp start workspace_dir="$HOME/market/finance"
 ```
 
 Use the same service token in a second terminal. Review the catalog first. Downloads consume quota.
@@ -63,6 +63,6 @@ finance-mcp tushare_realtime 'datasets=["rt_k"]' 'params={"ts_code":"600000.SH"}
 - Historical `days` counts backwards from `day` inclusive in Shanghai time. Static tables run once. Real-time calls accept today only. Minute collection checks exact symbol and timestamp grids for Shanghai and Shenzhen, excluding Beijing listings. ETF checks also require `etf_basic` and `fund_daily`. Complete chunks survive an interruption. Inspect `metadata.failures` after a failed batch.
 - [Files](tushare/storage.md) are grouped by market, session and API. Read with `static`, the date or the returned `day`. Set `columns`, `offset` and `limit` (up to 2,000 rows).
 - The default configuration loads `presets: [tushare]`. A custom `presets` list replaces that default. Use `presets: [tushare, operations]` to load both.
-- [Schedules](tushare/schedule.md) default to off. Fetch calendars and listings first. The 20:30 job covers two sessions. Live jobs collect one-minute bars.
+- [Schedules](tushare/schedule.md) are on by default. Fetch calendars and listings first. The 20:30 job covers two sessions. Live jobs collect one-minute bars.
 - Use `tushare_read dataset=rt_min_0945` with a trading date as partition to read a scheduled window. Reads require the matching opening or minute API permission.
 - A custom minute query requires `params.ts_code` and accepts `freq`, `start_date` and `end_date`. Its results stay separate from complete daily partitions.

@@ -41,14 +41,14 @@ jobs:
     steps: [{backend: news_read}]
 
   market_minutes_cron:
-    enabled: false
+    enabled: true
     backend: cron
     cron: "* * * * *"
     init_steps: &minutes
       - {backend: market_download, batch: {datasets: [binance_1min], symbols: &pairs [BTCUSDT]}}
     cron_steps: *minutes
   market_daily_cron:
-    enabled: false
+    enabled: true
     backend: cron
     cron: "5 0,8,20 * * *"
     init_steps:
@@ -56,28 +56,28 @@ jobs:
     cron_steps:
       - {backend: market_download, window: daily, batch: *daily}
   market_check_cron:
-    enabled: false
+    enabled: true
     backend: cron
     cron: "10 8 * * *"
     init_steps: &check
       - {backend: market_download, window: check, batch: {datasets: [binance_1min], symbols: *pairs}}
     cron_steps: *check
   market_spot_cron:
-    enabled: false
+    enabled: true
     backend: cron
     cron: "*/5 * * * *"
     init_steps: &spot
       - {backend: market_realtime, batch: {dataset: metals_spot}}
     cron_steps: *spot
   news_calendar_cron:
-    enabled: false
+    enabled: true
     backend: cron
     cron: "5 6 * * *"
     init_steps: &calendar
       - {backend: news_download, sources: [nbs_calendar, fomc_calendar]}
     cron_steps: *calendar
   news_poll_cron:
-    enabled: false
+    enabled: true
     backend: cron
     cron: "*/5 * * * *"
     init_steps: &poll

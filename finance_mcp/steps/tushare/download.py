@@ -241,6 +241,8 @@ class Download(MarketStep):
         return result | info
 
     async def execute(self):
+        if self.batch and self.skip_unconfigured_schedule():
+            return
         now = self.clock()
         req = Batch.model_validate(self.batch) if self.batch else self.context.request
         self.validate(req, live=False)

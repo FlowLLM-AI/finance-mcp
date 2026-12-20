@@ -291,6 +291,7 @@ async def test_live_window(app, client, monkeypatch):
 
 
 async def test_scheduled_step(tmp_path, monkeypatch):
+    monkeypatch.setenv("TUSHARE_TOKEN", "synthetic")
     provider = AsyncMock(
         return_value=pd.DataFrame(
             {"ts_code": [CODE], "trade_date": [DAY], "down_limit": [9.0], "up_limit": [11.0]}
@@ -424,9 +425,25 @@ async def test_minute_retry_reuses_only_complete_batches(app, client, tmp_path, 
     assert result.answer[0]["rows"] == 25 * 241
 
 
+async def test_tushare_schedules_without_credentials(app, client, tmp_path, monkeypatch):
+    monkeypatch.delenv("TUSHARE_TOKEN", raising=False)
+    provider = AsyncMock()
+    monkeypatch.setattr(client, "query", provider)
+    manager = app.job_manager
+    jobs = [j for name, j in manager.jobs.items() if name.startswith("tushare_") and name.endswith("_cron")]
+    assert len(jobs) == 13
+    for job in jobs:
+        result = await manager.scheduled(job, "scheduled")
+        assert result.success
+        assert result.answer == []
+        assert result.metadata["skipped"] == "missing_tushare_token"
+    provider.assert_not_awaited()
+    assert not (tmp_path / "resource/tushare").exists()
+
+
 def test_tushare_preset_with_operations():
     _, settings, _ = FinanceMcpApp.plan(
-        {"presets": ["tushare", "operations"], "jobs": {"tushare_daily_cron": {"enabled": True}}},
+        {"presets": ["tushare", "operations"], "jobs": {"tushare_live_cron": {"enabled": False}}},
         managed=True,
     )
     assert {"tushare_download", "machine_status", "news_read"} <= settings.jobs.keys()
@@ -577,6 +594,7 @@ async def test_earlier_financial_cutoff_preserves_current_history(app, client, m
 async def test_us_financial_schedule(tmp_path, monkeypatch):
     from unittest.mock import ANY
 
+    monkeypatch.setenv("TUSHARE_TOKEN", "synthetic")
     job = "tushare_us_financial_cron"
     now = datetime(2026, 12, 19, 15, 15, tzinfo=SHANGHAI)
     monkeypatch.setattr(base, "datetime", SimpleNamespace(now=lambda tz: now))
@@ -810,6 +828,7 @@ def test_publication_rolls_back_metadata_failure(tmp_path, monkeypatch):
 
 
 async def test_scheduled_live_open_keeps_two_sources(tmp_path, monkeypatch):
+    monkeypatch.setenv("TUSHARE_TOKEN", "synthetic")
     now = datetime(2024, 1, 3, 9, 30, 6, tzinfo=SHANGHAI)
     clock = SimpleNamespace(now=lambda tz: now)
     monkeypatch.setattr(base, "datetime", clock)

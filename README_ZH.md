@@ -46,6 +46,8 @@ python -m pip install .
 
 **2. 在终端 A 启动服务，保持运行**
 
+默认开启 19 个定时任务。启动会联网采集新闻、日历和行情。金银日线需要 `GOLD_API_KEY`。Tushare 按计划使用 `TUSHARE_TOKEN` 对应账号的额度。缺少密钥时跳过对应采集。
+
 ```sh
 finance-mcp start
 ```
@@ -56,13 +58,13 @@ finance-mcp start
 finance-mcp news_read source=cls limit=5
 ```
 
-最多读取 5 条已保存的快讯。新工作区还没有数据，`answer.items` 为 `[]`。[更多安装、启动和查询示例](https://flowllm-ai.github.io/finance-mcp/docs/zh/quickstart/)
+最多读取 5 条已保存的快讯。首批数据写入前，`answer.items` 为 `[]`。[更多安装、启动和查询示例](https://flowllm-ai.github.io/finance-mcp/docs/zh/quickstart/)
 
 ## 🔌 四种接入方式
 
-四个示例都读取最多 5 条已保存的快讯，保留阅读进度。CLI 和 HTTP 返回完整 JSON，快讯在 `answer.items` 中。MCP 和 Python SDK 示例直接打印 `answer`，新工作区会显示 `{'items': []}`。
+四个示例都读取最多 5 条已保存的快讯，保留阅读进度。CLI 和 HTTP 返回完整 JSON，快讯在 `answer.items` 中。MCP 和 Python SDK 示例直接打印 `answer`，尚无数据时显示 `{'items': []}`。
 
-CLI、HTTP 和 MCP 使用终端 A 的服务。要查看正文，先运行 `finance-mcp start job=news_download 'sources=["cls"]'`。
+CLI、HTTP 和 MCP 使用终端 A 的服务。如需手动刷新，可运行 `finance-mcp start job=news_download 'sources=["cls"]'`。
 
 ### CLI
 

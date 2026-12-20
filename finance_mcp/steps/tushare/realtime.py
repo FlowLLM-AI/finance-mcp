@@ -238,6 +238,8 @@ class Realtime(MarketStep):
         if not self.market:
             await self.direct(now)
             return
+        if self.skip_unconfigured_schedule():
+            return
         etf = self.market == "a_etf"
         prefix = "rt_etf" if etf else "rt"
         for suffix in ("_k", "_min", "_min_daily"):
