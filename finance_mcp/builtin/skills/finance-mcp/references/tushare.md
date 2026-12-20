@@ -16,5 +16,6 @@
 ## 缺口与版本
 
 - 历史分钟线按证券代码和交易日核对沪深证券，不含北交所。含开盘记录的 1、5、15 分钟序列分别要求 241、49 和 17 个时间点。重复记录不能抵消缺失。完整小批次可在中断后继续使用。
-- 查看 `metadata.failures` 定位失败项。部分成功时已发布分区仍可用。先按原参数重试，再用 `tushare_coverage` 验证目标文件。校验通过只说明文件与摘要一致。
+- 查看 `metadata.failures` 定位失败项。部分成功时已发布分区仍可用。先按原参数重试，再用 `tushare_coverage` 验证目标文件。冲突分区会返回 `complete=false`，先检查 `partition.status`。
+- `conflicted` 表示同一记录键仍有多条原始数据。排查时可向 `tushare_read` 传 `allow_conflicts=true`。先核对冲突，再做聚合或关联。
 - 默认目录为 `<workspace_dir>/resource/tushare/<market>/`。静态数据通常用 `static`，自定义参数用响应中的 `day`。重新下载可能产生新版本，需要复现时记录 `revision` 和查询参数。

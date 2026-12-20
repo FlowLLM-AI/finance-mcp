@@ -2,6 +2,8 @@
 
 [中文](CONTRIBUTING_ZH.md)
 
+Contribute an API, improve a download rule or share a reproducible observation. A [field note](docs/en/field-notes.md) can help an agent avoid a data error even when no code changes.
+
 [Open an issue](https://github.com/FlowLLM-AI/finance-mcp/issues/new/choose) in English or Chinese, or send a pull request. A field note, a dataset, a documentation fix and a new download Step are all useful contributions on their own.
 
 ## Share a field note
@@ -19,6 +21,16 @@ These notes ship with the skill. A deployed MCP client discovers the [jobs it ca
 Document the source, access and redistribution rights, coverage, field definitions, units, update frequency and revision policy. For large or restricted data, provide an authorized retrieval method and a small synthetic sample. Keep secrets, personal information, caches, logs and restricted records out of the repository.
 
 ## Develop a new source
+
+Start with an entry in the [public source definitions](finance_mcp/feeds/sources.json). The package and the website both read this file. Tushare uses its own [catalog](finance_mcp/components/tushare/catalog.yaml) and [documentation table](docs/data/tushare.csv).
+
+| Item | Include in the change |
+| --- | --- |
+| Identity | Stable ID, English and Chinese names, provider, units, time zone and precision |
+| Collection | Poll interval, supported history, credentials, quota and an enabled schedule |
+| Reading | One command, response fields, storage path, missing-data behavior and a guide in both languages |
+| Tests | Synthetic records for revisions, duplicates, permissions and empty data. Build the website and verify search by ID |
+
 
 Use Python 3.11+ on Linux or macOS. Run these commands from the repository root.
 

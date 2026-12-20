@@ -10,9 +10,10 @@ from operator import itemgetter
 from zoneinfo import ZoneInfo
 
 from ..utils.http import ProviderError, request
+from .catalog import NEWS
 
 SHANGHAI = ZoneInfo("Asia/Shanghai")
-URL = "https://www.cls.cn/v1/roll/get_roll_list"
+URL = NEWS["cls"]["url"]
 HEADERS = {"User-Agent": "Mozilla/5.0", "Referer": "https://www.cls.cn/telegraph"}
 BY_TIME = itemgetter("published_at", "news_id")
 

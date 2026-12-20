@@ -13,6 +13,7 @@ from flowllm import BaseComponent, FlowError, register
 from ...utils.files import atomic, lock_directory, read
 from ...utils.http import ProviderError, request
 from .api import API_REGISTRY, CATALOG
+from .pagination import NamechangePages, OffsetPages
 from .store import SHANGHAI, Market
 
 
@@ -76,7 +77,7 @@ class Tushare(BaseComponent):
                 (spec.endpoint or name) if spec else name,
                 args,
                 spec.request_fields if spec else (),
-                paginated=spec.paginated if spec else CATALOG[name].get("pages", False),
+                paginated=CATALOG[name].get("pages", False),
                 **({"guard": guard} if guard else {}),
             )
             if frame.empty:
@@ -116,9 +117,15 @@ class Tushare(BaseComponent):
 
         rows = []
         columns = None
-        previous = None
+        pages = None
+        if paginated:
+            if {"offset", "limit"}.intersection(params):
+                raise ValueError("Automatic pagination controls offset and limit")
+            pages = NamechangePages() if endpoint == "namechange" else OffsetPages()
+        more = False
+        minimum_rows = 0
         while True:
-            page = dict(params, offset=len(rows), limit=1000) if paginated else params
+            page = dict(params, offset=len(rows), limit=pages.limit) if pages else params
             attempts.clear()
             result = await request(
                 "POST",
@@ -148,17 +155,33 @@ class Tushare(BaseComponent):
                     },
                 )
             if not items:
-                if data.get("has_more"):
+                if more or data.get("has_more"):
                     raise ValueError("Empty intermediate page")
                 break
-            if items == previous or (columns is not None and columns != data["fields"]):
-                raise ValueError("Repeated page or changed schema")
-            previous = items
+            if columns is not None and columns != data["fields"]:
+                raise ValueError("Changed Tushare page schema")
             columns = data["fields"]
+            if (
+                not columns
+                or not all(isinstance(column, str) and column for column in columns)
+                or len(set(columns)) != len(columns)
+                or any(not isinstance(row, list) or len(row) != len(columns) for row in items)
+            ):
+                raise ValueError("Malformed Tushare page")
+            more = bool(data.get("has_more"))
+            if pages:
+                if len(items) > pages.limit:
+                    raise ValueError("Malformed Tushare page")
+                if more:
+                    minimum_rows = max(minimum_rows, len(rows) + len(items) + 1)
+                more = more or len(items) == pages.limit
+                items = pages.accept(items, columns, more)
+            elif more:
+                raise ValueError("Incomplete response, narrow the request")
             rows.extend(items)
-            if not paginated or (len(items) < 1000 and not data.get("has_more")):
-                if not paginated and data.get("has_more"):
-                    raise ValueError("Incomplete response, narrow the request")
+            if not more:
+                if len(rows) < minimum_rows:
+                    raise ValueError("Final page ended before the advertised next row")
                 break
         import pandas as pd
 

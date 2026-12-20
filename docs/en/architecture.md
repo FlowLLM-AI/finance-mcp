@@ -2,7 +2,15 @@
 
 [中文](../zh/architecture.md)
 
+Follow the data from an upstream response to a reproducible read. Decide first whether the service or an embedding application owns scheduling and persistence.
+
 [FinanceMcpApp](../../finance_mcp/app.py) assembles the FlowLLM application. After `finance-mcp start`, the remote CLI, HTTP and MCP share the server workspace. The SDK and `start job=…` run in process. All four interfaces use the same jobs and steps for input validation and data access.
+
+## Who stores the data?
+
+![Service and embedded storage](../figure/embedded.svg)
+
+Finance Watch can call `finance_mcp.feeds` in memory for CLS changes and the current Binance daily bar. Watch schedules collection, deduplicates changes and persists them with the cursor through its ReMe backend. No running Finance MCP service or shared filesystem is required.
 
 ## Trace a read
 

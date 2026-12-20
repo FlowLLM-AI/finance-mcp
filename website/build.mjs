@@ -1,3 +1,4 @@
+import { records, explorer } from './sources.mjs'
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, normalize } from 'node:path/posix'
 import { fileURLToPath } from 'node:url'
@@ -25,6 +26,10 @@ rmSync(out, { recursive: true, force: true })
 cpSync('docs/data/tushare.csv',out+'/data/tushare.csv')
 cpSync('website/assets', out + '/assets', { recursive: true })
 cpSync('docs/figure', out + '/figure', { recursive: true, filter: file => !file.includes('.') || file.endsWith('.svg') })
+for (const name of ['finance-mcp-animated', 'finance-flow-compact']) {
+  const flow = read('docs/figure/' + name + '.svg')
+  write('figure/' + name + '-still.svg', flow.replace('@media(prefers-reduced-motion:no-preference)', '@media print'))
+}
 for (const font of ['geist', 'space-grotesk', 'jetbrains-mono']) {
   const variable = font !== 'jetbrains-mono'
   const dir = `website/node_modules/@fontsource${variable ? '-variable' : ''}/${font}`
@@ -38,20 +43,22 @@ const pages = []
 for (const lang of ['en', 'zh']) {
   const t = (en, zh) => lang === 'en' ? en : zh
   const home = t('', 'zh/')
+  const catalog = records(t)
+  write('data/' + lang + '.json', JSON.stringify(catalog))
   const folder = 'docs/' + lang + '/'
   const files = readdirSync(folder, { recursive: true }).filter(file => file.endsWith('.md')).sort()
   const tabs = [
-    ['start', t('Get started', '快速入门'), ['index.md', 'quickstart.md', 'api.md', 'agents.md']],
-    ['guides', t('Data', '数据指南'), ['news.md', 'klines.md',
+    ['start', t('Docs', '文档'), ['index.md', 'quickstart.md', 'tools.md', 'api.md']],
+    ['guides', t('Data catalog', '数据目录'), ['sources.md', 'news.md', 'calendars.md', 'klines.md', 'commodities.md',
       ...['overview','catalog','schedule','stocks','etf','indices','hk','us-global','realtime','workspace','storage','limits']
         .map(name => 'tushare/' + name + '.md')]],
-    ['reference', t('Reference', '参考手册'), ['tools.md', 'configuration.md']],
-    ['developers', t('Developers', '开发指南'), ['architecture.md', 'data.md']],
-    ['project', t('Project', '项目'), ['readme', 'contributing.md']],
+    ['reference', t('Downloads', '下载管理'), ['downloads.md', 'configuration.md', 'workspace.md', 'maintenance.md']],
+    ['skills', 'Agent Skill', ['field-notes.md', 'agents.md']],
+    ['developers', t('Developers', '开发与贡献'), ['architecture.md', 'data.md', 'contributing.md', 'readme']],
   ]
 
   function add(key, url, file, tab, group) {
-    const page = { lang, t, key, url, file, tab, group, version, author, keywords, python, root: '../'.repeat(url.split('/').length - 1) }
+    const page = { lang, t, catalog, key, url, file, tab, group, version, author, keywords, python, root: '../'.repeat(url.split('/').length - 1) }
     if (file) {
       if (sources.has(file)) throw Error('Duplicate tab entry for ' + file)
       const content = read(file)
@@ -161,6 +168,7 @@ function parse(page) {
   }
   page.article = md.renderer.render(tokens, md.options, page)
   enhance(page)
+  if (page.key === 'sources.md') page.article += explorer(page)
 }
 for (const page of sources.values()) parse(page)
 for (const page of pages) {
@@ -170,11 +178,7 @@ for (const page of pages) {
   for (const { target, anchor } of page.anchors ?? []) {
     if (!target.toc.some(h => h.id === decodeURIComponent(anchor))) throw Error(`Missing ${target.file}#${anchor}`)
   }
-  const section = peers.filter(p => p.tab === page.tab)
-  if (page === section[0]) {
-    const scope = page.file ? section : peers
-    write(`search/${page.lang}/${page.tab}.json`, JSON.stringify(scope.flatMap(p => p.search ?? [])))
-  }
+  if (!page.file) write('search/' + page.lang + '/index.json', JSON.stringify(peers.flatMap(p => p.search ?? [])))
   write(page.url + 'index.html', renderPage(page, peers, other))
 }
 console.log(`Built ${pages.length} pages in ${out}`)

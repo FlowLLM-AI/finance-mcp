@@ -2,6 +2,8 @@
 
 [中文](../zh/quickstart.md)
 
+Start with a source you can see. List the catalog first, then check for local rows. An empty workspace can answer the first query.
+
 Open two terminals on Linux or macOS and use the same Python 3.11+ environment in both. **For your first run, copy just the first code block in each step.** Starting the service contacts providers, writes to the workspace and uses configured provider quotas.
 
 ## 1. Install Finance MCP from the repository root
@@ -30,7 +32,7 @@ Choose one of these alternatives if needed.
 finance-mcp start
 ```
 
-The default address is `http://127.0.0.1:8080`. Local calls need no token. Finance MCP stores data under `.finance-mcp/resource/` in the launch directory. The first collection runs in the background. Skip to [step 3](#3-read-saved-news-in-terminal-b) to try a local read.
+The default address is `http://127.0.0.1:8080`. Local calls need no token. Finance MCP stores data under `.finance-mcp/resource/` in the launch directory. The first collection runs in the background. Skip to [step 3](#3-list-sources-in-terminal-b) to try a local read.
 
 ### Change the address, workspace or token
 
@@ -115,15 +117,29 @@ Use `finance-mcp start jobs.market_spot_cron.enabled=false` to disable only meta
 
 </details>
 
-## 3. Read saved news in terminal B
+## 3. List sources in terminal B
 
 <!-- example run -->
+
+```sh
+finance-mcp news_catalog
+```
+
+Look for `answer.cls.history`. You can list sources before the first download finishes. Then read saved articles.
 
 ```sh
 finance-mcp news_read source=cls limit=5
 ```
 
 This reads up to five saved articles. Before the first batch is saved, `answer.items` is `[]`. Omit `consumer` to preview articles newest first without changing your position. With `consumer`, the reader starts with the oldest day that has unread articles, reads in file order and saves a single position per source.
+
+If you only want to inspect definitions without starting the service or downloading anything, run one of these local commands from the repository root.
+
+```sh
+finance-mcp start job=news_catalog
+finance-mcp start job=market_catalog
+finance-mcp start job=tushare_catalog
+```
 
 | Goal | Command | Result |
 | --- | --- | --- |

@@ -1,0 +1,168 @@
+{
+  "news": {
+    "cls": {
+      "title": [
+        "Cailian Press",
+        "财联社电报"
+      ],
+      "url": "https://www.cls.cn/v1/roll/get_roll_list",
+      "interval_minutes": 5,
+      "history": true,
+      "time_precision": "second"
+    },
+    "nbs": {
+      "title": [
+        "NBS releases",
+        "国家统计局"
+      ],
+      "url": "https://www.stats.gov.cn/sj/zxfb/rss.xml",
+      "interval_minutes": 60,
+      "history": false,
+      "time_precision": "second"
+    },
+    "fed": {
+      "title": [
+        "Federal Reserve",
+        "美联储"
+      ],
+      "url": "https://www.federalreserve.gov/feeds/press_monetary.xml",
+      "interval_minutes": 10,
+      "history": false,
+      "time_precision": "second"
+    },
+    "ecb": {
+      "title": [
+        "European Central Bank",
+        "欧洲央行"
+      ],
+      "url": "https://www.ecb.europa.eu/rss/press.html",
+      "interval_minutes": 15,
+      "history": false,
+      "time_precision": "second"
+    },
+    "hkma": {
+      "title": [
+        "HK Monetary Authority",
+        "香港金管局"
+      ],
+      "url": "https://api.hkma.gov.hk/public/press-releases?lang=sc",
+      "interval_minutes": 30,
+      "history": false,
+      "time_precision": "day"
+    },
+    "chinanews": {
+      "title": [
+        "China News Finance",
+        "中新网财经"
+      ],
+      "url": "https://www.chinanews.com.cn/rss/finance.xml",
+      "interval_minutes": 10,
+      "history": false,
+      "time_precision": "second"
+    },
+    "coindesk": {
+      "title": [
+        "CoinDesk",
+        "CoinDesk"
+      ],
+      "url": "https://www.coindesk.com/arc/outboundfeeds/rss/",
+      "interval_minutes": 15,
+      "history": false,
+      "time_precision": "second"
+    },
+    "nbs_calendar": {
+      "title": [
+        "NBS calendar",
+        "统计发布日历"
+      ],
+      "url": "https://www.stats.gov.cn/sj/fbrc/bnxxfb/",
+      "interval_minutes": null,
+      "history": false,
+      "time_precision": "minute"
+    },
+    "fomc_calendar": {
+      "title": [
+        "FOMC meetings",
+        "FOMC 会议日历"
+      ],
+      "url": "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm",
+      "interval_minutes": null,
+      "history": false,
+      "time_precision": "day"
+    }
+  },
+  "market": {
+    "binance_1min": {
+      "title": [
+        "BTC minutes",
+        "BTC 分钟线"
+      ],
+      "symbols": [
+        "BTCUSDT"
+      ],
+      "frequency": "1m",
+      "unit": "quote asset",
+      "key": "open_time",
+      "zone": "UTC",
+      "live": false
+    },
+    "binance_daily": {
+      "title": [
+        "BTC daily",
+        "BTC 日线"
+      ],
+      "symbols": [
+        "BTCUSDT"
+      ],
+      "frequency": "1d",
+      "unit": "quote asset",
+      "key": "open_time",
+      "zone": "Asia/Shanghai",
+      "live": true
+    },
+    "wti_daily": {
+      "title": [
+        "WTI crude oil",
+        "WTI 原油"
+      ],
+      "symbols": [
+        "WTI"
+      ],
+      "frequency": "1d",
+      "unit": "USD/barrel",
+      "key": "trade_date",
+      "zone": "observation date",
+      "live": false
+    },
+    "metals_daily": {
+      "title": [
+        "Gold & silver daily",
+        "金银日线"
+      ],
+      "symbols": [
+        "XAU",
+        "XAG"
+      ],
+      "frequency": "1d",
+      "unit": "USD/oz",
+      "key": "trade_date",
+      "zone": "UTC",
+      "live": false
+    },
+    "metals_spot": {
+      "title": [
+        "Gold & silver spot",
+        "金银快照"
+      ],
+      "symbols": [
+        "XAU",
+        "XAG"
+      ],
+      "frequency": "spot",
+      "unit": "USD/oz",
+      "key": "quoted_at",
+      "zone": "UTC",
+      "live": true
+    }
+  }
+}

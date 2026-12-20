@@ -1,6 +1,8 @@
-# Generate a skill and connect an agent
+# Generate a command guide
 
 [中文](../zh/agents.md)
+
+Start with [the bundled Skill and field notes](field-notes.md) for data interpretation. Then generate a separate guide for the commands your agent can use. It reflects the caller’s permissions at generation time.
 
 Follow the [quickstart](quickstart.md) to install. Skip this step for an existing server. Otherwise run the following in terminal A.
 
@@ -71,6 +73,6 @@ To include the deployment address and non-sensitive parameter defaults, generate
 finance-mcp start job=build_skill language=en --output .finance-mcp/local-skills/finance-mcp/SKILL.md
 ```
 
-For field notes, copy the entire [bundled skill](../../finance_mcp/builtin/skills/finance-mcp/), including the notes on [CLS revisions](../../finance_mcp/builtin/skills/finance-mcp/references/news.md) and [UTC day boundaries](../../finance_mcp/builtin/skills/finance-mcp/references/market.md) in `references/`. The repository’s `skills/` links to this directory. Keep generated guides in a separate location to avoid overwriting it.
+For field notes, copy the entire [bundled skill](../../finance_mcp/builtin/skills/finance-mcp/), including the notes on [CLS revisions](../../finance_mcp/builtin/skills/finance-mcp/references/news.md), [Tushare coverage](../../finance_mcp/builtin/skills/finance-mcp/references/tushare.md) and [UTC day boundaries](../../finance_mcp/builtin/skills/finance-mcp/references/market.md) in `references/`. The repository’s `skills/` links to this directory. Keep generated guides in a separate location to avoid overwriting it.
 
 [Four interfaces](api.md) · [Role tokens](configuration.md) · [Documentation](index.md)

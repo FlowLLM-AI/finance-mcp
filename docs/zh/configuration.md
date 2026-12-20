@@ -2,7 +2,11 @@
 
 [English](../en/configuration.md)
 
+启动前先决定三件事。文件放在哪里，哪些任务可以用账号额度，谁可以发起下载。
+
 [默认配置](../../finance_mcp/builtin/config/default.yaml)下，`finance-mcp start` 在 `127.0.0.1:8080` 提供数据服务，默认开启 19 个采集与校验任务。同一工作区切换示例前先停止服务。
+
+在远程机器上运行服务请看[免密 SSH 部署与维护](maintenance.md)。
 
 工作区根目录由 `workspace_dir` 决定。`resource_dir` 是根目录下的相对路径，默认值为 `resource`。例如 `finance-mcp start workspace_dir=/data/finance resource_dir=feeds` 会将数据分别写入 `/data/finance/feeds/tushare`、`/data/finance/feeds/news` 和 `/data/finance/feeds/market`。
 
@@ -40,7 +44,7 @@ MCP 地址相应变为 `http://127.0.0.1:8090/mcp`，HTTP 调用地址为 `http:
 
 默认只监听本机 `http://127.0.0.1:8080`，未配置鉴权时无需 token。服务端设置 `FLOWLLM_TOKEN` 或配置角色令牌后，所有远程请求都要带有效 token，包括健康检查。CLI 从环境变量读取，HTTP 和 MCP 使用 Bearer 认证。监听非回环地址必须配置鉴权。
 
-本机试用时，用 `openssl rand -hex 32` 生成一次随机值，分别在两个终端设置同一值。请替换下面的占位符。FlowLLM 0.4.5 起默认读取当前目录或向上五层内最近的 `.env`，旧版需在启动前导出环境变量。不要把令牌写进 YAML、Skill 或版本库。
+本机试用时，用 `openssl rand -hex 32` 生成一次随机值，分别在两个终端设置同一值。请替换下面的占位符。FlowLLM 0.4.5 起默认读取当前目录或向上五层内最近的 `.env`。不要把令牌写进 YAML、Skill 或版本库。
 
 **终端 A 启动服务**
 
@@ -84,6 +88,8 @@ MCP 客户端选择 Streamable HTTP，连接 `http://127.0.0.1:8080/mcp`，把�
 
 ## 定时下载
 
+![北京时间更新计划](../figure/schedules.svg)
+
 如果上一个示例还在运行，先在启动目录执行 `finance-mcp daemon stop`。
 
 启动时，以下 6 个任务会立即尝试采集或校验。另有 [13 个 Tushare 任务](tushare/schedule.md)按计划时点运行，设置 `TUSHARE_TOKEN` 后会使用账号额度。缺少令牌时跳过并返回 `metadata.skipped=missing_tushare_token`。以下示例只关闭金银快照，其他任务照常运行。
@@ -102,6 +108,8 @@ finance-mcp start jobs.market_spot_cron.enabled=false
 | `market_spot_cron` | metals_spot | `*/5 * * * *` |
 
 按北京时间调度。[新闻](news.md)按来源分频轮询，[行情](klines.md)分时段更新日线。金银快照默认开启，日线需设置 `GOLD_API_KEY`。设置 `FINANCE_METALS_ENABLED=0` 可关闭两者。
+
+[检查工作区文件与待补区间](workspace.md)
 
 ## 控制访问权限
 

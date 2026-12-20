@@ -1,0 +1,51 @@
+.explorer { container-type:inline-size; margin-top:24px; font-size:15px; line-height:1.55; --blue:#91baff; --pale:#192f50; --mint:#103938 }
+[data-theme=light] .explorer { --blue:#265ac6; --pale:#edf4ff; --mint:#e3f7f1 }
+.browse,.groups,.find,.refine,.bottom div { display:flex; align-items:center; flex-wrap:wrap; gap:8px }
+.browse { justify-content:space-between; margin:14px 0; gap:14px }
+.groups button,.refine select,.find,.bottom button { border:1px solid var(--border); border-radius:9px; color:var(--body); padding:8px 14px; background:var(--bg); font:inherit }
+.groups button:hover,.bottom button:hover { color:var(--blue) }
+.groups [aria-pressed=true] { background:var(--pale); border-color:color-mix(in srgb,var(--blue) 42%,transparent); color:var(--blue); font-weight:600 }
+.groups small { font:12px var(--mono); margin-left:4px }
+.find { min-width:0; color:var(--muted); flex-wrap:nowrap }
+.find input { min-width:0; flex:1; outline:none; font-size:16px }
+.find:focus-within { border-color:var(--blue) }
+.refine { margin-bottom:14px }
+.record-head,.explorer summary { display:grid; grid-template-columns:1.12fr 1fr 1.18fr .84fr 16px; align-items:center; gap:14px; padding:14px 18px; overflow-wrap:anywhere }
+.record-head { background:var(--surface); color:var(--muted); border-radius:10px 10px 0 0; font-size:13px; padding-block:10px }
+.explorer .record { margin:0; padding:0; border:none; border-bottom:1px solid var(--border); border-radius:0 }
+.explorer summary { font-weight:400; cursor:pointer; list-style:none; color:var(--body) }
+.explorer summary:hover,.explorer details[open] { background:var(--hover) }
+.explorer summary::-webkit-details-marker { display:none }
+.explorer summary::after { content:'+'; color:var(--link); font:18px var(--mono); grid-column:-2; grid-row:1 }
+.explorer [open] summary::after { content:'−' }
+.explorer summary strong { display:flex; align-items:center; gap:12px; color:var(--ink); font-weight:600 }
+.source-mark { flex:none; display:grid; place-items:center; border-radius:8px; width:32px; height:32px; font:600 18px var(--mono); background:var(--pale); color:var(--blue) }
+.source-mark.market,.source-mark.calendar { background:var(--mint); color:var(--link) }
+.api-id,.path { font:14px/1.5 var(--mono); color:var(--blue) }
+.record-body,.no-match { padding:0 20px 20px; overflow-wrap:anywhere }
+.no-match { padding-top:24px }
+.record-body a { display:inline-block; color:var(--link); margin:14px 22px 0 0 }
+.record-body .path { margin-top:8px; font-size:13px; color:var(--muted) }
+.record-body .code-block { margin-top:12px }
+.record-body pre { white-space:pre-wrap; overflow-wrap:anywhere }
+.record-body .copy-code { width:auto; padding:0 8px }
+.record-body .copy-code.done::before { content:'✓ ' }
+.bottom { font-size:13px; color:var(--muted); font-variant-numeric:tabular-nums; margin-bottom:0 }
+.bottom button { padding:6px 10px }
+.bottom button:disabled { opacity:.55; cursor:default }
+@container(max-width:875px) {
+  .find { width:100% }
+  .groups button { padding:6px 10px }
+  .record-head,.explorer summary { gap:10px; font-size:14px; padding:12px 6px }
+}
+@container(max-width:680px) {
+  .record-head { display:none }
+  .explorer summary { grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) 16px }
+  .explorer details:not([open]) summary>span:not(.api-id) { display:none }
+  .explorer summary strong { gap:6px }
+  .api-id { font-size:12px }
+  .source-mark { width:22px; height:24px; font-size:14px }
+  .record-body { padding:0 6px 14px }
+  .groups,.bottom div { gap:5px }
+  .groups button { padding:6px 8px; font-size:14px }
+}

@@ -21,28 +21,28 @@ toggle.onclick = () => setMenu(drawer.hidden)
 matchMedia('(max-width:960px)').onchange = () => setMenu(false)
 
 let timer
-for (const button of all('.copy-code')) {
-  button.onclick = async () => {
-    const source = button.closest('.code-block').querySelector('code')
-    const status = select('#status')
-    try {
-      await navigator.clipboard.writeText(source.textContent)
-      button.classList.add('done')
-      setTimeout(() => button.classList.remove('done'), 1800)
-      status.textContent = translate('Copied', '已复制')
-    } catch {
-      getSelection().selectAllChildren(source)
-      status.textContent = translate('Press Ctrl/Cmd + C to copy', '按 Ctrl / ⌘ + C 复制')
-    }
-    clearTimeout(timer)
-    timer = setTimeout(() => { status.textContent = '' }, 1800)
+document.addEventListener('click', async event => {
+  const button = event.target.closest('.copy-code')
+  if (!button) return
+  const source = button.closest('.code-block').querySelector('code')
+  const status = select('#status')
+  try {
+    await navigator.clipboard.writeText(source.textContent)
+    button.classList.add('done')
+    setTimeout(() => button.classList.remove('done'), 1800)
+    status.textContent = translate('Copied', '已复制')
+  } catch {
+    getSelection().selectAllChildren(source)
+    status.textContent = translate('Press Ctrl/Cmd + C to copy', '按 Ctrl / ⌘ + C 复制')
   }
-}
+  clearTimeout(timer)
+  timer = setTimeout(() => { status.textContent = '' }, 1800)
+})
 
 const dialog = select('dialog')
 const input = dialog.querySelector('input')
 const results = select('.results')
-let index
+let index, catalog, filterRows
 let current = 0
 function message(text) {
   const paragraph = document.createElement('p')
@@ -61,10 +61,25 @@ function search() {
     const score = words.reduce((n, word) => n + (title.includes(word) ? 10 : 0) + (entry.section.toLowerCase() === word ? 15 : 0), 0)
     matches.push({ ...entry, score })
   }
-  if (!matches.length) return message(translate('No results. Try another keyword.', '没有匹配结果，换个关键词试试。'))
+  const datasets = words.length ? filterRows(catalog,{q:input.value}).slice(0,6) : []
+  if (!matches.length && !datasets.length) return message(translate('No results. Try another keyword.', '没有匹配结果，换个关键词试试。'))
   current = 0
   results.replaceChildren()
-  for (const match of matches.sort((a, b) => b.score - a.score).slice(0, 24)) {
+  const data = datasets.map(row => ({
+    url:'docs/'+root.lang.slice(0,2)+'/sources/?group='+row.group+'#'+row.id,
+    title:row.id, section:row.title, text:row.scope+' · '+row.access
+  }))
+  function section(label,items) {
+    if (!items.length) return
+    const heading = document.createElement('div')
+    heading.className = 'eyebrow'
+    heading.textContent = label
+    results.append(heading)
+    for (const match of items) addResult(match)
+  }
+  section(translate('Data','数据'),data)
+  section(translate('Docs','文档'),matches.sort((a,b)=>b.score-a.score).slice(0,24))
+  function addResult(match) {
     const a = document.createElement('a')
     a.href = root.dataset.root + match.url
     a.textContent = [match.title, match.section].filter(Boolean).join(' › ')
@@ -76,7 +91,7 @@ function search() {
     results.append(a)
   }
   results.scrollTop = 0
-  results.firstElementChild.classList.add('selected')
+  results.querySelector('a').classList.add('selected')
 }
 
 async function openSearch() {
@@ -86,9 +101,17 @@ async function openSearch() {
   if (!index) {
     message(translate('Loading…', '加载中…'))
     try {
-      const response = await fetch(`${root.dataset.root}search/${translate('en', 'zh')}/${root.dataset.tab}.json`)
-      if (!response.ok) throw Error(response.status)
-      index = await response.json()
+      const lang = root.lang.slice(0,2)
+      async function json(path) {
+        const response = await fetch(root.dataset.root + path)
+        if (!response.ok) throw Error(response.status)
+        return response.json()
+      }
+      const records = await import('./records.mjs')
+      filterRows = records.matches
+      const loaded = await Promise.all([json('search/'+lang+'/index.json'),json('data/'+lang+'.json')])
+      index = loaded[0]
+      catalog = loaded[1]
     } catch {
       message(translate('Search unavailable. Please reopen to retry.', '搜索暂不可用，请重新打开重试。'))
       return

@@ -1,6 +1,8 @@
-# News and release calendars
+# News history and subscriptions
 
 [中文](../zh/news.md)
+
+For a backtest, ask which revision had arrived by the cutoff. For a subscriber, ask which changes have arrived since the last read. Future events belong in [release calendars](calendars.md).
 
 Run in the same workspace. The catalog lists authorized sources, precision, last successful fetch and possible gaps. Run the local download in the server launch directory. Remote downloads need credentials.
 
@@ -10,6 +12,10 @@ finance-mcp start job=news_download 'sources=["cls","fed","nbs","nbs_calendar"]'
 finance-mcp news_read source=cls limit=5
 finance-mcp news_read source=nbs_calendar scheduled_day=2026-12-15
 ```
+
+![A 10:05 query sees the 10:03 version](../figure/news-history.svg)
+
+An item published at 10:00 arrived at 10:03 and was corrected at 10:09. A 10:05 cutoff returns the first version. See [calendars](calendars.md) for future releases.
 
 ## Collection windows
 

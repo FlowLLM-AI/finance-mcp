@@ -2,11 +2,15 @@
 
 [中文](../../zh/tushare/overview.md)
 
+For one session of A-share prices, choose `daily` and a trading date. For another market, use its own calendar and universe before requesting a partition.
+
 Start with the exchange calendar and security list, then fetch one session. Downloads need provider access. Reading local files needs no provider token. These examples target the source checkout. All 13 Tushare schedules are enabled by default and skip when `TUSHARE_TOKEN` is missing.
 
 [Browse 287 APIs](catalog.md) · [Explore the schedule](schedule.md) · [Workspace layout](workspace.md) · [Retention](storage.md)
 
 **Upgrading to 0.2.2**　The old Connector modules have been removed. If you used Tushare from a development checkout, switch to `from finance_mcp import Market, Snapshot` and download into a fresh resource directory. Existing files are not migrated automatically. See [storage and versions](storage.md).
+
+![55 dedicated rules and 232 on-demand APIs](../../figure/tushare-map.svg)
 
 ## Download and verify one session
 

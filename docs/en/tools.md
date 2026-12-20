@@ -2,7 +2,21 @@
 
 [中文](../zh/tools.md)
 
+Choose the operation before its parameters. A catalog lists definitions, a read uses local data and a download contacts a provider. See [download management](downloads.md) for recovery.
+
 Use `finance-mcp help` for the caller’s [available jobs](api.md). Remote downloads, real-time requests and Tushare partition queries need authentication. Local jobs use `finance-mcp start job=…`.
+
+## Choose an operation
+
+| Action | News and calendars | Markets | Tushare |
+| --- | --- | --- | --- |
+| Discover | `news_catalog` | `market_catalog` | `tushare_catalog` |
+| Read local | `news_read` | `market_read` | `tushare_read` |
+| Download | `news_download` | `market_download` | `tushare_download` |
+| Live | — | `market_realtime` | `tushare_realtime` |
+| Verify | — | `market_coverage` | `tushare_coverage` |
+
+![Service and provider permissions](../figure/permissions.svg)
 
 ## Jobs
 

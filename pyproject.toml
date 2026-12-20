@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "finance-mcp"
 dynamic = ["version"]
 requires-python = ">=3.11"
-description = "An MCP server for AI agents to collect and store financial data locally."
+description = "One place for AI agents to find financial data, manage downloads and check how to use each dataset."
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
@@ -30,7 +30,7 @@ classifiers = [
 ]
 
 dependencies = [
-    "flowllm>=0.4.4,<0.5",
+    "flowllm>=0.4.5,<0.5",
     "httpx>=0.29.0",
     "lxml>=5.3,<7",
     "polars>=1.40,<2",
@@ -77,6 +77,7 @@ namespaces = false
 finance_mcp = [
     "py.typed",
     "components/tushare/catalog.yaml",
+    "feeds/sources.json",
     "builtin/config/*.yaml",
     "builtin/skills/finance-mcp/SKILL.md",
     "builtin/skills/finance-mcp/references/*.md",

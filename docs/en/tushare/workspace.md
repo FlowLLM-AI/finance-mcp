@@ -2,6 +2,8 @@
 
 [中文](../../zh/tushare/workspace.md)
 
+Trace a response back to a file using the market, dataset and returned partition. A custom request can have a different partition key from a scheduled run.
+
 By default, Tushare writes to `.finance-mcp/resource/tushare/` under the launch directory. Remote clients use the server’s [workspace_dir and resource_dir](../configuration.md). Directories appear on first use.
 
 [Catalog](catalog.md) · [Schedule](schedule.md) · [Retention and recovery](storage.md)

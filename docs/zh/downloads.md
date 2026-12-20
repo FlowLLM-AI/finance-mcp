@@ -1,0 +1,40 @@
+# 下载管理
+
+[English](../en/downloads.md)
+
+目录列出有定义的接口。下载之前，先检查本地有没有数据，再确认上游账号是否有权补采。
+
+## 选择采集方式
+
+| 数据 | 定时任务做什么 | 遇到缺口怎么办 |
+| --- | --- | --- |
+| [快讯与日历](news.md) | 轮询 7 个新闻源，更新 2 份日历 | 财联社可以按日期补采，其他来源只能保留实际收到的列表 |
+| [BTC](klines.md) | 分别取分钟线和官方日线 | 查缺失分钟，按范围补采，再次核对 |
+| [商品](commodities.md) | 保存实际报价和每 5 分钟采样的快照 | 对照实际报价日，未采到的盘中快照无法还原 |
+| [Tushare](tushare/overview.md) | 13 个任务覆盖 55 项专用规则 | 依次核对交易日、依赖表、账号额度和失败批次 |
+
+服务启动前先检查[默认开启的 19 个任务](configuration.md)，联网采集可能消耗账号额度。Tushare 其余 232 个接口按参数请求。
+
+## 以补齐一天 BTC 分钟线为例
+
+在服务已启动的情况下检查一个 UTC 日。范围包含起日，排除结束日。
+
+```sh
+finance-mcp market_coverage dataset=binance_1min symbol=BTCUSDT start=2026-12-15 end=2026-12-16
+```
+
+查看 `answer.days` 和 `answer.complete`。完整一天应有 1,440 个不同的已收盘分钟。确有缺口时，在服务启动目录使用同一个工作区执行以下命令。这一步会请求币安。
+
+```sh
+finance-mcp start job=market_download 'datasets=["binance_1min"]' start=2026-12-15 end=2026-12-16
+```
+
+再次运行第一条检查命令。`rows` 包含重叠的记录，`inserted` 才是新增行数。北京时间 08:10 还会按北京时间的昨日范围核对官方日线。
+
+## 批次失败后怎样处理
+
+1. 先看 `metadata.failures`。核实[交易时间](tushare/schedule.md)和[限流](tushare/limits.md)，避免盲目重试。
+2. 检查[工作区](workspace.md)。Tushare 历史分钟线可复用已完成的小批次，实时窗口部分发布后还要查看缺失证券。
+3. 记录请求参数和 `revision`。[Tushare 分区校验](tushare/storage.md)检查文件与摘要是否一致。证券和时间点是否齐全需要单独核实。
+
+[权限配置](configuration.md) · [避坑经验](field-notes.md)

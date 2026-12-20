@@ -2,7 +2,21 @@
 
 [English](../en/tools.md)
 
+先按操作选任务。查目录看定义，读取用本地数据，下载会访问上游。失败后先看[下载管理](downloads.md)，再决定是否重试。
+
 用 `finance-mcp help` 查看当前身份的[可用任务](api.md)。远程下载、实时请求和 Tushare 分区查询需鉴权。本地单次执行使用 `finance-mcp start job=…`。
+
+## 按操作选任务
+
+| 操作 | 新闻与日历 | 行情 | Tushare |
+| --- | --- | --- | --- |
+| 查目录 | `news_catalog` | `market_catalog` | `tushare_catalog` |
+| 读本地 | `news_read` | `market_read` | `tushare_read` |
+| 下载 | `news_download` | `market_download` | `tushare_download` |
+| 实时 | — | `market_realtime` | `tushare_realtime` |
+| 查覆盖 | — | `market_coverage` | `tushare_coverage` |
+
+![服务权限与数据源权限](../figure/permissions.svg)
 
 ## 数据任务
 

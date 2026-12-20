@@ -2,7 +2,15 @@
 
 [English](../../en/tushare/stocks.md)
 
+某只股票少了分钟线？先看是否开市、是否停牌，以及当日 `daily` 中有没有这只股票，再逐代码、逐分钟核对。
+
 交易日 09:00–09:25 每 5 分钟查询当日复权、涨跌停、盘前、ST 和停复牌。09:26–09:29 每分钟查集合竞价。16:00–22:00 每小时回看 7 个交易日，融资融券明细按沪深北核对行数，迟到时标记为 `pending` 并保留旧文件。财务指标按公告日回看 7 个自然日，包含周末。股票名单包含未上市状态 UN。
+
+## 股票更名记录
+
+`namechange` 按生效日 `start_date` 从新到旧读取，每页默认 900 条。同一天的记录在两次请求中的顺序可能不同。还有下一页时，先保存完整日期的记录，最后一天从下一页重新读取。偏移量只增加已接受的行数。
+
+如果一整页都是同一天，就从原位置把请求量依次扩大到 1,800 和 3,600 条。仍然无法取全、日期乱序或跨页漏掉已见记录时，本次刷新失败，保留上一个完整版本。
 
 ## 停复牌和分钟数据
 
@@ -21,7 +29,7 @@
 | 21 | [`adj_factor`](https://tushare.pro/document/2?doc_id=28) | 股票复权因子 |
 | 22 | [`daily_basic`](https://tushare.pro/document/2?doc_id=32) | 每日估值、换手率和市值 |
 | 23 | [`bak_basic`](https://tushare.pro/document/2?doc_id=262) | 每日股票基础信息备用表 |
-| 24 | [`bak_daily`](https://tushare.pro/document/2?doc_id=255) | 备用日线行情 |
+| 24 | [`bak_daily`](https://tushare.pro/document/2?doc_id=255) | 备用日线行情，按交易日分页并核对相邻页 |
 | 25 | [`stk_limit`](https://tushare.pro/document/2?doc_id=183) | 每只股票的涨停价和跌停价 |
 | 26 | [`stk_factor`](catalog.md) | 股票技术指标 |
 | 27 | [`margin_detail`](https://tushare.pro/document/2?doc_id=59) | 个股融资融券明细，已确定归入盘后，回查上一交易日补发数据 |

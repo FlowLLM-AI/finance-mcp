@@ -1,6 +1,8 @@
-# 生成 Skill 和接入 Agent
+# 按权限生成调用指南
 
 [English](../en/agents.md)
+
+先用[内置 Skill 与避坑经验](field-notes.md)教 Agent 如何判断数据，再单独生成当前身份的调用指南。权限变更后请重新生成。
 
 按[快速开始](quickstart.md)安装。已有服务可跳过这一步。要启动本机服务，请在终端 A 执行。
 
@@ -71,6 +73,6 @@ Read news as of a cutoff or follow new versions by consumer or cursor.
 finance-mcp start job=build_skill language=zh --output .finance-mcp/local-skills/finance-mcp/SKILL.md
 ```
 
-需要数据使用经验时，复制完整的[内置技能目录](../../finance_mcp/builtin/skills/finance-mcp/)，保留 `references/` 中的[快讯修订](../../finance_mcp/builtin/skills/finance-mcp/references/news.md)和[分钟线跨日读取](../../finance_mcp/builtin/skills/finance-mcp/references/market.md)。仓库根目录的 `skills/` 是指向内置技能的链接。生成的同名指南请另存，避免覆盖。
+需要数据使用经验时，复制完整的[内置技能目录](../../finance_mcp/builtin/skills/finance-mcp/)，保留 `references/` 中的[快讯修订](../../finance_mcp/builtin/skills/finance-mcp/references/news.md)、[Tushare 覆盖检查](../../finance_mcp/builtin/skills/finance-mcp/references/tushare.md)和[分钟线跨日读取](../../finance_mcp/builtin/skills/finance-mcp/references/market.md)。仓库根目录的 `skills/` 是指向内置技能的链接。生成的同名指南请另存，避免覆盖。
 
 [四种接入方式](api.md) · [给 Agent 单独的令牌](configuration.md) · [文档首页](index.md)

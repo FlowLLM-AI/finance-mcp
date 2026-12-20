@@ -2,6 +2,8 @@
 
 [中文](../../zh/tushare/schedule.md)
 
+To investigate a late partition, choose the market and session first. Compare the candidate request time with the latest successful write in the [workspace](workspace.md).
+
 Times use Beijing time throughout. Marks indicate planned requests. Actual availability depends on the provider and each market’s calendar. Expand a row for the API list.
 
 [Static timeline](../../figure/tushare-en.svg) · [Schedule preset](../../../finance_mcp/builtin/config/tushare.yaml) · [Shared quota](limits.md)

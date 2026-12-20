@@ -1,0 +1,7 @@
+# Paths are relative to the private deployment directory.
+workspace_dir: workspace
+resource_dir: resource
+service:
+  host: 127.0.0.1
+  port: 8080
+# The default service starts collection automatically. Check storage and provider quotas first.

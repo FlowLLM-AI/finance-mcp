@@ -1,6 +1,8 @@
-# 行情、日线及覆盖检查
+# BTC 行情与覆盖检查
 
 [English](../en/klines.md)
+
+昨天收盘看 `binance_daily`，今天盘中看 `market_realtime`，排查缺口看 `binance_1min`。原油与贵金属另见[商品报价](commodities.md)。
 
 在服务启动目录执行本地下载。远程下载和实时行情需要鉴权。`market_catalog` 返回默认标的、单位、主键、时区和启用状态。指定 `symbols` 时只选一个数据集。
 
@@ -11,6 +13,8 @@ finance-mcp market_read dataset=binance_daily symbol=BTCUSDT days=7 'columns=["o
 finance-mcp market_coverage dataset=binance_1min symbol=BTCUSDT days=1
 finance-mcp start job=market_realtime dataset=binance_daily 'symbols=["BTCUSDT"]'
 ```
+
+完整 UTC 日有 1,440 个不同的分钟。比较相隔 24 小时的两个收盘价时，要连两端一起取 1,441 根。其他计价单位见[商品指南](commodities.md)。
 
 ## BTC 三种时间范围
 

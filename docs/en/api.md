@@ -1,6 +1,8 @@
-# Four interfaces
+# Read news from your client
 
 [中文](../zh/api.md)
+
+Read the latest five saved CLS articles without advancing a cursor. Start with the CLI example, then reuse the same query in the client your agent uses.
 
 In **terminal A**, start the service and leave it running.
 

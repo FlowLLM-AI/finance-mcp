@@ -1,6 +1,8 @@
 """Test local publication and real Job dispatch without a provider account."""
 
+import csv
 from datetime import datetime, timedelta
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
@@ -15,6 +17,7 @@ from finance_mcp.components.tushare.api import API_REGISTRY, CATALOG
 from finance_mcp.components.tushare.fields import DAILY_FIELDS
 from finance_mcp.components.tushare.store import SHANGHAI
 from finance_mcp.steps.tushare import base, schedule
+from finance_mcp.steps.tushare.download import validate
 from finance_mcp.steps.tushare.minutes import grid, minute_gaps
 from finance_mcp.steps.tushare.realtime import Realtime
 
@@ -105,8 +108,234 @@ async def test_short_page_and_permission_failure(app, monkeypatch, tmp_path):
     response = await app.call("tushare_download", datasets=["namechange"], day=DAY)
     assert not response.success
     assert response.metadata["failures"][0]["dataset"] == "namechange"
-    assert provider.call_args.kwargs["json"]["params"]["offset"] == 1
+    assert provider.call_args.kwargs["json"]["params"] == {"offset": 0, "limit": 1800}
     assert Market(tmp_path / "resource/tushare").info("namechange") is None
+
+
+def namechange_page(rows, *, more=False):
+    items = [[code, day, DAY, None, "test", "rename"] for code, day in rows]
+    return {
+        "code": 0,
+        "data": {"fields": list(API_REGISTRY["namechange"].sort_fields), "items": items, "has_more": more},
+    }
+
+
+async def test_namechange_keeps_whole_dates_when_ties_move(app, client, monkeypatch):
+    # The first page ends inside a large date. The provider reorders its rows on every request.
+    latest = [("A", "20240104")]
+    group = [(str(i), DAY) for i in range(1289)]
+    older = [(str(i), "20240102") for i in range(600)]
+    provider = AsyncMock(
+        side_effect=[
+            namechange_page(latest + group[:899], more=True),
+            namechange_page(group[-900:], more=True),
+            namechange_page(group[::-1] + older[:511], more=True),
+            namechange_page(older[::-1]),
+        ]
+    )
+    monkeypatch.setattr(tushare, "request", provider)
+    response = await app.call("tushare_download", datasets=["namechange"])
+    assert response.success
+    assert [c.kwargs["json"]["params"] for c in provider.await_args_list] == [
+        {"offset": 0, "limit": 900},
+        {"offset": 1, "limit": 900},
+        {"offset": 1, "limit": 1800},
+        {"offset": 1290, "limit": 900},
+    ]
+    saved = pd.read_parquet(client.store.file("namechange"))
+    assert sorted(saved[["ts_code", "start_date"]].itertuples(index=False, name=None)) == sorted(
+        latest + group + older
+    )
+
+
+@pytest.mark.parametrize(
+    "second",
+    [
+        [],
+        [("B", "20240101")],
+        [("C", "20240102")],
+        [("B", "20240102"), ("C", DAY)],
+        [("C", "20240102"), ("C", "20240102")],
+        [("B", "20240102"), ("C", "20230229")],
+    ],
+)
+async def test_bad_namechange_boundary_preserves_current_version(app, client, monkeypatch, second):
+    provider = AsyncMock(
+        side_effect=[
+            namechange_page([("old", DAY)]),
+            namechange_page([("A", DAY), ("B", "20240102")], more=True),
+            namechange_page(second),
+        ]
+    )
+    monkeypatch.setattr(tushare, "request", provider)
+    assert (await app.call("tushare_download", datasets=["namechange"])).success
+    before = client.store.info("namechange")
+    assert not (await app.call("tushare_download", datasets=["namechange"])).success
+    assert client.store.info("namechange") == before
+    assert (await app.call("tushare_coverage", dataset="namechange")).answer["complete"]
+
+
+async def test_namechange_limits_growth_and_preserves_filters(client, monkeypatch):
+    provider = AsyncMock(return_value=namechange_page([(CODE, DAY)], more=True))
+    monkeypatch.setattr(tushare, "request", provider)
+    with pytest.raises(ValueError, match="complete namechange date"):
+        await client.fetch("namechange", {"ts_code": CODE})
+    assert [c.kwargs["json"]["params"] for c in provider.await_args_list] == [
+        {"ts_code": CODE, "offset": 0, "limit": size} for size in (900, 1800, 3600)
+    ]
+
+
+def test_catalog_and_csv_agree_on_automatic_pagination():
+    with (Path(__file__).parents[1] / "docs/data/tushare.csv").open(encoding="utf-8") as stream:
+        listed = {row["API"] for row in csv.DictReader(stream) if row["当前自动分页"] == "是"}
+    assert listed == {name for name, meta in CATALOG.items() if meta.get("pages")}
+    assert len(listed) == 25
+    assert listed - API_REGISTRY.keys() == {"fund_manager"}
+    for name in listed:
+        assert not {"offset", "limit"}.intersection(CATALOG[name]["params"])
+
+
+@pytest.mark.parametrize("name", ["bak_daily", "fund_adj", "fund_manager"])
+async def test_pagination_verifies_boundary_and_keeps_filters(client, monkeypatch, name):
+    fields = ["ts_code", "trade_date", "adj_factor", "discount_rate"]
+    rows = [[str(i), DAY, 1, None] for i in range(1001)]
+    first = {"code": 0, "data": {"fields": fields, "items": rows[:1000]}}
+    last = {"code": 0, "data": {"fields": fields, "items": rows[999:]}}
+    provider = AsyncMock(side_effect=[first, last])
+    monkeypatch.setattr(tushare, "request", provider)
+    params = {"ann_date" if name == "fund_manager" else "trade_date": DAY}
+    frame = await client.fetch(name, params)
+    assert frame.ts_code.tolist() == [row[0] for row in rows]
+    assert [c.kwargs["json"]["params"] for c in provider.await_args_list] == [
+        dict(params, offset=0, limit=1000),
+        dict(params, offset=999, limit=1000),
+    ]
+
+
+@pytest.mark.parametrize("second", [[], [["B"]], [["C"]], [["A"], ["B"]], [["B", "extra"]]])
+async def test_incomplete_pages_do_not_replace_a_partition(app, client, monkeypatch, second):
+    first = {"fields": ["ts_code"], "items": [["A"], ["B"]], "has_more": True}
+    provider = AsyncMock(
+        side_effect=[
+            page(["ts_code", "trade_date"], [CODE, DAY]),
+            {"code": 0, "data": first},
+            {"code": 0, "data": dict(first, items=second, has_more=False)},
+        ]
+    )
+    monkeypatch.setattr(tushare, "request", provider)
+    args = {"datasets": ["bak_daily"], "day": DAY}
+    assert (await app.call("tushare_download", **args)).success
+    before = client.store.info("bak_daily", DAY)
+    result = await app.call("tushare_download", **args)
+    assert not result.success
+    assert "page" in result.metadata["failures"][0]["error"]
+    assert client.store.info("bak_daily", DAY) == before
+
+
+async def test_identical_us_listings_and_conflicting_quotes(app, client, monkeypatch):
+    row = ["ABC", "Company", None, None]
+    listings = {
+        "fields": ["ts_code", "name", "list_date", "delist_date"],
+        "items": [row, row, ["ABC", "Other", DAY, None]],
+    }
+    quotes = {
+        "fields": ["ts_code", "trade_date", "exchange", "cum_adjfactor"],
+        "items": [["ABC", DAY, "NYS", value] for value in (1, 0.95)],
+    }
+    provider = AsyncMock(side_effect=[{"code": 0, "data": data} for data in (listings, quotes)])
+    monkeypatch.setattr(tushare, "request", provider)
+    assert (await app.call("tushare_download", datasets=["us_basic"])).success
+    assert len(pd.read_parquet(client.store.file("us_basic"))) == 2
+    result = await app.call("tushare_download", datasets=["us_adjfactor"], day=DAY)
+    assert result.success
+    info = result.answer[0]
+    assert info["status"] == "conflicted"
+    assert (info["rows"], info["duplicates_removed"], info["conflict_keys"]) == (2, 0, 1)
+    assert info["conflict_codes"] == ["ABC"]
+    args = {"dataset": "us_adjfactor", "partition": DAY}
+    coverage = (await app.call("tushare_coverage", **args)).answer
+    assert not coverage["complete"]
+    assert coverage["partition"]["status"] == "conflicted"
+    assert not (await app.call("tushare_read", **args)).success
+    raw = await app.call("tushare_read", **args, allow_conflicts=True)
+    assert [r["cum_adjfactor"] for r in raw.answer["rows"]] == [0.95, 1]
+    with pytest.raises(ValueError, match="Conflicting records"):
+        client.store.snapshot(["us_adjfactor"])
+    pinned = client.store.snapshot(["us_adjfactor"], allow_conflicts=True)
+    assert pinned.table("us_adjfactor", DAY).height == 2
+
+    # Different upstream order alone must never create a backup.
+    reversed_quotes = dict(quotes, items=list(reversed(quotes["items"])))
+    corrected = dict(quotes, items=quotes["items"][:1])
+    provider.side_effect = [{"code": 0, "data": data} for data in (reversed_quotes, corrected)]
+    again = await app.call("tushare_download", datasets=["us_adjfactor"], day=DAY)
+    assert not again.answer[0]["changed"]
+    assert not list(client.store.file("us_adjfactor", DAY).parent.glob("*.before-*"))
+    assert (await app.call("tushare_download", datasets=["us_adjfactor"], day=DAY)).success
+    assert (await app.call("tushare_coverage", **args)).answer["complete"]
+    assert (await app.call("tushare_read", **args)).success
+    assert pinned.table("us_adjfactor", DAY).height == 2
+
+
+def test_offline_duplicates_keep_only_original_maximal_rows():
+    data = pd.DataFrame(
+        [
+            ["A", DAY, 7, None],
+            ["A", DAY, 7, 2],
+            ["A", DAY, 7, 2],
+            ["B", DAY, None, 3],
+            ["B", DAY, 5, None],
+            ["C", DAY, 5, 2],
+            ["C", DAY, 6, 2],
+        ],
+        columns=["ts_code", "trade_date", "open", "close"],
+    )
+    details = {}
+    frame = validate(data, API_REGISTRY["daily"], details=details)
+    assert details == {
+        "status": "conflicted",
+        "duplicates_removed": 2,
+        "conflict_keys": 2,
+        "conflict_codes": ["B", "C"],
+    }
+    assert frame.ts_code.tolist() == ["A", "B", "B", "C", "C"]
+    assert frame.iloc[0].close == 2
+    assert frame[frame.ts_code == "B"].isna().sum().sum() == 2
+    assert len(validate(data, None)) == 6
+
+
+def test_duplicate_minutes_stay_strict():
+    frame = pd.DataFrame({"ts_code": [CODE] * 2, "trade_time": [DAY] * 2, "freq": ["1min"] * 2})
+    with pytest.raises(ValueError, match="Duplicate records"):
+        validate(frame, API_REGISTRY["stk_mins"], details={})
+
+
+async def test_one_row_page_still_advances(client, monkeypatch):
+    provider = AsyncMock(side_effect=[page(["ts_code"], ["A"], True), page(["ts_code"], ["B"])])
+    monkeypatch.setattr(tushare, "request", provider)
+    frame = await client.query("us_daily", {}, paginated=True)
+    assert frame.ts_code.tolist() == ["A", "B"]
+    assert provider.call_args.kwargs["json"]["params"] == {"offset": 1, "limit": 1000}
+
+
+async def test_cyclic_pages_stop_even_when_each_boundary_matches(client, monkeypatch):
+    first = {"fields": ["ts_code"], "items": [["A"], ["B"]], "has_more": True}
+    second = dict(first, items=[["B"], ["A"]])
+    provider = AsyncMock(side_effect=[{"code": 0, "data": data} for data in (first, second, first)])
+    monkeypatch.setattr(tushare, "request", provider)
+    with pytest.raises(ValueError, match="Repeated page"):
+        await client.query("us_daily", {}, paginated=True)
+    assert provider.await_count == 3
+
+
+@pytest.mark.parametrize("row", [[CODE], [CODE, DAY]])
+async def test_malformed_single_page_never_publishes(app, client, monkeypatch, row):
+    fields = ["ts_code", "trade_date" if len(row) == 1 else "ts_code"]
+    monkeypatch.setattr(tushare, "request", AsyncMock(return_value=page(fields, row)))
+    result = await app.call("tushare_download", datasets=["daily_basic"], day=DAY)
+    assert not result.success
+    assert "Malformed Tushare page" in result.metadata["failures"][0]["error"]
+    assert client.store.info("daily_basic", DAY) is None
 
 
 async def test_stock_basic_includes_unlisted(app, client, monkeypatch):

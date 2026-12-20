@@ -2,7 +2,15 @@
 
 [English](../en/architecture.md)
 
+从上游响应追到本地读取，先确定谁负责调度和存储。服务模式和嵌入模式复用取数函数，数据归各自的应用管理。
+
 [FinanceMcpApp](../../finance_mcp/app.py) 负责组装 FlowLLM 应用。运行 `finance-mcp start` 后，远程 CLI、HTTP 和 MCP 共用服务端工作区。Python SDK 和 `start job=…` 在当前进程执行。四种入口都由 Job 定义工作内容，再由 Step 校验参数并读写数据。
+
+## 谁负责存储？
+
+![服务模式和嵌入模式的数据归属](../figure/embedded.svg)
+
+Finance Watch 可通过 `finance_mcp.feeds` 在内存中取财联社变更和币安当日日线。采集周期、去重、游标提交都由 Watch 管理，数据交给 ReMe 配置的存储后端。无需启动 Finance MCP 服务，也无需共享文件目录。
 
 ## 跟踪一次读取
 

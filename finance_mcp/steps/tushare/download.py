@@ -15,14 +15,53 @@ from .minutes import grid, minute_gaps
 from .schedule import calendar, guard, month_end, scheduled_days
 
 
-def validate(frame, spec):
-    if not spec:
+def _redundant_rows(repeated, keys):
+    """Drop a sparse row only when one actual row contains every known value."""
+    import pandas as pd
+
+    for _, group in repeated.groupby(keys, dropna=False, observed=True, sort=False):
+        known = {
+            row[0]: {(i, v) for i, v in enumerate(row[1:]) if not pd.isna(v)}
+            for row in group.itertuples(index=True, name=None)
+        }
+        for index, values in known.items():
+            if any(values < other for other in known.values()):
+                yield index
+
+
+def validate(frame, spec, *, details=None):
+    """Resolve unambiguous offline duplicates and flag all remaining key conflicts."""
+    keys = list(spec.sort_fields) if spec else []
+    if not keys:
+        # General calls have no declared business key.
+        unique = frame.drop_duplicates()
+        if details is not None and len(unique) != len(frame):
+            details["duplicates_removed"] = len(frame) - len(unique)
+        return unique.reset_index(drop=True)
+
+    frame = frame.sort_values(keys, kind="stable").reset_index(drop=True)
+    if not frame.duplicated(keys).any():
         return frame
-    if spec.sort_fields:
-        frame = frame.sort_values(list(spec.sort_fields), kind="stable").reset_index(drop=True)
-        if frame.duplicated(list(spec.sort_fields)).any():
-            raise ValueError(f"Duplicate records in {spec.name}")
-    return frame
+    if spec.mode in {"mins", "realtime"}:
+        raise ValueError(f"Duplicate records in {spec.name}")
+
+    count = len(frame)
+    frame = frame.drop_duplicates()
+    repeated = frame.loc[frame.duplicated(keys, keep=False)]
+    if not repeated.empty:
+        frame = frame.drop(index=list(_redundant_rows(repeated, keys)))
+    if details is not None:
+        details["duplicates_removed"] = count - len(frame)
+
+    conflicts = frame.loc[frame.duplicated(keys, keep=False), keys].drop_duplicates()
+    if not conflicts.empty:
+        if details is None:
+            raise ValueError(f"Unreported conflicts in {spec.name}")
+        codes = sorted(set(conflicts["ts_code"].dropna().astype(str))) if "ts_code" in keys else []
+        details.update(status="conflicted", conflict_keys=len(conflicts), conflict_codes=codes[:20])
+        # Upstream tie order may change between polls. Avoid spurious revisions.
+        frame = frame.sort_values(keys + [col for col in frame if col not in keys], kind="stable")
+    return frame.reset_index(drop=True)
 
 
 @register("tushare_download")
@@ -228,7 +267,7 @@ class Download(MarketStep):
                 }:
                     raise ValueError(f"Empty required dataset {name}")
                 return dict(result, status="empty")
-        frame = validate(frame, spec)
+        frame = validate(frame, spec, details=details)
         if name == "margin_detail" and not params:
             counts = frame.ts_code.str[-2:].value_counts()
             markets = {market: int(counts.get(market, 0)) for market in ("SH", "SZ", "BJ")}

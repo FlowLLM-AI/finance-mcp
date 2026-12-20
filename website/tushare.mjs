@@ -8,17 +8,20 @@ const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8'
 const catalog = yaml(read('finance_mcp/components/tushare/catalog.yaml'))
 const preset = yaml(read('finance_mcp/builtin/config/tushare.yaml'), {merge: true})
 const rows = parse(read('docs/data/tushare.csv'), {from_line: 2})
-const groups = schedule()
-const scheduled = new Set(Object.values(preset.jobs).flatMap(job =>
-  job.cron_steps?.flatMap(step => step.batch?.datasets || []) || []))
-const entries = rows.map(row => {
-  const [id, name, , , , , group, , market, path, , endpoint, live, , , params] = row
+export const groups = schedule()
+const jobs = Object.values(preset.jobs).filter(job => job.backend === 'cron' && job.enabled)
+const steps = jobs.flatMap(job => job.cron_steps)
+const scheduled = new Set(steps.flatMap(step => step.batch?.datasets ?? []))
+const realtime = new Set(steps.filter(step => step.backend === 'tushare_realtime').map(step => step.market))
+if (jobs.length !== 13) throw Error('Check Tushare default schedules')
+export const entries = rows.map(row => {
+  const [id, name, , , , , group, , market, path, purpose, endpoint, live, , , params, , category] = row
   const api = catalog[name]
-  if (!api || api.live !== (live === '是') || api.params.join(' ') !== params ||
-      (id && !api.live && !scheduled.has(name)) || (id && !groups.some(([key]) => key === group))) {
+  if (!api || !/^[a-zA-Z0-9_]+$/.test(name) || api.live !== (live === '是') || api.params.join(' ') !== params ||
+      (id && !(api.live ? realtime.has(market) : scheduled.has(name))) || (id && !groups.some(([key]) => key === group))) {
     throw Error('Tushare documentation mismatch for ' + name)
   }
-  return {id, name, group, market, path, endpoint, api}
+  return {id, name, group, market, path, endpoint, api, purpose, category}
 })
 if (new Set(entries.map(e=>e.name)).size !== Object.keys(catalog).length || entries.length !== 287 ||
     entries.filter(e=>e.id).length !== 55 || new Set(entries.map(e=>e.group).filter(Boolean)).size !== 19) {

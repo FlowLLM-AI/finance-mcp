@@ -32,7 +32,7 @@ class Coverage(MarketStep):
         if info:
             try:
                 await asyncio.to_thread(store.resolve, req.dataset, req.partition, info["revision"])
-                ok = True
+                ok = info.get("status") != "conflicted"
             except ValueError:
                 pass
         self.context.response.answer = {"complete": ok, "partition": info}
@@ -49,6 +49,9 @@ class Read(MarketStep):
         info = store.info(req.dataset, req.partition)
         if not info:
             raise FlowError("not_found")
+
+        if info.get("status") == "conflicted" and not req.allow_conflicts:
+            raise FlowError("invalid_request", "Conflicting records. Use allow_conflicts=true for raw rows.")
 
         def load():
             import polars as pl

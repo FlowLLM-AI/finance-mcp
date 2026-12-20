@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="596" viewBox="0 0 800 596" role="img" aria-labelledby="title desc">
+  <title id="title">One place for financial data</title>
+  <desc id="desc">Tushare — Stocks · ETFs · Index. Macro — CPI · GDP · Rates. Crypto — Binance · BTC. Commodities — WTI · Gold · Silver. News — CLS · Fed · ECB. Calendars — NBS · FOMC. Scheduled downloads flow into local storage.</desc>
+  <style>
+    :root{color-scheme:light dark}
+    text{font-family:Inter,-apple-system,BlinkMacSystemFont,Arial,sans-serif;font-weight:650;fill:#142b55;letter-spacing:-.45px}
+    .detail{font-weight:500;fill:#4e6286;letter-spacing:-.2px}
+    .panel{fill:#ffffff;stroke:#dce8ff}
+    @media(prefers-color-scheme:dark){.panel{fill:#101e3b;stroke:#38548b}text{fill:#f5faff}.detail{fill:#c2d3f6}}
+    .pulse{stroke-dasharray:12 116;stroke-dashoffset:12}
+    @media(prefers-reduced-motion:no-preference){
+      .pulse{animation:inbound 4s ease-in-out infinite}
+      .led{animation:blink 3s ease-in-out infinite}
+      .spark{animation:blink 5s ease-in-out infinite}
+    }
+    @keyframes inbound{0%,12%{stroke-dashoffset:12}75%,100%{stroke-dashoffset:-100}}
+    @keyframes blink{50%{opacity:.18}}
+  </style>
+  <defs>
+    <linearGradient id="steel" x2="1" y2="0"><stop offset="0.000" stop-color="#0c5ed6"/><stop offset="0.125" stop-color="#34c9f6"/><stop offset="0.250" stop-color="#128ae7"/><stop offset="0.375" stop-color="#1246d4"/><stop offset="0.500" stop-color="#142996"/><stop offset="0.625" stop-color="#18258b"/><stop offset="0.750" stop-color="#3420cf"/><stop offset="0.875" stop-color="#6e40f2"/><stop offset="1.000" stop-color="#2916a7"/></linearGradient>
+    <linearGradient id="edge" x2="1" y2="0"><stop offset="0.000" stop-color="#45ffff"/><stop offset="0.250" stop-color="#cefbff"/><stop offset="0.500" stop-color="#53caff"/><stop offset="0.750" stop-color="#69a0ff"/><stop offset="1.000" stop-color="#e0bfff"/></linearGradient>
+    <linearGradient id="glass" x2="1" y2="1"><stop offset="0.000" stop-color="#39fada"/><stop offset="0.250" stop-color="#0fd0f8"/><stop offset="0.500" stop-color="#1571f8"/><stop offset="0.750" stop-color="#3a41eb"/><stop offset="1.000" stop-color="#873ffc"/></linearGradient>
+    <linearGradient id="lower" x2="1" y2="0"><stop offset="0.000" stop-color="#38f0ff"/><stop offset="0.500" stop-color="#279fff"/><stop offset="1.000" stop-color="#7044ff"/></linearGradient>
+    <linearGradient id="candle" x2="1" y2="1"><stop offset="0.000" stop-color="#ffffff"/><stop offset="0.500" stop-color="#f8ffff"/><stop offset="1.000" stop-color="#a0f2ff"/></linearGradient>
+    <radialGradient id="glow"><stop stop-color="#268fff" stop-opacity=".62"/><stop offset="1" stop-color="#4688f7" stop-opacity="0"/></radialGradient>
+    <filter id="soft" x="-30%" y="-50%" width="160%" height="220%"><feDropShadow dx="1" dy="10" stdDeviation="12" flood-color="#113f9c" flood-opacity=".17"/></filter>
+    <filter id="shadow" x="-80%" y="-120%" width="260%" height="340%"><feGaussianBlur stdDeviation="14"/></filter>
+    <pattern id="grid" width="38" height="24" patternUnits="userSpaceOnUse"><path d="M0 0L38 24M38 0L0 24" stroke="white" stroke-opacity=".14" stroke-width="1"/></pattern>
+    <path id="star" d="M-23 0Q-1-1 0-20Q1-1 23 0Q1 1 0 20Q-1 1-23 0" fill="white"/>
+  </defs>
+  <ellipse cx="400" cy="320" rx="360" ry="264" fill="url(#glow)" opacity=".6"/>
+  <g fill="none" stroke="#659ff7">
+    <ellipse cx="400" cy="298" rx="259" ry="175" stroke-dasharray="none" stroke-opacity=".21"/><ellipse cx="400" cy="298" rx="292" ry="204" stroke-dasharray="3 7" stroke-opacity=".53"/><ellipse cx="400" cy="298" rx="325" ry="233" stroke-dasharray="none" stroke-opacity=".21"/>
+    <path d="M259 94H294Q306 94 306 109V300" stroke-width="1.8" stroke-opacity=".75"/>
+    <path class="pulse" d="M259 94H294Q306 94 306 109V300" pathLength="100" stroke-linecap="round" stroke="#00c9ee" stroke-width="4" style="animation-delay:-0s"/><path d="M561 94H506Q494 94 494 109V300" stroke-width="1.8" stroke-opacity=".75"/>
+    <path class="pulse" d="M561 94H506Q494 94 494 109V300" pathLength="100" stroke-linecap="round" stroke="#8860fa" stroke-width="4" style="animation-delay:-0.6s"/><path d="M155 298H400" stroke-width="1.8" stroke-opacity=".75"/>
+    <path class="pulse" d="M155 298H400" pathLength="100" stroke-linecap="round" stroke="#00c9ee" stroke-width="4" style="animation-delay:-1.2s"/><path d="M556 298H400" stroke-width="1.8" stroke-opacity=".75"/>
+    <path class="pulse" d="M556 298H400" pathLength="100" stroke-linecap="round" stroke="#8860fa" stroke-width="4" style="animation-delay:-1.7999999999999998s"/><path d="M205 502H294Q306 502 306 487V300" stroke-width="1.8" stroke-opacity=".75"/>
+    <path class="pulse" d="M205 502H294Q306 502 306 487V300" pathLength="100" stroke-linecap="round" stroke="#00c9ee" stroke-width="4" style="animation-delay:-2.4s"/><path d="M517 502H506Q494 502 494 487V300" stroke-width="1.8" stroke-opacity=".75"/>
+    <path class="pulse" d="M517 502H506Q494 502 494 487V300" pathLength="100" stroke-linecap="round" stroke="#8860fa" stroke-width="4" style="animation-delay:-3s"/>
+  </g>
+  <ellipse cx="406" cy="427" rx="139" ry="35" fill="#4253f9" opacity=".45" filter="url(#shadow)"/>
+  <g transform="translate(400 349)">
+    <path d="M-157 0a157 74 0 0 0 314 0v49a157 74 0 0 1-314 0Z" fill="url(#steel)" stroke="#5aa9f9"/>
+    <path d="M-157 0a157 74 0 0 0 314 0" transform="translate(0 44)" fill="none" stroke="url(#edge)" stroke-width="3"/>
+    <path d="M-157 0a157 74 0 0 0 314 0" transform="translate(0 50)" fill="none" stroke="#10108e" stroke-opacity=".7" stroke-width="3"/>
+    <path d="M-157 0a157 74 0 0 0 314 0" transform="translate(0 39)" fill="none" stroke="#fff" stroke-opacity=".38" stroke-width="1"/>
+    <path d="M-157 0a157 74 0 0 0 314 0" transform="translate(0 15)" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width="19"/>
+    <g fill="#86fff0"><circle cx="-84" cy="83" r="3.3" class="led" style="animation-delay:-2s"/><circle cx="-69" cy="86" r="3.3" class="led" style="animation-delay:-3s"/><circle cx="-54" cy="89" r="3.3" class="led" style="animation-delay:-4s"/></g>
+    <path d="M49 92q45-7 69-21" fill="none" stroke="#8acfff" stroke-width="5" stroke-dasharray="1 3"/>
+    <ellipse rx="157" ry="74" fill="url(#lower)" stroke="url(#edge)" stroke-width="3"/>
+    <ellipse rx="150" ry="68" fill="none" stroke="white" stroke-opacity=".45"/>
+    <ellipse rx="144" ry="64" fill="#0a116f" opacity=".68"/>
+  </g><g transform="translate(400 291)">
+    <path d="M-157 0a157 74 0 0 0 314 0v49a157 74 0 0 1-314 0Z" fill="url(#steel)" stroke="#5aa9f9"/>
+    <path d="M-157 0a157 74 0 0 0 314 0" transform="translate(0 44)" fill="none" stroke="url(#edge)" stroke-width="3"/>
+    <path d="M-157 0a157 74 0 0 0 314 0" transform="translate(0 50)" fill="none" stroke="#10108e" stroke-opacity=".7" stroke-width="3"/>
+    <path d="M-157 0a157 74 0 0 0 314 0" transform="translate(0 39)" fill="none" stroke="#fff" stroke-opacity=".38" stroke-width="1"/>
+    <path d="M-157 0a157 74 0 0 0 314 0" transform="translate(0 15)" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width="19"/>
+    <g fill="#86fff0"><circle cx="-84" cy="83" r="3.3" class="led" style="animation-delay:-1s"/><circle cx="-69" cy="86" r="3.3" class="led" style="animation-delay:-2s"/><circle cx="-54" cy="89" r="3.3" class="led" style="animation-delay:-3s"/></g>
+    <path d="M49 92q45-7 69-21" fill="none" stroke="#8acfff" stroke-width="5" stroke-dasharray="1 3"/>
+    <ellipse rx="157" ry="74" fill="url(#lower)" stroke="url(#edge)" stroke-width="3"/>
+    <ellipse rx="150" ry="68" fill="none" stroke="white" stroke-opacity=".45"/>
+    <ellipse rx="144" ry="64" fill="#0a116f" opacity=".68"/>
+  </g><g transform="translate(400 233)">
+    <path d="M-157 0a157 74 0 0 0 314 0v49a157 74 0 0 1-314 0Z" fill="url(#steel)" stroke="#5aa9f9"/>
+    <path d="M-157 0a157 74 0 0 0 314 0" transform="translate(0 44)" fill="none" stroke="url(#edge)" stroke-width="3"/>
+    <path d="M-157 0a157 74 0 0 0 314 0" transform="translate(0 50)" fill="none" stroke="#10108e" stroke-opacity=".7" stroke-width="3"/>
+    <path d="M-157 0a157 74 0 0 0 314 0" transform="translate(0 39)" fill="none" stroke="#fff" stroke-opacity=".38" stroke-width="1"/>
+    <path d="M-157 0a157 74 0 0 0 314 0" transform="translate(0 15)" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width="19"/>
+    <g fill="#86fff0"><circle cx="-84" cy="83" r="3.3" class="led" style="animation-delay:-0s"/><circle cx="-69" cy="86" r="3.3" class="led" style="animation-delay:-1s"/><circle cx="-54" cy="89" r="3.3" class="led" style="animation-delay:-2s"/></g>
+    <path d="M49 92q45-7 69-21" fill="none" stroke="#8acfff" stroke-width="5" stroke-dasharray="1 3"/>
+    <ellipse rx="157" ry="74" fill="url(#glass)" stroke="url(#edge)" stroke-width="3"/>
+    <ellipse rx="150" ry="68" fill="none" stroke="white" stroke-opacity=".45"/>
+    <ellipse rx="149" ry="67" fill="url(#grid)"/>
+    <path d="M-148-21Q-102-76 17-72" stroke="white" stroke-width="2" stroke-linecap="round" fill="none"/>
+  </g>
+  <g transform="translate(337 225)">
+    <rect x="-11" y="3" width="27" height="50" rx="6" fill="#033ec4"/>
+    <path d="M0-14V63" stroke="#e7ffff" stroke-width="6" stroke-linecap="round"/>
+    <rect x="-14" width="27" height="50" rx="5" fill="url(#candle)" stroke="white" stroke-width="2"/>
+  </g><g transform="translate(377 199)">
+    <rect x="-11" y="3" width="27" height="58" rx="6" fill="#033ec4"/>
+    <path d="M0-14V71" stroke="#e7ffff" stroke-width="6" stroke-linecap="round"/>
+    <rect x="-14" width="27" height="58" rx="5" fill="url(#candle)" stroke="white" stroke-width="2"/>
+  </g><g transform="translate(417 212)">
+    <rect x="-11" y="3" width="27" height="40" rx="6" fill="#033ec4"/>
+    <path d="M0-14V53" stroke="#e7ffff" stroke-width="6" stroke-linecap="round"/>
+    <rect x="-14" width="27" height="40" rx="5" fill="url(#candle)" stroke="white" stroke-width="2"/>
+  </g><g transform="translate(457 176)">
+    <rect x="-11" y="3" width="27" height="70" rx="6" fill="#033ec4"/>
+    <path d="M0-14V83" stroke="#e7ffff" stroke-width="6" stroke-linecap="round"/>
+    <rect x="-14" width="27" height="70" rx="5" fill="url(#candle)" stroke="white" stroke-width="2"/>
+  </g>
+  <use href="#star" x="277" y="187" class="spark"/><use href="#star" x="512" y="400" class="spark" style="animation-delay:-2s"/>
+  <g transform="translate(65 54)">
+    <rect width="194" height="80" rx="19" class="panel" filter="url(#soft)"/>
+    <text x="97" y="50" text-anchor="middle" font-size="33">Tushare</text>
+  </g><g transform="translate(561 54)">
+    <rect width="174" height="80" rx="19" class="panel" filter="url(#soft)"/>
+    <text x="87" y="50" text-anchor="middle" font-size="33">Macro</text>
+  </g><g transform="translate(5 258)">
+    <rect width="150" height="80" rx="19" class="panel" filter="url(#soft)"/>
+    <text x="75" y="50" text-anchor="middle" font-size="33">Crypto</text>
+  </g><g transform="translate(556 258)">
+    <rect width="239" height="80" rx="19" class="panel" filter="url(#soft)"/>
+    <text x="119.5" y="50" text-anchor="middle" font-size="33">Commodities</text>
+  </g><g transform="translate(65 462)">
+    <rect width="140" height="80" rx="19" class="panel" filter="url(#soft)"/>
+    <text x="70" y="50" text-anchor="middle" font-size="33">News</text>
+  </g><g transform="translate(517 462)">
+    <rect width="218" height="80" rx="19" class="panel" filter="url(#soft)"/>
+    <text x="109" y="50" text-anchor="middle" font-size="33">Calendars</text>
+  </g>
+</svg>

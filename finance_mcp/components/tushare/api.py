@@ -45,11 +45,14 @@ class ApiSpec:
     mode: ApiMode
     date_param: str | None = None
     request_fields: tuple[str, ...] = ()
-    paginated: bool = False
     endpoint: str | None = None
     index_param: str | None = None
     request_variants: tuple[tuple[tuple[str, str], ...], ...] = ((),)
     sort_fields: tuple[str, ...] = ()
+
+    @property
+    def paginated(self) -> bool:
+        return CATALOG[self.name].get("pages", False)
 
 
 API_SPECS: tuple[ApiSpec, ...] = (
@@ -66,7 +69,6 @@ API_SPECS: tuple[ApiSpec, ...] = (
         "namechange",
         "a_stock",
         "static",
-        paginated=True,
         sort_fields=("ts_code", "start_date", "ann_date", "end_date", "name", "change_reason"),
     ),
     ApiSpec(
@@ -101,7 +103,6 @@ API_SPECS: tuple[ApiSpec, ...] = (
         "index_member_all",
         "a_index",
         "static",
-        paginated=True,
         request_variants=(
             (("is_new", "N"),),
             (("is_new", "Y"),),
@@ -112,7 +113,6 @@ API_SPECS: tuple[ApiSpec, ...] = (
         "index_daily",
         "a_index",
         "static",
-        paginated=True,
         index_param="ts_code",
         sort_fields=_TRADE_DATE_SORT_FIELDS,
     ),
@@ -120,7 +120,6 @@ API_SPECS: tuple[ApiSpec, ...] = (
         "index_dailybasic",
         "a_index",
         "static",
-        paginated=True,
         index_param="ts_code",
         sort_fields=_TRADE_DATE_SORT_FIELDS,
     ),
@@ -128,7 +127,6 @@ API_SPECS: tuple[ApiSpec, ...] = (
         "index_global",
         "global",
         "static",
-        paginated=True,
         index_param="ts_code",
         sort_fields=_TRADE_DATE_SORT_FIELDS,
     ),
@@ -168,7 +166,6 @@ API_SPECS: tuple[ApiSpec, ...] = (
         "daily",
         date_param="trade_date",
         request_variants=((("ts_type", "STK"),),),
-        paginated=True,
         sort_fields=_TRADE_DATE_SORT_FIELDS,
     ),
     ApiSpec(
@@ -178,7 +175,6 @@ API_SPECS: tuple[ApiSpec, ...] = (
         date_param="trade_date",
         endpoint="stk_auction",
         request_variants=((("ts_type", "ETF"),),),
-        paginated=True,
         sort_fields=_TRADE_DATE_SORT_FIELDS,
     ),
     ApiSpec(
@@ -186,7 +182,6 @@ API_SPECS: tuple[ApiSpec, ...] = (
         "a_stock",
         "daily",
         date_param="trade_date",
-        paginated=True,
         request_fields=("ts_code", "trade_date", "suspend_type", "suspend_timing"),
         # A security can suspend and resume on the same day. Keep every event.
         sort_fields=("ts_code", "trade_date", "suspend_type", "suspend_timing"),
@@ -244,19 +239,17 @@ API_SPECS: tuple[ApiSpec, ...] = (
         request_fields=MINS_FIELDS,
         sort_fields=_MINUTE_SORT_FIELDS,
     ),
-    ApiSpec("us_tradecal", "us", "static", paginated=True, sort_fields=("cal_date",)),
+    ApiSpec("us_tradecal", "us", "static", sort_fields=("cal_date",)),
     ApiSpec(
         "us_basic",
         "us",
         "static",
-        paginated=True,
         sort_fields=("ts_code", "list_date", "delist_date", "name"),
     ),
     ApiSpec(
         "us_etf_basic",
         "us",
         "static",
-        paginated=True,
         sort_fields=("ts_code",),
     ),
     ApiSpec(
@@ -265,7 +258,6 @@ API_SPECS: tuple[ApiSpec, ...] = (
         "daily",
         date_param="trade_date",
         request_fields=US_ETF_DAILY_FIELDS,
-        paginated=True,
         sort_fields=_TRADE_DATE_SORT_FIELDS,
     ),
     ApiSpec(
@@ -274,7 +266,6 @@ API_SPECS: tuple[ApiSpec, ...] = (
         "daily",
         date_param="trade_date",
         request_fields=US_DAILY_FIELDS,
-        paginated=True,
         sort_fields=_TRADE_DATE_SORT_FIELDS,
     ),
     ApiSpec(
@@ -282,7 +273,6 @@ API_SPECS: tuple[ApiSpec, ...] = (
         "us",
         "daily",
         date_param="trade_date",
-        paginated=True,
         sort_fields=_TRADE_DATE_SORT_FIELDS,
     ),
     ApiSpec(
@@ -290,22 +280,19 @@ API_SPECS: tuple[ApiSpec, ...] = (
         "us",
         "daily",
         date_param="trade_date",
-        paginated=True,
         sort_fields=("ts_code", "trade_date", "exchange"),
     ),
     ApiSpec(
         "us_fina_indicator",
         "us",
         "financial",
-        paginated=True,
         sort_fields=("ts_code", "end_date", "report_type", "date_type", "notice_date"),
     ),
-    ApiSpec("hk_tradecal", "hk", "static", paginated=True, sort_fields=("cal_date",)),
+    ApiSpec("hk_tradecal", "hk", "static", sort_fields=("cal_date",)),
     ApiSpec(
         "hk_basic",
         "hk",
         "static",
-        paginated=True,
         request_variants=_LIST_STATUS_VARIANTS,
         sort_fields=_TS_CODE_SORT_FIELDS,
     ),
@@ -314,7 +301,6 @@ API_SPECS: tuple[ApiSpec, ...] = (
         "hk",
         "daily",
         date_param="trade_date",
-        paginated=True,
         sort_fields=_TRADE_DATE_SORT_FIELDS,
     ),
     ApiSpec(
@@ -322,7 +308,6 @@ API_SPECS: tuple[ApiSpec, ...] = (
         "hk",
         "daily",
         date_param="trade_date",
-        paginated=True,
         sort_fields=_TRADE_DATE_SORT_FIELDS,
     ),
     ApiSpec(
@@ -330,14 +315,12 @@ API_SPECS: tuple[ApiSpec, ...] = (
         "hk",
         "daily",
         date_param="trade_date",
-        paginated=True,
         sort_fields=_TRADE_DATE_SORT_FIELDS,
     ),
     ApiSpec(
         "hk_fina_indicator",
         "hk",
         "financial",
-        paginated=True,
         sort_fields=("ts_code", "end_date", "report_type", "std_report_date"),
     ),
     ApiSpec(

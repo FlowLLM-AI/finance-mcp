@@ -2,6 +2,8 @@
 
 [English](../../en/tushare/realtime.md)
 
+窗口已经发布，仍可能缺个股。先看 `expected`、`coverage` 和 `missing`，再区分缺的是开盘快照还是盘中分钟。
+
 开盘快照与真实 09:30 分钟分开保存。股票和 ETF 独立统计覆盖率，共享[请求额度](limits.md)。仅处理沪深上市证券。
 
 查看[工作区目录树](workspace.md)，了解快照、分钟和补采文件的路径及读取示例。

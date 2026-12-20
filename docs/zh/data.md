@@ -2,6 +2,8 @@
 
 [English](../en/data.md)
 
+手动请求和定时任务可能同时下载同一分区。沿着一次请求，看 Tushare 组件如何共享额度、协调写入和发布版本。
+
 [配置文件](../../finance_mcp/builtin/config/tushare.yaml)在每个应用实例中注册一个 [Tushare 组件](../../finance_mcp/components/tushare/component.py)。手动下载和定时采集共享请求额度，读取和校验使用同一份本地行情。查询目录只读取内置元数据。
 
 ## 绑定组件
@@ -48,7 +50,7 @@ components:
 
 | 位置 | 职责 |
 | --- | --- |
-| [组件](../../finance_mcp/components/tushare/component.py) | `Tushare(BaseComponent)` 管理凭据、限额和分页。用 [api.py](../../finance_mcp/components/tushare/api.py)、[fields.py](../../finance_mcp/components/tushare/fields.py) 和 [catalog.yaml](../../finance_mcp/components/tushare/catalog.yaml) 定义请求 |
+| [组件](../../finance_mcp/components/tushare/component.py) | `Tushare(BaseComponent)` 管理凭据、限额和[分页](../../finance_mcp/components/tushare/pagination.py)。用 [api.py](../../finance_mcp/components/tushare/api.py)、[fields.py](../../finance_mcp/components/tushare/fields.py) 和 [catalog.yaml](../../finance_mcp/components/tushare/catalog.yaml) 定义请求 |
 | [调度](../../finance_mcp/steps/tushare/schedule.py) | 过滤候选时点、选择各市场日期、在每页请求与重试前检查盘中保护 |
 | [基础 Step](../../finance_mcp/steps/tushare/base.py) 和 [查询](../../finance_mcp/steps/tushare/query.py) | 校验权限、请求模型和分区，提供接口清单、读取与校验 |
 | [离线](../../finance_mcp/steps/tushare/download.py) 和 [实时](../../finance_mcp/steps/tushare/realtime.py) | 选择范围、重试和发布，按[分钟网格](../../finance_mcp/steps/tushare/minutes.py)检查历史完整性 |

@@ -2,22 +2,28 @@
 
 [English](../en/index.md)
 
-面向 AI Agent 的金融数据 MCP 服务，支持采集与本地持久化。
+面向 AI Agent 的一站式金融数据服务，集成数据接口、下载管理与数据避坑 Skill。
 
-按[快速开始](quickstart.md)的三步安装 Finance MCP，在终端 A 运行 `finance-mcp start`，在终端 B 执行 `finance-mcp news_read source=cls limit=5` 读取已保存的快讯。每一步都有参数表和示例。
+- [找数据](sources.md) 按标的、机构或接口名搜索 301 项数据与接口。
+- [管下载](downloads.md) 设置更新计划，定位缺失日期，中断后继续采集。
+- [用对数据](field-notes.md) 让 Agent 在分析前核对修订、时区与覆盖范围。
 
-## 按任务选指南
+## 按问题选择数据
 
-| 想做什么 | 从哪里开始 |
-| --- | --- |
-| 采集 Tushare | [下载指南](tushare/overview.md) · [接口清单](tushare/catalog.md) · [时间线](tushare/schedule.md) |
-| 选择客户端 | [四种接入方式](api.md)，用 CLI、MCP、HTTP 和 Python SDK 查询同一批快讯 |
-| 接入 Agent | [生成 Skill、安装技能与调用验证](agents.md) |
-| 看最新快讯或接着上次读 | [新闻和日历](news.md)，了解修订、排序和每个读者的阅读进度 |
-| 用 pandas 读取某个交易对 | [Binance 分钟线](klines.md)，了解收盘时间、UTC 分区和重叠下载 |
-| 查数据使用经验 | [快讯发布时间与修订](../../finance_mcp/builtin/skills/finance-mcp/references/news.md) · [K 线收盘延迟与跨日读取](../../finance_mcp/builtin/skills/finance-mcp/references/market.md) |
-| 查参数、默认值和错误 | [任务参考](tools.md)，按任务核对输入和返回字段 |
-| 让本地文件持续更新 | [配置与调度](configuration.md)，设置工作区、定时任务、服务权限和停机方式 |
+| 要解决的问题 | 从这里开始 | 使用前先确认 |
+| --- | --- | --- |
+| 哪些市场支持采集？ | [Tushare 的 287 个接口](tushare/catalog.md) · [各市场指南](tushare/overview.md) | 55 项有专用规则，232 项按参数请求，需核对账号权限 |
+| BTC 昨天收盘价是多少？ | [BTC 分钟线与官方日线](klines.md) | 只比较同一时区已收盘的日线 |
+| 为什么昨天没有报价？ | [WTI、黄金和白银](commodities.md) | 先核实实际报价日和历史数据密钥 |
+| 回测时已经能看见这条新闻吗？ | [新闻与修订](news.md) · [发布日历](calendars.md) | 区分预告、实际发布和本地收到的时间 |
+
+## 开始采集
+
+按[快速开始](quickstart.md)安装。终端 A 启动服务，终端 B 运行 `finance-mcp news_catalog`。默认开启 19 个任务，启动前先核对密钥和额度。
+
+- [配置定时任务](configuration.md) · [查看 Tushare 时间线](tushare/schedule.md) · [免密 SSH 部署与维护](maintenance.md)
+- [检查工作区与补缺](workspace.md) · [定位 Tushare 分区](tushare/workspace.md)
+- [生成 Agent 调用指南](agents.md) · [查任务参数](tools.md) · [选择客户端](api.md)
 
 ## 开发与贡献
 

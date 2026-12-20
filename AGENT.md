@@ -1,13 +1,13 @@
 # Finance MCP development guide
 
-An MCP server for AI agents to collect and store financial data locally.
+One place for AI agents to find financial data, manage downloads and check how to use each dataset.
 
 Keep one repository, distribution and CLI named `finance-mcp`. The Python package is `finance_mcp`. Start with the [architecture](docs/en/architecture.md), [job reference](docs/en/tools.md) and [contribution guide](CONTRIBUTING.md). Verify behavior against the current checkout and preserve unrelated work.
 
 ## Follow the request
 
 - [FinanceMcpApp](finance_mcp/app.py) extends FlowLLM. The framework owns CLI, HTTP, MCP, SDK dispatch, access, scheduling and worker lifecycle. Keep source logic in the application.
-- Define explicit request models. Register implementations with `@register`, export them through package `__all__` and select them in the [default configuration](finance_mcp/builtin/config/default.yaml) or a registered preset. Keep schedules opt-in and test access with and without tokens.
+- Define explicit request models. Register implementations with `@register`, export them through package `__all__` and select them in the [default configuration](finance_mcp/builtin/config/default.yaml) or a registered preset. Enable built-in collection schedules, skip sources that lack required credentials and test access with and without tokens.
 - Share the download Step between direct jobs, `init_steps` and `cron_steps`. Keep provider calls inside `download()` and scope checks, range selection and writes in `execute()`. Validate targets before I/O. Use [file helpers](finance_mcp/utils/files.py) for locking and replacement.
 - Preserve CLS IDs and row positions across edits. Only named consumers advance a daily cursor. Binance files hold closed one-minute candles by symbol and UTC day. Keep overlap counts distinct from new records.
 

@@ -2,6 +2,8 @@
 
 [中文](../../zh/tushare/indices.md)
 
+If one index is missing, inspect `empty_codes` for that batch. Keep the configured universe intact and distinguish the daily close from month-end weights.
+
 Maintain seven codes in [component configuration](../data.md). Keep polling `000906.SH` and record missing `index_dailybasic` results in `empty_codes`. Fetch full index histories and query weights for the most recent elapsed month-end session. Include both SW2014 and SW2021 and both historical and current constituents.
 
 Index estimates based on month-end weights can diverge after rebalancing, dividends, halts or weight drift. Compare with published index closes and store estimates separately.

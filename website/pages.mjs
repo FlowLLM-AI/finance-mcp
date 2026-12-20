@@ -5,8 +5,8 @@ function navigation(page, peers, alternate, link) {
   const { t, root } = page
   const tabs = peers.filter((p, i) => p.tab !== peers[i - 1]?.tab).map(p =>
     `<a href="${link(p.key)}" ${p.tab === page.tab ? 'aria-current="page"' : ''}>${p.group}</a>`).join('')
-  const search = t('Search docs', '搜索文档')
-  const scope = page.file ? t('Search ' + page.group, '搜索' + page.group) : search
+  const search = t('Search', '搜索数据和文档')
+  const scope = t('Search data and docs','搜索数据和文档')
   const language = t('Switch to Simplified Chinese', '切换到英文')
   return `<a class="skip" href="#main">${t('Skip to content', '跳到正文')}</a>
     <header class="navbar"><div class="nav-inner">
@@ -35,10 +35,41 @@ function navigation(page, peers, alternate, link) {
 }
 
 function sidebar(page, peers) {
+  const sections = {
+    'news.md': page.t('News and calendars','新闻与日历'),
+    'klines.md': page.t('Markets','行情'),
+    'tushare/overview.md': 'Tushare'
+  }
   return `<nav class="sidebar" aria-label="${page.group}"><strong>${page.group}</strong>${peers.map(p => {
     const label = p.key === 'index.md' ? page.t('Documentation index', '文档总览') : p.title
-    return `<a href="${page.root}${p.url}" ${p === page ? 'aria-current="page"' : ''}>${escape(label)}</a>`
+    const group = sections[p.key]
+    return `${group ? `<strong>${group}</strong>` : ''}<a href="${page.root}${p.url}" ${p === page ? 'aria-current="page"' : ''}>${escape(label)}</a>`
   }).join('')}</nav>`
+}
+
+// Guide shortcuts use the same IDs and access metadata as the searchable catalog.
+const related = {
+  'news.md':['cls','nbs','fed','ecb','hkma','chinanews','coindesk'],
+  'calendars.md':['nbs_calendar','fomc_calendar'],
+  'klines.md':['binance_daily','binance_1min'],
+  'commodities.md':['wti_daily','metals_spot','metals_daily'],
+  'tushare/overview.md':['daily','fund_daily','index_daily','hk_daily','us_daily','index_global'],
+  'tushare/stocks.md':['trade_cal','stock_basic','daily','adj_factor','stk_mins_1min'],
+  'tushare/etf.md':['etf_basic','fund_daily','fund_adj','etf_mins'],
+  'tushare/indices.md':['index_daily','index_dailybasic','index_weight','sw_daily'],
+  'tushare/hk.md':['hk_tradecal','hk_basic','hk_daily','hk_daily_adj'],
+  'tushare/us-global.md':['us_tradecal','us_daily','us_etf_daily','index_global'],
+  'tushare/realtime.md':['rt_k','rt_min','rt_etf_k','rt_etf_min']
+}
+function guideLinks(page) {
+  const {key,catalog,t,root,lang} = page
+  if (!related[key]) return page.article
+  const links = related[key].map(id=>{
+    const row = catalog.find(r=>r.id===id)
+    if (!row) throw Error('Unknown guide dataset '+id)
+    return `<a title="${escape(row.title+' · '+row.access)}" href="${root}docs/${lang}/sources/?group=${row.group}#${id}">${id} ${icon('next')}</a>`
+  }).join('')
+  return page.article.replace('</p>', `</p><div class="guide-links"><strong>${t('Look up','查接口')}</strong>${links}</div>`)
 }
 
 function reader(page, peers) {
@@ -49,8 +80,9 @@ function reader(page, peers) {
   const source = `<a class="source" href="${repo}/blob/main/${file}">${t('View source', '查看源码')}${icon('external')}</a>`
   return `<main id="main" class="docs">
     ${sidebar(page, peers)}
-    <article><div class="eyebrow">${page.group}</div><h1>${heading}</h1>
-      ${page.article}${source}
+    <article data-page="${page.key}">
+      <div class="doc-title"><a class="eyebrow" href="${root}${peers[0].url}">${page.group}</a><h1>${heading}</h1></div>
+      ${guideLinks(page)}${source}
       <nav class="pager">${adjacent(peers[i - 1], t('Previous', '上一篇'))}${adjacent(peers[i + 1], t('Next', '下一篇'))}</nav>
     </article>
     <aside><strong>${t('On this page', '本页目录')}</strong>
@@ -67,7 +99,7 @@ export function renderPage(page, peers, other) {
     if (!target) throw Error('Missing page ' + key)
     return root + (target.url || './')
   }
-  const title = file ? escape(page.title) + ' · Finance MCP' : 'Finance MCP — ' + t('Local financial data for AI agents', '面向 AI Agent 的本地金融数据服务')
+  const title = file ? escape(page.title) + ' · Finance MCP' : 'Finance MCP — ' + t('Financial data and download management for AI agents','面向 AI Agent 的一站式金融数据服务')
   const description = page.search?.[0].text.trim().slice(0, 175) || peers.find(p => p.key === 'readme').tagline
   return `<!doctype html>
 <html lang="${lang === 'zh' ? 'zh-CN' : 'en'}" data-root="${root}" data-tab="${page.tab}" data-theme="light">
@@ -85,6 +117,8 @@ export function renderPage(page, peers, other) {
   <link rel="stylesheet" href="${root}assets/base.css">
   <link rel="stylesheet" href="${root}assets/${file ? 'docs' : 'landing'}.css">
   <script defer src="${root}assets/site.js"></script>
+  ${!file || page.key === 'sources.md' ? `<link rel="stylesheet" href="${root}assets/catalog.css">
+  <script type="module" src="${root}assets/catalog.mjs"></script>` : ''}
   ${['tushare/catalog.md','tushare/schedule.md'].includes(page.key) ? `<link rel="stylesheet" href="${root}assets/tushare.css">
   <script type="module" src="${root}assets/tushare.mjs"></script>` : ''}
   ${file ? '' : `<script defer src="${root}assets/landing.js"></script>`}

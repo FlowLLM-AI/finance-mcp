@@ -11,6 +11,7 @@ from pathlib import Path
 
 from flowllm import FlowError
 
+from ..feeds.catalog import MARKET
 from ..utils.files import atomic, lock_directory, read
 from ..utils.http import ProviderError
 from .collection import SHANGHAI, checked
@@ -30,11 +31,10 @@ class Dataset:
 
 
 CATALOG = {
-    "binance_1min": Dataset(("BTCUSDT",), "1m", "quote asset", "open_time", "UTC"),
-    "binance_daily": Dataset(("BTCUSDT",), "1d", "quote asset", "open_time", "Asia/Shanghai", True),
-    "wti_daily": Dataset(("WTI",), "1d", "USD/barrel", "trade_date", "observation date"),
-    "metals_daily": Dataset(("XAU", "XAG"), "1d", "USD/oz", "trade_date", "UTC"),
-    "metals_spot": Dataset(("XAU", "XAG"), "spot", "USD/oz", "quoted_at", "UTC", True),
+    name: Dataset(
+        tuple(spec["symbols"]), spec["frequency"], spec["unit"], spec["key"], spec["zone"], spec["live"]
+    )
+    for name, spec in MARKET.items()
 }
 
 

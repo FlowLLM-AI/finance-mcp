@@ -10,19 +10,8 @@ import lxml.etree as etree
 from lxml import html
 
 from ..utils.http import ProviderError, request
-from .cls import SHANGHAI, URL
-
-SOURCES = {
-    "cls": (URL, 5),
-    "nbs": ("https://www.stats.gov.cn/sj/zxfb/rss.xml", 60),
-    "fed": ("https://www.federalreserve.gov/feeds/press_monetary.xml", 10),
-    "ecb": ("https://www.ecb.europa.eu/rss/press.html", 15),
-    "hkma": ("https://api.hkma.gov.hk/public/press-releases?lang=sc", 30),
-    "chinanews": ("https://www.chinanews.com.cn/rss/finance.xml", 10),
-    "coindesk": ("https://www.coindesk.com/arc/outboundfeeds/rss/", 15),
-    "nbs_calendar": ("https://www.stats.gov.cn/sj/fbrc/bnxxfb/", None),
-    "fomc_calendar": ("https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm", None),
-}
+from .catalog import NEWS as SOURCES
+from .cls import SHANGHAI
 
 
 def article(key, title, url, published, summary=""):
@@ -64,7 +53,7 @@ def schedule(source, key, title, stamp):
     return {
         "news_id": key,
         "title": title,
-        "url": SOURCES[source][0],
+        "url": SOURCES[source]["url"],
         "scheduled_at": stamp.isoformat(),
         "time_precision": "minute" if isinstance(stamp, datetime) else "day",
         "kind": "schedule",
@@ -114,7 +103,7 @@ def fomc_calendar(page):
 
 
 async def download(source):
-    url, _ = SOURCES[source]
+    url = SOURCES[source]["url"]
     try:
         if source == "hkma":
             data = await request("GET", url)

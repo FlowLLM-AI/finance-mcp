@@ -2,6 +2,8 @@
 
 [English](../../en/tushare/schedule.md)
 
+分区迟迟没更新时，先选市场和交易日。对照计划请求时间，再查[工作区](workspace.md)里最近一次成功写入的记录。
+
 全部时间为北京时间。图中显示计划请求时点，实际可用时间取决于上游。各市场独立判断交易日。点击任务展开接口列表。
 
 [查看静态时间线](../../figure/tushare-zh.svg) · [定时配置](../../../finance_mcp/builtin/config/tushare.yaml) · [共享额度](limits.md)

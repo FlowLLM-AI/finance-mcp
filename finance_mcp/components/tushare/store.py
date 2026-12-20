@@ -198,7 +198,7 @@ class Market:
             if str(start) <= p.parent.name <= str(end) and p.parent.name.isdigit()
         )
 
-    def snapshot(self, names, start="00000000", end="99999999"):
+    def snapshot(self, names, start="00000000", end="99999999", *, allow_conflicts=False):
         partitions = {}
         for name in names:
             days = ["static"] if self.info(name) else self.days(name, start, end)
@@ -209,6 +209,10 @@ class Market:
                 info = self.info(name, day)
                 if not info:
                     raise FileNotFoundError(f"Missing partition {name}/{day}")
+                if info.get("status") == "conflicted" and not allow_conflicts:
+                    raise ValueError(
+                        f"Conflicting records in {name}/{day}. Use allow_conflicts=True for raw rows."
+                    )
                 partitions[name][day] = info["revision"]
         return Snapshot(self.root, partitions)
 

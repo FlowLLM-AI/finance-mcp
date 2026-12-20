@@ -1,6 +1,8 @@
-# Market data and coverage
+# BTC prices and coverage
 
 [中文](../zh/klines.md)
+
+Use `binance_daily` for yesterday’s close, `market_realtime` for today’s open bar and `binance_1min` to investigate missing minutes. See [oil and metals](commodities.md) for commodity quotes.
 
 Run local downloads in the server launch directory. Remote downloads and live prices need authentication. `market_catalog` lists default symbols, units, keys, time zones and availability. Select one dataset when passing `symbols`.
 
@@ -11,6 +13,8 @@ finance-mcp market_read dataset=binance_daily symbol=BTCUSDT days=7 'columns=["o
 finance-mcp market_coverage dataset=binance_1min symbol=BTCUSDT days=1
 finance-mcp start job=market_realtime dataset=binance_daily 'symbols=["BTCUSDT"]'
 ```
+
+A full UTC day has 1,440 distinct minutes. Comparing two closing prices exactly 24 hours apart takes 1,441 consecutive bars. See [commodities](commodities.md) for other units.
 
 ## Three BTC time windows
 

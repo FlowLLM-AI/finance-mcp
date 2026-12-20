@@ -2,7 +2,15 @@
 
 [中文](../../zh/tushare/stocks.md)
 
+Missing minute bars for one stock? Check the trading day, suspension status and `daily` universe first. Then compare the exact symbol and minute timestamps.
+
 On trading days refresh factors, price limits, premarket data, ST flags and suspension events every five minutes from 09:00 to 09:25. Sample auctions each minute from 09:26 to 09:29. At 16:00–22:00 refresh seven sessions hourly and count margin rows separately for Shanghai, Shenzhen and Beijing. Late markets produce `pending` and leave the previous file untouched. Financial indicators use seven calendar days including weekends. The stock list includes unlisted status UN.
+
+## Stock name changes
+
+`namechange` reads up to 900 rows at a time in descending order of effective date (`start_date`). Rows with the same date can change order between requests. When more data follows, the client keeps only complete dates and requests the last date again. The offset advances by the number of accepted rows.
+
+If one date fills the page, the client retries at the same offset with limits of 1,800 and then 3,600 rows. If the date still does not fit, dates arrive out of order or previously seen rows disappear at a page boundary, the refresh fails and the last complete version stays available.
 
 ## Suspensions and minute data
 
@@ -21,7 +29,7 @@ At 20:30 use `daily` for Shanghai and Shenzhen symbols over two sessions. Verify
 | 21 | [`adj_factor`](https://tushare.pro/document/2?doc_id=28) | Adjustment factors |
 | 22 | [`daily_basic`](https://tushare.pro/document/2?doc_id=32) | Fundamentals |
 | 23 | [`bak_basic`](https://tushare.pro/document/2?doc_id=262) | Supplemental indicators |
-| 24 | [`bak_daily`](https://tushare.pro/document/2?doc_id=255) | Supplemental prices |
+| 24 | [`bak_daily`](https://tushare.pro/document/2?doc_id=255) | Supplemental prices, checked across pages per session |
 | 25 | [`stk_limit`](https://tushare.pro/document/2?doc_id=183) | Price limits |
 | 26 | [`stk_factor`](catalog.md) | Factors |
 | 27 | [`margin_detail`](https://tushare.pro/document/2?doc_id=59) | Margin balances |

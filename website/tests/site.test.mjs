@@ -134,26 +134,22 @@ test('the landing page, README and guide use the same local service examples', (
     const { blocks, sections } = pages.get(guide)
     const readme = pages.get(home + 'readme/')
     const landing = pages.get(home).blocks
-    assert.ok(landing.includes(`finance-mcp start job=news_download 'sources=["cls"]'`))
-    assert.ok(landing.includes(`finance-mcp start job=market_download 'datasets=["binance_1min"]'`))
-    const steps = [
-      'python -m pip install .',
-      'finance-mcp start',
-      'finance-mcp news_read source=cls limit=5',
-    ]
+    const steps = ['python -m pip install .', 'finance-mcp start', 'finance-mcp news_catalog']
     assert.deepEqual(sections.map(s => blocks[s.firstBlock]), steps)
     assert.deepEqual(readme.blocks.slice(0, 3), steps)
-    assert.deepEqual(landing.slice(-3), steps)
+    const setup = landing.indexOf(steps[0])
+    assert.ok(setup >= 0)
+    assert.deepEqual(landing.slice(setup, setup + 3), steps)
     assert.ok(readme.refs.some(([to]) => to === guide))
     assert.deepEqual(JSON.parse(blocks.find(code => code.startsWith('{'))), {
       success: true, answer: { items: [] }, metadata: { job: 'news_read' },
     })
     const api = pages.get(`docs/${lang}/api/`).blocks
-    assert.deepEqual(api.slice(0, 2), steps.slice(1))
+    assert.deepEqual(api.slice(0, 2), [steps[1], 'finance-mcp news_read source=cls limit=5'])
     for (const code of api.slice(1, 5)) assert.ok(landing.includes(code))
     assert.ok(blocks.includes(`finance-mcp build_skill language=${lang} --output .finance-mcp/generated-skills/finance-mcp/SKILL.md`))
     const html = read(home + 'index.html')
-    for (const name of ['cls', 'btc']) assert.ok(html.includes(`data-source="${name}"`))
+    for (const name of ['cls','nbs_calendar','binance_daily','wti_daily','daily','rt_etf_k']) assert.ok(html.includes(`id="${name}"`))
     for (const method of ['cli', 'mcp', 'http', 'sdk']) assert.ok(html.includes(`data-panel="${method}"`))
     assert.ok(!html.includes('flowdemo'))
   }
@@ -218,7 +214,7 @@ test('the README and both dataset guides render their diagrams in each language'
   assert.match(read('figure/finance-mcp-animated.svg'), /prefers-reduced-motion/)
 })
 
-test('each tab has its own sidebar, pagination and search index', () => {
+test('navigation stays within tabs and search spans the entire language', () => {
   const all = [...pages.values()]
   for (const page of all) {
     const peers = all.filter(p => p.lang === page.lang)
@@ -232,7 +228,8 @@ test('each tab has its own sidebar, pagination and search index', () => {
       assert.deepEqual(page.sidebar, paths, page.path)
       for (const path of page.pager) assert.ok(paths.has(path), `${page.path} links to another tab via pager`)
     }
-    const file = `search/${page.lang}/${page.tab}.json`
+    if (!home) continue
+    const file = `search/${page.lang}/index.json`
     const results = JSON.parse(read(file)).map(entry => entry.url.split('#'))
     for (const [path, hash] of results) checkTarget(path, hash, file)
     assert.deepEqual(new Set(results.map(([path]) => path)), paths, file)
@@ -274,7 +271,7 @@ test('Tushare ships all catalog entries, schedules, static diagrams and data', a
   for (const lang of ['zh','en']) {
     const catalog = pages.get(`docs/${lang}/tushare/catalog/`)
     for (const row of records) assert.ok(catalog.ids.has('api-' + row[1]), row[1])
-    assert.equal(read(`figure/tushare-${lang}.svg`).trim(), chart(lang === 'zh'))
+    assert.equal(read(`figure/tushare-${lang}.svg`).trim(), chart(false))
   }
   for (const open of [true, false]) {
     for (const winter of [true, false]) {
@@ -284,6 +281,81 @@ test('Tushare ships all catalog entries, schedules, static diagrams and data', a
       assert.equal(groups.get('全球指数').length,open ? 9 : 12)
       assert.equal(groups.get('美股日表').includes(910),open)
       assert.equal(groups.get('股票实时行情').length,open ? 242 : 0)
+    }
+  }
+})
+
+test('catalog search, filters, bookmarks and guide links agree with the static pages', async () => {
+  const { matches } = await import('../assets/records.mjs')
+  for (const lang of ['zh','en']) {
+    const rows = JSON.parse(read('data/'+lang+'.json'))
+    const page = pages.get('docs/'+lang+'/sources/')
+    assert.equal(new Set(rows.map(r=>r.id)).size,301)
+    for (const row of rows) {
+      assert.ok(page.ids.has(row.id))
+      const [guide,id] = row.guide.split('#')
+      checkTarget('docs/'+lang+'/'+guide,id,row.id)
+      assert.ok(row.command.startsWith('finance-mcp '), row.id)
+      assert.ok(!row.note.includes('undefined'), row.id)
+    }
+    assert.equal(matches(rows,{q:'daily'})[0].id,'daily')
+    for (const q of ['btc','BTCUSDT','比特币','XAU','金价']) assert.equal(matches(rows,{q,group:'market'}).length,2,q)
+    for (const [group,count] of Object.entries({news:7,calendar:2,market:5,tushare:287})) {
+      assert.equal(matches(rows,{group}).length,count)
+    }
+    for (const [type,count] of Object.entries({live:13,dedicated:55,general:232})) {
+      assert.equal(matches(rows,{group:'tushare',type}).length,count)
+    }
+    assert.equal(matches(rows,{group:'tushare',market:'a_etf',type:'dedicated'}).length,11)
+    assert.equal(matches(rows,{group:'news',type:'backfill'})[0].id,'cls')
+    assert.deepEqual(matches(rows,{q:'no-such-id'}),[])
+  }
+})
+
+test('changing language preserves matching records and their order', async () => {
+  const { matches } = await import('../assets/records.mjs')
+  const catalogs = ['zh','en'].map(lang => JSON.parse(read('data/'+lang+'.json')))
+  for (const q of ['历史','live','按账号权限','rolling','专用','日线','A 股 daily']) {
+    const [zh,en] = catalogs.map(rows=>matches(rows,{q}).map(row=>row.id))
+    assert.ok(zh.length>0,q)
+    assert.deepEqual(zh,en,q)
+  }
+})
+
+test('scheduled jobs expose clock times and data links', async () => {
+  const { timetable } = await import('../sources.mjs')
+  const jobs = timetable(en=>en)
+  assert.equal(jobs.length,6)
+  assert.deepEqual(jobs.find(j=>j.id==='market_daily_cron').times,['00:05','08:05','20:05'])
+  assert.equal(new Set(jobs.flatMap(j=>j.targets)).size,14)
+  for (const home of ['', 'zh/']) {
+    for (const {id} of jobs) assert.ok(pages.get(home).blocks.includes('finance-mcp start jobs.'+id+'.enabled=false'))
+  }
+})
+
+test('the homepage prioritizes data, download management and the bundled Skill', async () => {
+  const { illustration, cards } = await import('../art.mjs')
+  for (const [name,compact] of [['finance-mcp-animated',false],['finance-flow-compact',true]]) {
+    const source = read('figure/'+name+'.svg')
+    assert.equal(source,illustration(compact))
+    assert.doesNotMatch(source, /[\u4e00-\u9fff]|Python SDK|HTTP/)
+    assert.doesNotMatch(read('figure/'+name+'-still.svg'),/prefers-reduced-motion:no-preference/)
+  }
+  for (const [lang,home] of [['en',''],['zh','zh/']]) {
+    const html = read(home+'index.html')
+    const order = ['data','downloads','schedule','skill','start','examples'].map(id=>html.indexOf('id="'+id+'"'))
+    assert.ok(order[0] > 0 && order.every((offset,i)=>!i || offset>order[i-1]))
+    assert.match(html,/<details id="examples">/)
+    for (const {group,id} of cards(false)) assert.ok(html.includes('sources/?group='+group+'#'+id))
+    for (const key of ['downloads','field-notes']) {
+      const path = 'docs/'+lang+'/'+key+'/'
+      assert.ok(pages.get('docs/'+lang+'/').refs.some(([url])=>url===path))
+      assert.ok(pages.get(home+'readme/').refs.some(([url])=>url===path))
+    }
+    for (const name of ['news','market','tushare']) {
+      const ref = 'references/'+name+'.md'
+      assert.ok(html.includes(ref))
+      assert.ok(read('docs/'+lang+'/field-notes/index.html').includes(ref))
     }
   }
 })

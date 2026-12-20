@@ -2,6 +2,8 @@
 
 [中文](../../zh/tushare/storage.md)
 
+To reproduce a calculation, record the dataset, partition and `revision`. Confirm that exact version is still retained before comparing results.
+
 Files live under `<workspace_dir>/<resource_dir>/tushare/`. The default resource directory is `resource`. The [catalog](catalog.md) lists all six markets and paths.
 
 [Workspace layout](workspace.md) · [Live minutes and repair](realtime.md)
@@ -16,6 +18,26 @@ Files live under `<workspace_dir>/<resource_dir>/tushare/`. The default resource
 | Live minutes | `a_stock/realtime/20261218/rt_min/0945.parquet` | Separate windows for snapshots, original bars and repairs |
 
 Older live files under `snapshot/1min`, `feed/1min` and `repair/1min` remain readable when their checksum matches the requested revision. New writes use the API paths in the [workspace layout](workspace.md).
+
+## Offline duplicates
+
+Ordinary offline tables collapse identical rows. Dedicated tables also compare rows with the same declared key. A sparse row is removed only if another source row contains every known value plus at least one more. Values from different rows are never combined. General APIs have no declared key and only collapse exact duplicates. Historical minutes and live capture retain their own strict checks.
+
+When a key still has multiple rows, the same Parquet file holds all remaining source rows. Stable ordering avoids a new revision when the provider only changes row order. Existing partition metadata and observation logs hold the summary. A pagination failure still leaves the previous revision intact.
+
+| Download result and partition metadata | Meaning |
+| --- | --- |
+| `duplicates_removed` | Count of identical and fully covered rows removed |
+| `status=conflicted` | Source rows saved with unresolved duplicate keys |
+| `conflict_keys` | Total number of affected keys |
+| `conflict_codes` | Up to 20 distinct tickers, empty without a ticker field |
+
+For conflicted partitions, `tushare_coverage` reports `complete=false`. Both `tushare_read` and `Market.snapshot()` refuse the partition by default. Explicitly opt in for inspection. In Python use `Market.snapshot(..., allow_conflicts=True)`. Direct Parquet access bypasses these checks, so inspect the metadata before computing aggregates.
+
+```bash
+finance-mcp tushare_coverage dataset=us_daily 'partition="20261217"'
+finance-mcp tushare_read dataset=us_daily 'partition="20261217"' allow_conflicts=true limit=5
+```
 
 ## Publication and recovery
 

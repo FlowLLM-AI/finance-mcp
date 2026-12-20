@@ -4,7 +4,7 @@ aichain_data: {docs: [551], live: false, params: [end_date, start_date, ts_code]
 aichain_ind: {docs: [550], live: false, params: [cat_name, ind_name, ts_code]}
 anns_d: {docs: [176], live: false, params: [ann_date, end_date, start_date, ts_code]}
 bak_basic: {date: trade_date, docs: [262], live: false, params: [trade_date, ts_code]}
-bak_daily: {date: trade_date, docs: [255], live: false, pages: true, params: [end_date, limit, offset, start_date, trade_date, ts_code]}
+bak_daily: {date: trade_date, docs: [255], live: false, pages: true, params: [end_date, start_date, trade_date, ts_code]}
 balancesheet: {docs: [36], live: false, params: [ann_date, comp_type, end_date, period, report_type, start_date, ts_code]}
 balancesheet_vip: {docs: [36], live: false, params: [ann_date, comp_type, end_date, period, report_type, start_date, ts_code]}
 bc_bestotcqt: {date: trade_date, docs: [323], live: false, params: [end_date, start_date, trade_date, ts_code]}
@@ -48,7 +48,7 @@ dc_member: {date: trade_date, docs: [363], live: false, params: [con_code, end_d
 disclosure_date: {docs: [162], live: false, params: [actual_date, ann_date, end_date, pre_date, ts_code]}
 dividend: {docs: [103], live: false, params: [ann_date, div_proc, ex_date, imp_ann_date, record_date, ts_code]}
 eco_cal: {docs: [233], live: false, params: [country, currency, date, end_date, event, start_date]}
-etf_auction: {date: trade_date, docs: [369], live: false, params: [end_date, start_date, trade_date, ts_code]}
+etf_auction: {date: trade_date, docs: [369], live: false, pages: true, params: [end_date, start_date, trade_date, ts_code]}
 etf_basic: {docs: [385], live: false, params: [exchange, index_code, list_date, list_status, mgr, ts_code]}
 etf_bs_sh_detail: {date: trade_date, docs: [535], live: false, params: [end_date, start_date, trade_date, ts_code]}
 etf_bs_sz_detail: {date: trade_date, docs: [536], live: false, params: [end_date, start_date, trade_date, ts_code]}
@@ -73,7 +73,7 @@ forecast: {docs: [45], live: false, params: [ann_date, end_date, period, start_d
 forecast_vip: {docs: [45], live: false, params: [ann_date, end_date, period, start_date, ts_code, type]}
 ft_limit: {date: trade_date, docs: [368], live: false, params: [cont, end_date, exchange, start_date, trade_date, ts_code]}
 ft_mins: {docs: [313], live: false, params: [end_date, freq, start_date, ts_code]}
-fund_adj: {date: trade_date, docs: [199], live: false, pages: true, params: [end_date, limit, offset, start_date, trade_date, ts_code]}
+fund_adj: {date: trade_date, docs: [199], live: false, pages: true, params: [end_date, start_date, trade_date, ts_code]}
 fund_aum_amc_kofia: {date: trade_date, docs: [511], live: false, params: [end_date, start_date, trade_date]}
 fund_aum_type_kofia: {date: trade_date, docs: [512], live: false, params: [end_date, start_date, trade_date]}
 fund_basic: {docs: [19], live: false, params: [market, status, ts_code]}
@@ -83,7 +83,7 @@ fund_daily: {date: trade_date, docs: [127], live: false, params: [end_date, star
 fund_div: {docs: [120], live: false, params: [ann_date, ex_date, pay_date, ts_code]}
 fund_factor_pro: {date: trade_date, docs: [359], live: false, params: [end_date, start_date, trade_date, ts_code]}
 fund_flow_kofia: {date: trade_date, docs: [513], live: false, params: [end_date, start_date, trade_date]}
-fund_manager: {docs: [208], live: false, pages: true, params: [ann_date, limit, name, offset, ts_code]}
+fund_manager: {docs: [208], live: false, pages: true, params: [ann_date, name, ts_code]}
 fund_mmf_kofia: {date: trade_date, docs: [514], live: false, params: [end_date, start_date, trade_date]}
 fund_nav: {docs: [119], live: false, params: [end_date, market, nav_date, start_date, ts_code]}
 fund_overseas_kofia: {date: trade_date, docs: [516], live: false, params: [end_date, start_date, trade_date]}
@@ -115,16 +115,16 @@ fx_reserves: {docs: [520], live: false, params: [end_date, month, start_date]}
 gold_reserves: {docs: [521], live: false, params: [end_date, month, start_date]}
 gz_index: {docs: [174], live: false, params: [date, end_date, start_date]}
 hibor: {docs: [153], live: false, params: [date, end_date, start_date]}
-hk_adjfactor: {date: trade_date, docs: [401], live: false, params: [end_date, start_date, trade_date, ts_code]}
+hk_adjfactor: {date: trade_date, docs: [401], live: false, pages: true, params: [end_date, start_date, trade_date, ts_code]}
 hk_balancesheet: {docs: [390], live: false, params: [end_date, ind_name, period, start_date, ts_code]}
-hk_basic: {docs: [191], live: false, params: [list_status, ts_code]}
+hk_basic: {docs: [191], live: false, pages: true, params: [list_status, ts_code]}
 hk_cashflow: {docs: [391], live: false, params: [end_date, ind_name, period, start_date, ts_code]}
-hk_daily: {date: trade_date, docs: [192], live: false, params: [end_date, start_date, trade_date, ts_code]}
-hk_daily_adj: {date: trade_date, docs: [339], live: false, params: [end_date, start_date, trade_date, ts_code]}
-hk_fina_indicator: {docs: [388], live: false, params: [end_date, period, report_type, start_date, ts_code]}
+hk_daily: {date: trade_date, docs: [192], live: false, pages: true, params: [end_date, start_date, trade_date, ts_code]}
+hk_daily_adj: {date: trade_date, docs: [339], live: false, pages: true, params: [end_date, start_date, trade_date, ts_code]}
+hk_fina_indicator: {docs: [388], live: false, pages: true, params: [end_date, period, report_type, start_date, ts_code]}
 hk_income: {docs: [389], live: false, params: [end_date, ind_name, period, start_date, ts_code]}
 hk_mins: {docs: [304], live: false, params: [end_date, freq, start_date, ts_code]}
-hk_tradecal: {docs: [250], live: false, params: [end_date, is_open, start_date]}
+hk_tradecal: {docs: [250], live: false, pages: true, params: [end_date, is_open, start_date]}
 hm_detail: {date: trade_date, docs: [312], live: false, params: [end_date, hm_name, start_date, trade_date, ts_code]}
 hm_list: {docs: [311], live: false, params: [name]}
 hsgt_top10: {date: trade_date, docs: [48], live: false, params: [end_date, market_type, start_date, trade_date, ts_code]}
@@ -135,10 +135,10 @@ income: {docs: [33], live: false, params: [ann_date, comp_type, end_date, f_ann_
 income_vip: {docs: [33], live: false, params: [ann_date, comp_type, end_date, f_ann_date, period, report_type, start_date, ts_code]}
 index_basic: {docs: [94], live: false, params: [category, market, name, publisher, symbol, ts_code]}
 index_classify: {docs: [181], live: false, params: [index_code, level, parent_code, src]}
-index_daily: {date: trade_date, docs: [95], live: false, params: [end_date, start_date, trade_date, ts_code]}
-index_dailybasic: {date: trade_date, docs: [128], live: false, params: [end_date, start_date, trade_date, ts_code]}
-index_global: {date: trade_date, docs: [211], live: false, params: [end_date, start_date, trade_date, ts_code]}
-index_member_all: {docs: [335], live: false, params: [is_new, l1_code, l2_code, l3_code, ts_code]}
+index_daily: {date: trade_date, docs: [95], live: false, pages: true, params: [end_date, start_date, trade_date, ts_code]}
+index_dailybasic: {date: trade_date, docs: [128], live: false, pages: true, params: [end_date, start_date, trade_date, ts_code]}
+index_global: {date: trade_date, docs: [211], live: false, pages: true, params: [end_date, start_date, trade_date, ts_code]}
+index_member_all: {docs: [335], live: false, pages: true, params: [is_new, l1_code, l2_code, l3_code, ts_code]}
 index_monthly: {date: trade_date, docs: [172], live: false, params: [end_date, start_date, trade_date, ts_code]}
 index_weekly: {date: trade_date, docs: [171], live: false, params: [end_date, start_date, trade_date, ts_code]}
 index_weight: {date: trade_date, docs: [96], live: false, params: [end_date, index_code, start_date, trade_date]}
@@ -168,7 +168,7 @@ moneyflow_ind_ths: {date: trade_date, docs: [343], live: false, params: [end_dat
 moneyflow_mkt_dc: {date: trade_date, docs: [345], live: false, params: [end_date, start_date, trade_date]}
 moneyflow_ths: {date: trade_date, docs: [348], live: false, params: [end_date, start_date, trade_date, ts_code]}
 monthly: {date: trade_date, docs: [145], live: false, params: [end_date, start_date, trade_date, ts_code]}
-namechange: {docs: [100], live: false, params: [end_date, start_date, ts_code]}
+namechange: {docs: [100], live: false, pages: true, params: [end_date, start_date, ts_code]}
 new_share: {docs: [123], live: false, params: [end_date, start_date]}
 news: {docs: [143], live: false, params: [end_date, src, start_date]}
 npr: {docs: [406], live: false, params: [end_date, org, ptype, start_date]}
@@ -216,7 +216,7 @@ slb_len: {date: trade_date, docs: [331], live: false, params: [end_date, start_d
 st: {docs: [423], live: false, params: [imp_date, pub_date, ts_code]}
 stk_ah_comparison: {date: trade_date, docs: [399], live: false, params: [end_date, hk_code, start_date, trade_date, ts_code]}
 stk_alert: {date: trade_date, docs: [453], live: false, params: [end_date, start_date, trade_date, ts_code]}
-stk_auction: {date: trade_date, docs: [369], live: false, params: [end_date, start_date, trade_date, ts_code]}
+stk_auction: {date: trade_date, docs: [369], live: false, pages: true, params: [end_date, start_date, trade_date, ts_code]}
 stk_auction_c: {date: trade_date, docs: [354], live: false, params: [end_date, start_date, trade_date, ts_code]}
 stk_auction_o: {date: trade_date, docs: [353], live: false, params: [end_date, start_date, trade_date, ts_code]}
 stk_factor: {date: trade_date, docs: [], live: false, params: [end_date, start_date, trade_date, ts_code]}
@@ -241,7 +241,7 @@ stock_basic: {docs: [25], live: false, params: [exchange, is_hs, list_status, ma
 stock_company: {docs: [112], live: false, params: [exchange, ts_code]}
 stock_hsgt: {date: trade_date, docs: [398], live: false, params: [end_date, start_date, trade_date, ts_code, type]}
 stock_st: {date: trade_date, docs: [397], live: false, params: [end_date, start_date, trade_date, ts_code]}
-suspend_d: {date: trade_date, docs: [214], live: false, params: [end_date, start_date, suspend_type, trade_date, ts_code]}
+suspend_d: {date: trade_date, docs: [214], live: false, pages: true, params: [end_date, start_date, suspend_type, trade_date, ts_code]}
 sw_daily: {date: trade_date, docs: [327], live: false, params: [end_date, start_date, trade_date, ts_code]}
 sw_mins: {docs: [469], live: false, params: [end_date, freq, start_date, ts_code]}
 sz_daily_info: {date: trade_date, docs: [268], live: false, params: [end_date, start_date, trade_date, ts_code]}
@@ -258,16 +258,16 @@ top10_holders: {docs: [61], live: false, params: [ann_date, end_date, period, st
 top_inst: {date: trade_date, docs: [107], live: false, params: [trade_date, ts_code]}
 top_list: {date: trade_date, docs: [106], live: false, params: [trade_date, ts_code]}
 trade_cal: {docs: [26], live: false, params: [end_date, exchange, is_open, start_date]}
-us_adjfactor: {date: trade_date, docs: [402], live: false, params: [end_date, start_date, trade_date, ts_code]}
+us_adjfactor: {date: trade_date, docs: [402], live: false, pages: true, params: [end_date, start_date, trade_date, ts_code]}
 us_balancesheet: {docs: [395], live: false, params: [end_date, ind_name, period, report_type, start_date, ts_code]}
-us_basic: {docs: [252], live: false, pages: true, params: [classify, exchange, limit, list_stauts, offset, ts_code]}
+us_basic: {docs: [252], live: false, pages: true, params: [classify, exchange, list_stauts, ts_code]}
 us_bp: {date: trade_date, docs: [531], live: false, params: [end_date, start_date, trade_date]}
 us_cashflow: {docs: [396], live: false, params: [end_date, ind_name, period, report_type, start_date, ts_code]}
-us_daily: {date: trade_date, docs: [254], live: false, params: [end_date, start_date, trade_date, ts_code]}
-us_daily_adj: {date: trade_date, docs: [338], live: false, pages: true, params: [end_date, exchange, limit, offset, start_date, trade_date, ts_code]}
-us_etf_basic: {docs: [504], live: false, params: [exchange, list_date, list_status, mgr_name, ts_code]}
-us_etf_daily: {date: trade_date, docs: [506], live: false, params: [end_date, start_date, trade_date, ts_code]}
-us_fina_indicator: {docs: [393], live: false, params: [end_date, period, report_type, start_date, ts_code]}
+us_daily: {date: trade_date, docs: [254], live: false, pages: true, params: [end_date, start_date, trade_date, ts_code]}
+us_daily_adj: {date: trade_date, docs: [338], live: false, pages: true, params: [end_date, exchange, start_date, trade_date, ts_code]}
+us_etf_basic: {docs: [504], live: false, pages: true, params: [exchange, list_date, list_status, mgr_name, ts_code]}
+us_etf_daily: {date: trade_date, docs: [506], live: false, pages: true, params: [end_date, start_date, trade_date, ts_code]}
+us_fina_indicator: {docs: [393], live: false, pages: true, params: [end_date, period, report_type, start_date, ts_code]}
 us_fut_cot_tff: {docs: [558], live: false, params: [end_date, exchange, pub_date, start_date, ts_code]}
 us_hs: {date: trade_date, docs: [528], live: false, params: [end_date, start_date, trade_date]}
 us_income: {docs: [394], live: false, params: [end_date, ind_name, period, report_type, start_date, ts_code]}
@@ -278,7 +278,7 @@ us_ppi: {date: trade_date, docs: [532], live: false, params: [end_date, start_da
 us_rs: {date: trade_date, docs: [527], live: false, params: [end_date, start_date, trade_date]}
 us_tbr: {docs: [221], live: false, params: [date, end_date, fields, start_date]}
 us_tltr: {docs: [222], live: false, params: [date, end_date, fields, start_date]}
-us_tradecal: {docs: [253], live: false, params: [end_date, is_open, start_date]}
+us_tradecal: {docs: [253], live: false, pages: true, params: [end_date, is_open, start_date]}
 us_trltr: {docs: [223], live: false, params: [date, end_date, fields, start_date]}
 us_trycr: {docs: [220], live: false, params: [date, end_date, fields, start_date]}
 us_tycr: {docs: [219], live: false, params: [date, end_date, fields, start_date]}

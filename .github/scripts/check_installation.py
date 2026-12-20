@@ -17,6 +17,7 @@ def main() -> None:
     for path in (
         SOURCE / "py.typed",
         SOURCE / "components/tushare/catalog.yaml",
+        SOURCE / "feeds/sources.json",
         *configs,
         skill / "SKILL.md",
         *(skill / "references").rglob("*.md"),

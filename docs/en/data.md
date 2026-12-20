@@ -2,6 +2,8 @@
 
 [中文](../zh/data.md)
 
+A manual request and a scheduled run may ask for the same partition. Follow how the Tushare component coordinates account limits, write ownership and published revisions.
+
 The [preset](../../finance_mcp/builtin/config/tushare.yaml) registers one [Tushare component](../../finance_mcp/components/tushare/component.py) per application instance. Manual and scheduled downloads share a rate limit. Reads and coverage checks use the same local market store. The catalog reads bundled metadata only.
 
 ## Bind the component
@@ -48,7 +50,7 @@ Only collection needs `TUSHARE_TOKEN`. The default `TUSHARE_RPM` is 300 requests
 
 | Source | Responsibility |
 | --- | --- |
-| [Component](../../finance_mcp/components/tushare/component.py) | `Tushare(BaseComponent)` handles credentials, quotas and pagination. [api.py](../../finance_mcp/components/tushare/api.py), [fields.py](../../finance_mcp/components/tushare/fields.py) and [catalog.yaml](../../finance_mcp/components/tushare/catalog.yaml) describe each request |
+| [Component](../../finance_mcp/components/tushare/component.py) | `Tushare(BaseComponent)` handles credentials, quotas and [pagination](../../finance_mcp/components/tushare/pagination.py). [api.py](../../finance_mcp/components/tushare/api.py), [fields.py](../../finance_mcp/components/tushare/fields.py) and [catalog.yaml](../../finance_mcp/components/tushare/catalog.yaml) describe each request |
 | [Schedule](../../finance_mcp/steps/tushare/schedule.py) | Filter candidate times, resolve session dates and check protected hours before pages and retries |
 | [Base Step](../../finance_mcp/steps/tushare/base.py) and [queries](../../finance_mcp/steps/tushare/query.py) | Validate access and partitions, list datasets, read files and verify revisions |
 | [Offline](../../finance_mcp/steps/tushare/download.py) and [live](../../finance_mcp/steps/tushare/realtime.py) | Plan, retry and publish downloads. Validate historical timestamps using [minute grids](../../finance_mcp/steps/tushare/minutes.py) |

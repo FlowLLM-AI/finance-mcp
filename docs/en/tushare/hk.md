@@ -2,6 +2,8 @@
 
 [中文](../../zh/tushare/hk.md)
 
+A mainland trading day can be a Hong Kong holiday. Check `hk_tradecal` and the listing status before retrying `hk_daily`.
+
 Refresh listings and calendars at 06:25, 07:25, 08:25 and 09:15 daily. The last pass moves to 09:25 on mainland holidays. Include listed, delisted and suspended listings. On `hk_tradecal` sessions refresh seven sessions hourly from 17:00 to 22:00.
 
 After the 22:00 batch, combine listed symbols with existing financial files. Refresh full histories from 20100101 through today, one symbol at a time. Keep one file per symbol and retain it on empty responses.

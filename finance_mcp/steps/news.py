@@ -57,17 +57,13 @@ class NewsCatalog(BaseStep):
         ctx = self.context
         ctx.response.answer = {
             key: {
-                "interval_minutes": minutes,
-                "history": key == "cls",
-                "type": "schedule" if minutes is None else "news",
-                "time_precision": "day"
-                if key in ("hkma", "fomc_calendar")
-                else "minute"
-                if minutes is None
-                else "second",
+                "interval_minutes": spec["interval_minutes"],
+                "history": spec["history"],
+                "type": "schedule" if spec["interval_minutes"] is None else "news",
+                "time_precision": spec["time_precision"],
                 **await asyncio.to_thread(archive(ctx, key).status),
             }
-            for key, (_, minutes) in news.SOURCES.items()
+            for key, spec in news.SOURCES.items()
             if allowed(ctx, key)
         }
 
@@ -87,7 +83,7 @@ class NewsDownload(BaseStep):
     sources = None
 
     async def due(self, key, now):
-        minutes = news.SOURCES[key][1]
+        minutes = news.SOURCES[key]["interval_minutes"]
         if not minutes or now.minute % minutes == 0:
             return True
         if key != "nbs":
@@ -120,7 +116,7 @@ class NewsDownload(BaseStep):
         now = clock(ctx)
         stores = [archive(ctx, key) for key in dict.fromkeys(req.sources)]
         explicit = bool(req.start or req.days)
-        if explicit and any(store.source != "cls" for store in stores):
+        if explicit and any(not news.SOURCES[store.source]["history"] for store in stores):
             raise FlowError("history_unavailable", "Rolling feeds only expose their current window")
         results = []
         for store in stores:

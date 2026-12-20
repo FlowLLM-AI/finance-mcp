@@ -1,6 +1,8 @@
-# 新闻和发布日历
+# 新闻修订与订阅
 
 [English](../en/news.md)
+
+回测查截止时刻已收到的版本，订阅查上次读取后发生的变化。想知道下一次发布时间，请查[发布日历](calendars.md)。
 
 从同一工作区运行。第一条命令列出可访问来源、时间精度、最近成功采集时间和可能漏采的区间。下载命令直接在服务启动目录执行，远程下载需要鉴权。
 
@@ -10,6 +12,10 @@ finance-mcp start job=news_download 'sources=["cls","fed","nbs","nbs_calendar"]'
 finance-mcp news_read source=cls limit=5
 finance-mcp news_read source=nbs_calendar scheduled_day=2026-12-15
 ```
+
+![10:05 查询只看到 10:03 收到的版本](../figure/news-history.svg)
+
+10:00 发布的消息，10:03 首次收到，10:09 才收到修订。截止到 10:05 只能取第一版。预定发布时间看[日历](calendars.md)。
 
 ## 采集窗口
 

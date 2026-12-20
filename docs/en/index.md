@@ -2,22 +2,28 @@
 
 [中文](../zh/index.md)
 
-An MCP server for AI agents to collect and store financial data locally.
+One place for AI agents to find financial data, manage downloads and check how to use each dataset.
 
-Follow the [three-step quickstart](quickstart.md) to install Finance MCP, run `finance-mcp start` in terminal A and read saved news with `finance-mcp news_read source=cls limit=5` in terminal B. Each step includes a table of options and examples.
+- [Find data](sources.md) Search 301 entries by instrument, provider or API name.
+- [Manage downloads](downloads.md) Schedule updates, inspect missing dates and resume work.
+- [Use the bundled Skill](field-notes.md) Check revisions, time zones and coverage before analysis.
 
-## Choose a guide
+## Choose a dataset
 
-| I want to… | Start here |
-| --- | --- |
-| Collect Tushare data | [Guide](tushare/overview.md) · [Catalog](tushare/catalog.md) · [Schedule](tushare/schedule.md) |
-| Choose a client | [Four interfaces](api.md) for the same news query using CLI, MCP, HTTP or the Python SDK |
-| Connect an agent | [Generate, install and test a skill](agents.md) |
-| See the latest headlines or resume reading | [News and calendars](news.md) explains revisions, sorting and each reader’s position |
-| Read prices and verify coverage | [Market data](klines.md) covers closed minutes, UTC dates and overlapping downloads |
-| Read field notes (in Chinese) | [News revisions and publication times](../../finance_mcp/builtin/skills/finance-mcp/references/news.md) · [Candle close times and UTC files](../../finance_mcp/builtin/skills/finance-mcp/references/market.md) |
-| Check a field, default or error | [Job reference](tools.md) lists inputs, outputs and common failures |
-| Keep my files current | [Configuration](configuration.md) covers schedules, workspaces, service access and shutdown |
+| Question | Starting point | Check before using |
+| --- | --- | --- |
+| Which markets can I collect? | [Tushare’s 287 APIs](tushare/catalog.md) · [Market guides](tushare/overview.md) | 55 dedicated rules and 232 on-demand APIs. Check provider access |
+| What was BTC’s closing price? | [BTC minutes and daily bars](klines.md) | Compare closed bars on the same clock |
+| Why is yesterday’s price missing? | [WTI, gold and silver](commodities.md) | Check the observation date and history key |
+| When was this news available? | [News revisions](news.md) · [Release calendars](calendars.md) | Separate scheduled time, publication and receipt |
+
+## Start collecting
+
+Follow the [quickstart](quickstart.md). Start the service in terminal A and run `finance-mcp news_catalog` in terminal B. Check credentials before starting the 19 default jobs.
+
+- [Configure schedules](configuration.md) · [Tushare timeline](tushare/schedule.md) · [SSH maintenance](maintenance.md)
+- [Inspect storage and retry gaps](workspace.md) · [Find Tushare partitions](tushare/workspace.md)
+- [Generate an agent guide](agents.md) · [Look up a job](tools.md) · [Choose a client](api.md)
 
 ## Develop and contribute
 

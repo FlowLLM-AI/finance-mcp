@@ -2,6 +2,8 @@
 
 [中文](../../zh/tushare/realtime.md)
 
+A published window can still miss securities. Check `expected`, `coverage` and `missing` before deciding whether the opening snapshot or a later minute needs repair.
+
 Opening snapshots and actual 09:30 bars are separate. Stocks and ETFs track coverage independently under a [shared quota](limits.md). Only listed Shanghai and Shenzhen securities participate.
 
 See the [workspace layout](workspace.md) for snapshot, bar and repair paths and read examples.

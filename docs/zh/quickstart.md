@@ -2,6 +2,8 @@
 
 [English](../en/quickstart.md)
 
+先确认能看到哪些来源，再读本地数据。即使工作区还是空的，第一次目录查询也能返回结果。
+
 在 Linux 或 macOS 上打开两个终端，使用同一个 Python 3.11+ 环境。**第一次只需运行每一步的第一个代码块。** 启动服务会联网采集并写入工作区。已配置的供应商账号会消耗额度。
 
 ## 1. 在仓库根目录安装 Finance MCP
@@ -30,7 +32,7 @@ python -m pip install .
 finance-mcp start
 ```
 
-默认地址为 `http://127.0.0.1:8080`，本机无需令牌。数据保存在启动目录下的 `.finance-mcp/resource/`。首次采集在后台运行。使用默认值时，直接跳到[第 3 步](#3-在终端-b-读取本地快讯)。
+默认地址为 `http://127.0.0.1:8080`，本机无需令牌。数据保存在启动目录下的 `.finance-mcp/resource/`。首次采集在后台运行。使用默认值时，直接跳到[第 3 步](#3-在终端-b-查询来源)。
 
 ### 换地址、工作区或令牌
 
@@ -115,15 +117,29 @@ service:
 
 </details>
 
-## 3. 在终端 B 读取本地快讯
+## 3. 在终端 B 查询来源
 
 <!-- example run -->
+
+```sh
+finance-mcp news_catalog
+```
+
+查看 `answer.cls.history`。即使首批快讯还未写入，也能看到可访问的来源。然后读取本地快讯。
 
 ```sh
 finance-mcp news_read source=cls limit=5
 ```
 
 最多读取 5 条已保存的快讯。首批数据写入前，`answer.items` 为 `[]`。省略 `consumer` 时，按发布时间从新到旧查看，不改变阅读进度。指定 `consumer` 时，从最早还有未读内容的日期开始，按文件行序读取，并为每个来源保存独立进度。
+
+只想查看定义时，可以在仓库根目录单独执行以下任一条命令。不会启动常驻服务或触发定时下载。
+
+```sh
+finance-mcp start job=news_catalog
+finance-mcp start job=market_catalog
+finance-mcp start job=tushare_catalog
+```
 
 | 场景 | 命令 | 结果 |
 | --- | --- | --- |
