@@ -1,51 +1,45 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="418" viewBox="0 0 960 418" role="img" aria-labelledby="title desc">
-  <title id="title">What can I access?</title><desc id="desc">Service authorization and provider access are separate.</desc>
-  <defs>
-    <style>
-      :root{color-scheme:light dark;--ink:#152c45;--mute:#526982;--edge:#cbd8e6;--wire:#93a8be;--blue:#3266ce;--teal:#007969;--bluebg:#edf4ff;--tealbg:#e2f7f1;--paper:#fff;--soft:#f5f8fc}
-      @media(prefers-color-scheme:dark){:root{--ink:#eaf3fc;--mute:#adc1d6;--edge:#364e68;--wire:#6885a0;--blue:#8db7ff;--teal:#5ce2bc;--bluebg:#192e51;--tealbg:#0f3939;--paper:#0d1b2b;--soft:#142436}}
-      text{font:500 18px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;fill:var(--ink);font-variant-numeric:tabular-nums}
-      .title{font-size:28px;font-weight:700;letter-spacing:-.85px}
-      .bold{font-weight:650;font-size:22px;letter-spacing:-.4px}
-      .mute{fill:var(--mute)}.small{font-size:16px}.blue{fill:var(--blue)}.teal{fill:var(--teal)}
-      .mono,.cap,.num{font-family:ui-monospace,Menlo,Consolas,"Liberation Mono",monospace}
-      .cap{font-size:14px;font-weight:600;letter-spacing:1.5px}.num{font-size:34px;font-weight:600;letter-spacing:-1.6px}
-      .line,.edge,.packet,.icon{stroke-linecap:round;stroke-linejoin:round;fill:none;stroke:var(--wire);stroke-width:1.9}
-      .edge{stroke:var(--edge);stroke-width:1.45}
-      .icon{stroke:var(--blue);stroke-width:2.6}
-      .packet{stroke:var(--blue);stroke-width:3.5;stroke-dasharray:12 105;opacity:0}
-      .reply{stroke:var(--teal)}
-      @media(prefers-reduced-motion:no-preference){
-        .packet{animation:run 9s var(--delay,0s) ease-in-out infinite}
-        .glow{animation:wake 9s var(--delay,0s) ease-in-out infinite}
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="396" viewBox="0 0 960 396" fill="none" stroke-linejoin="round" stroke-linecap="round" role="img" aria-labelledby="title desc">
+  <title id="title">What can I access?</title>
+  <desc id="desc">A catalog entry does not guarantee local rows or upstream access.</desc>
+  <style>
+    :root {
+      --text:#202933; --dim:#536578; --icon:#344453; --string:#445e87;
+      --accent:#096f66; --blue:#315faf; --amber:#aa5e10; --panel:#cbd6df; --conn:#90a1b1;
+    }
+    @media (prefers-color-scheme:dark) {
+      :root {
+        --text:#e1e7ee; --dim:#afc2d5; --icon:#ccd6e0; --string:#b0c6e6;
+        --accent:#7ddaca; --blue:#96bfff; --amber:#ffc279; --panel:#44576c; --conn:#73879a;
       }
-      @keyframes run{0%{stroke-dashoffset:12;opacity:0}2%,11%{opacity:1}14%,100%{stroke-dashoffset:-100;opacity:0}}
-      @keyframes wake{0%,29%,100%{opacity:0}5%,21%{opacity:1}}
-
-    </style>
-  </defs>
-<rect x="1" y="1" width="958" height="416" rx="22" fill="var(--paper)" stroke="var(--edge)" stroke-width="1.6" />
-<text x="36" y="44" class="cap blue" text-anchor="start">FINANCE MCP   /   PERMISSIONS</text>
-<text x="36" y="87" class="title" text-anchor="start">What can I access?</text>
-<rect x="36" y="179" width="242" height="92" rx="12" fill="var(--bluebg)" stroke="none" stroke-width="1.6" />
-<text x="157" y="216" class="bold blue" text-anchor="middle">Catalog</text>
-<text x="157" y="247" class="small" text-anchor="middle">Visible to your role</text>
-<path d="M278 225H326V162H362M326 225V287H362" class="line" />
-<rect x="362" y="116" width="258" height="92" rx="12" fill="var(--bluebg)" stroke="none" stroke-width="1.6" />
-<text x="491" y="153" class="bold blue" text-anchor="middle">Read local</text>
-<text x="491" y="184" class="small" text-anchor="middle">Service permissions</text>
-<path d="M630 162h44m-8 -7l8 7 -8 7" class="line" />
-<rect x="682" y="116" width="242" height="92" rx="12" fill="var(--tealbg)" stroke="none" stroke-width="1.6" />
-<text x="803" y="153" class="bold teal" text-anchor="middle">Saved data</text>
-<text x="803" y="184" class="small" text-anchor="middle">Workspace only</text>
-<rect x="362" y="241" width="258" height="92" rx="12" fill="var(--bluebg)" stroke="none" stroke-width="1.6" />
-<text x="491" y="278" class="bold blue" text-anchor="middle">Fetch upstream</text>
-<text x="491" y="309" class="small" text-anchor="middle">Authorized requests</text>
-<path d="M630 287h44m-8 -7l8 7 -8 7" class="line" />
-<rect x="682" y="241" width="242" height="92" rx="12" fill="var(--tealbg)" stroke="none" stroke-width="1.6" />
-<text x="803" y="278" class="bold teal" text-anchor="middle">Provider</text>
-<text x="803" y="309" class="small" text-anchor="middle">Keys and quotas</text>
-<path d="M36 352H924" class="edge" />
-<text x="36" y="392" class="mono small teal" text-anchor="start">A catalog entry does not guarantee local rows or upstream access.</text>
-
+    }
+    text { fill:var(--text); font:600 23px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif }
+    .heading { font-size:27px; font-weight:700; letter-spacing:-.55px }
+    .title { font-size:34px; font-weight:700; letter-spacing:-1px }
+    .note { font-size:19px; font-weight:500; fill:var(--dim) }
+    .code { font:19px ui-monospace,"SFMono-Regular",Menlo,Consolas,"Liberation Mono",monospace }
+    .strong { font-weight:700 }
+    .accent { fill:var(--accent) }
+    .string { fill:var(--string) }
+    .blue { fill:var(--blue) }
+    .amber { fill:var(--amber) }
+    .panel,.rule { stroke:var(--panel); stroke-width:1.7 }
+    .wire { stroke:var(--conn); stroke-width:2.2 }
+    .symbol { stroke:var(--icon); stroke-width:1.8 }
+    .flow { stroke:var(--highlight,var(--accent)); stroke-width:3.2; stroke-dasharray:6 11; opacity:0 }
+    @media(prefers-reduced-motion:no-preference){
+      .flow { animation:dash 1.4s linear infinite, active 16s ease-in-out var(--at) infinite }
+      .stage { animation:edge 16s ease-in-out var(--at) infinite }
+      .eyes { animation:blink 8s ease-in-out infinite }
+    }
+    @keyframes dash { to { stroke-dashoffset:-34 } }
+    @keyframes active { 0%,25%,100% { opacity:0 } 3%,22% { opacity:1 } }
+    @keyframes edge {
+      0%,25%,100% { stroke:var(--panel); stroke-width:1.7 }
+      3%,22% { stroke:var(--highlight,var(--accent)); stroke-width:2.5 }
+    }
+    @keyframes blink { 0%,46%,50%,100% { opacity:1 } 48% { opacity:0 } }
+  </style>
+  <g transform="translate(19 10) scale(1.6667)" class="symbol" style="stroke:var(--accent)"><path d="M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 15v2"/></g><text x="75" y="43" class="title" text-anchor="start">What can I access?</text>
+  <g transform="translate(15 143)"><rect x="0" y="0" width="235" height="105" rx="14" class="panel stage" style="--at:-16s;--highlight:var(--accent)"/><g transform="translate(17 18) scale(1.25)" class="symbol" style="stroke:var(--accent)"><path d="M8 5h13M8 12h13M8 19h13M3 5h.3M3 12h.3M3 19h.3"/></g><text x="59" y="42" class="" text-anchor="start" style="font-size:21px">Catalog</text><text x="20" y="80" class="note" text-anchor="start">Visible to your role</text></g><path d="M250 196H277q16 0 16 -16V148q0 -16 16 -16H330" class="wire"/><path d="M250 196H277q16 0 16 -16V148q0 -16 16 -16H330" class="flow" style="--at:-16s;--highlight:var(--accent)"/><path d="M323 125l7 7-7 7" class="wire"/><g transform="translate(338 79)"><rect x="0" y="0" width="265" height="105" rx="14" class="panel stage" style="--at:-16s;--highlight:var(--accent)"/><g transform="translate(17 18) scale(1.25)" class="symbol" style="stroke:var(--accent)"><path d="M2 4q5-2 10 1 5-3 10-1v15q-5-2-10 1-5-3-10-1zM12 5v15M5 9l4 1m-4 3 4 1m6-4 4-1m-4 5 4-1"/></g><text x="59" y="42" class="" text-anchor="start" style="font-size:21px">Read local</text><text x="20" y="80" class="note" text-anchor="start">Service permissions</text></g><g transform="translate(605 132)"><g transform="rotate(0)"><path d="M0 0H64" class="wire"/><path d="M0 0H64" class="flow" style="--at:-12s;--highlight:var(--accent)"/><path d="M57 -7l7 7-7 7" class="wire"/></g></g><g transform="translate(677 79)"><rect x="0" y="0" width="267" height="105" rx="14" class="panel stage" style="--at:-12s;--highlight:var(--accent)"/><g transform="translate(17 18) scale(1.25)" class="symbol" style="stroke:var(--accent)"><path d="M2 6q0-2 2-2h5l3 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2zM2 10h20"/></g><text x="59" y="42" class="" text-anchor="start" style="font-size:21px">Saved data</text><text x="20" y="80" class="note" text-anchor="start">Workspace only</text></g>
+  <path d="M250 196H277q16 0 16 16V246q0 16 16 16H330" class="wire"/><path d="M250 196H277q16 0 16 16V246q0 16 16 16H330" class="flow" style="--at:-8s;--highlight:var(--blue)"/><path d="M323 255l7 7-7 7" class="wire"/><g transform="translate(338 209)"><rect x="0" y="0" width="265" height="105" rx="14" class="panel stage" style="--at:-8s;--highlight:var(--blue)"/><g transform="translate(17 18) scale(1.25)" class="symbol" style="stroke:var(--blue)"><path d="M12 3v12m-5-5 5 5 5-5M3 16v4h18v-4"/></g><text x="59" y="42" class="" text-anchor="start" style="font-size:21px">Fetch upstream</text><text x="20" y="80" class="note" text-anchor="start">Authorized requests</text></g><g transform="translate(605 262)"><g transform="rotate(0)"><path d="M0 0H64" class="wire"/><path d="M0 0H64" class="flow" style="--at:-4s;--highlight:var(--blue)"/><path d="M57 -7l7 7-7 7" class="wire"/></g></g><g transform="translate(677 209)"><rect x="0" y="0" width="267" height="105" rx="14" class="panel stage" style="--at:-4s;--highlight:var(--blue)"/><g transform="translate(17 18) scale(1.25)" class="symbol" style="stroke:var(--blue)"><path d="M14 2l-4 4m12 4-4 4M8 4l12 12M9 5l-3 3a7 7 0 0 0 10 10l3-3M7 17l-5 5"/></g><text x="59" y="42" class="" text-anchor="start" style="font-size:21px">Provider</text><text x="20" y="80" class="note" text-anchor="start">Keys and quotas</text></g><path d="M20 336H940" class="rule"/><text x="480" y="375" class="note" text-anchor="middle">A catalog entry does not guarantee local rows or upstream access.</text>
 </svg>

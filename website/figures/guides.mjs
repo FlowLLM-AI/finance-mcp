@@ -1,0 +1,176 @@
+import { arrow, flow, group, icon, mid, panel, row, rule, svg, text, wire } from './drawing.mjs'
+
+function guide(title,symbol,description,content,h=396) {
+  return svg(960,h,title,description,
+    icon(symbol,19,10,40,'accent')+text(75,43,title,'title')+'\n  '+content+
+    rule(`M20 ${h-60}H940`)+mid(480,h-21,description,'note'))
+}
+
+function step(x,y,w,shape,title,detail,phase,tone='accent') {
+  return group(x,y,panel(0,0,w,105,phase,tone)+icon(shape,17,18,30,tone)+
+    text(59,42,title,'','start',21)+text(20,80,detail,'note'))
+}
+
+function chain(y,steps) {
+  return row(steps,([shape,title,detail,tone],i)=>{
+    const x = 16 + 332*i
+    return step(x,y,264,shape,title,detail,i,tone)+(i<2?arrow(x+266,y+53,55,i,tone):'')
+  })
+}
+
+function calendar() {
+  return guide('When is a release available?','calendar',
+    'Use scheduled_day for the calendar and as_of for the content received by a cutoff.',
+    chain(78,[['calendar','NBS calendar','Planned time','blue'],['edit','Schedule update','Revised time','blue'],
+      ['news','NBS release','Content received']])+
+    chain(207,[['calendar','FOMC calendar','US meeting dates','blue'],['clock','Final day','Date precision','blue'],
+      ['search','Fed statement','Check separately','amber']]))
+}
+
+function embedded() {
+  return guide('Who stores the data?','plug',
+    'Finance Watch handles its own scheduling, deduplication and cursor updates.',
+    mid(153,99,'Application','heading')+mid(480,99,'Collection','heading')+mid(810,99,'Storage','heading')+
+    chain(125,[['cli','Finance MCP','Scheduled jobs'],['download','Collect and check','News and market data'],
+      ['folder','Local partitions','Workspace resources']])+
+    chain(258,[['agent','Finance Watch','Embedded calls','blue'],['code','Shared providers','Fetch in memory','blue'],
+      ['store','ReMe backend','Chosen by the host','blue']]),450)
+}
+
+function permissions() {
+  return guide('What can I access?','lock',
+    'A catalog entry does not guarantee local rows or upstream access.',
+    step(15,143,235,'list','Catalog','Visible to your role',0)+
+    row([['read','Read local','Service permissions','folder','Saved data','Workspace only','accent'],
+      ['download','Fetch upstream','Authorized requests','plug','Provider','Keys and quotas','blue']],
+    ([shape,name,detail,target,label,info,tone],i)=>{
+      const y = 79+130*i
+      return flow(`M250 196H277q16 0 16 ${i?16:-16}V${y+53+(i?-16:16)}q0 ${i?16:-16} 16 ${i?16:-16}H330`,i*2,tone)+
+        wire(`M323 ${y+46}l7 7-7 7`)+step(338,y,265,shape,name,detail,i*2,tone)+
+        arrow(605,y+53,64,i*2+1,tone)+step(677,y,267,target,label,info,i*2+1,tone)
+    }))
+}
+
+function workspace() {
+  return guide('Where did my data go?','folder',
+    'Check coverage before retrying a missing partition.',
+    panel(15,138,276,112,0)+icon('folder',37,156,34,'accent')+text(84,183,'Workspace','heading')+
+    text(39,222,'resource/','code accent strong','start',23)+
+    row([['news/','Source and receipt day','JSONL and reader state'],
+      ['market/','Dataset and symbol','Parquet and pending gaps'],
+      ['tushare/','Market and partition','Independent storage']],
+    ([name,first,second],i)=>{
+      const y = 98+96*i
+      const link = i===1?'M291 194H361':`M291 194h19q16 0 16 ${i?16:-16}v${i?64:-64}q0 ${i?16:-16} 16 ${i?16:-16}h19`
+      return flow(link,i+1)+wire(`M354 ${y-7}l7 7-7 7`)+panel(370,y-38,572,78,i+1)+
+        icon('folder',390,y-15,32)+text(442,y+8,name,'code accent strong','start',22)+
+        text(606,y-4,first,'','start',20)+text(606,y+24,second,'note')
+    }),410)
+}
+
+function schedules() {
+  const daily = [['00:05','BTC daily'],['06:05','Calendars'],['08:05','Daily update'],['08:10','BTC check'],['20:05','Daily retry']]
+  return guide('When does it run?','clock',
+    'All times use Asia/Shanghai. A scheduled check may return no new data.',
+    row([['btc','Every minute','BTC minutes'],['news','Every 5 minutes','News checks and metals'],
+      ['stocks','Market hours','13 Tushare jobs']],([symbol,name,info],i)=>step(15+i*316,81,296,symbol,name,info,i))+
+    text(20,237,'Daily checks','heading')+flow('M23 288H934',3,'blue')+wire('M927 281l7 7-7 7')+
+    row(daily,([time,title],i)=>group(90+i*193,288,
+      mid(0,-17,time,'code accent strong',22)+wire('M0 -6V6')+mid(0,42,title,'',21))),424)
+}
+
+function repair() {
+  const steps = [['search','Check coverage','1,439 minutes','12:03 is missing','amber'],
+    ['retry','Retry the UTC day','market_download','Merge by open time','blue'],
+    ['check','Verify the result','1,440 minutes','Each minute exactly once','accent']]
+  return svg(1120,245,'Repair one missing BTC minute',
+    'Retry the UTC day containing 12:03 and verify all 1,440 distinct closed minutes.',
+    row(steps,([shape,label,value,detail,tone],i)=>group(12+390*i,18,
+      panel(0,0,316,204,i,tone)+icon(shape,21,20,36,tone)+text(73,49,label,'heading','start',24)+
+      rule('M20 75H296')+mid(158,125,value,'code strong '+tone,25)+mid(158,169,detail,'note',21)+
+      (i<2 ? arrow(319,102,62,i,tone) : ''))))
+}
+
+function history(short) {
+  const entries = [
+    ['10:00','Published','Source time','news','icon'],
+    ['10:03','Version 1','First received','file','accent'],
+    ['10:05','Query cutoff','as_of','search','blue'],
+    ['10:09','Version 2','Correction received','edit','amber']
+  ]
+  const steps = short?entries.slice(1):entries
+  const width = short?1120:960
+  const gap = (width-28)/steps.length
+  const y = short?22:78
+  const timeline = row(steps,([stamp,title,info,symbol,tone],i)=>group(14+gap*(i+.5),y,
+    mid(0,24,stamp,'code strong '+tone,short?28:22)+panel(-32,44,64,64,i,tone)+
+    icon(symbol,-19,57,38,tone)+mid(0,145,title,'heading',short?28:23)+
+    mid(0,177,info,symbol==='search'?'code blue':'note',short?22:18)+
+    (i<steps.length-1?arrow(34,76,gap-76,i,tone):'')))
+  if (short) {
+    return svg(width,292,'Which version could the agent see at 10:05?',
+      'A query at 10:05 sees the first version. The correction arrived four minutes later.',
+      timeline+rule('M18 226H1102')+mid(196,270,'Available','accent')+
+      mid(560,270,'Use version 1','blue')+mid(924,270,'After the cutoff','amber'))
+  }
+  return guide('Which version could the agent have seen?','news',
+    'The first version arrived before the cutoff. The correction is visible in the latest view.',
+    timeline+text(36,316,'as_of = 10:05','code blue strong', 'start',22)+arrow(234,308,48,2,'blue')+
+    text(302,316,'Version 1','accent')+text(533,316,'Latest view','code','start',22)+
+    arrow(708,308,48,3,'amber')+text(778,316,'Version 2','amber'),412)
+}
+
+function cursors() {
+  return guide('One stream, two readers','news',
+    'Save each cursor with its processed items. A revision is another change.',
+    text(25,103,'Consumer','heading')+mid(483,103,'Received changes','heading')+mid(838,103,'Next read','heading')+
+    row(['A','B'],(name,i)=>{
+      const y = 171+i*108
+      const tone = i?'blue':'accent'
+      return icon('agent',29,y-20,40,tone)+text(86,y+8,'Reader '+name)+
+        row(['A','B','C'],(label,j)=>{
+          const x = 291+j*158
+          const seen = j<2-i
+          return (j?flow(`M${x-96} ${y}h96`,i*2+j-1,tone):'')+
+            panel(x,y-33,68,66,seen?j+i*2:null,tone)+mid(x+34,y+9,label,'code strong',26)+
+            (seen?icon('check',x+49,y-26,15,tone):'')
+        })+arrow(675,y,55,i+1,tone)+mid(838,y+8,'Next  →  '+(i?'B':'C'),'code strong '+tone,23)
+    }),402)
+}
+
+function coverage() {
+  return guide('Is this day complete?','stocks',
+    'Check each symbol and timestamp exactly once. Equal row counts can hide gaps.',
+    row([1,2,3,4,5],(n,i)=>mid(238+i*128,110,'09:3'+n,'code string',21))+
+    row(['Stock A','Stock B'],(name,i)=>{
+      const y = 173+102*i
+      return text(19,y+8,name)+row([1,2,3,4,5],(n,j)=>{
+        const issue = i && (j===1 || j===2)
+        const x = 238+j*128
+        return panel(x-55,y-36,110,72,issue?j:null,'amber')+
+          mid(x,y+(issue?-3:8),issue?(j===1?2:0):1,issue?'code amber strong':'code accent',25)+
+          (issue?mid(x,y+22,j===1?'repeat':'gap','note amber',17):'')
+      })+text(832,y+8,'5 rows','', 'start',22)
+    }),400)
+}
+
+function utcDay() {
+  return guide('One Shanghai day spans two UTC files','btc',
+    'Compare the 1,440 closed minutes with the official daily bar downloaded separately.',
+    text(18,128,'UTC','heading')+text(18,300,'Shanghai','heading','start',23)+
+    row([['Dec 18','480 minutes','blue',160,244],['Dec 19','960 minutes','accent',416,488]],
+    ([day,count,tone,x,w],i)=>panel(x,81,w,96,i,tone)+mid(x+w/2,119,day,'heading '+tone,24)+
+      mid(x+w/2,154,count,'code',21)+flow(`M${x} 236h${w}`,i+2,tone))+
+    row([['16:00','00:00',160],['00:00','08:00',410],['16:00','24:00',904]],
+      ([utc,local,x])=>mid(x,215,utc,'code string',21)+wire(`M${x} 224v25`)+mid(x,272,local,'code',21))+
+    wire('M160 292v2q0 14 14 14h344q14 0 14 14q0-14 14-14h344q14 0 14-14v-2')+
+    mid(532,359,'1 Shanghai daily bar','accent'),449)
+}
+
+export function guides() {
+  return {
+    calendar:calendar(), coverage:coverage(), embedded:embedded(), permissions:permissions(),
+    schedules:schedules(), workspace:workspace(), 'utc-day':utcDay(), 'news-cursor':cursors(),
+    'news-history':history(false), 'readme-skill':history(true), 'readme-repair':repair()
+  }
+}

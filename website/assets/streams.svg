@@ -1,52 +1,31 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 800" preserveAspectRatio="none">
-  <linearGradient id="wave">
-    <stop stop-color="#0095ff" stop-opacity=".13"/><stop offset=".23" stop-color="#00caca" stop-opacity=".08"/>
-    <stop offset=".4" stop-color="#16bafd" stop-opacity=".24"/><stop offset=".78" stop-color="#5a6eff" stop-opacity=".04"/>
-    <stop offset="1" stop-color="#a17cff" stop-opacity=".25"/>
-  </linearGradient>
-  <g fill="none" stroke="url(#wave)" stroke-width=".9">
-<path d="M-100 300C390 1180 540 432 855 470S1230 615 1710 8"/>
-<path d="M-100 304C390 1172 540 439 855 473S1230 608 1710 18"/>
-<path d="M-100 308C390 1164 540 446 855 476S1230 601 1710 28"/>
-<path d="M-100 312C390 1156 540 453 855 479S1230 594 1710 38"/>
-<path d="M-100 316C390 1148 540 460 855 482S1230 587 1710 48"/>
-<path d="M-100 320C390 1140 540 467 855 485S1230 580 1710 58"/>
-<path d="M-100 324C390 1132 540 474 855 488S1230 573 1710 68"/>
-<path d="M-100 328C390 1124 540 481 855 491S1230 566 1710 78"/>
-<path d="M-100 332C390 1116 540 488 855 494S1230 559 1710 88"/>
-<path d="M-100 336C390 1108 540 495 855 497S1230 552 1710 98"/>
-<path d="M-100 340C390 1100 540 502 855 500S1230 545 1710 108"/>
-<path d="M-100 344C390 1092 540 509 855 503S1230 538 1710 118"/>
-<path d="M-100 348C390 1084 540 516 855 506S1230 531 1710 128"/>
-<path d="M-100 352C390 1076 540 523 855 509S1230 524 1710 138"/>
-<path d="M-100 356C390 1068 540 530 855 512S1230 517 1710 148"/>
-<path d="M-100 360C390 1060 540 537 855 515S1230 510 1710 158"/>
-<path d="M-100 364C390 1052 540 544 855 518S1230 503 1710 168"/>
-<path d="M-100 368C390 1044 540 551 855 521S1230 496 1710 178"/>
-<path d="M-100 372C390 1036 540 558 855 524S1230 489 1710 188"/>
-<path d="M-100 376C390 1028 540 565 855 527S1230 482 1710 198"/>
-<path d="M-100 380C390 1020 540 572 855 530S1230 475 1710 208"/>
-<path d="M-100 384C390 1012 540 579 855 533S1230 468 1710 218"/>
-<path d="M-100 388C390 1004 540 586 855 536S1230 461 1710 228"/>
-<path d="M-100 392C390 996 540 593 855 539S1230 454 1710 238"/>
-<path d="M-100 396C390 988 540 600 855 542S1230 447 1710 248"/>
-<path d="M-100 400C390 980 540 607 855 545S1230 440 1710 258"/>
-<path d="M-100 404C390 972 540 614 855 548S1230 433 1710 268"/>
-<path d="M-100 408C390 964 540 621 855 551S1230 426 1710 278"/>
-<path d="M-100 412C390 956 540 628 855 554S1230 419 1710 288"/>
-<path d="M-100 416C390 948 540 635 855 557S1230 412 1710 298"/>
-<path d="M-100 420C390 940 540 642 855 560S1230 405 1710 308"/>
-<path d="M-100 424C390 932 540 649 855 563S1230 398 1710 318"/>
-<path d="M-100 428C390 924 540 656 855 566S1230 391 1710 328"/>
-<path d="M-100 432C390 916 540 663 855 569S1230 384 1710 338"/>
-<path d="M-100 436C390 908 540 670 855 572S1230 377 1710 348"/>
-<path d="M-100 440C390 900 540 677 855 575S1230 370 1710 358"/>
-<path d="M-100 444C390 892 540 684 855 578S1230 363 1710 368"/>
-<path d="M-100 448C390 884 540 691 855 581S1230 356 1710 378"/>
-<path d="M-100 452C390 876 540 698 855 584S1230 349 1710 388"/>
-<path d="M-100 456C390 868 540 705 855 587S1230 342 1710 398"/>
-<path d="M-100 460C390 860 540 712 855 590S1230 335 1710 408"/>
-<path d="M-100 464C390 852 540 719 855 593S1230 328 1710 418"/>
-<path d="M-100 468C390 844 540 726 855 596S1230 321 1710 428"/>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" viewBox="0 0 1600 800" fill="none" stroke-linejoin="round" stroke-linecap="round" role="img" aria-labelledby="title desc">
+  <title id="title">Data routes</title>
+  <desc id="desc">Branches connect data providers.</desc>
+  <style>
+    :root {
+      --text:#202933; --dim:#536578; --icon:#344453; --string:#445e87;
+      --accent:#096f66; --blue:#315faf; --amber:#aa5e10; --panel:#cbd6df; --conn:#90a1b1;
+    }
+    @media (prefers-color-scheme:dark) {
+      :root {
+        --text:#e1e7ee; --dim:#afc2d5; --icon:#ccd6e0; --string:#b0c6e6;
+        --accent:#7ddaca; --blue:#96bfff; --amber:#ffc279; --panel:#44576c; --conn:#73879a;
+      }
+    }
+    text { fill:var(--text); font:600 23px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif }
+    .heading { font-size:27px; font-weight:700; letter-spacing:-.55px }
+    .title { font-size:34px; font-weight:700; letter-spacing:-1px }
+    .note { font-size:19px; font-weight:500; fill:var(--dim) }
+    .code { font:19px ui-monospace,"SFMono-Regular",Menlo,Consolas,"Liberation Mono",monospace }
+    .strong { font-weight:700 }
+    .accent { fill:var(--accent) }
+    .string { fill:var(--string) }
+    .blue { fill:var(--blue) }
+    .amber { fill:var(--amber) }
+    .panel,.rule { stroke:var(--panel); stroke-width:1.7 }
+    .wire { stroke:var(--conn); stroke-width:2.2 }
+    .symbol { stroke:var(--icon); stroke-width:1.8 }
+    .flow { stroke:var(--highlight,var(--accent)); stroke-width:3.2; stroke-dasharray:6 11; opacity:0 }
+  </style>
+  <path d="M0 740H86q20 0 20-20v-18q0-20 20-20h68M0 740h56q18 0 18 18v42M1600 54h-185q-18 0-18-18V0m203 54h-70q-18 0-18 18v30q0 18-18 18h-32" class="wire"/><g class="wire"><circle cx="200" cy="682" r="6"/><circle cx="1456" cy="120" r="6"/></g>
 </svg>

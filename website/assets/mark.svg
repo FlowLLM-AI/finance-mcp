@@ -1,14 +1,34 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Finance MCP">
-    <linearGradient id="tile" x1=".1" y1="0" x2=".85" y2="1">
-      <stop stop-color="#13c699"/><stop offset=".56" stop-color="#009591"/><stop offset="1" stop-color="#1767a9"/>
-    </linearGradient>
-  <g id="mark">
-    <rect x="4" y="4" width="120" height="120" rx="32" fill="url(#tile)"/>
-    <path d="M32 39a9 9 0 0 1 9-9h61l-7 13a8 8 0 0 1-7 4H51v42a5 5 0 0 1-5 5h-9a5 5 0 0 1-5-5Z" fill="white"/>
-    <path d="M41.5 89v13" stroke="white" stroke-width="5" stroke-linecap="round"/>
-    <g fill="#b2ffdb">
-      <path d="M61 63a4 4 0 0 1 4-4h24l-7 13a7 7 0 0 1-6 4H65a4 4 0 0 1-4-4Z"/>
-      <path d="M70 54v28" stroke="#b2ffdb" stroke-width="5" stroke-linecap="round"/>
-    </g>
+<svg xmlns="http://www.w3.org/2000/svg" width="124" height="114" viewBox="0 0 124 114" fill="none" stroke-linejoin="round" stroke-linecap="round" role="img" aria-labelledby="title desc">
+  <title id="title">Finance MCP</title>
+  <desc id="desc">Two candlesticks form the letter F.</desc>
+  <style>
+    :root {
+      --text:#202933; --dim:#536578; --icon:#344453; --string:#445e87;
+      --accent:#096f66; --blue:#315faf; --amber:#aa5e10; --panel:#cbd6df; --conn:#90a1b1;
+    }
+    @media (prefers-color-scheme:dark) {
+      :root {
+        --text:#e1e7ee; --dim:#afc2d5; --icon:#ccd6e0; --string:#b0c6e6;
+        --accent:#7ddaca; --blue:#96bfff; --amber:#ffc279; --panel:#44576c; --conn:#73879a;
+      }
+    }
+    text { fill:var(--text); font:600 23px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif }
+    .heading { font-size:27px; font-weight:700; letter-spacing:-.55px }
+    .title { font-size:34px; font-weight:700; letter-spacing:-1px }
+    .note { font-size:19px; font-weight:500; fill:var(--dim) }
+    .code { font:19px ui-monospace,"SFMono-Regular",Menlo,Consolas,"Liberation Mono",monospace }
+    .strong { font-weight:700 }
+    .accent { fill:var(--accent) }
+    .string { fill:var(--string) }
+    .blue { fill:var(--blue) }
+    .amber { fill:var(--amber) }
+    .panel,.rule { stroke:var(--panel); stroke-width:1.7 }
+    .wire { stroke:var(--conn); stroke-width:2.2 }
+    .symbol { stroke:var(--icon); stroke-width:1.8 }
+    .flow { stroke:var(--highlight,var(--accent)); stroke-width:3.2; stroke-dasharray:6 11; opacity:0 }
+  </style>
+  <g stroke-width="6">
+    <path stroke="var(--icon)" d="M22 82V21Q22 16 27 16H107L94 35H43V82ZM32 82V99"/>
+    <path stroke="var(--accent)" d="M62 53H97L86 70H62ZM73 44V53M73 70V84"/>
   </g>
 </svg>

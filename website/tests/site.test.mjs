@@ -204,6 +204,25 @@ test('both languages show the same examples and link back to the same tab', () =
   }
 })
 
+test('all illustrations are reproducible, transparent and English-only', async () => {
+  const { figures } = await import('../art.mjs')
+  const generated = figures(JSON.parse(read('data/en.json')))
+  const assets = [...files].filter(path => /^(figure|assets)\/.*\.svg$/.test(path) && !path.endsWith('-still.svg'))
+  assert.deepEqual(new Set(assets),new Set(Object.keys(generated)))
+  for (const [path,svg] of Object.entries(generated)) {
+    assert.equal(read(path),svg,`Run npm run figures --prefix website to update ${path}`)
+    assert.match(svg, /^<svg [^>]*fill="none"/,path)
+    assert.match(svg, /prefers-color-scheme:dark/,path)
+    assert.doesNotMatch(svg, /\p{Script=Han}|<image|<filter|Gradient|background:|<rect[^>]*fill=/u,path)
+  }
+  for (const name of ['README.md','README_ZH.md']) {
+    const source = readFileSync(new URL('../../'+name,import.meta.url),'utf8')
+    for (const [,src] of source.matchAll(/<img src="([^"]+)"/g)) {
+      assert.ok(readmeFigures.includes(src.split('/').at(-1)),src)
+    }
+  }
+})
+
 test('the README and both dataset guides render their diagrams in each language', () => {
   for (const [lang, home] of [['en', ''], ['zh', 'zh/']]) {
     for (const [path, name] of [
@@ -265,7 +284,8 @@ test('Tushare timeline and list have matching times and expandable API links', a
 })
 
 test('Tushare ships all catalog entries, schedules, static diagrams and data', async () => {
-  const { schedule, chart } = await import('../assets/timeline.mjs')
+  const { schedule } = await import('../assets/timeline.mjs')
+  const { chart } = await import('../figures/tushare.mjs')
   const { parse: csv } = await import('csv-parse/sync')
   const [headers, ...records] = csv(read('data/tushare.csv'))
   assert.equal(headers.length, 18)
@@ -274,7 +294,7 @@ test('Tushare ships all catalog entries, schedules, static diagrams and data', a
   for (const lang of ['zh','en']) {
     const catalog = pages.get(`docs/${lang}/tushare/catalog/`)
     for (const row of records) assert.ok(catalog.ids.has('api-' + row[1]), row[1])
-    assert.equal(read(`figure/tushare-${lang}.svg`).trim(), chart(false))
+    assert.equal(read(`figure/tushare-${lang}.svg`), chart())
   }
   for (const open of [true, false]) {
     for (const winter of [true, false]) {

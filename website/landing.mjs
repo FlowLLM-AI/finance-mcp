@@ -8,7 +8,7 @@ function hero(page, link) {
   const areas = cards(false).map(({label,id,x,y,w,h,group},i)=>{
     if (!catalog.some(row=>row.id===id && row.group===group)) throw Error('Missing illustrated dataset '+id)
     return `<a class="area" aria-label="${label} · ${id}" title="${label} · ${id}"
-      style="--x:${x/8}%;--w:${w/8}%;--mx:${mobile[i].x/8}%;--mw:${mobile[i].w/8}%;top:${100*y/596}%;height:${100*h/596}%"
+      style="--x:${x/8}%;--w:${w/8}%;--mx:${mobile[i].x/8}%;--mw:${mobile[i].w/8}%;--y:${100*y/596}%;--h:${100*h/596}%;--my:${100*mobile[i].y/596}%;--mh:${100*mobile[i].h/596}%"
       href="${link('sources.md')}?group=${group}#${id}"></a>`
   }).join('')
   return `<section class="hero"><div class="wrap">

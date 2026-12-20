@@ -1,26 +1,165 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 916 673" role="img" aria-label="BEIJING TIME  ·  REGULAR SESSIONS" font-family="system-ui,sans-serif" fill="#283952">
-    <rect width="916" height="673" rx="16" fill="#f7f9fc"/>
-    <text x="20" y="31" font-weight="650" font-size="14">BEIJING TIME  ·  REGULAR SESSIONS</text>
-    <rect x="458.4" y="42" width="171.5" height="619" rx="7" fill="#e5f3f2"/><text x="544.15" y="31" font-size="14" text-anchor="middle" fill="#007567">Protected</text>
-    <path d="M184 69v589" stroke="#dce4ec"/><text x="184" y="59" text-anchor="middle" font-size="14">00:00</text><path d="M272.2 69v589" stroke="#dce4ec"/><text x="272.2" y="59" text-anchor="middle" font-size="14">03:00</text><path d="M360.4 69v589" stroke="#dce4ec"/><text x="360.4" y="59" text-anchor="middle" font-size="14">06:00</text><path d="M448.6 69v589" stroke="#dce4ec"/><text x="448.6" y="59" text-anchor="middle" font-size="14">09:00</text><path d="M536.8 69v589" stroke="#dce4ec"/><text x="536.8" y="59" text-anchor="middle" font-size="14">12:00</text><path d="M625 69v589" stroke="#dce4ec"/><text x="625" y="59" text-anchor="middle" font-size="14">15:00</text><path d="M713.2 69v589" stroke="#dce4ec"/><text x="713.2" y="59" text-anchor="middle" font-size="14">18:00</text><path d="M801.4 69v589" stroke="#dce4ec"/><text x="801.4" y="59" text-anchor="middle" font-size="14">21:00</text><path d="M889.6 69v589" stroke="#dce4ec"/><text x="889.6" y="59" text-anchor="middle" font-size="14">24:00</text>
-    <g transform="translate(0 86)" opacity="1">
-        <path d="M184 0H890" stroke="#dce4ec"/><text x="20" y="5" font-size="15">Global indices</text><g fill="#a45209"><circle cx="184" r="4.5"/><circle cx="242.8" r="4.5"/><circle cx="301.6" r="4.5"/><circle cx="360.4" r="4.5"/><circle cx="419.2" r="4.5"/><circle cx="654.4" r="4.5"/><circle cx="713.2" r="4.5"/><circle cx="772" r="4.5"/><circle cx="830.8" r="4.5"/></g></g><g transform="translate(0 115)" opacity="1">
-        <path d="M184 0H890" stroke="#dce4ec"/><text x="20" y="5" font-size="15">US daily</text><g fill="#355cbf"><circle cx="331" r="4.5"/><circle cx="360.4" r="4.5"/><circle cx="389.79999999999995" r="4.5"/><circle cx="419.2" r="4.5"/><circle cx="448.6" r="4.5"/><circle cx="629.9" r="4.5"/></g></g><g transform="translate(0 144)" opacity="1">
-        <path d="M184 0H890" stroke="#dce4ec"/><text x="20" y="5" font-size="15">US financials</text><g fill="#355cbf"><circle cx="632.3499999999999" r="4.5"/></g></g><g transform="translate(0 173)" opacity="1">
-        <path d="M184 0H890" stroke="#dce4ec"/><text x="20" y="5" font-size="15">US reference</text><g fill="#355cbf"><circle cx="754.85" r="4.5"/><circle cx="784.25" r="4.5"/><circle cx="813.65" r="4.5"/><circle cx="843.05" r="4.5"/></g></g><g transform="translate(0 202)" opacity="1">
-        <path d="M184 0H890" stroke="#dce4ec"/><text x="20" y="5" font-size="15">HK reference</text><g fill="#8970bc"><circle cx="372.65" r="4.5"/><circle cx="402.04999999999995" r="4.5"/><circle cx="431.45" r="4.5"/><circle cx="455.95" r="4.5"/></g></g><g transform="translate(0 231)" opacity="1">
-        <path d="M184 0H890" stroke="#dce4ec"/><text x="20" y="5" font-size="15">HK daily</text><g fill="#8970bc"><circle cx="683.8" r="4.5"/><circle cx="713.2" r="4.5"/><circle cx="742.6" r="4.5"/><circle cx="772" r="4.5"/><circle cx="801.4" r="4.5"/><circle cx="830.8" r="4.5"/></g></g><g transform="translate(0 260)" opacity="1">
-        <path d="M184 0H890" stroke="#dce4ec"/><text x="20" y="5" font-size="15">HK financials</text><g fill="#8970bc"><circle cx="830.8" r="4.5"/></g></g><g transform="translate(0 289)" opacity="1">
-        <path d="M184 0H890" stroke="#dce4ec"/><text x="20" y="5" font-size="15">CN reference</text><g fill="#008275"><circle cx="419.2" r="4.5"/><circle cx="448.6" r="4.5"/><circle cx="453.5" r="4.5"/><circle cx="654.4" r="4.5"/><circle cx="683.8" r="4.5"/><circle cx="713.2" r="4.5"/><circle cx="742.6" r="4.5"/><circle cx="772" r="4.5"/><circle cx="801.4" r="4.5"/><circle cx="830.8" r="4.5"/></g></g><g transform="translate(0 318)" opacity="1">
-        <path d="M184 0H890" stroke="#dce4ec"/><text x="20" y="5" font-size="15">Index weights</text><g fill="#008275"><circle cx="419.2" r="4.5"/><circle cx="448.6" r="4.5"/><circle cx="453.5" r="4.5"/><circle cx="654.4" r="4.5"/><circle cx="683.8" r="4.5"/><circle cx="713.2" r="4.5"/><circle cx="742.6" r="4.5"/><circle cx="772" r="4.5"/><circle cx="801.4" r="4.5"/><circle cx="830.8" r="4.5"/></g></g><g transform="translate(0 347)" opacity="1">
-        <path d="M184 0H890" stroke="#dce4ec"/><text x="20" y="5" font-size="15">Observations</text><g fill="#008275"><circle cx="419.2" r="4.5"/><circle cx="448.6" r="4.5"/><circle cx="453.5" r="4.5"/><circle cx="654.4" r="4.5"/><circle cx="683.8" r="4.5"/><circle cx="713.2" r="4.5"/><circle cx="742.6" r="4.5"/><circle cx="772" r="4.5"/><circle cx="801.4" r="4.5"/><circle cx="830.8" r="4.5"/></g></g><g transform="translate(0 376)" opacity="1">
-        <path d="M184 0H890" stroke="#dce4ec"/><text x="20" y="5" font-size="15">Margin details</text><g fill="#3267a4"><circle cx="436.35" r="4.5"/><circle cx="451.05" r="4.5"/><circle cx="654.4" r="4.5"/><circle cx="683.8" r="4.5"/><circle cx="713.2" r="4.5"/><circle cx="742.6" r="4.5"/><circle cx="772" r="4.5"/><circle cx="801.4" r="4.5"/><circle cx="830.8" r="4.5"/></g></g><g transform="translate(0 405)" opacity="1">
-        <path d="M184 0H890" stroke="#dce4ec"/><text x="20" y="5" font-size="15">Stock premarket</text><g fill="#3267a4"><circle cx="448.6" r="4.5"/><circle cx="451.05" r="4.5"/><circle cx="453.5" r="4.5"/><circle cx="455.95" r="4.5"/><circle cx="458.4" r="4.5"/><circle cx="460.85" r="4.5"/><circle cx="654.4" r="4.5"/><circle cx="683.8" r="4.5"/><circle cx="713.2" r="4.5"/><circle cx="742.6" r="4.5"/><circle cx="772" r="4.5"/><circle cx="801.4" r="4.5"/><circle cx="830.8" r="4.5"/></g></g><g transform="translate(0 434)" opacity="1">
-        <path d="M184 0H890" stroke="#dce4ec"/><text x="20" y="5" font-size="15">Stock auction</text><g fill="#3267a4"><circle cx="461.34" r="4.5"/><circle cx="461.83" r="4.5"/><circle cx="462.32" r="4.5"/><circle cx="462.81" r="4.5"/><circle cx="654.4" r="4.5"/><circle cx="683.8" r="4.5"/><circle cx="713.2" r="4.5"/><circle cx="742.6" r="4.5"/><circle cx="772" r="4.5"/><circle cx="801.4" r="4.5"/><circle cx="830.8" r="4.5"/></g></g><g transform="translate(0 463)" opacity="1">
-        <path d="M184 0H890" stroke="#dce4ec"/><text x="20" y="5" font-size="15">Stock live</text><g fill="#3267a4"><path d="M463.3 0H522.0999999999999M566.69 0H625" stroke="#3267a4" stroke-width="8" stroke-linecap="round"/><circle cx="627.45" r="3"/></g></g><g transform="translate(0 492)" opacity="1">
-        <path d="M184 0H890" stroke="#dce4ec"/><text x="20" y="5" font-size="15">Stocks daily</text><g fill="#3267a4"><circle cx="654.4" r="4.5"/><circle cx="683.8" r="4.5"/><circle cx="713.2" r="4.5"/><circle cx="742.6" r="4.5"/><circle cx="772" r="4.5"/><circle cx="801.4" r="4.5"/><circle cx="830.8" r="4.5"/></g></g><g transform="translate(0 521)" opacity="1">
-        <path d="M184 0H890" stroke="#dce4ec"/><text x="20" y="5" font-size="15">Stock minutes</text><g fill="#3267a4"><circle cx="786.7" r="4.5"/></g></g><g transform="translate(0 550)" opacity="1">
-        <path d="M184 0H890" stroke="#dce4ec"/><text x="20" y="5" font-size="15">ETF auction</text><g fill="#a05278"><circle cx="461.34" r="4.5"/><circle cx="461.83" r="4.5"/><circle cx="462.32" r="4.5"/><circle cx="462.81" r="4.5"/><circle cx="654.4" r="4.5"/><circle cx="683.8" r="4.5"/><circle cx="713.2" r="4.5"/><circle cx="742.6" r="4.5"/><circle cx="772" r="4.5"/><circle cx="801.4" r="4.5"/><circle cx="830.8" r="4.5"/></g></g><g transform="translate(0 579)" opacity="1">
-        <path d="M184 0H890" stroke="#dce4ec"/><text x="20" y="5" font-size="15">ETF live</text><g fill="#a05278"><path d="M463.3 0H522.0999999999999M566.69 0H625" stroke="#a05278" stroke-width="8" stroke-linecap="round"/><circle cx="627.45" r="3"/></g></g><g transform="translate(0 608)" opacity="1">
-        <path d="M184 0H890" stroke="#dce4ec"/><text x="20" y="5" font-size="15">ETF daily</text><g fill="#a05278"><circle cx="654.4" r="4.5"/><circle cx="683.8" r="4.5"/><circle cx="713.2" r="4.5"/><circle cx="742.6" r="4.5"/><circle cx="772" r="4.5"/><circle cx="801.4" r="4.5"/><circle cx="830.8" r="4.5"/></g></g><g transform="translate(0 637)" opacity="1">
-        <path d="M184 0H890" stroke="#dce4ec"/><text x="20" y="5" font-size="15">ETF minutes</text><g fill="#a05278"><circle cx="786.7" r="4.5"/></g></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="880" viewBox="0 0 1240 880" fill="none" stroke-linejoin="round" stroke-linecap="round" role="img" aria-labelledby="title desc">
+  <title id="title">Tushare schedule</title>
+  <desc id="desc">Beijing time on a regular mainland trading day with the US winter schedule.</desc>
+  <style>
+    :root {
+      --text:#202933; --dim:#536578; --icon:#344453; --string:#445e87;
+      --accent:#096f66; --blue:#315faf; --amber:#aa5e10; --panel:#cbd6df; --conn:#90a1b1;
+    }
+    @media (prefers-color-scheme:dark) {
+      :root {
+        --text:#e1e7ee; --dim:#afc2d5; --icon:#ccd6e0; --string:#b0c6e6;
+        --accent:#7ddaca; --blue:#96bfff; --amber:#ffc279; --panel:#44576c; --conn:#73879a;
+      }
+    }
+    text { fill:var(--text); font:600 23px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif }
+    .heading { font-size:27px; font-weight:700; letter-spacing:-.55px }
+    .title { font-size:34px; font-weight:700; letter-spacing:-1px }
+    .note { font-size:19px; font-weight:500; fill:var(--dim) }
+    .code { font:19px ui-monospace,"SFMono-Regular",Menlo,Consolas,"Liberation Mono",monospace }
+    .strong { font-weight:700 }
+    .accent { fill:var(--accent) }
+    .string { fill:var(--string) }
+    .blue { fill:var(--blue) }
+    .amber { fill:var(--amber) }
+    .panel,.rule { stroke:var(--panel); stroke-width:1.7 }
+    .wire { stroke:var(--conn); stroke-width:2.2 }
+    .symbol { stroke:var(--icon); stroke-width:1.8 }
+    .flow { stroke:var(--highlight,var(--accent)); stroke-width:3.2; stroke-dasharray:6 11; opacity:0 }
+  </style>
+  <g transform="translate(19 12) scale(1.625)" class="symbol" style="stroke:var(--accent)"><path d="M22 12a10 10 0 1 1-20 0a10 10 0 1 1 20 0M12 6v6l4 2"/></g><text x="73" y="44" class="title" text-anchor="start">Tushare schedule</text><text x="1208" y="40" class="note" text-anchor="end" style="font-size:20px">Beijing time  ·  Regular sessions  ·  US winter hours</text><path d="M605.5 84v-9H835.19v9" class="wire"/><text x="720.34" y="100" class="note accent" text-anchor="middle">Protected window</text><path d="M238 149V865" class="rule"/><text x="238" y="136" class="code" text-anchor="middle" style="font-size:18px">00:00</text>
+  <path d="M356.13 149V865" class="rule"/><text x="356.13" y="136" class="code" text-anchor="middle" style="font-size:18px">03:00</text>
+  <path d="M474.25 149V865" class="rule"/><text x="474.25" y="136" class="code" text-anchor="middle" style="font-size:18px">06:00</text>
+  <path d="M592.38 149V865" class="rule"/><text x="592.38" y="136" class="code" text-anchor="middle" style="font-size:18px">09:00</text>
+  <path d="M710.5 149V865" class="rule"/><text x="710.5" y="136" class="code" text-anchor="middle" style="font-size:18px">12:00</text>
+  <path d="M828.63 149V865" class="rule"/><text x="828.63" y="136" class="code" text-anchor="middle" style="font-size:18px">15:00</text>
+  <path d="M946.75 149V865" class="rule"/><text x="946.75" y="136" class="code" text-anchor="middle" style="font-size:18px">18:00</text>
+  <path d="M1064.88 149V865" class="rule"/><text x="1064.88" y="136" class="code" text-anchor="middle" style="font-size:18px">21:00</text>
+  <path d="M1183 149V865" class="rule"/><text x="1183" y="136" class="code" text-anchor="middle" style="font-size:18px">24:00</text><g transform="translate(0 170)"><text x="18" y="6" class="" text-anchor="start" style="font-size:19px">Global indices</text><path d="M238 0H1183" class="rule"/><circle cx="238" r="4.5" fill="var(--amber)"/>
+  <circle cx="316.75" r="4.5" fill="var(--amber)"/>
+  <circle cx="395.5" r="4.5" fill="var(--amber)"/>
+  <circle cx="474.25" r="4.5" fill="var(--amber)"/>
+  <circle cx="553" r="4.5" fill="var(--amber)"/>
+  <circle cx="868" r="4.5" fill="var(--amber)"/>
+  <circle cx="946.75" r="4.5" fill="var(--amber)"/>
+  <circle cx="1025.5" r="4.5" fill="var(--amber)"/>
+  <circle cx="1104.25" r="4.5" fill="var(--amber)"/></g>
+  <g transform="translate(0 206)"><text x="18" y="6" class="" text-anchor="start" style="font-size:19px">US daily</text><path d="M238 0H1183" class="rule"/><circle cx="434.88" r="4.5" fill="var(--blue)"/>
+  <circle cx="474.25" r="4.5" fill="var(--blue)"/>
+  <circle cx="513.63" r="4.5" fill="var(--blue)"/>
+  <circle cx="553" r="4.5" fill="var(--blue)"/>
+  <circle cx="592.38" r="4.5" fill="var(--blue)"/>
+  <circle cx="835.19" r="4.5" fill="var(--blue)"/></g>
+  <g transform="translate(0 242)"><text x="18" y="6" class="" text-anchor="start" style="font-size:19px">US financials</text><path d="M238 0H1183" class="rule"/><circle cx="838.47" r="4.5" fill="var(--blue)"/></g>
+  <g transform="translate(0 278)"><text x="18" y="6" class="" text-anchor="start" style="font-size:19px">US reference</text><path d="M238 0H1183" class="rule"/><circle cx="1002.53" r="4.5" fill="var(--blue)"/>
+  <circle cx="1041.91" r="4.5" fill="var(--blue)"/>
+  <circle cx="1081.28" r="4.5" fill="var(--blue)"/>
+  <circle cx="1120.66" r="4.5" fill="var(--blue)"/></g>
+  <g transform="translate(0 314)"><text x="18" y="6" class="" text-anchor="start" style="font-size:19px">HK reference</text><path d="M238 0H1183" class="rule"/><circle cx="490.66" r="4.5" fill="var(--string)"/>
+  <circle cx="530.03" r="4.5" fill="var(--string)"/>
+  <circle cx="569.41" r="4.5" fill="var(--string)"/>
+  <circle cx="602.22" r="4.5" fill="var(--string)"/></g>
+  <g transform="translate(0 350)"><text x="18" y="6" class="" text-anchor="start" style="font-size:19px">HK daily</text><path d="M238 0H1183" class="rule"/><circle cx="907.38" r="4.5" fill="var(--string)"/>
+  <circle cx="946.75" r="4.5" fill="var(--string)"/>
+  <circle cx="986.13" r="4.5" fill="var(--string)"/>
+  <circle cx="1025.5" r="4.5" fill="var(--string)"/>
+  <circle cx="1064.88" r="4.5" fill="var(--string)"/>
+  <circle cx="1104.25" r="4.5" fill="var(--string)"/></g>
+  <g transform="translate(0 386)"><text x="18" y="6" class="" text-anchor="start" style="font-size:19px">HK financials</text><path d="M238 0H1183" class="rule"/><circle cx="1104.25" r="4.5" fill="var(--string)"/></g>
+  <g transform="translate(0 422)"><text x="18" y="6" class="" text-anchor="start" style="font-size:19px">CN reference</text><path d="M238 0H1183" class="rule"/><circle cx="553" r="4.5" fill="var(--accent)"/>
+  <circle cx="592.38" r="4.5" fill="var(--accent)"/>
+  <circle cx="598.94" r="4.5" fill="var(--accent)"/>
+  <circle cx="868" r="4.5" fill="var(--accent)"/>
+  <circle cx="907.38" r="4.5" fill="var(--accent)"/>
+  <circle cx="946.75" r="4.5" fill="var(--accent)"/>
+  <circle cx="986.13" r="4.5" fill="var(--accent)"/>
+  <circle cx="1025.5" r="4.5" fill="var(--accent)"/>
+  <circle cx="1064.88" r="4.5" fill="var(--accent)"/>
+  <circle cx="1104.25" r="4.5" fill="var(--accent)"/></g>
+  <g transform="translate(0 458)"><text x="18" y="6" class="" text-anchor="start" style="font-size:19px">Index weights</text><path d="M238 0H1183" class="rule"/><circle cx="553" r="4.5" fill="var(--accent)"/>
+  <circle cx="592.38" r="4.5" fill="var(--accent)"/>
+  <circle cx="598.94" r="4.5" fill="var(--accent)"/>
+  <circle cx="868" r="4.5" fill="var(--accent)"/>
+  <circle cx="907.38" r="4.5" fill="var(--accent)"/>
+  <circle cx="946.75" r="4.5" fill="var(--accent)"/>
+  <circle cx="986.13" r="4.5" fill="var(--accent)"/>
+  <circle cx="1025.5" r="4.5" fill="var(--accent)"/>
+  <circle cx="1064.88" r="4.5" fill="var(--accent)"/>
+  <circle cx="1104.25" r="4.5" fill="var(--accent)"/></g>
+  <g transform="translate(0 494)"><text x="18" y="6" class="" text-anchor="start" style="font-size:19px">Observations</text><path d="M238 0H1183" class="rule"/><circle cx="553" r="4.5" fill="var(--accent)"/>
+  <circle cx="592.38" r="4.5" fill="var(--accent)"/>
+  <circle cx="598.94" r="4.5" fill="var(--accent)"/>
+  <circle cx="868" r="4.5" fill="var(--accent)"/>
+  <circle cx="907.38" r="4.5" fill="var(--accent)"/>
+  <circle cx="946.75" r="4.5" fill="var(--accent)"/>
+  <circle cx="986.13" r="4.5" fill="var(--accent)"/>
+  <circle cx="1025.5" r="4.5" fill="var(--accent)"/>
+  <circle cx="1064.88" r="4.5" fill="var(--accent)"/>
+  <circle cx="1104.25" r="4.5" fill="var(--accent)"/></g>
+  <g transform="translate(0 530)"><text x="18" y="6" class="" text-anchor="start" style="font-size:19px">Margin details</text><path d="M238 0H1183" class="rule"/><circle cx="575.97" r="4.5" fill="var(--blue)"/>
+  <circle cx="595.66" r="4.5" fill="var(--blue)"/>
+  <circle cx="868" r="4.5" fill="var(--blue)"/>
+  <circle cx="907.38" r="4.5" fill="var(--blue)"/>
+  <circle cx="946.75" r="4.5" fill="var(--blue)"/>
+  <circle cx="986.13" r="4.5" fill="var(--blue)"/>
+  <circle cx="1025.5" r="4.5" fill="var(--blue)"/>
+  <circle cx="1064.88" r="4.5" fill="var(--blue)"/>
+  <circle cx="1104.25" r="4.5" fill="var(--blue)"/></g>
+  <g transform="translate(0 566)"><text x="18" y="6" class="" text-anchor="start" style="font-size:19px">Stock premarket</text><path d="M238 0H1183" class="rule"/><circle cx="592.38" r="4.5" fill="var(--blue)"/>
+  <circle cx="595.66" r="4.5" fill="var(--blue)"/>
+  <circle cx="598.94" r="4.5" fill="var(--blue)"/>
+  <circle cx="602.22" r="4.5" fill="var(--blue)"/>
+  <circle cx="605.5" r="4.5" fill="var(--blue)"/>
+  <circle cx="608.78" r="4.5" fill="var(--blue)"/>
+  <circle cx="868" r="4.5" fill="var(--blue)"/>
+  <circle cx="907.38" r="4.5" fill="var(--blue)"/>
+  <circle cx="946.75" r="4.5" fill="var(--blue)"/>
+  <circle cx="986.13" r="4.5" fill="var(--blue)"/>
+  <circle cx="1025.5" r="4.5" fill="var(--blue)"/>
+  <circle cx="1064.88" r="4.5" fill="var(--blue)"/>
+  <circle cx="1104.25" r="4.5" fill="var(--blue)"/></g>
+  <g transform="translate(0 602)"><text x="18" y="6" class="" text-anchor="start" style="font-size:19px">Stock auction</text><path d="M238 0H1183" class="rule"/><circle cx="609.44" r="4.5" fill="var(--blue)"/>
+  <circle cx="610.09" r="4.5" fill="var(--blue)"/>
+  <circle cx="610.75" r="4.5" fill="var(--blue)"/>
+  <circle cx="611.41" r="4.5" fill="var(--blue)"/>
+  <circle cx="868" r="4.5" fill="var(--blue)"/>
+  <circle cx="907.38" r="4.5" fill="var(--blue)"/>
+  <circle cx="946.75" r="4.5" fill="var(--blue)"/>
+  <circle cx="986.13" r="4.5" fill="var(--blue)"/>
+  <circle cx="1025.5" r="4.5" fill="var(--blue)"/>
+  <circle cx="1064.88" r="4.5" fill="var(--blue)"/>
+  <circle cx="1104.25" r="4.5" fill="var(--blue)"/></g>
+  <g transform="translate(0 638)"><text x="18" y="6" class="" text-anchor="start" style="font-size:19px">Stock live</text><path d="M238 0H1183" class="rule"/><path d="M612.06 0H690.81" stroke="var(--blue)" stroke-width="8"/>
+  <path d="M750.53 0H828.63" stroke="var(--blue)" stroke-width="8"/>
+  <circle cx="831.91" r="4.5" fill="var(--blue)"/></g>
+  <g transform="translate(0 674)"><text x="18" y="6" class="" text-anchor="start" style="font-size:19px">Stocks daily</text><path d="M238 0H1183" class="rule"/><circle cx="868" r="4.5" fill="var(--blue)"/>
+  <circle cx="907.38" r="4.5" fill="var(--blue)"/>
+  <circle cx="946.75" r="4.5" fill="var(--blue)"/>
+  <circle cx="986.13" r="4.5" fill="var(--blue)"/>
+  <circle cx="1025.5" r="4.5" fill="var(--blue)"/>
+  <circle cx="1064.88" r="4.5" fill="var(--blue)"/>
+  <circle cx="1104.25" r="4.5" fill="var(--blue)"/></g>
+  <g transform="translate(0 710)"><text x="18" y="6" class="" text-anchor="start" style="font-size:19px">Stock minutes</text><path d="M238 0H1183" class="rule"/><circle cx="1045.19" r="4.5" fill="var(--blue)"/></g>
+  <g transform="translate(0 746)"><text x="18" y="6" class="" text-anchor="start" style="font-size:19px">ETF auction</text><path d="M238 0H1183" class="rule"/><circle cx="609.44" r="4.5" fill="var(--accent)"/>
+  <circle cx="610.09" r="4.5" fill="var(--accent)"/>
+  <circle cx="610.75" r="4.5" fill="var(--accent)"/>
+  <circle cx="611.41" r="4.5" fill="var(--accent)"/>
+  <circle cx="868" r="4.5" fill="var(--accent)"/>
+  <circle cx="907.38" r="4.5" fill="var(--accent)"/>
+  <circle cx="946.75" r="4.5" fill="var(--accent)"/>
+  <circle cx="986.13" r="4.5" fill="var(--accent)"/>
+  <circle cx="1025.5" r="4.5" fill="var(--accent)"/>
+  <circle cx="1064.88" r="4.5" fill="var(--accent)"/>
+  <circle cx="1104.25" r="4.5" fill="var(--accent)"/></g>
+  <g transform="translate(0 782)"><text x="18" y="6" class="" text-anchor="start" style="font-size:19px">ETF live</text><path d="M238 0H1183" class="rule"/><path d="M612.06 0H690.81" stroke="var(--accent)" stroke-width="8"/>
+  <path d="M750.53 0H828.63" stroke="var(--accent)" stroke-width="8"/>
+  <circle cx="831.91" r="4.5" fill="var(--accent)"/></g>
+  <g transform="translate(0 818)"><text x="18" y="6" class="" text-anchor="start" style="font-size:19px">ETF daily</text><path d="M238 0H1183" class="rule"/><circle cx="868" r="4.5" fill="var(--accent)"/>
+  <circle cx="907.38" r="4.5" fill="var(--accent)"/>
+  <circle cx="946.75" r="4.5" fill="var(--accent)"/>
+  <circle cx="986.13" r="4.5" fill="var(--accent)"/>
+  <circle cx="1025.5" r="4.5" fill="var(--accent)"/>
+  <circle cx="1064.88" r="4.5" fill="var(--accent)"/>
+  <circle cx="1104.25" r="4.5" fill="var(--accent)"/></g>
+  <g transform="translate(0 854)"><text x="18" y="6" class="" text-anchor="start" style="font-size:19px">ETF minutes</text><path d="M238 0H1183" class="rule"/><circle cx="1045.19" r="4.5" fill="var(--accent)"/></g>
+</svg>

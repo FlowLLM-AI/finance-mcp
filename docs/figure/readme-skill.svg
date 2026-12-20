@@ -1,47 +1,45 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="304" viewBox="0 0 1120 304" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="292" viewBox="0 0 1120 292" fill="none" stroke-linejoin="round" stroke-linecap="round" role="img" aria-labelledby="title desc">
   <title id="title">Which version could the agent see at 10:05?</title>
-  <desc id="desc">Example from the news field notes. The original arrived at 10:03. A 10:05 query must exclude the correction received at 10:09.</desc>
+  <desc id="desc">A query at 10:05 sees the first version. The correction arrived four minutes later.</desc>
   <style>
-    :root{color-scheme:light dark;--paper:#f6f9ff;--ink:#12284f;--dim:#4c6188;--edge:#d4e2fa;--blue:#275cd8;--good:#007560;--page:white}
-    @media(prefers-color-scheme:dark){:root{--paper:#0c1830;--ink:#edf6ff;--dim:#b6c9e8;--edge:#314872;--blue:#8bc7ff;--good:#6cf5cc;--page:#122548}}
-    text{font:500 22px system-ui,sans-serif;fill:var(--dim);letter-spacing:-.5px}
-    .time{font:650 25px ui-monospace,monospace;fill:var(--ink)}
-    .label{font-weight:680;font-size:26px;fill:var(--ink)}
-    .blue{fill:var(--blue)}.good{fill:var(--good)}
+    :root {
+      --text:#202933; --dim:#536578; --icon:#344453; --string:#445e87;
+      --accent:#096f66; --blue:#315faf; --amber:#aa5e10; --panel:#cbd6df; --conn:#90a1b1;
+    }
+    @media (prefers-color-scheme:dark) {
+      :root {
+        --text:#e1e7ee; --dim:#afc2d5; --icon:#ccd6e0; --string:#b0c6e6;
+        --accent:#7ddaca; --blue:#96bfff; --amber:#ffc279; --panel:#44576c; --conn:#73879a;
+      }
+    }
+    text { fill:var(--text); font:600 23px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif }
+    .heading { font-size:27px; font-weight:700; letter-spacing:-.55px }
+    .title { font-size:34px; font-weight:700; letter-spacing:-1px }
+    .note { font-size:19px; font-weight:500; fill:var(--dim) }
+    .code { font:19px ui-monospace,"SFMono-Regular",Menlo,Consolas,"Liberation Mono",monospace }
+    .strong { font-weight:700 }
+    .accent { fill:var(--accent) }
+    .string { fill:var(--string) }
+    .blue { fill:var(--blue) }
+    .amber { fill:var(--amber) }
+    .panel,.rule { stroke:var(--panel); stroke-width:1.7 }
+    .wire { stroke:var(--conn); stroke-width:2.2 }
+    .symbol { stroke:var(--icon); stroke-width:1.8 }
+    .flow { stroke:var(--highlight,var(--accent)); stroke-width:3.2; stroke-dasharray:6 11; opacity:0 }
+    @media(prefers-reduced-motion:no-preference){
+      .flow { animation:dash 1.4s linear infinite, active 16s ease-in-out var(--at) infinite }
+      .stage { animation:edge 16s ease-in-out var(--at) infinite }
+      .eyes { animation:blink 8s ease-in-out infinite }
+    }
+    @keyframes dash { to { stroke-dashoffset:-34 } }
+    @keyframes active { 0%,25%,100% { opacity:0 } 3%,22% { opacity:1 } }
+    @keyframes edge {
+      0%,25%,100% { stroke:var(--panel); stroke-width:1.7 }
+      3%,22% { stroke:var(--highlight,var(--accent)); stroke-width:2.5 }
+    }
+    @keyframes blink { 0%,46%,50%,100% { opacity:1 } 48% { opacity:0 } }
   </style>
-  <defs>
-    <linearGradient id="active" gradientUnits="userSpaceOnUse" x1="64" x2="560"><stop stop-color="#11c6a9"/><stop offset="1" stop-color="#3a7bfa"/></linearGradient>
-    <linearGradient id="cut" x2="1" y2="1"><stop stop-color="#0876e7"/><stop offset="1" stop-color="#6648e3"/></linearGradient>
-    <g id="sheet">
-      <rect x="0" y="0" width="316" height="100" rx="16" fill="var(--page)" stroke="var(--edge)"/>
-      <rect x="24" y="23" width="42" height="54" rx="7" stroke="currentColor" stroke-width="2" fill="currentColor" fill-opacity=".08"/>
-      <path d="M34 39h21m-21 10h21m-21 10h13" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
-    </g>
-  </defs>
-  <rect x="1" y="1" width="1118" height="302" rx="24" fill="var(--paper)" stroke="var(--edge)"/>
-  <rect x="21" y="21" width="539" height="262" rx="16" fill="#00c49d" opacity=".07"/>
-  <path d="M560 20V282" stroke="var(--blue)" stroke-width="2" stroke-dasharray="6 6"/>
-  <use href="#sheet" x="59" y="40" color="var(--good)"/>
-  <text x="146" y="82" class="label">Version 1</text>
-  <text x="146" y="114" class="good">First received</text>
-  <use href="#sheet" x="745" y="40" color="var(--dim)"/>
-  <text x="832" y="82" class="label">Version 2</text>
-  <text x="832" y="114">Correction</text>
-  <rect x="434" y="56" width="252" height="66" rx="33" fill="url(#cut)"/>
-  <text x="560" y="98" text-anchor="middle" class="time" style="fill:white">as_of 10:05</text>
-  <path d="M64 184H560" stroke="url(#active)" stroke-width="5" stroke-linecap="round"/>
-  <path d="M560 184H1058" stroke="var(--dim)" stroke-width="3" stroke-dasharray="7 7" opacity=".6"/>
-  <path d="M217 140v42M903 140v42" stroke="var(--edge)" stroke-width="2"/>
-  <circle cx="217" cy="184" r="9" fill="var(--good)"/>
-  <circle cx="560" cy="184" r="20" fill="var(--blue)" opacity=".14"/>
-  <circle cx="560" cy="184" r="10" fill="var(--blue)"/>
-  <circle cx="903" cy="184" r="8" fill="var(--paper)" stroke="var(--dim)" stroke-width="3"/>
-  <g text-anchor="middle">
-    <text class="time" x="217" y="227">10:03</text>
-    <text class="time" x="903" y="227">10:09</text>
-    <text x="217" y="260" class="good">Available</text>
-    <text x="903" y="260">Too late for this query</text>
-    <rect x="433" y="217" width="254" height="53" rx="13" fill="var(--page)" stroke="var(--edge)"/>
-    <text x="560" y="252" class="label blue">Use version 1</text>
-  </g>
+  <g transform="translate(196 22)"><text x="0" y="24" class="code strong accent" text-anchor="middle" style="font-size:28px">10:03</text><rect x="-32" y="44" width="64" height="64" rx="14" class="panel stage" style="--at:-16s;--highlight:var(--accent)"/><g transform="translate(-19 57) scale(1.5833)" class="symbol" style="stroke:var(--accent)"><path d="M5 2h9l5 5v15H5zM14 2v5h5M9 12h6m-6 4h4"/></g><text x="0" y="145" class="heading" text-anchor="middle" style="font-size:28px">Version 1</text><text x="0" y="177" class="note" text-anchor="middle" style="font-size:22px">First received</text><g transform="translate(34 76)"><g transform="rotate(0)"><path d="M0 0H288" class="wire"/><path d="M0 0H288" class="flow" style="--at:-16s;--highlight:var(--accent)"/><path d="M281 -7l7 7-7 7" class="wire"/></g></g></g>
+  <g transform="translate(560 22)"><text x="0" y="24" class="code strong blue" text-anchor="middle" style="font-size:28px">10:05</text><rect x="-32" y="44" width="64" height="64" rx="14" class="panel stage" style="--at:-12s;--highlight:var(--blue)"/><g transform="translate(-19 57) scale(1.5833)" class="symbol" style="stroke:var(--blue)"><path d="M17 10a7 7 0 1 1-14 0a7 7 0 1 1 14 0m-2 5 7 7"/></g><text x="0" y="145" class="heading" text-anchor="middle" style="font-size:28px">Query cutoff</text><text x="0" y="177" class="code blue" text-anchor="middle" style="font-size:22px">as_of</text><g transform="translate(34 76)"><g transform="rotate(0)"><path d="M0 0H288" class="wire"/><path d="M0 0H288" class="flow" style="--at:-12s;--highlight:var(--blue)"/><path d="M281 -7l7 7-7 7" class="wire"/></g></g></g>
+  <g transform="translate(924 22)"><text x="0" y="24" class="code strong amber" text-anchor="middle" style="font-size:28px">10:09</text><rect x="-32" y="44" width="64" height="64" rx="14" class="panel stage" style="--at:-8s;--highlight:var(--amber)"/><g transform="translate(-19 57) scale(1.5833)" class="symbol" style="stroke:var(--amber)"><path d="M13 5H4q-2 0-2 2v12q0 2 2 2h12q2 0 2-2v-5M8 16l1-4L19 2l3 3-10 10z"/></g><text x="0" y="145" class="heading" text-anchor="middle" style="font-size:28px">Version 2</text><text x="0" y="177" class="note" text-anchor="middle" style="font-size:22px">Correction received</text></g><path d="M18 226H1102" class="rule"/><text x="196" y="270" class="accent" text-anchor="middle">Available</text><text x="560" y="270" class="blue" text-anchor="middle">Use version 1</text><text x="924" y="270" class="amber" text-anchor="middle">After the cutoff</text>
 </svg>

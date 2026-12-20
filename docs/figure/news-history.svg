@@ -1,64 +1,47 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="444" viewBox="0 0 960 444" role="img" aria-labelledby="title desc">
-  <title id="title">Read news as it was known at a cutoff</title><desc id="desc">The article was published at 10:00 and received at 10:03. A 10:05 query sees version one. The correction arrived at 10:09.</desc>
-  <defs>
-    <style>
-      :root{color-scheme:light dark;--ink:#152c45;--mute:#526982;--edge:#cbd8e6;--wire:#93a8be;--blue:#3266ce;--teal:#007969;--bluebg:#edf4ff;--tealbg:#e2f7f1;--paper:#fff;--soft:#f5f8fc}
-      @media(prefers-color-scheme:dark){:root{--ink:#eaf3fc;--mute:#adc1d6;--edge:#364e68;--wire:#6885a0;--blue:#8db7ff;--teal:#5ce2bc;--bluebg:#192e51;--tealbg:#0f3939;--paper:#0d1b2b;--soft:#142436}}
-      text{font:500 18px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;fill:var(--ink);font-variant-numeric:tabular-nums}
-      .title{font-size:28px;font-weight:700;letter-spacing:-.85px}
-      .bold{font-weight:650;font-size:22px;letter-spacing:-.4px}
-      .mute{fill:var(--mute)}.small{font-size:16px}.blue{fill:var(--blue)}.teal{fill:var(--teal)}
-      .mono,.cap,.num{font-family:ui-monospace,Menlo,Consolas,"Liberation Mono",monospace}
-      .cap{font-size:14px;font-weight:600;letter-spacing:1.5px}.num{font-size:34px;font-weight:600;letter-spacing:-1.6px}
-      .line,.edge,.packet,.icon{stroke-linecap:round;stroke-linejoin:round;fill:none;stroke:var(--wire);stroke-width:1.9}
-      .edge{stroke:var(--edge);stroke-width:1.45}
-      .icon{stroke:var(--blue);stroke-width:2.6}
-      .packet{stroke:var(--blue);stroke-width:3.5;stroke-dasharray:12 105;opacity:0}
-      .reply{stroke:var(--teal)}
-      @media(prefers-reduced-motion:no-preference){
-        .packet{animation:run 9s var(--delay,0s) ease-in-out infinite}
-        .glow{animation:wake 9s var(--delay,0s) ease-in-out infinite}
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="412" viewBox="0 0 960 412" fill="none" stroke-linejoin="round" stroke-linecap="round" role="img" aria-labelledby="title desc">
+  <title id="title">Which version could the agent have seen?</title>
+  <desc id="desc">The first version arrived before the cutoff. The correction is visible in the latest view.</desc>
+  <style>
+    :root {
+      --text:#202933; --dim:#536578; --icon:#344453; --string:#445e87;
+      --accent:#096f66; --blue:#315faf; --amber:#aa5e10; --panel:#cbd6df; --conn:#90a1b1;
+    }
+    @media (prefers-color-scheme:dark) {
+      :root {
+        --text:#e1e7ee; --dim:#afc2d5; --icon:#ccd6e0; --string:#b0c6e6;
+        --accent:#7ddaca; --blue:#96bfff; --amber:#ffc279; --panel:#44576c; --conn:#73879a;
       }
-      @keyframes run{0%{stroke-dashoffset:12;opacity:0}2%,11%{opacity:1}14%,100%{stroke-dashoffset:-100;opacity:0}}
-      @keyframes wake{0%,29%,100%{opacity:0}5%,21%{opacity:1}}
-
-    </style>
-  </defs>
-<text x="26" y="38" class="cap blue" text-anchor="start">01   /   NEWS HISTORY</text>
-<text x="26" y="81" class="title" text-anchor="start">Which version could the agent have seen?</text>
-<text x="925" y="38" class="mute mono small" text-anchor="end">Example  /  UTC+8</text>
-<rect x="27" y="114" width="527" height="188" rx="14" fill="var(--tealbg)" stroke="none" stroke-width="1.6" />
-<rect x="558" y="114" width="375" height="188" rx="14" fill="var(--soft)" stroke="none" stroke-width="1.6" />
-<path d="M55 209H903" class="line" />
-<path d="M895 202L904 209L895 216" class="line" />
-<path d="M556 106V120M556 181V238M556 272V312" class="icon" stroke-dasharray="4 7" style="stroke-width:2"/>
-<text x="120" y="154" class="bold mute" text-anchor="middle">10:00</text>
-<text x="120" y="183" class="small mute" text-anchor="middle">Published</text>
-<circle cx="120" cy="209" r="9" fill="var(--mute)"/>
-<circle cx="120" cy="209" r="3" fill="var(--paper)"/>
-<text x="120" y="260" class="small mute" text-anchor="middle">Source time</text>
-<text x="353" y="154" class="bold teal" text-anchor="middle">10:03</text>
-<text x="353" y="183" class="small teal" text-anchor="middle">Version 1</text>
-<circle cx="353" cy="209" r="9" fill="var(--teal)"/>
-<circle cx="353" cy="209" r="3" fill="var(--paper)"/>
-<text x="353" y="260" class="small teal" text-anchor="middle">First received</text>
-<text x="556" y="145" class="bold blue" text-anchor="middle">10:05</text>
-<text x="556" y="170" class="small blue" text-anchor="middle">Cutoff</text>
-<circle cx="556" cy="209" r="9" fill="var(--blue)"/>
-<circle cx="556" cy="209" r="3" fill="var(--paper)"/>
-<text x="556" y="260" class="small blue" text-anchor="middle">as_of</text>
-<text x="790" y="154" class="bold mute" text-anchor="middle">10:09</text>
-<text x="790" y="183" class="small mute" text-anchor="middle">Version 2</text>
-<circle cx="790" cy="209" r="9" fill="var(--mute)"/>
-<circle cx="790" cy="209" r="3" fill="var(--paper)"/>
-<text x="790" y="260" class="small mute" text-anchor="middle">Correction received</text>
-<rect x="27" y="341" width="429" height="74" rx="13" fill="var(--paper)" stroke="var(--edge)" stroke-width="1.6" />
-<rect x="479" y="341" width="454" height="74" rx="13" fill="var(--paper)" stroke="var(--edge)" stroke-width="1.6" />
-<text x="49" y="385" class="mono" text-anchor="start">as_of = 10:05</text>
-<rect x="308" y="361" width="126" height="34" rx="8" fill="var(--tealbg)" stroke="none" stroke-width="1.6" />
-<text x="371" y="384" class="mono small teal" text-anchor="middle">Version 1</text>
-<text x="503" y="385" class="mono" text-anchor="start">Latest view</text>
-<rect x="780" y="361" width="128" height="34" rx="8" fill="var(--bluebg)" stroke="none" stroke-width="1.6" />
-<text x="844" y="384" class="mono small blue" text-anchor="middle">Version 2</text>
-
+    }
+    text { fill:var(--text); font:600 23px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif }
+    .heading { font-size:27px; font-weight:700; letter-spacing:-.55px }
+    .title { font-size:34px; font-weight:700; letter-spacing:-1px }
+    .note { font-size:19px; font-weight:500; fill:var(--dim) }
+    .code { font:19px ui-monospace,"SFMono-Regular",Menlo,Consolas,"Liberation Mono",monospace }
+    .strong { font-weight:700 }
+    .accent { fill:var(--accent) }
+    .string { fill:var(--string) }
+    .blue { fill:var(--blue) }
+    .amber { fill:var(--amber) }
+    .panel,.rule { stroke:var(--panel); stroke-width:1.7 }
+    .wire { stroke:var(--conn); stroke-width:2.2 }
+    .symbol { stroke:var(--icon); stroke-width:1.8 }
+    .flow { stroke:var(--highlight,var(--accent)); stroke-width:3.2; stroke-dasharray:6 11; opacity:0 }
+    @media(prefers-reduced-motion:no-preference){
+      .flow { animation:dash 1.4s linear infinite, active 16s ease-in-out var(--at) infinite }
+      .stage { animation:edge 16s ease-in-out var(--at) infinite }
+      .eyes { animation:blink 8s ease-in-out infinite }
+    }
+    @keyframes dash { to { stroke-dashoffset:-34 } }
+    @keyframes active { 0%,25%,100% { opacity:0 } 3%,22% { opacity:1 } }
+    @keyframes edge {
+      0%,25%,100% { stroke:var(--panel); stroke-width:1.7 }
+      3%,22% { stroke:var(--highlight,var(--accent)); stroke-width:2.5 }
+    }
+    @keyframes blink { 0%,46%,50%,100% { opacity:1 } 48% { opacity:0 } }
+  </style>
+  <g transform="translate(19 10) scale(1.6667)" class="symbol" style="stroke:var(--accent)"><path d="M18 9h4v10a2 2 0 0 1-4 0V4H2v15a2 2 0 0 0 2 2h16M6 9h8m-8 4h8m-8 4h4"/></g><text x="75" y="43" class="title" text-anchor="start">Which version could the agent have seen?</text>
+  <g transform="translate(130.5 78)"><text x="0" y="24" class="code strong icon" text-anchor="middle" style="font-size:22px">10:00</text><rect x="-32" y="44" width="64" height="64" rx="14" class="panel stage" style="--at:-16s;--highlight:var(--icon)"/><g transform="translate(-19 57) scale(1.5833)" class="symbol" style="stroke:var(--icon)"><path d="M18 9h4v10a2 2 0 0 1-4 0V4H2v15a2 2 0 0 0 2 2h16M6 9h8m-8 4h8m-8 4h4"/></g><text x="0" y="145" class="heading" text-anchor="middle" style="font-size:23px">Published</text><text x="0" y="177" class="note" text-anchor="middle" style="font-size:18px">Source time</text><g transform="translate(34 76)"><g transform="rotate(0)"><path d="M0 0H157" class="wire"/><path d="M0 0H157" class="flow" style="--at:-16s;--highlight:var(--icon)"/><path d="M150 -7l7 7-7 7" class="wire"/></g></g></g>
+  <g transform="translate(363.5 78)"><text x="0" y="24" class="code strong accent" text-anchor="middle" style="font-size:22px">10:03</text><rect x="-32" y="44" width="64" height="64" rx="14" class="panel stage" style="--at:-12s;--highlight:var(--accent)"/><g transform="translate(-19 57) scale(1.5833)" class="symbol" style="stroke:var(--accent)"><path d="M5 2h9l5 5v15H5zM14 2v5h5M9 12h6m-6 4h4"/></g><text x="0" y="145" class="heading" text-anchor="middle" style="font-size:23px">Version 1</text><text x="0" y="177" class="note" text-anchor="middle" style="font-size:18px">First received</text><g transform="translate(34 76)"><g transform="rotate(0)"><path d="M0 0H157" class="wire"/><path d="M0 0H157" class="flow" style="--at:-12s;--highlight:var(--accent)"/><path d="M150 -7l7 7-7 7" class="wire"/></g></g></g>
+  <g transform="translate(596.5 78)"><text x="0" y="24" class="code strong blue" text-anchor="middle" style="font-size:22px">10:05</text><rect x="-32" y="44" width="64" height="64" rx="14" class="panel stage" style="--at:-8s;--highlight:var(--blue)"/><g transform="translate(-19 57) scale(1.5833)" class="symbol" style="stroke:var(--blue)"><path d="M17 10a7 7 0 1 1-14 0a7 7 0 1 1 14 0m-2 5 7 7"/></g><text x="0" y="145" class="heading" text-anchor="middle" style="font-size:23px">Query cutoff</text><text x="0" y="177" class="code blue" text-anchor="middle" style="font-size:18px">as_of</text><g transform="translate(34 76)"><g transform="rotate(0)"><path d="M0 0H157" class="wire"/><path d="M0 0H157" class="flow" style="--at:-8s;--highlight:var(--blue)"/><path d="M150 -7l7 7-7 7" class="wire"/></g></g></g>
+  <g transform="translate(829.5 78)"><text x="0" y="24" class="code strong amber" text-anchor="middle" style="font-size:22px">10:09</text><rect x="-32" y="44" width="64" height="64" rx="14" class="panel stage" style="--at:-4s;--highlight:var(--amber)"/><g transform="translate(-19 57) scale(1.5833)" class="symbol" style="stroke:var(--amber)"><path d="M13 5H4q-2 0-2 2v12q0 2 2 2h12q2 0 2-2v-5M8 16l1-4L19 2l3 3-10 10z"/></g><text x="0" y="145" class="heading" text-anchor="middle" style="font-size:23px">Version 2</text><text x="0" y="177" class="note" text-anchor="middle" style="font-size:18px">Correction received</text></g><text x="36" y="316" class="code blue strong" text-anchor="start" style="font-size:22px">as_of = 10:05</text><g transform="translate(234 308)"><g transform="rotate(0)"><path d="M0 0H48" class="wire"/><path d="M0 0H48" class="flow" style="--at:-8s;--highlight:var(--blue)"/><path d="M41 -7l7 7-7 7" class="wire"/></g></g><text x="302" y="316" class="accent" text-anchor="start">Version 1</text><text x="533" y="316" class="code" text-anchor="start" style="font-size:22px">Latest view</text><g transform="translate(708 308)"><g transform="rotate(0)"><path d="M0 0H48" class="wire"/><path d="M0 0H48" class="flow" style="--at:-4s;--highlight:var(--amber)"/><path d="M41 -7l7 7-7 7" class="wire"/></g></g><text x="778" y="316" class="amber" text-anchor="start">Version 2</text><path d="M20 352H940" class="rule"/><text x="480" y="391" class="note" text-anchor="middle">The first version arrived before the cutoff. The correction is visible in the latest view.</text>
 </svg>

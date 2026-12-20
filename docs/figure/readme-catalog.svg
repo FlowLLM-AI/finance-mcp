@@ -1,155 +1,46 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="444" viewBox="0 0 1120 444" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="359" viewBox="0 0 1120 359" fill="none" stroke-linejoin="round" stroke-linecap="round" role="img" aria-labelledby="title desc">
   <title id="title">301 financial data entries</title>
-  <desc id="desc">287 Tushare APIs, 5 Price datasets, 7 News feeds, 2 Calendars. Discover data, manage downloads and check the data guides.</desc>
+  <desc id="desc">287 Tushare APIs, 5 Price datasets, 7 News feeds, 2 Calendars</desc>
   <style>
-    :root{color-scheme:light dark}
-    text{font-family:Inter,-apple-system,BlinkMacSystemFont,Arial,sans-serif;font-weight:650;fill:#142b55;letter-spacing:-.45px}
-    .detail{font-weight:500;fill:#4e6286;letter-spacing:-.2px}
-    .panel{fill:#ffffff;stroke:#dce8ff}
-    @media(prefers-color-scheme:dark){.panel{fill:#101e3b;stroke:#38548b}text{fill:#f5faff}.detail{fill:#c2d3f6}}
-    .pulse{stroke-dasharray:12 116;stroke-dashoffset:12}
-    @media(prefers-reduced-motion:no-preference){
-      .pulse{animation:inbound 4s ease-in-out infinite}
-      .led{animation:blink 3s ease-in-out infinite}
-      .spark{animation:blink 5s ease-in-out infinite}
+    :root {
+      --text:#202933; --dim:#536578; --icon:#344453; --string:#445e87;
+      --accent:#096f66; --blue:#315faf; --amber:#aa5e10; --panel:#cbd6df; --conn:#90a1b1;
     }
-    @keyframes inbound{0%,12%{stroke-dashoffset:12}75%,100%{stroke-dashoffset:-100}}
-    @keyframes blink{50%{opacity:.18}}
+    @media (prefers-color-scheme:dark) {
+      :root {
+        --text:#e1e7ee; --dim:#afc2d5; --icon:#ccd6e0; --string:#b0c6e6;
+        --accent:#7ddaca; --blue:#96bfff; --amber:#ffc279; --panel:#44576c; --conn:#73879a;
+      }
+    }
+    text { fill:var(--text); font:600 23px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif }
+    .heading { font-size:27px; font-weight:700; letter-spacing:-.55px }
+    .title { font-size:34px; font-weight:700; letter-spacing:-1px }
+    .note { font-size:19px; font-weight:500; fill:var(--dim) }
+    .code { font:19px ui-monospace,"SFMono-Regular",Menlo,Consolas,"Liberation Mono",monospace }
+    .strong { font-weight:700 }
+    .accent { fill:var(--accent) }
+    .string { fill:var(--string) }
+    .blue { fill:var(--blue) }
+    .amber { fill:var(--amber) }
+    .panel,.rule { stroke:var(--panel); stroke-width:1.7 }
+    .wire { stroke:var(--conn); stroke-width:2.2 }
+    .symbol { stroke:var(--icon); stroke-width:1.8 }
+    .flow { stroke:var(--highlight,var(--accent)); stroke-width:3.2; stroke-dasharray:6 11; opacity:0 }
+    @media(prefers-reduced-motion:no-preference){
+      .flow { animation:dash 1.4s linear infinite, active 16s ease-in-out var(--at) infinite }
+      .stage { animation:edge 16s ease-in-out var(--at) infinite }
+      .eyes { animation:blink 8s ease-in-out infinite }
+    }
+    @keyframes dash { to { stroke-dashoffset:-34 } }
+    @keyframes active { 0%,25%,100% { opacity:0 } 3%,22% { opacity:1 } }
+    @keyframes edge {
+      0%,25%,100% { stroke:var(--panel); stroke-width:1.7 }
+      3%,22% { stroke:var(--highlight,var(--accent)); stroke-width:2.5 }
+    }
+    @keyframes blink { 0%,46%,50%,100% { opacity:1 } 48% { opacity:0 } }
   </style>
-  <defs>
-    <linearGradient id="steel" x2="1" y2="0"><stop offset="0.000" stop-color="#0c5ed6"/><stop offset="0.125" stop-color="#34c9f6"/><stop offset="0.250" stop-color="#128ae7"/><stop offset="0.375" stop-color="#1246d4"/><stop offset="0.500" stop-color="#142996"/><stop offset="0.625" stop-color="#18258b"/><stop offset="0.750" stop-color="#3420cf"/><stop offset="0.875" stop-color="#6e40f2"/><stop offset="1.000" stop-color="#2916a7"/></linearGradient>
-    <linearGradient id="edge" x2="1" y2="0"><stop offset="0.000" stop-color="#45ffff"/><stop offset="0.250" stop-color="#cefbff"/><stop offset="0.500" stop-color="#53caff"/><stop offset="0.750" stop-color="#69a0ff"/><stop offset="1.000" stop-color="#e0bfff"/></linearGradient>
-    <linearGradient id="glass" x2="1" y2="1"><stop offset="0.000" stop-color="#39fada"/><stop offset="0.250" stop-color="#0fd0f8"/><stop offset="0.500" stop-color="#1571f8"/><stop offset="0.750" stop-color="#3a41eb"/><stop offset="1.000" stop-color="#873ffc"/></linearGradient>
-    <linearGradient id="lower" x2="1" y2="0"><stop offset="0.000" stop-color="#38f0ff"/><stop offset="0.500" stop-color="#279fff"/><stop offset="1.000" stop-color="#7044ff"/></linearGradient>
-    <linearGradient id="candle" x2="1" y2="1"><stop offset="0.000" stop-color="#ffffff"/><stop offset="0.500" stop-color="#f8ffff"/><stop offset="1.000" stop-color="#a0f2ff"/></linearGradient>
-    <radialGradient id="glow"><stop stop-color="#268fff" stop-opacity=".62"/><stop offset="1" stop-color="#4688f7" stop-opacity="0"/></radialGradient>
-    <filter id="soft" x="-30%" y="-50%" width="160%" height="220%"><feDropShadow dx="1" dy="10" stdDeviation="12" flood-color="#113f9c" flood-opacity=".17"/></filter>
-    <filter id="shadow" x="-80%" y="-120%" width="260%" height="340%"><feGaussianBlur stdDeviation="14"/></filter>
-    <pattern id="grid" width="38" height="24" patternUnits="userSpaceOnUse"><path d="M0 0L38 24M38 0L0 24" stroke="white" stroke-opacity=".14" stroke-width="1"/></pattern>
-    <path id="star" d="M-23 0Q-1-1 0-20Q1-1 23 0Q1 1 0 20Q-1 1-23 0" fill="white"/>
-  </defs>
-  <style>
-    .canvas{fill:#f1f7ff;stroke:#d8e7fb}
-    .number{font-size:39px;letter-spacing:-1.8px;font-weight:700;fill:#2563e8}
-    .name{font-size:25px}.detail{font-size:20px}
-    .caption{font:600 17px ui-monospace,monospace;letter-spacing:1.5px;fill:#2e5085}
-    @media(prefers-color-scheme:dark){.canvas{fill:#0c1830;stroke:#26385c}.number{fill:#83bcff}.caption{fill:#b9dafe}}
-  </style>
-  <defs>
-    <pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle r="1" cx="10" cy="10" fill="#4f90df" opacity=".22"/></pattern>
-    <clipPath id="frame"><rect x="1" y="1" width="1118" height="442" rx="28"/></clipPath>
-  </defs>
-  <rect x="1" y="1" width="1118" height="442" rx="28" class="canvas"/>
-  <g clip-path="url(#frame)">
-    <rect width="1120" height="444" fill="url(#dots)"/>
-    <ellipse cx="560" cy="222" rx="415" ry="303" fill="url(#glow)" opacity=".44"/>
-    <g fill="none" stroke="#5799fe" stroke-width="1">
-      <circle cx="560" cy="220" r="164" stroke-opacity=".23" stroke-dasharray="none"/><circle cx="560" cy="220" r="203" stroke-opacity=".23" stroke-dasharray="4 7"/><circle cx="560" cy="220" r="242" stroke-opacity=".23" stroke-dasharray="none"/><circle cx="560" cy="220" r="281" stroke-opacity=".23" stroke-dasharray="4 7"/>
-    </g>
-  </g>
-  <g>
-    <path d="M361 123 h24 q15 0 25 12 L560 214" fill="none" stroke="#6699e5" stroke-opacity=".7" stroke-width="2"/>
-    <path d="M361 123 h24 q15 0 25 12 L560 214" pathLength="100" class="pulse" fill="none" stroke="#1371ed" stroke-width="4" stroke-linecap="round" style="animation-delay:-0s"/>
-    <g transform="translate(31 44)">
-      <rect width="330" height="158" rx="20" class="panel" filter="url(#soft)"/>
-      <text x="22" y="51" class="number">287</text>
-      <text x="103" y="49" class="name">Tushare APIs</text>
-      <path d="M4 20V10m6 10V4m6 16v-6m6 6V7" transform="translate(272 19) scale(1.55)" stroke="#1371ed" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M22 70H308" stroke="#8aacd9" stroke-opacity=".36"/>
-      <text x="22" y="103" class="detail">Stocks · ETFs · Indices</text>
-      <text x="22" y="132" class="detail">Financials · Macro · Rates</text>
-    </g></g>
-  <g>
-    <path d="M361 321 h24 q15 0 25 -12 L560 214" fill="none" stroke="#6699e5" stroke-opacity=".7" stroke-width="2"/>
-    <path d="M361 321 h24 q15 0 25 -12 L560 214" pathLength="100" class="pulse" fill="none" stroke="#e1870a" stroke-width="4" stroke-linecap="round" style="animation-delay:-0.8s"/>
-    <g transform="translate(31 242)">
-      <rect width="330" height="158" rx="20" class="panel" filter="url(#soft)"/>
-      <text x="22" y="51" class="number">5</text>
-      <text x="57" y="49" class="name">Price datasets</text>
-      <path d="M7 6h7a3 3 0 010 6H9m0-6v12m-2 0h8a3 3 0 000-6h-4m0-9v3m3-3v3m-3 12v3m3-3v3" transform="translate(272 19) scale(1.55)" stroke="#e1870a" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M22 70H308" stroke="#8aacd9" stroke-opacity=".36"/>
-      <text x="22" y="103" class="detail">BTC minutes &amp; daily bars</text>
-      <text x="22" y="132" class="detail">WTI · Gold · Silver</text>
-    </g></g>
-  <g>
-    <path d="M759 123 h-24 q-15 0 -25 12 L560 214" fill="none" stroke="#6699e5" stroke-opacity=".7" stroke-width="2"/>
-    <path d="M759 123 h-24 q-15 0 -25 12 L560 214" pathLength="100" class="pulse" fill="none" stroke="#008cb6" stroke-width="4" stroke-linecap="round" style="animation-delay:-1.6s"/>
-    <g transform="translate(759 44)">
-      <rect width="330" height="158" rx="20" class="panel" filter="url(#soft)"/>
-      <text x="22" y="51" class="number">7</text>
-      <text x="57" y="49" class="name">News feeds</text>
-      <path d="M4 4h14v15a2 2 0 004 0V9M4 4v15a2 2 0 002 2h14M8 9h6m-6 4h6m-6 4h3" transform="translate(272 19) scale(1.55)" stroke="#008cb6" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M22 70H308" stroke="#8aacd9" stroke-opacity=".36"/>
-      <text x="22" y="103" class="detail">CLS · NBS · Fed · ECB</text>
-      <text x="22" y="132" class="detail">HKMA · China News · CoinDesk</text>
-    </g></g>
-  <g>
-    <path d="M759 321 h-24 q-15 0 -25 -12 L560 214" fill="none" stroke="#6699e5" stroke-opacity=".7" stroke-width="2"/>
-    <path d="M759 321 h-24 q-15 0 -25 -12 L560 214" pathLength="100" class="pulse" fill="none" stroke="#7759ec" stroke-width="4" stroke-linecap="round" style="animation-delay:-2.4000000000000004s"/>
-    <g transform="translate(759 242)">
-      <rect width="330" height="158" rx="20" class="panel" filter="url(#soft)"/>
-      <text x="22" y="51" class="number">2</text>
-      <text x="57" y="49" class="name">Calendars</text>
-      <path d="M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2zM7 3v5m10-5v5M3 11h18m-13 5h2m4 0h2" transform="translate(272 19) scale(1.55)" stroke="#7759ec" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M22 70H308" stroke="#8aacd9" stroke-opacity=".36"/>
-      <text x="22" y="103" class="detail">NBS release schedule</text>
-      <text x="22" y="132" class="detail">FOMC meetings</text>
-    </g></g>
-  <g transform="translate(220 -60) scale(.85)">  <ellipse cx="406" cy="427" rx="139" ry="35" fill="#4253f9" opacity=".45" filter="url(#shadow)"/>
-  <g transform="translate(400 349)">
-    <path d="M-157 0a157 74 0 0 0 314 0v49a157 74 0 0 1-314 0Z" fill="url(#steel)" stroke="#5aa9f9"/>
-    <path d="M-157 0a157 74 0 0 0 314 0" transform="translate(0 44)" fill="none" stroke="url(#edge)" stroke-width="3"/>
-    <path d="M-157 0a157 74 0 0 0 314 0" transform="translate(0 50)" fill="none" stroke="#10108e" stroke-opacity=".7" stroke-width="3"/>
-    <path d="M-157 0a157 74 0 0 0 314 0" transform="translate(0 39)" fill="none" stroke="#fff" stroke-opacity=".38" stroke-width="1"/>
-    <path d="M-157 0a157 74 0 0 0 314 0" transform="translate(0 15)" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width="19"/>
-    <g fill="#86fff0"><circle cx="-84" cy="83" r="3.3" class="led" style="animation-delay:-2s"/><circle cx="-69" cy="86" r="3.3" class="led" style="animation-delay:-3s"/><circle cx="-54" cy="89" r="3.3" class="led" style="animation-delay:-4s"/></g>
-    <path d="M49 92q45-7 69-21" fill="none" stroke="#8acfff" stroke-width="5" stroke-dasharray="1 3"/>
-    <ellipse rx="157" ry="74" fill="url(#lower)" stroke="url(#edge)" stroke-width="3"/>
-    <ellipse rx="150" ry="68" fill="none" stroke="white" stroke-opacity=".45"/>
-    <ellipse rx="144" ry="64" fill="#0a116f" opacity=".68"/>
-  </g><g transform="translate(400 291)">
-    <path d="M-157 0a157 74 0 0 0 314 0v49a157 74 0 0 1-314 0Z" fill="url(#steel)" stroke="#5aa9f9"/>
-    <path d="M-157 0a157 74 0 0 0 314 0" transform="translate(0 44)" fill="none" stroke="url(#edge)" stroke-width="3"/>
-    <path d="M-157 0a157 74 0 0 0 314 0" transform="translate(0 50)" fill="none" stroke="#10108e" stroke-opacity=".7" stroke-width="3"/>
-    <path d="M-157 0a157 74 0 0 0 314 0" transform="translate(0 39)" fill="none" stroke="#fff" stroke-opacity=".38" stroke-width="1"/>
-    <path d="M-157 0a157 74 0 0 0 314 0" transform="translate(0 15)" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width="19"/>
-    <g fill="#86fff0"><circle cx="-84" cy="83" r="3.3" class="led" style="animation-delay:-1s"/><circle cx="-69" cy="86" r="3.3" class="led" style="animation-delay:-2s"/><circle cx="-54" cy="89" r="3.3" class="led" style="animation-delay:-3s"/></g>
-    <path d="M49 92q45-7 69-21" fill="none" stroke="#8acfff" stroke-width="5" stroke-dasharray="1 3"/>
-    <ellipse rx="157" ry="74" fill="url(#lower)" stroke="url(#edge)" stroke-width="3"/>
-    <ellipse rx="150" ry="68" fill="none" stroke="white" stroke-opacity=".45"/>
-    <ellipse rx="144" ry="64" fill="#0a116f" opacity=".68"/>
-  </g><g transform="translate(400 233)">
-    <path d="M-157 0a157 74 0 0 0 314 0v49a157 74 0 0 1-314 0Z" fill="url(#steel)" stroke="#5aa9f9"/>
-    <path d="M-157 0a157 74 0 0 0 314 0" transform="translate(0 44)" fill="none" stroke="url(#edge)" stroke-width="3"/>
-    <path d="M-157 0a157 74 0 0 0 314 0" transform="translate(0 50)" fill="none" stroke="#10108e" stroke-opacity=".7" stroke-width="3"/>
-    <path d="M-157 0a157 74 0 0 0 314 0" transform="translate(0 39)" fill="none" stroke="#fff" stroke-opacity=".38" stroke-width="1"/>
-    <path d="M-157 0a157 74 0 0 0 314 0" transform="translate(0 15)" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width="19"/>
-    <g fill="#86fff0"><circle cx="-84" cy="83" r="3.3" class="led" style="animation-delay:-0s"/><circle cx="-69" cy="86" r="3.3" class="led" style="animation-delay:-1s"/><circle cx="-54" cy="89" r="3.3" class="led" style="animation-delay:-2s"/></g>
-    <path d="M49 92q45-7 69-21" fill="none" stroke="#8acfff" stroke-width="5" stroke-dasharray="1 3"/>
-    <ellipse rx="157" ry="74" fill="url(#glass)" stroke="url(#edge)" stroke-width="3"/>
-    <ellipse rx="150" ry="68" fill="none" stroke="white" stroke-opacity=".45"/>
-    <ellipse rx="149" ry="67" fill="url(#grid)"/>
-    <path d="M-148-21Q-102-76 17-72" stroke="white" stroke-width="2" stroke-linecap="round" fill="none"/>
-  </g>
-  <g transform="translate(337 225)">
-    <rect x="-11" y="3" width="27" height="50" rx="6" fill="#033ec4"/>
-    <path d="M0-14V63" stroke="#e7ffff" stroke-width="6" stroke-linecap="round"/>
-    <rect x="-14" width="27" height="50" rx="5" fill="url(#candle)" stroke="white" stroke-width="2"/>
-  </g><g transform="translate(377 199)">
-    <rect x="-11" y="3" width="27" height="58" rx="6" fill="#033ec4"/>
-    <path d="M0-14V71" stroke="#e7ffff" stroke-width="6" stroke-linecap="round"/>
-    <rect x="-14" width="27" height="58" rx="5" fill="url(#candle)" stroke="white" stroke-width="2"/>
-  </g><g transform="translate(417 212)">
-    <rect x="-11" y="3" width="27" height="40" rx="6" fill="#033ec4"/>
-    <path d="M0-14V53" stroke="#e7ffff" stroke-width="6" stroke-linecap="round"/>
-    <rect x="-14" width="27" height="40" rx="5" fill="url(#candle)" stroke="white" stroke-width="2"/>
-  </g><g transform="translate(457 176)">
-    <rect x="-11" y="3" width="27" height="70" rx="6" fill="#033ec4"/>
-    <path d="M0-14V83" stroke="#e7ffff" stroke-width="6" stroke-linecap="round"/>
-    <rect x="-14" width="27" height="70" rx="5" fill="url(#candle)" stroke="white" stroke-width="2"/>
-  </g>
-  <use href="#star" x="277" y="187" class="spark"/><use href="#star" x="512" y="400" class="spark" style="animation-delay:-2s"/>
-</g>
-  <rect x="425" y="364" width="270" height="39" rx="19" class="canvas"/>
-  <text x="560" y="389" text-anchor="middle" class="caption">301 CATALOG ENTRIES</text>
+  <g transform="translate(321 8) scale(2.1667)" class="symbol" style="stroke:var(--icon)"><path d="M6 6h12q4 0 4 4v7q0 4-4 4H6q-4 0-4-4v-7q0-4 4-4zM12 6V2H9M0 12v3m24-3v3"/><path d="M8 12v3m8-3v3" class="eyes"/></g><text x="395" y="47" class="title" text-anchor="start">301 financial data entries</text><path d="M560 68Q560 85 543 85H160Q143 85 143 102V118" class="wire"/><path d="M560 68Q560 85 543 85H160Q143 85 143 102V118" class="flow" style="--at:-16s;--highlight:var(--accent)"/><g transform="translate(143 118)"><rect x="-127" y="0" width="254" height="215" rx="14" class="panel stage" style="--at:-16s;--highlight:var(--accent)"/><g transform="translate(-97 24) scale(1.875)" class="symbol" style="stroke:var(--accent)"><path d="M4 4v3m0 9v4M2 7h4v9H2zM12 2v3m0 7v5M10 5h4v7h-4zM20 7v4m0 8v3m-2-11h4v8h-4z"/></g><text x="-29" y="63" class="title" text-anchor="start" style="font-size:48px">287</text><text x="-99" y="105" class="heading" text-anchor="start" style="font-size:25px">Tushare APIs</text><path d="M-100 125H100" class="rule"/><text x="-99" y="160" class="note" text-anchor="start">Stocks, ETFs, indices</text><text x="-99" y="189" class="note" text-anchor="start">Macro data and rates</text></g>
+  <path d="M560 68Q560 85 543 85H438Q421 85 421 102V118" class="wire"/><path d="M560 68Q560 85 543 85H438Q421 85 421 102V118" class="flow" style="--at:-12s;--highlight:var(--accent)"/><g transform="translate(421 118)"><rect x="-127" y="0" width="254" height="215" rx="14" class="panel stage" style="--at:-12s;--highlight:var(--accent)"/><g transform="translate(-97 24) scale(1.875)" class="symbol" style="stroke:var(--accent)"><path d="M3 3v18h18M6 15l5-6 4 3 6-7"/></g><text x="-29" y="63" class="title" text-anchor="start" style="font-size:48px">5</text><text x="-99" y="105" class="heading" text-anchor="start" style="font-size:25px">Price datasets</text><path d="M-100 125H100" class="rule"/><text x="-99" y="160" class="note" text-anchor="start">BTC, WTI crude oil</text><text x="-99" y="189" class="note" text-anchor="start">Gold and silver</text></g>
+  <path d="M560 68Q560 85 577 85H682Q699 85 699 102V118" class="wire"/><path d="M560 68Q560 85 577 85H682Q699 85 699 102V118" class="flow" style="--at:-8s;--highlight:var(--accent)"/><g transform="translate(699 118)"><rect x="-127" y="0" width="254" height="215" rx="14" class="panel stage" style="--at:-8s;--highlight:var(--accent)"/><g transform="translate(-97 24) scale(1.875)" class="symbol" style="stroke:var(--accent)"><path d="M18 9h4v10a2 2 0 0 1-4 0V4H2v15a2 2 0 0 0 2 2h16M6 9h8m-8 4h8m-8 4h4"/></g><text x="-29" y="63" class="title" text-anchor="start" style="font-size:48px">7</text><text x="-99" y="105" class="heading" text-anchor="start" style="font-size:25px">News feeds</text><path d="M-100 125H100" class="rule"/><text x="-99" y="160" class="note" text-anchor="start">CLS, NBS, Fed, ECB</text><text x="-99" y="189" class="note" text-anchor="start">HKMA and more</text></g>
+  <path d="M560 68Q560 85 577 85H960Q977 85 977 102V118" class="wire"/><path d="M560 68Q560 85 577 85H960Q977 85 977 102V118" class="flow" style="--at:-4s;--highlight:var(--accent)"/><g transform="translate(977 118)"><rect x="-127" y="0" width="254" height="215" rx="14" class="panel stage" style="--at:-4s;--highlight:var(--accent)"/><g transform="translate(-97 24) scale(1.875)" class="symbol" style="stroke:var(--accent)"><path d="M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2zM7 3v5m10-5v5M3 11h18M7 16h2m5 0h2"/></g><text x="-29" y="63" class="title" text-anchor="start" style="font-size:48px">2</text><text x="-99" y="105" class="heading" text-anchor="start" style="font-size:25px">Calendars</text><path d="M-100 125H100" class="rule"/><text x="-99" y="160" class="note" text-anchor="start">NBS releases</text><text x="-99" y="189" class="note" text-anchor="start">FOMC meetings</text></g>
 </svg>

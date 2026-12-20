@@ -1,139 +1,60 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="800" height="596" viewBox="0 0 800 596" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="596" viewBox="0 0 800 596" fill="none" stroke-linejoin="round" stroke-linecap="round" role="img" aria-labelledby="title desc">
   <title id="title">One place for financial data</title>
-  <desc id="desc">Tushare — Stocks · ETFs · Index. Macro — CPI · GDP · Rates. Crypto — Binance · BTC. Commodities — WTI · Gold · Silver. News — CLS · Fed · ECB. Calendars — NBS · FOMC. Scheduled downloads flow into local storage.</desc>
+  <desc id="desc">Tushare — Stocks and ETFs. Macro — CPI and GDP. Crypto — Binance BTC. Commodities — Oil and metals. News — CLS and Fed. Calendars — NBS and FOMC. Finance MCP collects data in a local workspace.</desc>
   <style>
-    :root{color-scheme:light dark}
-    text{font-family:Inter,-apple-system,BlinkMacSystemFont,Arial,sans-serif;font-weight:650;fill:#142b55;letter-spacing:-.45px}
-    .detail{font-weight:500;fill:#4e6286;letter-spacing:-.2px}
-    .panel{fill:#ffffff;stroke:#dce8ff}
-    @media(prefers-color-scheme:dark){.panel{fill:#101e3b;stroke:#38548b}text{fill:#f5faff}.detail{fill:#c2d3f6}}
-    .pulse{stroke-dasharray:12 116;stroke-dashoffset:12}
-    @media(prefers-reduced-motion:no-preference){
-      .pulse{animation:inbound 4s ease-in-out infinite}
-      .led{animation:blink 3s ease-in-out infinite}
-      .spark{animation:blink 5s ease-in-out infinite}
+    :root {
+      --text:#202933; --dim:#536578; --icon:#344453; --string:#445e87;
+      --accent:#096f66; --blue:#315faf; --amber:#aa5e10; --panel:#cbd6df; --conn:#90a1b1;
     }
-    @keyframes inbound{0%,12%{stroke-dashoffset:12}75%,100%{stroke-dashoffset:-100}}
-    @keyframes blink{50%{opacity:.18}}
+    @media (prefers-color-scheme:dark) {
+      :root {
+        --text:#e1e7ee; --dim:#afc2d5; --icon:#ccd6e0; --string:#b0c6e6;
+        --accent:#7ddaca; --blue:#96bfff; --amber:#ffc279; --panel:#44576c; --conn:#73879a;
+      }
+    }
+    text { fill:var(--text); font:600 23px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif }
+    .heading { font-size:27px; font-weight:700; letter-spacing:-.55px }
+    .title { font-size:34px; font-weight:700; letter-spacing:-1px }
+    .note { font-size:19px; font-weight:500; fill:var(--dim) }
+    .code { font:19px ui-monospace,"SFMono-Regular",Menlo,Consolas,"Liberation Mono",monospace }
+    .strong { font-weight:700 }
+    .accent { fill:var(--accent) }
+    .string { fill:var(--string) }
+    .blue { fill:var(--blue) }
+    .amber { fill:var(--amber) }
+    .panel,.rule { stroke:var(--panel); stroke-width:1.7 }
+    .wire { stroke:var(--conn); stroke-width:2.2 }
+    .symbol { stroke:var(--icon); stroke-width:1.8 }
+    .flow { stroke:var(--highlight,var(--accent)); stroke-width:3.2; stroke-dasharray:6 11; opacity:0 }
+    @media(prefers-reduced-motion:no-preference){
+      .flow { animation:dash 1.4s linear infinite, active 16s ease-in-out var(--at) infinite }
+      .stage { animation:edge 16s ease-in-out var(--at) infinite }
+      .eyes { animation:blink 8s ease-in-out infinite }
+    }
+    @keyframes dash { to { stroke-dashoffset:-34 } }
+    @keyframes active { 0%,25%,100% { opacity:0 } 3%,22% { opacity:1 } }
+    @keyframes edge {
+      0%,25%,100% { stroke:var(--panel); stroke-width:1.7 }
+      3%,22% { stroke:var(--highlight,var(--accent)); stroke-width:2.5 }
+    }
+    @keyframes blink { 0%,46%,50%,100% { opacity:1 } 48% { opacity:0 } }
   </style>
-  <defs>
-    <linearGradient id="steel" x2="1" y2="0"><stop offset="0.000" stop-color="#0c5ed6"/><stop offset="0.125" stop-color="#34c9f6"/><stop offset="0.250" stop-color="#128ae7"/><stop offset="0.375" stop-color="#1246d4"/><stop offset="0.500" stop-color="#142996"/><stop offset="0.625" stop-color="#18258b"/><stop offset="0.750" stop-color="#3420cf"/><stop offset="0.875" stop-color="#6e40f2"/><stop offset="1.000" stop-color="#2916a7"/></linearGradient>
-    <linearGradient id="edge" x2="1" y2="0"><stop offset="0.000" stop-color="#45ffff"/><stop offset="0.250" stop-color="#cefbff"/><stop offset="0.500" stop-color="#53caff"/><stop offset="0.750" stop-color="#69a0ff"/><stop offset="1.000" stop-color="#e0bfff"/></linearGradient>
-    <linearGradient id="glass" x2="1" y2="1"><stop offset="0.000" stop-color="#39fada"/><stop offset="0.250" stop-color="#0fd0f8"/><stop offset="0.500" stop-color="#1571f8"/><stop offset="0.750" stop-color="#3a41eb"/><stop offset="1.000" stop-color="#873ffc"/></linearGradient>
-    <linearGradient id="lower" x2="1" y2="0"><stop offset="0.000" stop-color="#38f0ff"/><stop offset="0.500" stop-color="#279fff"/><stop offset="1.000" stop-color="#7044ff"/></linearGradient>
-    <linearGradient id="candle" x2="1" y2="1"><stop offset="0.000" stop-color="#ffffff"/><stop offset="0.500" stop-color="#f8ffff"/><stop offset="1.000" stop-color="#a0f2ff"/></linearGradient>
-    <radialGradient id="glow"><stop stop-color="#268fff" stop-opacity=".62"/><stop offset="1" stop-color="#4688f7" stop-opacity="0"/></radialGradient>
-    <filter id="soft" x="-30%" y="-50%" width="160%" height="220%"><feDropShadow dx="1" dy="10" stdDeviation="12" flood-color="#113f9c" flood-opacity=".17"/></filter>
-    <filter id="shadow" x="-80%" y="-120%" width="260%" height="340%"><feGaussianBlur stdDeviation="14"/></filter>
-    <pattern id="grid" width="38" height="24" patternUnits="userSpaceOnUse"><path d="M0 0L38 24M38 0L0 24" stroke="white" stroke-opacity=".14" stroke-width="1"/></pattern>
-    <path id="star" d="M-23 0Q-1-1 0-20Q1-1 23 0Q1 1 0 20Q-1 1-23 0" fill="white"/>
-  </defs>
-  <ellipse cx="400" cy="320" rx="360" ry="264" fill="url(#glow)" opacity=".6"/>
-  <g fill="none" stroke="#659ff7">
-    <ellipse cx="400" cy="298" rx="259" ry="175" stroke-dasharray="none" stroke-opacity=".21"/><ellipse cx="400" cy="298" rx="292" ry="204" stroke-dasharray="3 7" stroke-opacity=".53"/><ellipse cx="400" cy="298" rx="325" ry="233" stroke-dasharray="none" stroke-opacity=".21"/>
-    <path d="M287 94H294Q306 94 306 109V300" stroke-width="1.8" stroke-opacity=".75"/>
-    <path class="pulse" d="M287 94H294Q306 94 306 109V300" pathLength="100" stroke-linecap="round" stroke="#00c9ee" stroke-width="4" style="animation-delay:-0s"/><path d="M513 94H506Q494 94 494 109V300" stroke-width="1.8" stroke-opacity=".75"/>
-    <path class="pulse" d="M513 94H506Q494 94 494 109V300" pathLength="100" stroke-linecap="round" stroke="#8860fa" stroke-width="4" style="animation-delay:-0.6s"/><path d="M227 298H400" stroke-width="1.8" stroke-opacity=".75"/>
-    <path class="pulse" d="M227 298H400" pathLength="100" stroke-linecap="round" stroke="#00c9ee" stroke-width="4" style="animation-delay:-1.2s"/><path d="M573 298H400" stroke-width="1.8" stroke-opacity=".75"/>
-    <path class="pulse" d="M573 298H400" pathLength="100" stroke-linecap="round" stroke="#8860fa" stroke-width="4" style="animation-delay:-1.7999999999999998s"/><path d="M287 502H294Q306 502 306 487V300" stroke-width="1.8" stroke-opacity=".75"/>
-    <path class="pulse" d="M287 502H294Q306 502 306 487V300" pathLength="100" stroke-linecap="round" stroke="#00c9ee" stroke-width="4" style="animation-delay:-2.4s"/><path d="M513 502H506Q494 502 494 487V300" stroke-width="1.8" stroke-opacity=".75"/>
-    <path class="pulse" d="M513 502H506Q494 502 494 487V300" pathLength="100" stroke-linecap="round" stroke="#8860fa" stroke-width="4" style="animation-delay:-3s"/>
-  </g>
-  <ellipse cx="406" cy="427" rx="139" ry="35" fill="#4253f9" opacity=".45" filter="url(#shadow)"/>
-  <g transform="translate(400 349)">
-    <path d="M-157 0a157 74 0 0 0 314 0v49a157 74 0 0 1-314 0Z" fill="url(#steel)" stroke="#5aa9f9"/>
-    <path d="M-157 0a157 74 0 0 0 314 0" transform="translate(0 44)" fill="none" stroke="url(#edge)" stroke-width="3"/>
-    <path d="M-157 0a157 74 0 0 0 314 0" transform="translate(0 50)" fill="none" stroke="#10108e" stroke-opacity=".7" stroke-width="3"/>
-    <path d="M-157 0a157 74 0 0 0 314 0" transform="translate(0 39)" fill="none" stroke="#fff" stroke-opacity=".38" stroke-width="1"/>
-    <path d="M-157 0a157 74 0 0 0 314 0" transform="translate(0 15)" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width="19"/>
-    <g fill="#86fff0"><circle cx="-84" cy="83" r="3.3" class="led" style="animation-delay:-2s"/><circle cx="-69" cy="86" r="3.3" class="led" style="animation-delay:-3s"/><circle cx="-54" cy="89" r="3.3" class="led" style="animation-delay:-4s"/></g>
-    <path d="M49 92q45-7 69-21" fill="none" stroke="#8acfff" stroke-width="5" stroke-dasharray="1 3"/>
-    <ellipse rx="157" ry="74" fill="url(#lower)" stroke="url(#edge)" stroke-width="3"/>
-    <ellipse rx="150" ry="68" fill="none" stroke="white" stroke-opacity=".45"/>
-    <ellipse rx="144" ry="64" fill="#0a116f" opacity=".68"/>
-  </g><g transform="translate(400 291)">
-    <path d="M-157 0a157 74 0 0 0 314 0v49a157 74 0 0 1-314 0Z" fill="url(#steel)" stroke="#5aa9f9"/>
-    <path d="M-157 0a157 74 0 0 0 314 0" transform="translate(0 44)" fill="none" stroke="url(#edge)" stroke-width="3"/>
-    <path d="M-157 0a157 74 0 0 0 314 0" transform="translate(0 50)" fill="none" stroke="#10108e" stroke-opacity=".7" stroke-width="3"/>
-    <path d="M-157 0a157 74 0 0 0 314 0" transform="translate(0 39)" fill="none" stroke="#fff" stroke-opacity=".38" stroke-width="1"/>
-    <path d="M-157 0a157 74 0 0 0 314 0" transform="translate(0 15)" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width="19"/>
-    <g fill="#86fff0"><circle cx="-84" cy="83" r="3.3" class="led" style="animation-delay:-1s"/><circle cx="-69" cy="86" r="3.3" class="led" style="animation-delay:-2s"/><circle cx="-54" cy="89" r="3.3" class="led" style="animation-delay:-3s"/></g>
-    <path d="M49 92q45-7 69-21" fill="none" stroke="#8acfff" stroke-width="5" stroke-dasharray="1 3"/>
-    <ellipse rx="157" ry="74" fill="url(#lower)" stroke="url(#edge)" stroke-width="3"/>
-    <ellipse rx="150" ry="68" fill="none" stroke="white" stroke-opacity=".45"/>
-    <ellipse rx="144" ry="64" fill="#0a116f" opacity=".68"/>
-  </g><g transform="translate(400 233)">
-    <path d="M-157 0a157 74 0 0 0 314 0v49a157 74 0 0 1-314 0Z" fill="url(#steel)" stroke="#5aa9f9"/>
-    <path d="M-157 0a157 74 0 0 0 314 0" transform="translate(0 44)" fill="none" stroke="url(#edge)" stroke-width="3"/>
-    <path d="M-157 0a157 74 0 0 0 314 0" transform="translate(0 50)" fill="none" stroke="#10108e" stroke-opacity=".7" stroke-width="3"/>
-    <path d="M-157 0a157 74 0 0 0 314 0" transform="translate(0 39)" fill="none" stroke="#fff" stroke-opacity=".38" stroke-width="1"/>
-    <path d="M-157 0a157 74 0 0 0 314 0" transform="translate(0 15)" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width="19"/>
-    <g fill="#86fff0"><circle cx="-84" cy="83" r="3.3" class="led" style="animation-delay:-0s"/><circle cx="-69" cy="86" r="3.3" class="led" style="animation-delay:-1s"/><circle cx="-54" cy="89" r="3.3" class="led" style="animation-delay:-2s"/></g>
-    <path d="M49 92q45-7 69-21" fill="none" stroke="#8acfff" stroke-width="5" stroke-dasharray="1 3"/>
-    <ellipse rx="157" ry="74" fill="url(#glass)" stroke="url(#edge)" stroke-width="3"/>
-    <ellipse rx="150" ry="68" fill="none" stroke="white" stroke-opacity=".45"/>
-    <ellipse rx="149" ry="67" fill="url(#grid)"/>
-    <path d="M-148-21Q-102-76 17-72" stroke="white" stroke-width="2" stroke-linecap="round" fill="none"/>
-  </g>
-  <g transform="translate(337 225)">
-    <rect x="-11" y="3" width="27" height="50" rx="6" fill="#033ec4"/>
-    <path d="M0-14V63" stroke="#e7ffff" stroke-width="6" stroke-linecap="round"/>
-    <rect x="-14" width="27" height="50" rx="5" fill="url(#candle)" stroke="white" stroke-width="2"/>
-  </g><g transform="translate(377 199)">
-    <rect x="-11" y="3" width="27" height="58" rx="6" fill="#033ec4"/>
-    <path d="M0-14V71" stroke="#e7ffff" stroke-width="6" stroke-linecap="round"/>
-    <rect x="-14" width="27" height="58" rx="5" fill="url(#candle)" stroke="white" stroke-width="2"/>
-  </g><g transform="translate(417 212)">
-    <rect x="-11" y="3" width="27" height="40" rx="6" fill="#033ec4"/>
-    <path d="M0-14V53" stroke="#e7ffff" stroke-width="6" stroke-linecap="round"/>
-    <rect x="-14" width="27" height="40" rx="5" fill="url(#candle)" stroke="white" stroke-width="2"/>
-  </g><g transform="translate(457 176)">
-    <rect x="-11" y="3" width="27" height="70" rx="6" fill="#033ec4"/>
-    <path d="M0-14V83" stroke="#e7ffff" stroke-width="6" stroke-linecap="round"/>
-    <rect x="-14" width="27" height="70" rx="5" fill="url(#candle)" stroke="white" stroke-width="2"/>
-  </g>
-  <use href="#star" x="277" y="187" class="spark"/><use href="#star" x="512" y="400" class="spark" style="animation-delay:-2s"/>
-  <g transform="translate(65 54)">
-    <rect width="222" height="80" rx="19" class="panel" filter="url(#soft)"/>
-    <g transform="translate(13 20)">
-      <rect width="40" height="40" rx="13" fill="#1371ed" opacity=".11"/>
-      <path transform="translate(6 6) scale(1.15)" d="M4 20V10m6 10V4m6 16v-6m6 6V7" fill="none" stroke="#1371ed" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.1"/></g>
-    <text x="64" y="35" font-size="21">Tushare</text>
-    <text x="64" y="59" font-size="15" class="detail">Stocks · ETFs · Index</text>
-  </g><g transform="translate(513 54)">
-    <rect width="222" height="80" rx="19" class="panel" filter="url(#soft)"/>
-    <g transform="translate(13 20)">
-      <rect width="40" height="40" rx="13" fill="#6559ec" opacity=".11"/>
-      <path transform="translate(6 6) scale(1.15)" d="M2 9l10-6 10 6H2zm3 4v5m5-5v5m5-5v5m5-5v5M2 21h20" fill="none" stroke="#6559ec" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.1"/></g>
-    <text x="64" y="35" font-size="21">Macro</text>
-    <text x="64" y="59" font-size="15" class="detail">CPI · GDP · Rates</text>
-  </g><g transform="translate(5 258)">
-    <rect width="222" height="80" rx="19" class="panel" filter="url(#soft)"/>
-    <g transform="translate(13 20)">
-      <rect width="40" height="40" rx="13" fill="#e1870a" opacity=".11"/>
-      <path transform="translate(6 6) scale(1.15)" d="M7 6h7a3 3 0 010 6H9m0-6v12m-2 0h8a3 3 0 000-6h-4m0-9v3m3-3v3m-3 12v3m3-3v3" fill="none" stroke="#e1870a" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.1"/></g>
-    <text x="64" y="35" font-size="21">Crypto</text>
-    <text x="64" y="59" font-size="15" class="detail">Binance · BTC</text>
-  </g><g transform="translate(573 258)">
-    <rect width="222" height="80" rx="19" class="panel" filter="url(#soft)"/>
-    <g transform="translate(13 20)">
-      <rect width="40" height="40" rx="13" fill="#009d9c" opacity=".11"/>
-      <path transform="translate(6 6) scale(1.15)" d="M8 5h8l2 6H6zm-4 9h6l1 6H2zm10 0h6l2 6h-9z" fill="none" stroke="#009d9c" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.1"/></g>
-    <text x="64" y="35" font-size="21">Commodities</text>
-    <text x="64" y="59" font-size="15" class="detail">WTI · Gold · Silver</text>
-  </g><g transform="translate(65 462)">
-    <rect width="222" height="80" rx="19" class="panel" filter="url(#soft)"/>
-    <g transform="translate(13 20)">
-      <rect width="40" height="40" rx="13" fill="#008cb6" opacity=".11"/>
-      <path transform="translate(6 6) scale(1.15)" d="M4 4h14v15a2 2 0 004 0V9M4 4v15a2 2 0 002 2h14M8 9h6m-6 4h6m-6 4h3" fill="none" stroke="#008cb6" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.1"/></g>
-    <text x="64" y="35" font-size="21">News</text>
-    <text x="64" y="59" font-size="15" class="detail">CLS · Fed · ECB</text>
-  </g><g transform="translate(513 462)">
-    <rect width="222" height="80" rx="19" class="panel" filter="url(#soft)"/>
-    <g transform="translate(13 20)">
-      <rect width="40" height="40" rx="13" fill="#7759ec" opacity=".11"/>
-      <path transform="translate(6 6) scale(1.15)" d="M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2zM7 3v5m10-5v5M3 11h18m-13 5h2m4 0h2" fill="none" stroke="#7759ec" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.1"/></g>
-    <text x="64" y="35" font-size="21">Calendars</text>
-    <text x="64" y="59" font-size="15" class="detail">NBS · FOMC</text>
-  </g>
+  <g transform="translate(308 13) scale(2.25)" class="symbol" style="stroke:var(--icon)"><path d="M6 6h12q4 0 4 4v7q0 4-4 4H6q-4 0-4-4v-7q0-4 4-4zM12 6V2H9M0 12v3m24-3v3"/><path d="M8 12v3m8-3v3" class="eyes"/></g><text x="380" y="54" class="title" text-anchor="start" style="font-size:38px">Agents</text>
+  <path d="M400 72Q400 88 384 88H90Q75 88 75 103V110" class="wire"/><path d="M400 72Q400 88 384 88H90Q75 88 75 103V110" class="flow" style="--at:-16s;--highlight:var(--blue)"/>
+  <path d="M400 72Q400 88 384 88H220Q205 88 205 103V110" class="wire"/><path d="M400 72Q400 88 384 88H220Q205 88 205 103V110" class="flow" style="--at:-12s;--highlight:var(--blue)"/>
+  <path d="M400 72Q400 88 384 88H350Q335 88 335 103V110" class="wire"/><path d="M400 72Q400 88 384 88H350Q335 88 335 103V110" class="flow" style="--at:-8s;--highlight:var(--blue)"/>
+  <path d="M400 72Q400 88 416 88H450Q465 88 465 103V110" class="wire"/><path d="M400 72Q400 88 416 88H450Q465 88 465 103V110" class="flow" style="--at:-4s;--highlight:var(--blue)"/>
+  <path d="M400 72Q400 88 416 88H580Q595 88 595 103V110" class="wire"/><path d="M400 72Q400 88 416 88H580Q595 88 595 103V110" class="flow" style="--at:-16s;--highlight:var(--blue)"/>
+  <path d="M400 72Q400 88 416 88H710Q725 88 725 103V110" class="wire"/><path d="M400 72Q400 88 416 88H710Q725 88 725 103V110" class="flow" style="--at:-12s;--highlight:var(--blue)"/>
+  <g transform="translate(75 110)"><rect x="-39" y="0" width="78" height="78" rx="14" class="panel stage" style="--at:-16s;--highlight:var(--blue)"/><g transform="translate(-23 16) scale(1.9167)" class="symbol" style="stroke:var(--icon)"><path d="M4 4v3m0 9v4M2 7h4v9H2zM12 2v3m0 7v5M10 5h4v7h-4zM20 7v4m0 8v3m-2-11h4v8h-4z"/></g><text x="0" y="111" class="" text-anchor="middle" style="font-size:20px">Tushare</text></g>
+  <g transform="translate(205 110)"><rect x="-39" y="0" width="78" height="78" rx="14" class="panel stage" style="--at:-12s;--highlight:var(--blue)"/><g transform="translate(-23 16) scale(1.9167)" class="symbol" style="stroke:var(--icon)"><path d="M2 9l10-6 10 6H2zm3 3v6m5-6v6m5-6v6m5-6v6M2 21h20"/></g><text x="0" y="111" class="" text-anchor="middle" style="font-size:20px">Macro</text></g>
+  <g transform="translate(335 110)"><rect x="-39" y="0" width="78" height="78" rx="14" class="panel stage" style="--at:-8s;--highlight:var(--blue)"/><g transform="translate(-23 16) scale(1.9167)" class="symbol" style="stroke:var(--icon)"><path d="M6 5h8a3.5 3.5 0 0 1 0 7H9m0-7v14m-3 0h9a3.5 3.5 0 0 0 0-7h-2M10 2v3m4-3v3m-4 14v3m4-3v3"/></g><text x="0" y="111" class="" text-anchor="middle" style="font-size:20px">Crypto</text></g>
+  <g transform="translate(465 110)"><rect x="-39" y="0" width="78" height="78" rx="14" class="panel stage" style="--at:-4s;--highlight:var(--blue)"/><g transform="translate(-23 16) scale(1.9167)" class="symbol" style="stroke:var(--icon)"><path d="M8 4h8l2 6H6zm-4 9h6l1 6H2zm10 0h6l2 6h-9z"/></g><text x="0" y="111" class="" text-anchor="middle" style="font-size:20px">Commodities</text></g>
+  <g transform="translate(595 110)"><rect x="-39" y="0" width="78" height="78" rx="14" class="panel stage" style="--at:-16s;--highlight:var(--blue)"/><g transform="translate(-23 16) scale(1.9167)" class="symbol" style="stroke:var(--icon)"><path d="M18 9h4v10a2 2 0 0 1-4 0V4H2v15a2 2 0 0 0 2 2h16M6 9h8m-8 4h8m-8 4h4"/></g><text x="0" y="111" class="" text-anchor="middle" style="font-size:20px">News</text></g>
+  <g transform="translate(725 110)"><rect x="-39" y="0" width="78" height="78" rx="14" class="panel stage" style="--at:-12s;--highlight:var(--blue)"/><g transform="translate(-23 16) scale(1.9167)" class="symbol" style="stroke:var(--icon)"><path d="M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2zM7 3v5m10-5v5M3 11h18M7 16h2m5 0h2"/></g><text x="0" y="111" class="" text-anchor="middle" style="font-size:20px">Calendars</text></g>
+  <path d="M75 239Q75 256 92 256H708Q725 256 725 239M335 239V256M465 239V256M205 239V256M595 239V256" class="wire"/><path d="M75 239Q75 256 92 256H708Q725 256 725 239M335 239V256M465 239V256M205 239V256M595 239V256" class="flow" style="--at:-12s;--highlight:var(--accent)"/><g transform="translate(240 256)"><g transform="rotate(90)"><path d="M0 0H43" class="wire"/><path d="M0 0H43" class="flow" style="--at:-12s;--highlight:var(--accent)"/><path d="M36 -7l7 7-7 7" class="wire"/></g></g><rect x="22" y="310" width="435" height="222" rx="14" class="panel stage" style="--at:-8s;--highlight:var(--accent)"/><g transform="translate(44 326) scale(1.4167)" class="symbol" style="stroke:var(--accent)"><path d="M3 5l7 7-7 7m10 0h8"/></g><text x="92" y="353" class="heading" text-anchor="start">Finance MCP</text><text x="432" y="352" class="code accent" text-anchor="end" style="font-size:18px">CLI / MCP</text><path d="M42 372H437" class="rule"/><text x="45" y="411" class="code accent" text-anchor="start">$</text><text x="74" y="411" class="code" text-anchor="start">finance-mcp</text><text x="219" y="411" class="code string" text-anchor="start">news_catalog</text>
+  <text x="45" y="455" class="code accent" text-anchor="start">$</text><text x="74" y="455" class="code" text-anchor="start">finance-mcp</text><text x="219" y="455" class="code string" text-anchor="start">market_catalog</text>
+  <text x="45" y="499" class="code accent" text-anchor="start">$</text><text x="74" y="499" class="code" text-anchor="start">finance-mcp</text><text x="219" y="499" class="code string" text-anchor="start">tushare_catalog</text><g transform="translate(458 421)"><g transform="rotate(0)"><path d="M0 0H66" class="wire"/><path d="M0 0H66" class="flow" style="--at:-8s;--highlight:var(--accent)"/><path d="M59 -7l7 7-7 7" class="wire"/></g></g><rect x="534" y="310" width="244" height="222" rx="14" class="panel stage" style="--at:-4s;--highlight:var(--accent)"/><g transform="translate(554 326) scale(1.375)" class="symbol" style="stroke:var(--accent)"><path d="M2 6q0-2 2-2h5l3 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2zM2 10h20"/></g><text x="600" y="352" class="heading" text-anchor="start">Workspace</text><path d="M554 372H758" class="rule"/><text x="556" y="406" class="code accent strong" text-anchor="start" style="font-size:22px">resource/</text><path d="M567 420V506h17m-17-33h17m-17-33h17" class="wire"/><text x="594" y="446" class="code string" text-anchor="start" style="font-size:21px">news/</text>
+  <text x="594" y="479" class="code string" text-anchor="start" style="font-size:21px">market/</text>
+  <text x="594" y="512" class="code string" text-anchor="start" style="font-size:21px">tushare/</text>
 </svg>

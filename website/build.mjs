@@ -64,7 +64,7 @@ for (const lang of ['en', 'zh']) {
       const content = read(file)
       if (key === 'readme') {
         page.title = 'README'
-        // Replace the repository badges with the site navigation. Keep the original introduction.
+        // Use the site navigation in place of the repository links. Keep the original introduction.
         page.tagline = content.match(/<strong>([^<]+)<\/strong>/)?.[1].trim()
         if (!page.tagline) throw Error('Missing tagline in ' + file)
         page.body = page.tagline + '\n\n' +

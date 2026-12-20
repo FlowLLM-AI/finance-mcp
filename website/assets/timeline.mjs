@@ -38,7 +38,7 @@ export function marketForGroup(i) {
 }
 
 // Combine consecutive minutes in live feeds, keeping the final snapshot separate.
-function intervals(points) {
+export function intervals(points) {
   const spans = []
   for (const t of points) {
     const last = spans.at(-1)
@@ -63,25 +63,4 @@ export function track(points) {
 export function timeLabel(points, zh) {
   if (!points.length) return zh ? '休市' : 'Closed'
   return intervals(points).map(span => span.label).join(' · ')
-}
-
-export function chart(zh, open = true, winter = true, selected = '') {
-  const x = t => 184 + t * 0.49
-  const title = zh ? '北京时间  ·  常规交易日' : 'BEIJING TIME  ·  REGULAR SESSIONS'
-  const colors = {global:'#a45209',us:'#355cbf',hk:'#8970bc',cn:'#008275',stock:'#3267a4',etf:'#a05278'}
-  const label = zh ? '盘中保护' : 'Protected'
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 916 673" role="img" aria-label="${title}" font-family="system-ui,sans-serif" fill="#283952">
-    <rect width="916" height="673" rx="16" fill="#f7f9fc"/>
-    <text x="20" y="31" font-weight="650" font-size="14">${title}</text>
-    ${open ? `<rect x="${x(560)}" y="42" width="171.5" height="619" rx="7" fill="#e5f3f2"/><text x="${x(735)}" y="31" font-size="14" text-anchor="middle" fill="#007567">${label}</text>` : ''}
-    ${range(0,1440,180).map(t=>`<path d="M${x(t)} 69v589" stroke="#dce4ec"/><text x="${x(t)}" y="59" text-anchor="middle" font-size="14">${clock(t)}</text>`).join('')}
-    ${schedule(open,winter).map(([name,en,points],i) => {
-      const color = colors[marketForGroup(i)]
-      const active = !selected || points.some(t => clock(t) === selected)
-      const marks = points.length > 200
-        ? `<path d="M${x(570)} 0H${x(690)}M${x(781)} 0H${x(900)}" stroke="${color}" stroke-width="8" stroke-linecap="round"/><circle cx="${x(905)}" r="3"/>`
-        : points.map(t=>`<circle cx="${x(t)}" r="4.5"/>`).join('')
-      return `<g transform="translate(0 ${86+i*29})" opacity="${active ? 1 : .24}">
-        <path d="M184 0H890" stroke="#dce4ec"/><text x="20" y="5" font-size="15">${zh ? name : en}</text><g fill="${color}">${marks}</g></g>`
-    }).join('')}</svg>`
 }

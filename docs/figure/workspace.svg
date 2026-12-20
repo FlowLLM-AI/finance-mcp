@@ -1,47 +1,46 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="384" viewBox="0 0 960 384" role="img" aria-labelledby="title desc">
-  <title id="title">Where did my data go?</title><desc id="desc">Each branch manages its own state.</desc>
-  <defs>
-    <style>
-      :root{color-scheme:light dark;--ink:#152c45;--mute:#526982;--edge:#cbd8e6;--wire:#93a8be;--blue:#3266ce;--teal:#007969;--bluebg:#edf4ff;--tealbg:#e2f7f1;--paper:#fff;--soft:#f5f8fc}
-      @media(prefers-color-scheme:dark){:root{--ink:#eaf3fc;--mute:#adc1d6;--edge:#364e68;--wire:#6885a0;--blue:#8db7ff;--teal:#5ce2bc;--bluebg:#192e51;--tealbg:#0f3939;--paper:#0d1b2b;--soft:#142436}}
-      text{font:500 18px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;fill:var(--ink);font-variant-numeric:tabular-nums}
-      .title{font-size:28px;font-weight:700;letter-spacing:-.85px}
-      .bold{font-weight:650;font-size:22px;letter-spacing:-.4px}
-      .mute{fill:var(--mute)}.small{font-size:16px}.blue{fill:var(--blue)}.teal{fill:var(--teal)}
-      .mono,.cap,.num{font-family:ui-monospace,Menlo,Consolas,"Liberation Mono",monospace}
-      .cap{font-size:14px;font-weight:600;letter-spacing:1.5px}.num{font-size:34px;font-weight:600;letter-spacing:-1.6px}
-      .line,.edge,.packet,.icon{stroke-linecap:round;stroke-linejoin:round;fill:none;stroke:var(--wire);stroke-width:1.9}
-      .edge{stroke:var(--edge);stroke-width:1.45}
-      .icon{stroke:var(--blue);stroke-width:2.6}
-      .packet{stroke:var(--blue);stroke-width:3.5;stroke-dasharray:12 105;opacity:0}
-      .reply{stroke:var(--teal)}
-      @media(prefers-reduced-motion:no-preference){
-        .packet{animation:run 9s var(--delay,0s) ease-in-out infinite}
-        .glow{animation:wake 9s var(--delay,0s) ease-in-out infinite}
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="410" viewBox="0 0 960 410" fill="none" stroke-linejoin="round" stroke-linecap="round" role="img" aria-labelledby="title desc">
+  <title id="title">Where did my data go?</title>
+  <desc id="desc">Check coverage before retrying a missing partition.</desc>
+  <style>
+    :root {
+      --text:#202933; --dim:#536578; --icon:#344453; --string:#445e87;
+      --accent:#096f66; --blue:#315faf; --amber:#aa5e10; --panel:#cbd6df; --conn:#90a1b1;
+    }
+    @media (prefers-color-scheme:dark) {
+      :root {
+        --text:#e1e7ee; --dim:#afc2d5; --icon:#ccd6e0; --string:#b0c6e6;
+        --accent:#7ddaca; --blue:#96bfff; --amber:#ffc279; --panel:#44576c; --conn:#73879a;
       }
-      @keyframes run{0%{stroke-dashoffset:12;opacity:0}2%,11%{opacity:1}14%,100%{stroke-dashoffset:-100;opacity:0}}
-      @keyframes wake{0%,29%,100%{opacity:0}5%,21%{opacity:1}}
-
-    </style>
-  </defs>
-<rect x="1" y="1" width="958" height="382" rx="22" fill="var(--paper)" stroke="var(--edge)" stroke-width="1.6" />
-<text x="36" y="44" class="cap blue" text-anchor="start">FINANCE MCP   /   WORKSPACE</text>
-<text x="36" y="87" class="title" text-anchor="start">Where did my data go?</text>
-<text x="480" y="132" class="mono" text-anchor="middle">&lt;workspace&gt; / resource</text>
-<path d="M480 146V172M174 185V160H786V185M480 172V185" class="line" />
-<rect x="36" y="185" width="276" height="92" rx="12" fill="var(--bluebg)" stroke="none" stroke-width="1.6" />
-<text x="174" y="222" class="bold blue" text-anchor="middle">news/</text>
-<text x="174" y="253" class="small" text-anchor="middle">Source · receipt day</text>
-<text x="174" y="302" class="small mute" text-anchor="middle">JSONL · reader state</text>
-<rect x="342" y="185" width="276" height="92" rx="12" fill="var(--bluebg)" stroke="none" stroke-width="1.6" />
-<text x="480" y="222" class="bold blue" text-anchor="middle">market/</text>
-<text x="480" y="253" class="small" text-anchor="middle">Dataset · symbol</text>
-<text x="480" y="302" class="small mute" text-anchor="middle">Parquet · pending gaps</text>
-<rect x="648" y="185" width="276" height="92" rx="12" fill="var(--tealbg)" stroke="none" stroke-width="1.6" />
-<text x="786" y="222" class="bold teal" text-anchor="middle">tushare/</text>
-<text x="786" y="253" class="small" text-anchor="middle">Market · partition</text>
-<text x="786" y="302" class="small mute" text-anchor="middle">Independent storage</text>
-<path d="M36 318H924" class="edge" />
-<text x="36" y="358" class="mono small teal" text-anchor="start">Inspect coverage before retrying a missing partition.</text>
-
+    }
+    text { fill:var(--text); font:600 23px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif }
+    .heading { font-size:27px; font-weight:700; letter-spacing:-.55px }
+    .title { font-size:34px; font-weight:700; letter-spacing:-1px }
+    .note { font-size:19px; font-weight:500; fill:var(--dim) }
+    .code { font:19px ui-monospace,"SFMono-Regular",Menlo,Consolas,"Liberation Mono",monospace }
+    .strong { font-weight:700 }
+    .accent { fill:var(--accent) }
+    .string { fill:var(--string) }
+    .blue { fill:var(--blue) }
+    .amber { fill:var(--amber) }
+    .panel,.rule { stroke:var(--panel); stroke-width:1.7 }
+    .wire { stroke:var(--conn); stroke-width:2.2 }
+    .symbol { stroke:var(--icon); stroke-width:1.8 }
+    .flow { stroke:var(--highlight,var(--accent)); stroke-width:3.2; stroke-dasharray:6 11; opacity:0 }
+    @media(prefers-reduced-motion:no-preference){
+      .flow { animation:dash 1.4s linear infinite, active 16s ease-in-out var(--at) infinite }
+      .stage { animation:edge 16s ease-in-out var(--at) infinite }
+      .eyes { animation:blink 8s ease-in-out infinite }
+    }
+    @keyframes dash { to { stroke-dashoffset:-34 } }
+    @keyframes active { 0%,25%,100% { opacity:0 } 3%,22% { opacity:1 } }
+    @keyframes edge {
+      0%,25%,100% { stroke:var(--panel); stroke-width:1.7 }
+      3%,22% { stroke:var(--highlight,var(--accent)); stroke-width:2.5 }
+    }
+    @keyframes blink { 0%,46%,50%,100% { opacity:1 } 48% { opacity:0 } }
+  </style>
+  <g transform="translate(19 10) scale(1.6667)" class="symbol" style="stroke:var(--accent)"><path d="M2 6q0-2 2-2h5l3 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2zM2 10h20"/></g><text x="75" y="43" class="title" text-anchor="start">Where did my data go?</text>
+  <rect x="15" y="138" width="276" height="112" rx="14" class="panel stage" style="--at:-16s;--highlight:var(--accent)"/><g transform="translate(37 156) scale(1.4167)" class="symbol" style="stroke:var(--accent)"><path d="M2 6q0-2 2-2h5l3 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2zM2 10h20"/></g><text x="84" y="183" class="heading" text-anchor="start">Workspace</text><text x="39" y="222" class="code accent strong" text-anchor="start" style="font-size:23px">resource/</text><path d="M291 194h19q16 0 16 -16v-64q0 -16 16 -16h19" class="wire"/><path d="M291 194h19q16 0 16 -16v-64q0 -16 16 -16h19" class="flow" style="--at:-12s;--highlight:var(--accent)"/><path d="M354 91l7 7-7 7" class="wire"/><rect x="370" y="60" width="572" height="78" rx="14" class="panel stage" style="--at:-12s;--highlight:var(--accent)"/><g transform="translate(390 83) scale(1.3333)" class="symbol" style="stroke:var(--icon)"><path d="M2 6q0-2 2-2h5l3 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2zM2 10h20"/></g><text x="442" y="106" class="code accent strong" text-anchor="start" style="font-size:22px">news/</text><text x="606" y="94" class="" text-anchor="start" style="font-size:20px">Source and receipt day</text><text x="606" y="122" class="note" text-anchor="start">JSONL and reader state</text>
+  <path d="M291 194H361" class="wire"/><path d="M291 194H361" class="flow" style="--at:-8s;--highlight:var(--accent)"/><path d="M354 187l7 7-7 7" class="wire"/><rect x="370" y="156" width="572" height="78" rx="14" class="panel stage" style="--at:-8s;--highlight:var(--accent)"/><g transform="translate(390 179) scale(1.3333)" class="symbol" style="stroke:var(--icon)"><path d="M2 6q0-2 2-2h5l3 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2zM2 10h20"/></g><text x="442" y="202" class="code accent strong" text-anchor="start" style="font-size:22px">market/</text><text x="606" y="190" class="" text-anchor="start" style="font-size:20px">Dataset and symbol</text><text x="606" y="218" class="note" text-anchor="start">Parquet and pending gaps</text>
+  <path d="M291 194h19q16 0 16 16v64q0 16 16 16h19" class="wire"/><path d="M291 194h19q16 0 16 16v64q0 16 16 16h19" class="flow" style="--at:-4s;--highlight:var(--accent)"/><path d="M354 283l7 7-7 7" class="wire"/><rect x="370" y="252" width="572" height="78" rx="14" class="panel stage" style="--at:-4s;--highlight:var(--accent)"/><g transform="translate(390 275) scale(1.3333)" class="symbol" style="stroke:var(--icon)"><path d="M2 6q0-2 2-2h5l3 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2zM2 10h20"/></g><text x="442" y="298" class="code accent strong" text-anchor="start" style="font-size:22px">tushare/</text><text x="606" y="286" class="" text-anchor="start" style="font-size:20px">Market and partition</text><text x="606" y="314" class="note" text-anchor="start">Independent storage</text><path d="M20 350H940" class="rule"/><text x="480" y="389" class="note" text-anchor="middle">Check coverage before retrying a missing partition.</text>
 </svg>

@@ -1,13 +1,7 @@
 main { overflow:clip }
 .wrap { width:min(1190px,89%); margin:auto }
-.hero {
-  position:relative; isolation:isolate;
-  background:radial-gradient(ellipse 47% 78% at 71% 49%,#1768fa35,transparent),radial-gradient(ellipse 34% 52% at 90% 55%,#7137d02b,transparent)
-}
-.hero::before,.hero::after { content:""; position:absolute; inset:0; z-index:-1; pointer-events:none }
-.hero::before { background:radial-gradient(#73baff59 .9px,transparent 1px) center / 24px 24px; mask-image:radial-gradient(ellipse 58% 70% at 75% 50%,black,transparent) }
-.hero::after { background:url(streams.svg) center / 100% 100% no-repeat; opacity:.78 }
-[data-theme=light] .hero { background:radial-gradient(ellipse 48% 72% at 68% 43%,#a4d4ff6e,transparent),radial-gradient(ellipse 28% 66% at 93% 55%,#c0abff52,transparent),radial-gradient(ellipse 35% 59% at 48% 36%,#87f9f433,transparent),linear-gradient(165deg,#fff 24%,#f4faff 61%,#faf9ff 87%,#fff 97%) }
+.hero { position:relative; isolation:isolate }
+.hero::before { content:""; position:absolute; inset:0; z-index:-1; pointer-events:none; background:url(streams.svg) center / 100% 100% no-repeat; opacity:.32 }
 .hero .wrap { display:grid; grid-template-columns:44fr 56fr; align-items:center; min-height:clamp(570px,78svh,745px); padding:54px 0 67px }
 .headline { z-index:1; min-width:0 }
 .version { display:inline-flex; gap:11px; align-items:center; padding:6px 12px; background:color-mix(in srgb,var(--overlay) 69%,transparent); border:1px solid #639fe452; border-radius:30px; font:12px/1.45 var(--mono); color:var(--body) }
@@ -25,10 +19,10 @@ h1 span,h2 em { background:var(--gradient); color:transparent; background-clip:t
 .actions a:first-child { background:linear-gradient(110deg,#53f4cc,#52ceff); color:#101f3f; border-color:transparent; box-shadow:0 8px 28px #3285f12e }
 [data-theme=light] .actions a:first-child { background:linear-gradient(110deg,#0779ed,#315dff 60%,#5846ec); color:white }
 .actions a:hover,.skill-links a:hover { transform:translateY(-2px); box-shadow:0 8px 24px #176de224 }
-.flow { position:relative; width:109%; margin-left:-3%; min-width:0 }
+.flow { position:relative; width:102%; margin-left:1%; min-width:0 }
 main img { display:block; width:100%; height:auto }
-.area { position:absolute; left:var(--x); width:var(--w); border-radius:16px; transition:box-shadow .2s }
-.area:hover,.area:focus-visible { box-shadow:0 0 0 2px #508ffc95,0 8px 28px #2a86fe35 }
+.area { position:absolute; left:var(--x); width:var(--w); top:var(--y); height:var(--h); border-radius:16px; transition:box-shadow .2s }
+.area:hover,.area:focus-visible { box-shadow:inset 0 0 0 2px var(--link) }
 #motion { position:absolute; right:1%; bottom:0; padding:5px 9px; font-size:12px; color:var(--muted); border-radius:7px }
 #motion:hover { background:var(--hover); color:var(--link) }
 @media(prefers-reduced-motion:reduce) { #motion { display:none } }
@@ -57,7 +51,7 @@ h3 { font-size:21px; font-weight:630; line-height:1.45; letter-spacing:-.025em }
 #skill { background:none }
 .lessons small { color:var(--link); font:12px var(--mono); display:block; margin-bottom:8px }
 .lessons button:not([aria-pressed=true]) span { display:none }
-.note { padding:18px 24px; border:1px solid var(--border); border-radius:18px; box-shadow:0 12px 43px #2d5ad40e }
+.note { padding:18px 24px; border:1px solid var(--border); border-radius:14px }
 .skill-links { gap:10px; margin-top:28px }
 .skill-links a { font-size:15px; padding:10px 14px }
 #examples { margin-top:25px; border:1px solid var(--border); border-radius:14px; padding:19px }
@@ -67,6 +61,7 @@ h3 { font-size:21px; font-weight:630; line-height:1.45; letter-spacing:-.025em }
   .features,.metrics { grid-template-columns:1fr 1fr }
 }
 @media(max-width:920px) {
+  .hero::before { display:none }
   .hero .wrap { grid-template-columns:minmax(0,1fr); gap:16px; padding:49px 0 28px; min-height:0 }
   .hero .headline { text-align:center }
   .hero p { margin-inline:auto; max-width:34em }
@@ -76,7 +71,7 @@ h3 { font-size:21px; font-weight:630; line-height:1.45; letter-spacing:-.025em }
   .runbook { grid-template-columns:minmax(0,1fr) }
 }
 @media(max-width:540px) {
-  .area { left:var(--mx); width:var(--mw); border-radius:9px }
+  .area { left:var(--mx); width:var(--mw); top:var(--my); height:var(--mh); border-radius:9px }
   .hero .wrap { padding-top:32px; width:92% }
   .hero .headline { text-align:left; margin:0 2% }
   .hero p { margin-inline:0 }

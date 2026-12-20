@@ -7,18 +7,18 @@
 </p>
 
 <p align="center">
-  <a href="https://flowllm-ai.github.io/finance-mcp/docs/en/quickstart/"><img src="https://img.shields.io/badge/Python-3.11%2B-2577bd?style=flat-square&amp;logo=python&amp;logoColor=white" alt="Python 3.11+"></a>
-  <a href="https://pypi.org/project/finance-mcp/"><img src="https://img.shields.io/pypi/v/finance-mcp?style=flat-square&amp;logo=pypi&amp;logoColor=white" alt="PyPI version"></a>
-  <a href="https://pypi.org/project/finance-mcp/"><img src="https://img.shields.io/pypi/dm/finance-mcp?label=&amp;style=flat-square&amp;logo=pypi&amp;logoColor=white" alt="Monthly downloads"></a>
-  <a href="https://github.com/FlowLLM-AI/finance-mcp/graphs/commit-activity"><img src="https://img.shields.io/github/commit-activity/m/FlowLLM-AI/finance-mcp?style=flat-square&amp;logo=github&amp;logoColor=white" alt="GitHub monthly commits"></a>
-  <a href="https://github.com/FlowLLM-AI/finance-mcp/blob/main/LICENSE"><img src="https://img.shields.io/badge/-Apache--2.0-2577bd?style=flat-square&amp;logo=apache&amp;logoColor=white" alt="Apache 2.0"></a>
+  <a href="https://flowllm-ai.github.io/finance-mcp/docs/en/quickstart/">Python 3.11+</a> ·
+  <a href="https://pypi.org/project/finance-mcp/">PyPI version</a> ·
+  <a href="https://img.shields.io/pypi/dm/finance-mcp">Monthly downloads</a> ·
+  <a href="https://github.com/FlowLLM-AI/finance-mcp/graphs/commit-activity">Commit activity</a> ·
+  <a href="https://github.com/FlowLLM-AI/finance-mcp/blob/main/LICENSE">Apache 2.0</a>
   <br>
-  <a href="https://flowllm-ai.github.io/finance-mcp/docs/en/sources/"><img src="https://img.shields.io/badge/-Catalog-077ba2?style=flat-square&amp;logo=databricks&amp;logoColor=white" alt="Catalog"></a>
-  <a href="https://flowllm-ai.github.io/finance-mcp/docs/en/downloads/"><img src="https://img.shields.io/badge/-Downloads-00877d?style=flat-square&amp;logo=icloud&amp;logoColor=white" alt="Downloads"></a>
-  <a href="https://flowllm-ai.github.io/finance-mcp/docs/en/agents/"><img src="https://img.shields.io/badge/-Agent_Skill-6753d5?style=flat-square&amp;logo=github&amp;logoColor=white" alt="Agent Skill"></a>
-  <a href="https://flowllm-ai.github.io/finance-mcp/docs/en/quickstart/"><img src="https://img.shields.io/badge/-Quickstart-204574?style=flat-square&amp;logo=readthedocs&amp;logoColor=white" alt="Quickstart"></a>
-  <a href="https://flowllm-ai.github.io/finance-mcp/readme/"><img src="https://img.shields.io/badge/-English-2577bd?style=flat-square&amp;logo=googletranslate&amp;logoColor=white" alt="English"></a>
-  <a href="https://flowllm-ai.github.io/finance-mcp/zh/readme/"><img src="https://img.shields.io/badge/-%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-df8014?style=flat-square&amp;logo=googletranslate&amp;logoColor=white" alt="简体中文"></a>
+  <a href="https://flowllm-ai.github.io/finance-mcp/docs/en/sources/">Catalog</a> ·
+  <a href="https://flowllm-ai.github.io/finance-mcp/docs/en/downloads/">Downloads</a> ·
+  <a href="https://flowllm-ai.github.io/finance-mcp/docs/en/agents/">Agent Skill</a> ·
+  <a href="https://flowllm-ai.github.io/finance-mcp/docs/en/quickstart/">Quickstart</a> ·
+  <a href="https://flowllm-ai.github.io/finance-mcp/readme/">English</a> ·
+  <a href="https://flowllm-ai.github.io/finance-mcp/zh/readme/">简体中文</a>
 </p>
 
 ## Explore 301 financial data entries

@@ -1,52 +1,47 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="446" viewBox="0 0 960 446" role="img" aria-labelledby="title desc">
-  <title id="title">Two UTC files and a Shanghai daily bar</title><desc id="desc">A closed Shanghai day has 480 minutes in the previous UTC date and 960 in the next. Compare the aggregate to the independently downloaded daily bar.</desc>
-  <defs>
-    <style>
-      :root{color-scheme:light dark;--ink:#152c45;--mute:#526982;--edge:#cbd8e6;--wire:#93a8be;--blue:#3266ce;--teal:#007969;--bluebg:#edf4ff;--tealbg:#e2f7f1;--paper:#fff;--soft:#f5f8fc}
-      @media(prefers-color-scheme:dark){:root{--ink:#eaf3fc;--mute:#adc1d6;--edge:#364e68;--wire:#6885a0;--blue:#8db7ff;--teal:#5ce2bc;--bluebg:#192e51;--tealbg:#0f3939;--paper:#0d1b2b;--soft:#142436}}
-      text{font:500 18px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;fill:var(--ink);font-variant-numeric:tabular-nums}
-      .title{font-size:28px;font-weight:700;letter-spacing:-.85px}
-      .bold{font-weight:650;font-size:22px;letter-spacing:-.4px}
-      .mute{fill:var(--mute)}.small{font-size:16px}.blue{fill:var(--blue)}.teal{fill:var(--teal)}
-      .mono,.cap,.num{font-family:ui-monospace,Menlo,Consolas,"Liberation Mono",monospace}
-      .cap{font-size:14px;font-weight:600;letter-spacing:1.5px}.num{font-size:34px;font-weight:600;letter-spacing:-1.6px}
-      .line,.edge,.packet,.icon{stroke-linecap:round;stroke-linejoin:round;fill:none;stroke:var(--wire);stroke-width:1.9}
-      .edge{stroke:var(--edge);stroke-width:1.45}
-      .icon{stroke:var(--blue);stroke-width:2.6}
-      .packet{stroke:var(--blue);stroke-width:3.5;stroke-dasharray:12 105;opacity:0}
-      .reply{stroke:var(--teal)}
-      @media(prefers-reduced-motion:no-preference){
-        .packet{animation:run 9s var(--delay,0s) ease-in-out infinite}
-        .glow{animation:wake 9s var(--delay,0s) ease-in-out infinite}
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="449" viewBox="0 0 960 449" fill="none" stroke-linejoin="round" stroke-linecap="round" role="img" aria-labelledby="title desc">
+  <title id="title">One Shanghai day spans two UTC files</title>
+  <desc id="desc">Compare the 1,440 closed minutes with the official daily bar downloaded separately.</desc>
+  <style>
+    :root {
+      --text:#202933; --dim:#536578; --icon:#344453; --string:#445e87;
+      --accent:#096f66; --blue:#315faf; --amber:#aa5e10; --panel:#cbd6df; --conn:#90a1b1;
+    }
+    @media (prefers-color-scheme:dark) {
+      :root {
+        --text:#e1e7ee; --dim:#afc2d5; --icon:#ccd6e0; --string:#b0c6e6;
+        --accent:#7ddaca; --blue:#96bfff; --amber:#ffc279; --panel:#44576c; --conn:#73879a;
       }
-      @keyframes run{0%{stroke-dashoffset:12;opacity:0}2%,11%{opacity:1}14%,100%{stroke-dashoffset:-100;opacity:0}}
-      @keyframes wake{0%,29%,100%{opacity:0}5%,21%{opacity:1}}
-
-    </style>
-  </defs>
-<text x="26" y="38" class="cap blue" text-anchor="start">02   /   BTCUSDT</text>
-<text x="26" y="81" class="title" text-anchor="start">One Shanghai day spans two UTC files</text>
-<text x="930" y="38" class="mute mono small" text-anchor="end">Binance  /  Spot</text>
-<text x="25" y="153" class="bold" text-anchor="start">UTC</text>
-<text x="25" y="246" class="bold" text-anchor="start">Shanghai</text>
-<rect x="175" y="170" width="243" height="51" rx="8" fill="var(--bluebg)" stroke="none" stroke-width="1.6" />
-<text x="297" y="202" class="bold blue" text-anchor="middle">Dec 18</text>
-<rect x="175" y="262" width="243" height="50" rx="8" fill="var(--bluebg)" stroke="none" stroke-width="1.6" />
-<text x="297" y="293" class="mono blue" text-anchor="middle">480 minutes</text>
-<rect x="421" y="170" width="489" height="51" rx="8" fill="var(--tealbg)" stroke="none" stroke-width="1.6" />
-<text x="666" y="202" class="bold teal" text-anchor="middle">Dec 19</text>
-<rect x="421" y="262" width="489" height="50" rx="8" fill="var(--tealbg)" stroke="none" stroke-width="1.6" />
-<text x="666" y="293" class="mono teal" text-anchor="middle">960 minutes</text>
-<text x="174" y="150" class="mono mute" text-anchor="start">16:00</text>
-<text x="174" y="246" class="mono mute" text-anchor="start">00:00</text>
-<text x="420" y="150" class="mono mute" text-anchor="middle">00:00</text>
-<text x="420" y="246" class="mono mute" text-anchor="middle">08:00</text>
-<text x="912" y="150" class="mono mute" text-anchor="end">16:00</text>
-<text x="912" y="246" class="mono mute" text-anchor="end">24:00</text>
-<path d="M174 329V340H912V329" class="line" />
-<circle cx="420" cy="340" r="4" fill="var(--teal)"/>
-<path d="M543 340V361" class="line" />
-<rect x="220" y="361" width="646" height="58" rx="11" fill="var(--paper)" stroke="var(--edge)" stroke-width="1.6" />
-<text x="543" y="397" class="mono" text-anchor="middle">1,440 closed minutes  →  Check 1 official daily bar</text>
-
+    }
+    text { fill:var(--text); font:600 23px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif }
+    .heading { font-size:27px; font-weight:700; letter-spacing:-.55px }
+    .title { font-size:34px; font-weight:700; letter-spacing:-1px }
+    .note { font-size:19px; font-weight:500; fill:var(--dim) }
+    .code { font:19px ui-monospace,"SFMono-Regular",Menlo,Consolas,"Liberation Mono",monospace }
+    .strong { font-weight:700 }
+    .accent { fill:var(--accent) }
+    .string { fill:var(--string) }
+    .blue { fill:var(--blue) }
+    .amber { fill:var(--amber) }
+    .panel,.rule { stroke:var(--panel); stroke-width:1.7 }
+    .wire { stroke:var(--conn); stroke-width:2.2 }
+    .symbol { stroke:var(--icon); stroke-width:1.8 }
+    .flow { stroke:var(--highlight,var(--accent)); stroke-width:3.2; stroke-dasharray:6 11; opacity:0 }
+    @media(prefers-reduced-motion:no-preference){
+      .flow { animation:dash 1.4s linear infinite, active 16s ease-in-out var(--at) infinite }
+      .stage { animation:edge 16s ease-in-out var(--at) infinite }
+      .eyes { animation:blink 8s ease-in-out infinite }
+    }
+    @keyframes dash { to { stroke-dashoffset:-34 } }
+    @keyframes active { 0%,25%,100% { opacity:0 } 3%,22% { opacity:1 } }
+    @keyframes edge {
+      0%,25%,100% { stroke:var(--panel); stroke-width:1.7 }
+      3%,22% { stroke:var(--highlight,var(--accent)); stroke-width:2.5 }
+    }
+    @keyframes blink { 0%,46%,50%,100% { opacity:1 } 48% { opacity:0 } }
+  </style>
+  <g transform="translate(19 10) scale(1.6667)" class="symbol" style="stroke:var(--accent)"><path d="M6 5h8a3.5 3.5 0 0 1 0 7H9m0-7v14m-3 0h9a3.5 3.5 0 0 0 0-7h-2M10 2v3m4-3v3m-4 14v3m4-3v3"/></g><text x="75" y="43" class="title" text-anchor="start">One Shanghai day spans two UTC files</text>
+  <text x="18" y="128" class="heading" text-anchor="start">UTC</text><text x="18" y="300" class="heading" text-anchor="start" style="font-size:23px">Shanghai</text><rect x="160" y="81" width="244" height="96" rx="14" class="panel stage" style="--at:-16s;--highlight:var(--blue)"/><text x="282" y="119" class="heading blue" text-anchor="middle" style="font-size:24px">Dec 18</text><text x="282" y="154" class="code" text-anchor="middle" style="font-size:21px">480 minutes</text><path d="M160 236h244" class="wire"/><path d="M160 236h244" class="flow" style="--at:-8s;--highlight:var(--blue)"/>
+  <rect x="416" y="81" width="488" height="96" rx="14" class="panel stage" style="--at:-12s;--highlight:var(--accent)"/><text x="660" y="119" class="heading accent" text-anchor="middle" style="font-size:24px">Dec 19</text><text x="660" y="154" class="code" text-anchor="middle" style="font-size:21px">960 minutes</text><path d="M416 236h488" class="wire"/><path d="M416 236h488" class="flow" style="--at:-4s;--highlight:var(--accent)"/><text x="160" y="215" class="code string" text-anchor="middle" style="font-size:21px">16:00</text><path d="M160 224v25" class="wire"/><text x="160" y="272" class="code" text-anchor="middle" style="font-size:21px">00:00</text>
+  <text x="410" y="215" class="code string" text-anchor="middle" style="font-size:21px">00:00</text><path d="M410 224v25" class="wire"/><text x="410" y="272" class="code" text-anchor="middle" style="font-size:21px">08:00</text>
+  <text x="904" y="215" class="code string" text-anchor="middle" style="font-size:21px">16:00</text><path d="M904 224v25" class="wire"/><text x="904" y="272" class="code" text-anchor="middle" style="font-size:21px">24:00</text><path d="M160 292v2q0 14 14 14h344q14 0 14 14q0-14 14-14h344q14 0 14-14v-2" class="wire"/><text x="532" y="359" class="accent" text-anchor="middle">1 Shanghai daily bar</text><path d="M20 389H940" class="rule"/><text x="480" y="428" class="note" text-anchor="middle">Compare the 1,440 closed minutes with the official daily bar downloaded separately.</text>
 </svg>
