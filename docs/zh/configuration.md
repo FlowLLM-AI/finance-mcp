@@ -4,7 +4,7 @@
 
 [默认配置](../../finance_mcp/builtin/config/default.yaml)下，`finance-mcp start` 在 `127.0.0.1:8080` 提供数据服务，定时下载关闭。同一工作区切换示例前先停止服务。
 
-工作区根目录由 `workspace_dir` 决定。`resource_dir` 是根目录下的相对路径，默认值为 `resource`。例如 `finance-mcp start workspace_dir=/data/finance resource_dir=feeds` 会将数据分别写入 `/data/finance/feeds/tushare`、`/data/finance/feeds/cls_news` 和 `/data/finance/feeds/binance_klines`。
+工作区根目录由 `workspace_dir` 决定。`resource_dir` 是根目录下的相对路径，默认值为 `resource`。例如 `finance-mcp start workspace_dir=/data/finance resource_dir=feeds` 会将数据分别写入 `/data/finance/feeds/tushare`、`/data/finance/feeds/news` 和 `/data/finance/feeds/market`。
 
 ## 启动参数和客户端地址
 
@@ -31,10 +31,10 @@ finance-mcp start service.host=127.0.0.1 service.port=8090 workspace_dir=.financ
 ```sh
 export FLOWLLM_URL=http://127.0.0.1:8090
 finance-mcp health_check
-finance-mcp cls_news_read limit=5
+finance-mcp news_read source=cls limit=5
 ```
 
-MCP 地址相应变为 `http://127.0.0.1:8090/mcp`，HTTP 调用地址为 `http://127.0.0.1:8090/cls_news_read`。切回默认示例前，在启动目录执行 `finance-mcp daemon stop`，在客户端执行 `unset FLOWLLM_URL`。
+MCP 地址相应变为 `http://127.0.0.1:8090/mcp`，HTTP 调用地址为 `http://127.0.0.1:8090/news_read`。切回默认示例前，在启动目录执行 `finance-mcp daemon stop`，在客户端执行 `unset FLOWLLM_URL`。
 
 ## 什么时候需要 token
 
@@ -54,8 +54,8 @@ finance-mcp start service.host=127.0.0.1 service.port=8080
 
 ```sh
 export FLOWLLM_TOKEN="<same-private-token>"
-finance-mcp cls_news_read limit=5
-curl -H "Authorization: Bearer $FLOWLLM_TOKEN" --json '{"limit":5}' http://127.0.0.1:8080/cls_news_read
+finance-mcp news_read source=cls limit=5
+curl -H "Authorization: Bearer $FLOWLLM_TOKEN" --json '{"source":"cls","limit":5}' http://127.0.0.1:8080/news_read
 ```
 
 MCP 客户端选择 Streamable HTTP，连接 `http://127.0.0.1:8080/mcp`，把同一令牌填入 Bearer Token。缺少令牌或令牌错误会返回 HTTP 401。权限受限的用户只能看到获准的工具。SDK 在进程内执行，不经过服务鉴权。
@@ -66,34 +66,52 @@ MCP 客户端选择 Streamable HTTP，连接 `http://127.0.0.1:8080/mcp`，把�
 
 默认工作区是启动目录下的 `.finance-mcp/`。不同目录的命令要共用数据时，每次都传入相同的绝对路径 `workspace_dir`，包括启动服务和运行 `daemon` 命令。远程客户端使用服务端的工作区。
 
+## 升级已有任务
+
+同步更新客户端调用、角色授权和定时配置中的任务名。远程下载现在需要鉴权。
+
+| 原任务 | 新任务 | 选择范围 |
+| --- | --- | --- |
+| `cls_news_download` | `news_download` | `sources=["cls"]` |
+| `cls_news_read` | `news_read` | `source=cls` |
+| `binance_klines_download` | `market_download` | `datasets=["binance_1min"]`，可指定 `symbols=["BTCUSDT"]` |
+| `cls_news_cron` | `news_poll_cron` | 默认轮询多个新闻来源 |
+| `binance_klines_cron` | `market_minutes_cron` | 默认采集 BTCUSDT |
+
+新任务使用 `resource/news/` 和 `resource/market/`。原财联社和币安文件保留在旧目录，不会自动迁移。请按需补采历史数据，并从新目录重新建立阅读进度。
+
 ## 定时下载
 
 如果上一个示例还在运行，先在启动目录执行 `finance-mcp daemon stop`。
 
-以下启动参数让服务自动更新数据。另开终端运行 `finance-mcp cls_news_read limit=5` 查询已写入的快讯。
+以下启动参数让服务自动更新数据。另开终端运行 `finance-mcp news_read source=cls limit=5` 查询已写入的快讯。
 
 ```sh
-finance-mcp start jobs.cls_news_cron.enabled=true jobs.binance_klines_cron.enabled=true
+finance-mcp start jobs.news_poll_cron.enabled=true jobs.market_minutes_cron.enabled=true
 ```
 
 | 任务 | 启动时 | 后续执行 |
 | --- | --- | --- |
-| `cls_news_cron` | 更新一次财联社快讯 | 每 5 分钟一次 |
-| `binance_klines_cron` | 更新一次 BTCUSDT | 每分钟一次 |
+| `news_poll_cron` | cls, fed, ecb, hkma, chinanews, coindesk, nbs | `*/5 * * * *` |
+| `news_calendar_cron` | nbs_calendar, fomc_calendar | `5 6 * * *` |
+| `market_minutes_cron` | binance_1min | `* * * * *` |
+| `market_daily_cron` | binance_daily, wti_daily, metals_daily | `5 0,8,20 * * *` |
+| `market_check_cron` | BTC 校验和补缺 | `10 8 * * *` |
+| `market_spot_cron` | metals_spot | `*/5 * * * *` |
 
-只需要一种数据时，保留对应开关即可。调度按 `Asia/Shanghai` 运行，每次定时触发后随机等待 0 到 5 秒，再请求和写盘。分钟线文件仍按 UTC 日期划分。
+按北京时间调度。[新闻](news.md)按来源分频轮询，[行情](klines.md)分时段更新日线。金银默认关闭。
 
 ## 控制访问权限
 
 `jobs.<任务名>.enable_serve=false` 同时隐藏该任务的 CLI、HTTP 和 MCP 入口。它不影响 SDK 或定时任务。要保留接口但禁止匿名调用，可设置 `jobs.<任务名>.requires_auth=true`。
 
-没有配置令牌时，本机其他进程也能读取目录、调用快讯和币安任务。可以关闭两个公开下载接口，保留快讯查询和目录。
+本机匿名客户端可读本地数据。远程下载和实时报价需鉴权。以下命令可对所有客户端隐藏下载入口。
 
 ```sh
-finance-mcp start jobs.cls_news_download.enable_serve=false jobs.binance_klines_download.enable_serve=false
+finance-mcp start jobs.news_download.enable_serve=false jobs.market_download.enable_serve=false
 ```
 
-另开终端执行 `finance-mcp cls_news_read limit=5`。服务地址有变时，在 CLI 客户端设置 `FLOWLLM_URL`。MCP 地址在服务根地址后加 `/mcp`。
+另开终端执行 `finance-mcp news_read source=cls limit=5`。服务地址有变时，在 CLI 客户端设置 `FLOWLLM_URL`。MCP 地址在服务根地址后加 `/mcp`。
 
 需要认证时，启动前在服务端设置私密的 `FLOWLLM_TOKEN`。CLI 从同名变量读取令牌，HTTP 和 MCP 客户端用 Bearer 认证。变量名见 [example.env](../../example.env)。
 
@@ -103,7 +121,7 @@ finance-mcp start jobs.cls_news_download.enable_serve=false jobs.binance_klines_
 
 ```yaml
 jobs:
-  cls_news_cron:
+  news_poll_cron:
     enabled: true
 access:
   tokens:
@@ -114,7 +132,7 @@ access:
         health_check: {}
         build_skill: {}
         help: {}
-        cls_news_read: {targets: [cls_news]}
+        news_read: {targets: [cls]}
 ```
 
 执行 `finance-mcp start config=news.yaml`。将读者令牌交给客户端，作为客户端的 `FLOWLLM_TOKEN`。读者可以执行 `finance-mcp health_check`、`finance-mcp help` 和 `finance-mcp build_skill`，数据任务中只能查本地快讯，传入 `consumer` 也会推进阅读进度，临时查看时请省略这个参数。

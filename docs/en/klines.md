@@ -1,60 +1,35 @@
-# Binance minute candles
+# Market data and coverage
 
 [中文](../zh/klines.md)
 
-Run `finance-mcp start` in terminal A as shown in the [quickstart](quickstart.md). Run the commands below in terminal B. Files live in the **server’s workspace**. Local access needs no token by default. For a custom address or authentication, [configure the client](configuration.md) first.
-
-`binance_klines_download` saves closed one-minute spot candles and reports changed files. Run the pandas example in the server’s launch directory to read prices.
-
-## Update a symbol
+Run local downloads in the server launch directory. Remote downloads and live prices need authentication. `market_catalog` lists default symbols, units, keys, time zones and availability. Select one dataset when passing `symbols`.
 
 ```sh
-finance-mcp binance_klines_download
-finance-mcp binance_klines_download symbol=ETHUSDT days=7
+finance-mcp market_catalog
+finance-mcp start job=market_download 'datasets=["binance_1min","binance_daily","wti_daily"]'
+finance-mcp market_read dataset=binance_daily symbol=BTCUSDT days=7 'columns=["open_time","close"]'
+finance-mcp market_coverage dataset=binance_1min symbol=BTCUSDT days=1
+finance-mcp start job=market_realtime dataset=binance_daily 'symbols=["BTCUSDT"]'
 ```
 
-- The default symbol is `BTCUSDT`. With no date options, a new symbol starts with the last 24 hours. Subsequent calls overlap the last five saved minutes to catch corrections.
-- `days=7` refreshes the last 7 × 24 hours up to the current minute. The open candle is excluded.
-- `answer.rows` counts fetched rows, including overlaps. Fetching six rows may add just one. `answer.files` contains only rewritten files, relative to `.finance-mcp/resource/binance_klines/{symbol}/`.
+## Three BTC time windows
 
-## Read a full Shanghai day
+- `binance_daily` fetches official closed Shanghai days independently. Start with seven days. Update at 00:05 and retry gaps at 08:05 and 20:05 Shanghai time. Compare the last two closes for yesterday’s change.
+- `market_realtime` returns today’s Shanghai candle with `closed=false`. Compare its live close to today’s open. It stays out of historical files.
+- `binance_1min` starts with 24 hours and revisits five minutes each minute. A 24-hour change needs 1,441 consecutive closes. At 08:10 verify yesterday’s UTC minutes, repair gaps and compare a full Shanghai day against the daily bar.
 
-Files roll over at midnight UTC, which is 08:00 in Shanghai. For December 15 in Shanghai, combine eight hours from the December 14 file and sixteen from December 15.
+![A Shanghai day spans two UTC files](../figure/utc-day.svg)
 
-![The Shanghai day runs from December 14 at 16:00 UTC to December 15 at 16:00 UTC, split at midnight UTC.](../figure/utc-day.svg)
+## Oil and metals
 
-Download both UTC dates. The end date is exclusive.
+At 08:05 and 20:05 update `wti_daily` in USD per barrel. Use actual EIA Cushing spot observation dates from DataHub. A day with no quote yields `no_observation`, never a zero price.
 
-```sh
-finance-mcp binance_klines_download symbol=BTCUSDT start=2026-12-14 end=2026-12-16
-```
+Metals are off by default. Verify access and units before setting `FINANCE_METALS_ENABLED=1`. `metals_spot` stores XAU and XAG snapshots by quote time. `metals_daily` also requires `GOLD_API_KEY` for UTC daily OHLC. The workspace allows ten history requests per hour including retries.
 
-Convert to Shanghai time before selecting the date.
+## Storage and queries
 
-```python
-from pathlib import Path
+Under `resource/market/<dataset>/<symbol>/` daily bars use `YYYY.parquet` and intraday data uses `YYYY/YYYYMMDD.parquet`. The market root contains checksums and revisions in `.state/`, merged retry intervals in `.pending/` and logs in `.observations/`. Up to six previous annual files survive edits. `rows` includes overlap while `inserted` counts additions.
 
-import pandas as pd
+Reads and checks default to the latest stored day. Include `start` and exclude `end`. Reads return ascending timestamps and decimal strings. `offset` starts at zero, `limit` defaults to 2,000 with a maximum of 10,000. Coverage reports counts, gaps and checksum status by day. Irregular observations return `null` for completeness.
 
-root = Path(".finance-mcp/resource/binance_klines/BTCUSDT/2026/12")
-bars = pd.concat([pd.read_parquet(root / name) for name in ("14.parquet", "15.parquet")])
-local = bars.set_index("open_time").sort_index().tz_convert("Asia/Shanghai")
-day = local.loc["2026-12-15"]
-print(len(day), day.index.min(), day.index.max())
-```
-
-For this complete day, expect 1,440 rows from 00:00 through 23:59. A repeat download can leave `files` empty while both files remain readable.
-
-## Interpret the columns
-
-| Column | Meaning |
-| --- | --- |
-| `open_time` | UTC minute start. At 15:57:30 the latest closed candle can be labeled 15:56 |
-| `open`, `high`, `low`, `close` | Prices in the quote asset per unit of the base asset |
-| `volume`, `quote_volume` | Traded amounts in base and quote units, respectively |
-| `trade_count` | Number of trades in the minute |
-| `taker_buy_volume`, `taker_buy_quote_volume` | Taker buy amounts in base and quote units |
-
-The writer merges by `open_time` within each UTC day. A timestamp marks the start of the minute. To measure arrival delay, compare first observation with the end of that minute. A daily file’s modification time changes on later writes.
-
-[Field notes](../../finance_mcp/builtin/skills/finance-mcp/references/binance_klines.md) · [Job reference](tools.md) · [Documentation](index.md)
+[Job reference](tools.md) · [Schedules](configuration.md)

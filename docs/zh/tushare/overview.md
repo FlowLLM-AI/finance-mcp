@@ -4,7 +4,7 @@
 
 先取交易日历和股票名单，再下载一天的行情。下载时需要上游权限，读取本地文件无需上游令牌。以下示例适用于当前源码版，定时任务默认关闭。
 
-[查 287 个接口](catalog.md) · [看执行时间线](schedule.md) · [找本地文件](storage.md)
+[查 287 个接口](catalog.md) · [看执行时间线](schedule.md) · [工作区目录树](workspace.md) · [版本规则](storage.md)
 
 **升级到 0.2.2**　旧版 Connector 模块已移除。若使用过开发版 Tushare，请改用 `from finance_mcp import Market, Snapshot`，并在新的资源目录重新采集。旧文件不会自动迁移。详见[本地文件与版本](storage.md)。
 

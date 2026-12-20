@@ -134,17 +134,19 @@ test('the landing page, README and guide use the same local service examples', (
     const { blocks, sections } = pages.get(guide)
     const readme = pages.get(home + 'readme/')
     const landing = pages.get(home).blocks
+    assert.ok(landing.includes(`finance-mcp start job=news_download 'sources=["cls"]'`))
+    assert.ok(landing.includes(`finance-mcp start job=market_download 'datasets=["binance_1min"]'`))
     const steps = [
-      'python -m pip install -U "finance-mcp>=0.2.0"',
+      'python -m pip install .',
       'finance-mcp start',
-      'finance-mcp cls_news_read limit=5',
+      'finance-mcp news_read source=cls limit=5',
     ]
     assert.deepEqual(sections.map(s => blocks[s.firstBlock]), steps)
     assert.deepEqual(readme.blocks.slice(0, 3), steps)
     assert.deepEqual(landing.slice(-3), steps)
     assert.ok(readme.refs.some(([to]) => to === guide))
     assert.deepEqual(JSON.parse(blocks.find(code => code.startsWith('{'))), {
-      success: true, answer: { items: [] }, metadata: { job: 'cls_news_read' },
+      success: true, answer: { items: [] }, metadata: { job: 'news_read' },
     })
     const api = pages.get(`docs/${lang}/api/`).blocks
     assert.deepEqual(api.slice(0, 2), steps.slice(1))
@@ -163,23 +165,23 @@ test('each quickstart step has matching examples in the English and Chinese tabl
   assert.deepEqual(examples('zh'), en)
   assert.ok(en[0].includes('pip install .'))
   assert.ok(en[1].includes('finance-mcp start service.port=8090'))
-  assert.ok(en[1].includes('FLOWLLM_URL=http://127.0.0.1:8090 finance-mcp cls_news_read limit=5'))
-  assert.ok(en[2].includes('finance-mcp cls_news_read consumer=desk limit=5'))
+  assert.ok(en[1].includes('FLOWLLM_URL=http://127.0.0.1:8090 finance-mcp news_read source=cls limit=5'))
+  assert.ok(en[2].includes('finance-mcp news_read source=cls consumer=desk limit=5'))
 })
 
 test('each getting-started page has four copyable calls for the same job', () => {
   for (const [lang, home] of [['en', ''], ['zh', 'zh/']]) {
     const readme = pages.get(home + 'readme/').blocks
-    const start = readme.lastIndexOf('finance-mcp cls_news_read limit=5')
+    const start = readme.lastIndexOf('finance-mcp news_read source=cls limit=5')
     assert.ok(start >= 0)
     const examples = readme.slice(start, start + 4)
     assert.ok(examples[1].includes('FLOWLLM_URL'))
     assert.ok(examples[2].includes('FLOWLLM_URL') && examples[2].includes('FLOWLLM_TOKEN'))
     for (const code of examples.slice(1, 3)) assert.match(code, /"limit":\s*5/)
     assert.ok(examples[3].includes('limit=5'))
-    assert.ok(examples[1].startsWith('curl --json') && examples[1].includes('/cls_news_read'))
-    assert.ok(examples[2].includes('client.call_tool("cls_news_read"'))
-    assert.ok(examples[3].includes('async with FinanceMcpApp()') && examples[3].includes('app.call("cls_news_read"'))
+    assert.ok(examples[1].startsWith('curl --json') && examples[1].includes('/news_read'))
+    assert.ok(examples[2].includes('client.call_tool("news_read"'))
+    assert.ok(examples[3].includes('async with FinanceMcpApp()') && examples[3].includes('app.call("news_read"'))
     const quickstart = pages.get(`docs/${lang}/quickstart/`).blocks
     for (const code of examples) assert.ok(quickstart.includes(code), lang)
   }

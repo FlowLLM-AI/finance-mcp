@@ -2,32 +2,84 @@ presets: [tushare]
 timezone: Asia/Shanghai
 
 jobs:
-  cls_news_download:
-    description: Download new CLS news or refresh a date range.
+  market_catalog:
+    description: Discover free market datasets, symbols, units and time zones.
     enable_serve: true
+    steps: [{backend: market_catalog}]
+  market_download:
+    description: Download closed bars or daily observations, optionally for a date range.
+    enable_serve: true
+    requires_auth: true
     cancellable: true
-    steps: [{backend: cls_news_download_step}]
-  cls_news_read:
-    description: Read local CLS news. Providing a consumer advances its daily cursors.
+    steps: [{backend: market_download}]
+  market_realtime:
+    description: Fetch a live daily candle or store a timestamped metal quote.
     enable_serve: true
-    steps: [{backend: cls_news_read_step}]
-  cls_news_cron:
-    description: Download CLS news on startup and every five minutes.
-    enabled: false
-    backend: cron
-    cron: "*/5 * * * *"
-    init_steps: [{backend: cls_news_download_step}]
-    cron_steps: [{backend: cls_news_download_step, random_delay_seconds: 5}]
+    requires_auth: true
+    steps: [{backend: market_realtime}]
+  market_read:
+    description: Read archived market rows in ascending time order.
+    enable_serve: true
+    steps: [{backend: market_read}]
+  market_coverage:
+    description: Verify local market files and report missing intervals.
+    enable_serve: true
+    steps: [{backend: market_coverage}]
+  news_catalog:
+    description: List authorized news sources, schedules and last successful downloads.
+    enable_serve: true
+    steps: [{backend: news_catalog}]
+  news_download:
+    description: Refresh news or release calendars. Only CLS supports historical downloads.
+    enable_serve: true
+    requires_auth: true
+    cancellable: true
+    steps: [{backend: news_download}]
+  news_read:
+    description: Read news as of a cutoff or follow new versions by consumer or cursor.
+    enable_serve: true
+    steps: [{backend: news_read}]
 
-  binance_klines_download:
-    description: Download closed Binance spot candles at one-minute intervals, partitioned by UTC day.
-    enable_serve: true
-    cancellable: true
-    steps: [{backend: binance_klines_download_step}]
-  binance_klines_cron:
-    description: Download BTCUSDT candles on startup and every minute.
+  market_minutes_cron:
     enabled: false
     backend: cron
     cron: "* * * * *"
-    init_steps: [{backend: binance_klines_download_step}]
-    cron_steps: [{backend: binance_klines_download_step, random_delay_seconds: 5}]
+    init_steps: &minutes
+      - {backend: market_download, batch: {datasets: [binance_1min], symbols: &pairs [BTCUSDT]}}
+    cron_steps: *minutes
+  market_daily_cron:
+    enabled: false
+    backend: cron
+    cron: "5 0,8,20 * * *"
+    init_steps:
+      - {backend: market_download, batch: &daily {datasets: [binance_daily, wti_daily, metals_daily]}}
+    cron_steps:
+      - {backend: market_download, window: daily, batch: *daily}
+  market_check_cron:
+    enabled: false
+    backend: cron
+    cron: "10 8 * * *"
+    init_steps: &check
+      - {backend: market_download, window: check, batch: {datasets: [binance_1min], symbols: *pairs}}
+    cron_steps: *check
+  market_spot_cron:
+    enabled: false
+    backend: cron
+    cron: "*/5 * * * *"
+    init_steps: &spot
+      - {backend: market_realtime, batch: {dataset: metals_spot}}
+    cron_steps: *spot
+  news_calendar_cron:
+    enabled: false
+    backend: cron
+    cron: "5 6 * * *"
+    init_steps: &calendar
+      - {backend: news_download, sources: [nbs_calendar, fomc_calendar]}
+    cron_steps: *calendar
+  news_poll_cron:
+    enabled: false
+    backend: cron
+    cron: "*/5 * * * *"
+    init_steps: &poll
+      - {backend: news_download, sources: [cls, fed, ecb, hkma, chinanews, coindesk, nbs]}
+    cron_steps: *poll

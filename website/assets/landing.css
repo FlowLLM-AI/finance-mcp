@@ -60,7 +60,7 @@ p { color:var(--body); font-size:18px; line-height:1.64; text-wrap:pretty }
 .source-view { display:flex; align-items:center; flex-wrap:wrap; justify-content:space-between; gap:0 8px }
 .chart .code-block { width:100%; display:flex; flex-direction:row-reverse; align-items:center; justify-content:space-between; margin-top:12px; border-radius:9px }
 .chart .code-head { border:none; padding:4px }
-.chart pre { padding:10px 4px 10px 14px; font-size:13px }
+.chart pre { padding:10px 4px 10px 14px; font-size:13px; white-space:pre-wrap; overflow-wrap:anywhere }
 .chart::before,.chart::after { content:""; position:absolute; z-index:-1; inset:0; border-radius:inherit; pointer-events:none }
 .chart::before { background:var(--spectrum); inset:-1px; opacity:.36; filter:blur(25px) }
 .chart::after { background:var(--overlay) }

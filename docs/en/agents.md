@@ -29,16 +29,20 @@ finance-mcp build_skill language=en --output .finance-mcp/generated-skills/finan
 Excerpt from the generated `SKILL.md`
 
 ```markdown
-### `finance-mcp cls_news_read`
+### `finance-mcp news_read`
 
-Read local CLS news. Providing a consumer advances its daily cursors.
+Read news as of a cutoff or follow new versions by consumer or cursor.
 
 | Parameter | Type | Required | Default |
 |---|---|---|---|
 | `days` | integer | No | — |
 | `start` | string | No | — |
 | `end` | string | No | — |
+| `source` | string | Yes | — |
 | `consumer` | string | No | — |
+| `cursor` | string | No | — |
+| `as_of` | string | No | — |
+| `scheduled_day` | string | No | — |
 | `limit` | integer | No | — |
 ```
 
@@ -50,23 +54,23 @@ Copy the generated `.finance-mcp/generated-skills/finance-mcp/` folder to the ag
 
 | Interface | Setup | Test |
 | --- | --- | --- |
-| CLI | Make `finance-mcp` available in the agent’s environment and set the URL and token if needed | `finance-mcp cls_news_read limit=5` |
-| MCP | Streamable HTTP · `http://127.0.0.1:8080/mcp` · Set a Bearer token if required | `cls_news_read` · `{"limit":5}` |
+| CLI | Make `finance-mcp` available in the agent’s environment and set the URL and token if needed | `finance-mcp news_read source=cls limit=5` |
+| MCP | Streamable HTTP · `http://127.0.0.1:8080/mcp` · Set a Bearer token if required | `news_read` · `{"source":"cls","limit":5}` |
 
 If the service allows downloads, try this request.
 
 > Download the latest CLS news. Summarize five articles with timestamps and source links. Preserve my reading position.
 
-Check the call log for `cls_news_download` followed by `cls_news_read limit=5` without `consumer`. With read-only access, query saved data directly. If you started the service for this example, run `finance-mcp daemon stop` from the launch directory when finished.
+Check the call log for `news_download` followed by `news_read source=cls limit=5` without `consumer`. With read-only access, query saved data directly. If you started the service for this example, run `finance-mcp daemon stop` from the launch directory when finished.
 
 ## Local generation and the bundled skill
 
-To include the deployment address and parameter defaults, generate locally using the server configuration. Add `config=app.yaml` if needed. This requires no service or provider access. The Chinese guide uses Chinese headings and table headers while keeping Finance MCP job descriptions in English.
+To include the deployment address and non-sensitive parameter defaults, generate locally using the server configuration. Keep tokens in the agent’s environment. Add `config=app.yaml` if needed. This requires no service or provider access. The Chinese guide uses Chinese headings and table headers while keeping Finance MCP job descriptions in English.
 
 ```sh
 finance-mcp start job=build_skill language=en --output .finance-mcp/local-skills/finance-mcp/SKILL.md
 ```
 
-For field notes, copy the entire [bundled skill](../../finance_mcp/builtin/skills/finance-mcp/), including the notes on [CLS revisions](../../finance_mcp/builtin/skills/finance-mcp/references/cls_news.md) and [UTC day boundaries](../../finance_mcp/builtin/skills/finance-mcp/references/binance_klines.md) in `references/`. The repository’s `skills/` links to this directory. Keep generated guides in a separate location to avoid overwriting it.
+For field notes, copy the entire [bundled skill](../../finance_mcp/builtin/skills/finance-mcp/), including the notes on [CLS revisions](../../finance_mcp/builtin/skills/finance-mcp/references/news.md) and [UTC day boundaries](../../finance_mcp/builtin/skills/finance-mcp/references/market.md) in `references/`. The repository’s `skills/` links to this directory. Keep generated guides in a separate location to avoid overwriting it.
 
 [Four interfaces](api.md) · [Role tokens](configuration.md) · [Documentation](index.md)

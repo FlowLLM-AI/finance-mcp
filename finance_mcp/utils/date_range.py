@@ -13,14 +13,10 @@ class DateRange(Request):
         strict=True,
         gt=0,
         le=3660,
-        description="Shanghai calendar days including today for news, 24-hour periods for candles.",
+        description="Calendar days for news and daily prices, rolling 24-hour periods for minute bars.",
     )
-    start: date | None = Field(
-        default=None, description="First day, inclusive. Shanghai for news, UTC for candles."
-    )
-    end: date | None = Field(
-        default=None, description="End day, exclusive. Shanghai for news, UTC for candles."
-    )
+    start: date | None = Field(default=None, description="First day, inclusive. Use the dataset timezone.")
+    end: date | None = Field(default=None, description="End day, exclusive. Use the dataset timezone.")
 
     @field_validator("start", "end", mode="before")
     @classmethod

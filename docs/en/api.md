@@ -8,23 +8,23 @@ In **terminal A**, start the service and leave it running.
 finance-mcp start
 ```
 
-In **terminal B**, call `cls_news_read` via CLI, MCP or HTTP to read articles saved on the server. The default address is `http://127.0.0.1:8080` and local calls need no token. For a custom address or authentication, follow the [quickstart](quickstart.md) to set `FLOWLLM_URL` and `FLOWLLM_TOKEN`. The Python SDK can read local files on its own.
+In **terminal B**, call `news_read` via CLI, MCP or HTTP to read articles saved on the server. The default address is `http://127.0.0.1:8080` and local calls need no token. For a custom address or authentication, follow the [quickstart](quickstart.md) to set `FLOWLLM_URL` and `FLOWLLM_TOKEN`. The Python SDK can read local files on its own.
 
-In a new workspace, `answer.items` is `[]`. To see article text, run `finance-mcp cls_news_download` first. Omit `consumer` to repeat a query without advancing a cursor.
+In a new workspace, `answer.items` is `[]`. To see article text, run `finance-mcp start job=news_download 'sources=["cls"]'` first. Omit `consumer` to repeat a query without advancing a cursor.
 
 ## CLI
 
 <!-- example cli -->
 
 ```sh
-finance-mcp cls_news_read limit=5
+finance-mcp news_read source=cls limit=5
 ```
 
-Inspect parameters with `finance-mcp help name=cls_news_read`. The CLI converts `limit=5` to the JSON number `5`. The command `finance-mcp start` launches the service. In a query, `start` sets the first date. For example, `finance-mcp cls_news_read start=2026-01-01 end=2026-01-03 limit=5` reads up to five articles from January 1 and 2 in Shanghai time.
+Inspect parameters with `finance-mcp help name=news_read`. The CLI converts `limit=5` to the JSON number `5`. The command `finance-mcp start` launches the service. In a query, `start` sets the first date. For example, `finance-mcp news_read source=cls start=2026-01-01 end=2026-01-03 limit=5` reads up to five articles from January 1 and 2 in Shanghai time.
 
 ## MCP
 
-In an MCP client, select Streamable HTTP and enter `http://127.0.0.1:8080/mcp`. Call `cls_news_read` with `{"limit":5}`. Set a Bearer token if authentication is enabled. This Python example reads the optional URL and token from the environment.
+In an MCP client, select Streamable HTTP and enter `http://127.0.0.1:8080/mcp`. Call `news_read` with `{"source":"cls","limit":5}`. Set a Bearer token if authentication is enabled. This Python example reads the optional URL and token from the environment.
 
 <!-- example mcp -->
 
@@ -39,7 +39,7 @@ async def main():
     token = os.getenv("FLOWLLM_TOKEN") or None
     async with Client(url.rstrip("/") + "/mcp", auth=token) as client:
         print([tool.name for tool in await client.list_tools()])
-        result = await client.call_tool("cls_news_read", {"limit": 5})
+        result = await client.call_tool("news_read", {"source": "cls", "limit": 5})
         print(result.structured_content["answer"])
 
 
@@ -54,10 +54,10 @@ POST a JSON object to `/<job>`. Include only job arguments in the body.
 
 ```sh
 # Default local service
-curl --json '{"limit":5}' "${FLOWLLM_URL:-http://127.0.0.1:8080}/cls_news_read"
+curl --json '{"source":"cls","limit":5}' "${FLOWLLM_URL:-http://127.0.0.1:8080}/news_read"
 
 # For authenticated services, use this command instead
-# curl -H "Authorization: Bearer $FLOWLLM_TOKEN" --json '{"limit":5}' "${FLOWLLM_URL:-http://127.0.0.1:8080}/cls_news_read"
+# curl -H "Authorization: Bearer $FLOWLLM_TOKEN" --json '{"source":"cls","limit":5}' "${FLOWLLM_URL:-http://127.0.0.1:8080}/news_read"
 ```
 
 For authenticated calls, add `-H "Authorization: Bearer $FLOWLLM_TOKEN"` to curl. Check `success` first. Read `answer.items` on success or `metadata.error.code` on failure.
@@ -75,7 +75,7 @@ from finance_mcp import FinanceMcpApp
 
 async def main():
     async with FinanceMcpApp() as app:
-        result = await app.call("cls_news_read", limit=5)
+        result = await app.call("news_read", source="cls", limit=5)
         print(result.answer if result.success else result.metadata["error"])
 
 
@@ -84,14 +84,14 @@ asyncio.run(main())
 
 ## Switch to a candle download
 
-Change the job to `binance_klines_download` and pass a symbol and day count. The following examples contact Binance.
+Remote downloads need `FLOWLLM_TOKEN` on both the server and CLI. Use an authenticated MCP client. The SDK runs locally.
 
 ```sh
-finance-mcp binance_klines_download symbol=BTCUSDT days=1
+finance-mcp market_download 'datasets=["binance_daily"]' days=1
 ```
 
 ```sh
-curl --json '{"symbol":"BTCUSDT","days":1}' "${FLOWLLM_URL:-http://127.0.0.1:8080}/binance_klines_download"
+curl -H "Authorization: Bearer $FLOWLLM_TOKEN" --json '{"datasets":["binance_daily"],"days":1}' "${FLOWLLM_URL:-http://127.0.0.1:8080}/market_download"
 ```
 
 In the MCP or SDK example above, replace the call and print statement with the corresponding lines below.
@@ -99,14 +99,14 @@ In the MCP or SDK example above, replace the call and print statement with the c
 **MCP**
 
 ```python
-result = await client.call_tool("binance_klines_download", {"symbol": "BTCUSDT", "days": 1})
+result = await client.call_tool("market_download", {"datasets": ["binance_daily"], "days": 1})
 print(result.structured_content)
 ```
 
 **Python SDK**
 
 ```python
-result = await app.call("binance_klines_download", symbol="BTCUSDT", days=1)
+result = await app.call("market_download", datasets=["binance_daily"], days=1)
 print(result.answer if result.success else result.metadata["error"])
 ```
 

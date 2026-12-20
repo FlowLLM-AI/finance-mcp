@@ -43,7 +43,7 @@ for (const lang of ['en', 'zh']) {
   const tabs = [
     ['start', t('Get started', '快速入门'), ['index.md', 'quickstart.md', 'api.md', 'agents.md']],
     ['guides', t('Data', '数据指南'), ['news.md', 'klines.md',
-      ...['overview','catalog','schedule','stocks','etf','indices','hk','us-global','realtime','storage','limits']
+      ...['overview','catalog','schedule','stocks','etf','indices','hk','us-global','realtime','workspace','storage','limits']
         .map(name => 'tushare/' + name + '.md')]],
     ['reference', t('Reference', '参考手册'), ['tools.md', 'configuration.md']],
     ['developers', t('Developers', '开发指南'), ['architecture.md', 'data.md']],

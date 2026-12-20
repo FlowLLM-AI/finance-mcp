@@ -1,53 +1,37 @@
-# 财联社快讯
+# 新闻和发布日历
 
 [English](../en/news.md)
 
-在终端 A [启动服务](quickstart.md) `finance-mcp start`。以下命令在终端 B 执行，使用**服务端**的工作区。本机默认无需令牌。自定义地址或启用鉴权时，请先[设置客户端环境变量](configuration.md)。
-
-## 查看最新 5 条
+从同一工作区运行。第一条命令列出可访问来源、时间精度、最近成功采集时间和可能漏采的区间。下载命令直接在服务启动目录执行，远程下载需要鉴权。
 
 ```sh
-finance-mcp cls_news_download
-finance-mcp cls_news_read limit=5
+finance-mcp news_catalog
+finance-mcp start job=news_download 'sources=["cls","fed","nbs","nbs_calendar"]'
+finance-mcp news_read source=cls limit=5
+finance-mcp news_read source=nbs_calendar scheduled_day=2026-12-15
 ```
 
-首次下载最近 24 小时的快讯。以后每次取本地最近的最多 10 个 ID 作参考，每页请求 50 条。遇到任一已知 ID 或翻到参考记录中最早的发布时间时，会处理完当前整页再停，这样能一并更新部分修订和迟到的快讯。
+## 采集窗口
 
-下载结果里的 `inserted`、`updated`、`unchanged` 分别是新增、更新、未变化的条数。读取时，`answer.items` 中每条快讯包含 `news_id`、`published_at`、`modified_at`、`title`、`content` 和 `url`。标题可能为空，正文看 `content`。
+`news_poll_cron` 每五分钟检查一次。财联社 `cls` 首次取 24 小时，随后每五分钟回看最近 10 个 ID。只有它支持用 `days` 或 `start`、`end` 补历史。其他来源每次读取当前列表，完全没有重叠时标记 `possible_gap`。
 
-## 临时查看，还是接着上次读
+- 每 10 分钟取美联储 `fed`、中新网财经 `chinanews`，每 15 分钟取欧洲央行 `ecb`、`coindesk`，每 30 分钟取香港金管局 `hkma`。金管局只提供日期。
+- 国家统计局 `nbs` 每小时取一次，预定发布时间前后 10 分钟内每 5 分钟取一次。`news_calendar_cron` 每天 06:05 更新 `nbs_calendar` 和 `fomc_calendar`。会议取最后一天的美国日历日期。预告不能当成已发布的消息。
 
-假设文件按行存了 A、B、C 三条快讯。C 到得晚，发布时间却在 A 和 B 之间。
-
-![普通查询按发布时间返回 B、C。读者 desk 首次按行读到 A、B，下次从 C 继续。](../figure/news-cursor.svg)
+## 查历史和订阅变更
 
 ```sh
-finance-mcp cls_news_read limit=2
-finance-mcp cls_news_read consumer=desk limit=2
-finance-mcp cls_news_read consumer=desk limit=2
+finance-mcp news_read source=cls start=2026-12-15 end=2026-12-16 as_of=2026-12-15T10:10:00+08:00
+finance-mcp news_read source=cls consumer=desk limit=2
+finance-mcp news_read source=cls 'cursor=""' limit=20
 ```
 
-| 调用 | 图中的结果 | 进度变化 |
-| --- | --- | --- |
-| 临时查看 | B、C | 按发布时间从新到旧，文件不变时重复查看结果相同 |
-| `desk` 首次读取 | A、B | 从最早日期开始，按文件行号读，记下当天已读 2 行 |
-| `desk` 再次读取 | C | 从第 3 行继续，其他读者的进度保持不变 |
+普通查询按北京时间的发布日期筛选，起日包含、结束日排除。`days` 包含当天。每个 ID 只取截止 `as_of` 时本地已收到的最后一版，按发布时间倒序，默认 50 条，最多 2,000 条。没有当时的记录会提示 `insufficient_history`。
 
-**带 `consumer` 读取后，进度立即推进。** 即使下游处理失败，下次也可能读到下一批。要找回之前的文章，可以按日期查询并省略 `consumer`。
+![读者 desk 先读 A 和 B，再读 C](../figure/news-cursor.svg)
 
-## 重新下载指定日期
+订阅按收到顺序返回每次修订。使用 `consumer`（1–128 字符）读取后立即推进。需保证下游处理成功才确认时，传空字符串 `cursor` 开始，处理后自行保存 `next_cursor`。两种方式互斥，均不能与日期、日程过滤或历史截止时间混用。
 
-```sh
-finance-mcp cls_news_download start=2026-12-15 end=2026-12-16
-finance-mcp cls_news_read start=2026-12-15 end=2026-12-16 limit=20
-```
+按北京时间收到日期追加到 `resource/news/<source>/YYYY/YYYYMMDD.jsonl`。`first_seen_at` 表示第一次看到该 ID，`received_at` 表示收到这个版本。`.state/<source>/` 保存抓取进度、读者位置和可从 JSONL 重建的 `index.sqlite3` 索引，`.observations/` 保存每日记录。
 
-这两条命令只处理北京时间 12 月 15 日。要覆盖含今天在内的最近 7 个自然日，把两个日期参数换成 `days=7`。
-
-- `.finance-mcp/resource/cls_news/YYYYMMDD.jsonl` 中，同一天的每个新闻 ID 占一行。新 ID 追加到末尾，修订稿替换原行，更旧的版本会跳过。
-- 同目录的 `cursors.json` 按读者、日期记录已读行数。重新下载会保留阅读进度，已经读过的行即使修订也不会再次推送。
-- 发布时间和修改时间来自数据源。文件没有记录本机第一次看到这条快讯的时间。
-
-[内置快讯使用经验](../../finance_mcp/builtin/skills/finance-mcp/references/cls_news.md)里有一条修订实例。
-
-[任务参考](tools.md) · [定时更新](configuration.md) · [文档首页](index.md)
+[任务参考](tools.md) · [定时配置](configuration.md)

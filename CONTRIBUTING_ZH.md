@@ -6,7 +6,7 @@
 
 ## 分享数据使用经验
 
-在[内置技能的参考目录](finance_mcp/builtin/skills/finance-mcp/references/)编辑对应的 Markdown 文件。可参考[财联社快讯修订](finance_mcp/builtin/skills/finance-mcp/references/cls_news.md)和 [Binance 时间边界](finance_mcp/builtin/skills/finance-mcp/references/binance_klines.md)。新增文件后，在 [SKILL.md](finance_mcp/builtin/skills/finance-mcp/SKILL.md) 加上入口，方便 Agent 找到它。
+在[内置技能的参考目录](finance_mcp/builtin/skills/finance-mcp/references/)编辑对应的 Markdown 文件。可参考[财联社快讯修订](finance_mcp/builtin/skills/finance-mcp/references/news.md)和 [Binance 时间边界](finance_mcp/builtin/skills/finance-mcp/references/market.md)。新增文件后，在 [SKILL.md](finance_mcp/builtin/skills/finance-mcp/SKILL.md) 加上入口，方便 Agent 找到它。
 
 - 用一个小标题点明现象，注明有关的数据源、字段、单位、市场、时区和日期。
 - 写清楚你看到了什么、如何验证、是否受账号权限或版本限制。把观察到的事实和推测分开。
@@ -51,7 +51,7 @@ finance-mcp start
 
 ```sh
 finance-mcp health_check
-finance-mcp cls_news_read limit=5
+finance-mcp news_read source=cls limit=5
 finance-mcp daemon stop
 ```
 

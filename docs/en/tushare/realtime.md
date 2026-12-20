@@ -4,6 +4,8 @@
 
 Opening snapshots and actual 09:30 bars are separate. Stocks and ETFs track coverage independently under a [shared quota](limits.md). Only listed Shanghai and Shenzhen securities participate.
 
+See the [workspace layout](workspace.md) for snapshot, bar and repair paths and read examples.
+
 ## Each minute
 
 1. At 09:30 request `rt_k` and `rt_min` concurrently. ETFs use `rt_etf_k` and `rt_etf_min`. Accept same-day snapshots with valid timestamps and positive open and previous close. Retry before 09:40.

@@ -8,23 +8,23 @@
 finance-mcp start
 ```
 
-**终端 B** 通过 CLI、MCP 或 HTTP 调用 `cls_news_read`，读取服务端已保存的快讯。默认地址为 `http://127.0.0.1:8080`，本机无需令牌。自定义地址或开启鉴权时，按[快速开始](quickstart.md)设置 `FLOWLLM_URL` 和 `FLOWLLM_TOKEN`。Python SDK 可以直接读取本地文件。
+**终端 B** 通过 CLI、MCP 或 HTTP 调用 `news_read`，读取服务端已保存的快讯。默认地址为 `http://127.0.0.1:8080`，本机无需令牌。自定义地址或开启鉴权时，按[快速开始](quickstart.md)设置 `FLOWLLM_URL` 和 `FLOWLLM_TOKEN`。Python SDK 可以直接读取本地文件。
 
-新工作区的 `answer.items` 为 `[]`。要查看正文，先运行 `finance-mcp cls_news_download`。省略 `consumer` 时，重复查询不会推进阅读进度。
+新工作区的 `answer.items` 为 `[]`。要查看正文，先运行 `finance-mcp start job=news_download 'sources=["cls"]'`。省略 `consumer` 时，重复查询不会推进阅读进度。
 
 ## CLI
 
 <!-- example cli -->
 
 ```sh
-finance-mcp cls_news_read limit=5
+finance-mcp news_read source=cls limit=5
 ```
 
-用 `finance-mcp help name=cls_news_read` 查看参数。`limit=5` 对应 JSON 数字 `5`。`finance-mcp start` 用于启动服务，查询里的 `start` 则指定起始日期。例如，`finance-mcp cls_news_read start=2026-01-01 end=2026-01-03 limit=5` 会读取北京时间 1 月 1 日和 2 日的最多 5 条快讯。
+用 `finance-mcp help name=news_read` 查看参数。`limit=5` 对应 JSON 数字 `5`。`finance-mcp start` 用于启动服务，查询里的 `start` 则指定起始日期。例如，`finance-mcp news_read source=cls start=2026-01-01 end=2026-01-03 limit=5` 会读取北京时间 1 月 1 日和 2 日的最多 5 条快讯。
 
 ## MCP
 
-在 MCP 客户端选择 Streamable HTTP，填写 `http://127.0.0.1:8080/mcp`。选择工具 `cls_news_read`，传入 `{"limit":5}`。如果服务启用了鉴权，再填写 Bearer Token。下面的 Python 示例会从环境变量读取地址和令牌。
+在 MCP 客户端选择 Streamable HTTP，填写 `http://127.0.0.1:8080/mcp`。选择工具 `news_read`，传入 `{"source":"cls","limit":5}`。如果服务启用了鉴权，再填写 Bearer Token。下面的 Python 示例会从环境变量读取地址和令牌。
 
 <!-- example mcp -->
 
@@ -39,7 +39,7 @@ async def main():
     token = os.getenv("FLOWLLM_TOKEN") or None
     async with Client(url.rstrip("/") + "/mcp", auth=token) as client:
         print([tool.name for tool in await client.list_tools()])
-        result = await client.call_tool("cls_news_read", {"limit": 5})
+        result = await client.call_tool("news_read", {"source": "cls", "limit": 5})
         print(result.structured_content["answer"])
 
 
@@ -54,10 +54,10 @@ asyncio.run(main())
 
 ```sh
 # 本机默认免鉴权
-curl --json '{"limit":5}' "${FLOWLLM_URL:-http://127.0.0.1:8080}/cls_news_read"
+curl --json '{"source":"cls","limit":5}' "${FLOWLLM_URL:-http://127.0.0.1:8080}/news_read"
 
 # 可选：开启鉴权时，改用下面这条命令
-# curl -H "Authorization: Bearer $FLOWLLM_TOKEN" --json '{"limit":5}' "${FLOWLLM_URL:-http://127.0.0.1:8080}/cls_news_read"
+# curl -H "Authorization: Bearer $FLOWLLM_TOKEN" --json '{"source":"cls","limit":5}' "${FLOWLLM_URL:-http://127.0.0.1:8080}/news_read"
 ```
 
 启用鉴权时给 curl 加上 `-H "Authorization: Bearer $FLOWLLM_TOKEN"`。先检查 `success`，成功后读取 `answer.items`，失败时查看 `metadata.error.code`。
@@ -75,7 +75,7 @@ from finance_mcp import FinanceMcpApp
 
 async def main():
     async with FinanceMcpApp() as app:
-        result = await app.call("cls_news_read", limit=5)
+        result = await app.call("news_read", source="cls", limit=5)
         print(result.answer if result.success else result.metadata["error"])
 
 
@@ -84,14 +84,14 @@ asyncio.run(main())
 
 ## 换成下载 K 线
 
-把任务名换成 `binance_klines_download`，参数换成交易对和天数。以下示例会访问 Binance。
+远程下载需要在服务端与客户端设置 `FLOWLLM_TOKEN`，MCP 客户端使用同一令牌。SDK 本地执行。
 
 ```sh
-finance-mcp binance_klines_download symbol=BTCUSDT days=1
+finance-mcp market_download 'datasets=["binance_daily"]' days=1
 ```
 
 ```sh
-curl --json '{"symbol":"BTCUSDT","days":1}' "${FLOWLLM_URL:-http://127.0.0.1:8080}/binance_klines_download"
+curl -H "Authorization: Bearer $FLOWLLM_TOKEN" --json '{"datasets":["binance_daily"],"days":1}' "${FLOWLLM_URL:-http://127.0.0.1:8080}/market_download"
 ```
 
 在上面的 MCP 或 SDK 示例中，只需替换调用和打印结果的两行。
@@ -99,14 +99,14 @@ curl --json '{"symbol":"BTCUSDT","days":1}' "${FLOWLLM_URL:-http://127.0.0.1:808
 **MCP**
 
 ```python
-result = await client.call_tool("binance_klines_download", {"symbol": "BTCUSDT", "days": 1})
+result = await client.call_tool("market_download", {"datasets": ["binance_daily"], "days": 1})
 print(result.structured_content)
 ```
 
 **Python SDK**
 
 ```python
-result = await app.call("binance_klines_download", symbol="BTCUSDT", days=1)
+result = await app.call("market_download", datasets=["binance_daily"], days=1)
 print(result.answer if result.success else result.metadata["error"])
 ```
 

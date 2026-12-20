@@ -4,7 +4,7 @@
 
 Start with the exchange calendar and security list, then fetch one session. Downloads need provider access. Reading local files needs no provider token. These examples target the source checkout. All schedules default to off.
 
-[Browse 287 APIs](catalog.md) · [Explore the schedule](schedule.md) · [Find saved files](storage.md)
+[Browse 287 APIs](catalog.md) · [Explore the schedule](schedule.md) · [Workspace layout](workspace.md) · [Retention](storage.md)
 
 **Upgrading to 0.2.2**　The old Connector modules have been removed. If you used Tushare from a development checkout, switch to `from finance_mcp import Market, Snapshot` and download into a fresh resource directory. Existing files are not migrated automatically. See [storage and versions](storage.md).
 

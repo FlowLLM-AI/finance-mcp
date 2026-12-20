@@ -1,6 +1,7 @@
 """Provider adapter. No account or global SDK state is created on import."""
 
 import asyncio
+from typing import Any
 
 import httpx
 
@@ -12,7 +13,7 @@ class ProviderError(Exception):
         super().__init__(code)
 
 
-async def request(method, url, *, before_attempt=None, **options):
+async def request(method, url, *, before_attempt=None, raw=False, **options) -> Any:
     for attempt in range(3):
         if before_attempt is not None:
             await before_attempt()
@@ -22,11 +23,13 @@ async def request(method, url, *, before_attempt=None, **options):
                 if response.status_code < 500 and response.status_code not in (408, 429):
                     if response.status_code != 200:
                         raise ProviderError(f"provider_http_{response.status_code}", retryable=False)
+                    if raw:
+                        return response.content
                     try:
                         return response.json()
                     except ValueError:
                         raise ProviderError("invalid_provider_response") from None
-        except httpx.TransportError:
+        except httpx.RequestError:
             if attempt == 2:
                 raise ProviderError("provider_unreachable") from None
         if attempt < 2:

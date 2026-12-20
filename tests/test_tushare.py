@@ -223,6 +223,44 @@ def test_exact_grid(freq, size):
     assert minute_gaps(frame, DAY, freq, [CODE]) == [CODE]
 
 
+@pytest.mark.parametrize(("market", "prefix"), [("a_stock", "rt"), ("a_etf", "rt_etf")])
+def test_live_archive_isolates_snapshots_minutes_repairs_and_queries(tmp_path, market, prefix):
+    store = Market(tmp_path)
+    root = tmp_path / market / "realtime" / DAY
+    paths = {
+        f"{prefix}_k_0930": root / f"{prefix}_k.parquet",
+        f"{prefix}_min_0930": root / f"{prefix}_min/0930.parquet",
+        f"{prefix}_min_0945": root / f"{prefix}_min/0945.parquet",
+        f"{prefix}_min_daily_0945": root / f"{prefix}_min_daily/0945.parquet",
+        f"{prefix}_k": tmp_path / "queries" / f"{prefix}_k" / f"{DAY}.parquet",
+        f"{prefix}_min": tmp_path / "queries" / f"{prefix}_min" / f"{DAY}.parquet",
+    }
+    for name in paths:
+        store.publish(name, DAY, pd.DataFrame({"origin": [name]}))
+    pinned = store.snapshot(list(paths))
+    for name, path in paths.items():
+        assert pinned.path(name, DAY) == path
+        assert pinned.table(name, DAY)["origin"].to_list() == [name]
+    with pytest.raises(ValueError, match="0930"):
+        store.file(f"{prefix}_k_0945", DAY)
+
+
+@pytest.mark.parametrize(
+    ("dataset", "mode"), [("rt_k_0930", "snapshot"), ("rt_min_0930", "feed"), ("rt_min_daily_0930", "repair")]
+)
+def test_pinned_live_partition_survives_layout_change(tmp_path, dataset, mode):
+    store = Market(tmp_path)
+    store.publish(dataset, DAY, pd.DataFrame({"value": [1]}))
+    snapshot = store.snapshot([dataset])
+    legacy = tmp_path / "a_stock" / "realtime" / DAY / mode / "1min/0930_data.parquet"
+    legacy.parent.mkdir(parents=True)
+    store.file(dataset, DAY).rename(legacy)
+    assert snapshot.table(dataset, DAY)["value"].to_list() == [1]
+    legacy.write_bytes(b"invalid")
+    with pytest.raises(ValueError, match="Corrupt"):
+        snapshot.path(dataset, DAY)
+
+
 async def test_live_window(app, client, monkeypatch):
     store = client.store
     store.publish(
@@ -391,7 +429,7 @@ def test_tushare_preset_with_operations():
         {"presets": ["tushare", "operations"], "jobs": {"tushare_daily_cron": {"enabled": True}}},
         managed=True,
     )
-    assert {"tushare_download", "machine_status", "cls_news_read"} <= settings.jobs.keys()
+    assert {"tushare_download", "machine_status", "news_read"} <= settings.jobs.keys()
     assert settings.jobs["tushare_download"].requires_auth
     assert settings.jobs["tushare_daily_cron"].enabled
     assert settings.jobs["tushare_daily_cron"].cron_steps

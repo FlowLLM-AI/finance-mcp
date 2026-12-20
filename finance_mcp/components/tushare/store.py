@@ -61,19 +61,21 @@ class Market:
         from .api import API_REGISTRY
 
         name, partition = key(dataset), key(str(day))
-        spec = API_REGISTRY.get(source(name))
+        api = source(name)
+        spec = API_REGISTRY.get(api)
         if spec and spec.mode == "static" and partition == "static":
             return self.checked(spec.market, f"{name}.parquet")
         if spec and spec.mode == "financial" and not re.search(r"-[a-f0-9]{16}$", partition):
             return self.checked(spec.market, name, f"{partition}.parquet")
         if spec and re.fullmatch(r"\d{8}", partition):
-            if spec.mode == "realtime":
-                api = source(name)
-                window = name.removeprefix(api + "_")
-                mode = "snapshot" if api.endswith("_k") else "repair" if api.endswith("_daily") else "feed"
-                return self.checked(
-                    spec.market, "realtime", partition, mode, "1min", f"{window}_data.parquet"
-                )
+            if spec.mode == "realtime" and name != api:
+                # Only scheduled windows belong in the shared live archive.
+                window = name.rsplit("_", 1)[1]
+                if api.endswith("_k"):
+                    if window != "0930":
+                        raise ValueError("Opening snapshots use the 0930 window")
+                    return self.checked(spec.market, "realtime", partition, f"{api}.parquet")
+                return self.checked(spec.market, "realtime", partition, api, f"{window}.parquet")
             if spec.mode in {"daily", "mins"}:
                 return self.checked(spec.market, partition[:4], partition, f"{name}.parquet")
         return self.checked("queries", name, f"{partition}.parquet")
@@ -162,6 +164,21 @@ class Market:
         rollback = self.state(dataset, day) / "previous.parquet"
         if digest(rollback) == revision:
             return rollback
+        # Older live partitions share the same state keys but used mode/1min paths.
+        # Never serve a legacy file unless it matches the requested revision.
+        if dataset.startswith("rt_") and re.fullmatch(r"\d{8}", str(day)):
+            from .api import API_REGISTRY
+
+            api = source(dataset)
+            spec = API_REGISTRY.get(api)
+            if spec and spec.mode == "realtime":
+                mode = "snapshot" if api.endswith("_k") else "repair" if api.endswith("_daily") else "feed"
+                window = dataset.removeprefix(api + "_")
+                legacy = self.checked(
+                    spec.market, "realtime", str(day), mode, "1min", f"{window}_data.parquet"
+                )
+                if digest(legacy) == revision:
+                    return legacy
         for backup in path.parent.glob(f"{path.stem}.before-*-{key(revision)[:8]}.parquet"):
             if digest(backup) == revision:
                 return backup

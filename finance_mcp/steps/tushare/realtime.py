@@ -214,8 +214,10 @@ class Realtime(MarketStep):
         if frames:
             name = f"{prefix}_min_daily_{slot}"
             # A retry can fill different gaps in the same repair window.
-            if store.info(name, self.day):
-                frames.insert(0, pd.read_parquet(store.file(name, self.day)))
+            info = store.info(name, self.day)
+            if info:
+                with store.pinned_path(name, self.day, info["revision"]) as previous:
+                    frames.insert(0, pd.read_parquet(previous))
             merged = pd.concat(frames, ignore_index=True).drop_duplicates(["ts_code", "slot"])
             results.append(await asyncio.to_thread(store.publish, name, self.day, merged))
         if slot == "1505":

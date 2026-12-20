@@ -1,7 +1,7 @@
 """Exercise the real jobs against synthetic provider responses and local files."""
 
 import asyncio
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from unittest.mock import AsyncMock, Mock
 
@@ -12,8 +12,8 @@ from flowllm.core import Caller
 from flowllm.services import Access
 
 from finance_mcp import FinanceMcpApp
-from finance_mcp.steps import binance_klines as klines
-from finance_mcp.steps import cls_news as cls
+from finance_mcp.feeds import binance, cls, market_realtime
+from finance_mcp.steps import news
 from finance_mcp.utils import http
 
 
@@ -28,23 +28,34 @@ async def test_loopback_publishes_data_jobs_without_credentials(app, monkeypatch
     monkeypatch.delenv("FLOWLLM_TOKEN", raising=False)
     caller = Access(app).authenticate({}, protocol)
     jobs = app.job_manager.public(caller)
-    assert {"cls_news_read", "cls_news_download", "binance_klines_download"} <= jobs.keys()
-    assert not {"cls_news_cron", "binance_klines_cron", "manage_service", "manage_task"} & jobs.keys()
-    read = await app.job_manager.call("cls_news_read", {"limit": 5}, caller)
+    assert {"news_read", "news_catalog", "market_catalog", "market_read", "market_coverage"} <= jobs.keys()
+    assert (
+        not {
+            "news_download",
+            "market_download",
+            "market_realtime",
+            "news_poll_cron",
+            "market_minutes_cron",
+            "manage_service",
+            "manage_task",
+        }
+        & jobs.keys()
+    )
+    read = await app.job_manager.call("news_read", {"source": "cls", "limit": 5}, caller)
     assert read.success
     assert read.answer == {"items": []}
     guide = await app.job_manager.call("build_skill", {"language": "zh"}, caller)
     assert guide.success
-    assert "finance-mcp cls_news_read" in guide.answer
-    assert app.config.jobs["cls_news_read"].description in guide.answer
+    assert "finance-mcp news_read" in guide.answer
+    assert app.config.jobs["news_read"].description in guide.answer
     assert "| 参数 | 类型 |" in guide.answer
 
 
 @pytest.mark.parametrize("limit", [True, 2.0, 10**24])
 async def test_invalid_limit_does_not_advance_a_reader(app, tmp_path, limit):
-    result = await app.call("cls_news_read", limit=limit, consumer="desk")
+    result = await app.call("news_read", source="cls", limit=limit, consumer="desk")
     assert result.metadata["error"]["code"] == "invalid_request"
-    assert not (tmp_path / "resource/cls_news/cursors.json").exists()
+    assert not (tmp_path / "resource/news/.state/cls/cursors.json").exists()
 
 
 async def test_news_revisions_keep_reader_positions(app, tmp_path, monkeypatch):
@@ -56,24 +67,27 @@ async def test_news_revisions_keep_reader_positions(app, tmp_path, monkeypatch):
     monkeypatch.setattr(cls, "request", AsyncMock(return_value=page))
 
     async def download():
-        return await app.call("cls_news_download", start="2025-01-02", end="2025-01-03")
+        return await app.call("news_download", sources=["cls"], start="2025-01-02", end="2025-01-03")
 
     one, two = await asyncio.gather(download(), download())
-    assert sorted([one.answer["inserted"], two.answer["inserted"]]) == [0, 2]
-    assert (tmp_path / "resource/cls_news/20250102.jsonl").is_file()
+    assert sorted([one.answer[0]["inserted"], two.answer[0]["inserted"]]) == [0, 2]
+    assert len(list((tmp_path / "resource/news/cls").glob("*/*.jsonl"))) == 1
 
     async def read(**options):
-        result = await app.call("cls_news_read", **options)
+        result = await app.call("news_read", source="cls", **options)
         assert result.success
         return [item["content"] for item in result.answer["items"]]
 
     assert await read(limit=1) == ["second"]
     assert await read(consumer="desk", limit=1) == ["original"]
     first.update(content="edited", modified_time=stamp + 1)
-    update = await app.call("cls_news_download")
-    assert update.answer == {"inserted": 0, "updated": 1, "unchanged": 1}
-    assert await read(consumer="desk") == ["second"]
-    assert await read(consumer="other") == ["edited", "second"]
+    now = datetime.fromtimestamp(stamp, UTC) + timedelta(hours=24)
+    monkeypatch.setattr(news, "clock", lambda ctx: now)
+    update = await app.call("news_download", sources=["cls"])
+    assert {"inserted": 0, "updated": 1, "unchanged": 1}.items() <= update.answer[0].items()
+    assert await read(consumer="desk") == ["second", "edited"]
+    assert await read(consumer="other") == ["original", "second", "edited"]
+    assert await read() == ["second", "edited"]
 
 
 async def test_news_keeps_latest_revision_within_one_download(app, monkeypatch):
@@ -82,9 +96,9 @@ async def test_news_keeps_latest_revision_within_one_download(app, monkeypatch):
     new = {**old, "modified_time": stamp + 60, "content": "corrected"}
     page = {"errno": 0, "data": {"roll_data": [old, new, old]}}
     monkeypatch.setattr(cls, "request", AsyncMock(return_value=page))
-    result = await app.call("cls_news_download", start="2025-01-02", end="2025-01-03")
-    assert result.answer == {"inserted": 1, "updated": 0, "unchanged": 0}
-    read = await app.call("cls_news_read")
+    result = await app.call("news_download", sources=["cls"], start="2025-01-02", end="2025-01-03")
+    assert {"inserted": 1, "updated": 0, "unchanged": 0}.items() <= result.answer[0].items()
+    read = await app.call("news_read", source="cls")
     assert [item["content"] for item in read.answer["items"]] == ["corrected"]
 
 
@@ -94,12 +108,12 @@ async def test_invalid_article_cannot_end_pagination_or_replace_another_id(app, 
     first = {"id": "1", "ctime": str(stamp), "content": "valid"}
     rows = [first, {**first, "id": 2, "content": "invalid", **bad}]
     monkeypatch.setattr(cls, "request", AsyncMock(return_value={"errno": 0, "data": {"roll_data": rows}}))
-    result = await app.call("cls_news_download", start="2025-01-02", end="2025-01-03")
+    result = await app.call("news_download", sources=["cls"], start="2025-01-02", end="2025-01-03")
     assert result.metadata["error"]["code"] == "invalid_cls_news"
-    assert not list(tmp_path.rglob("*.jsonl"))
+    assert not list((tmp_path / "resource/news/cls").rglob("*.jsonl"))
 
 
-@pytest.mark.parametrize("job", ["cls_news_download", "binance_klines_download"])
+@pytest.mark.parametrize("job", ["news_download", "market_download"])
 @pytest.mark.parametrize(
     ("status", "code", "retryable"), [(400, "provider_http_400", False), (429, "provider_busy", True)]
 )
@@ -107,11 +121,15 @@ async def test_provider_retries_match_job_errors(app, monkeypatch, job, status, 
     send = AsyncMock(return_value=httpx.Response(status))
     monkeypatch.setattr(httpx.AsyncClient, "request", send)
     monkeypatch.setattr(http.asyncio, "sleep", AsyncMock())
-    result = await app.call(job, days=1)
+    result = await app.call(job, days=1, **options(job))
     error = result.metadata["error"]
     assert error["code"] == code
     assert error["retryable"] is retryable
     assert send.await_count == (3 if retryable else 1)
+
+
+def options(job):
+    return {"sources": ["cls"]} if job == "news_download" else {"datasets": ["binance_1min"]}
 
 
 def candle_page(params, trades):
@@ -127,32 +145,35 @@ async def test_candles_merge_by_utc_minute_across_pages_and_days(app, tmp_path, 
     async def candles(method, url, *, params):
         return candle_page(params, trades)
 
-    monkeypatch.setattr(klines, "request", candles)
-    job = "binance_klines_download"
-    period = {"start": "2025-01-01", "end": "2025-01-03"}
+    monkeypatch.setattr(binance, "request", candles)
+    job = "market_download"
+    period = {"datasets": ["binance_1min"], "start": "2025-01-01", "end": "2025-01-03"}
     result = await app.call(job, **period)
     assert result.success
-    assert result.answer["files"] == ["2025/01/01.parquet", "2025/01/02.parquet"]
-    root = tmp_path / "resource/binance_klines/BTCUSDT"
-    for day, file in enumerate(result.answer["files"], 1):
+    assert result.answer[0]["files"] == [
+        "binance_1min/BTCUSDT/2025/20250101.parquet",
+        "binance_1min/BTCUSDT/2025/20250102.parquet",
+    ]
+    root = tmp_path / "resource/market"
+    for day, file in enumerate(result.answer[0]["files"], 1):
         bars = pd.read_parquet(root / file)
         expected = pd.date_range(datetime(2025, 1, day, tzinfo=UTC), periods=1440, freq="min")
         assert list(bars.open_time) == list(expected)
     repeat = await app.call(job, **period)
-    assert repeat.answer["rows"] == 2880
-    assert repeat.answer["files"] == []
+    assert repeat.answer[0]["rows"] == 2880
+    assert repeat.answer[0]["files"] == []
     trades[int(datetime(2025, 1, 2, tzinfo=UTC).timestamp() * 1000)] = 5
     revised = await app.call(job, **period)
-    assert revised.answer["files"] == ["2025/01/02.parquet"]
-    bars = pd.read_parquet(root / "2025/01/02.parquet")
+    assert revised.answer[0]["files"] == ["binance_1min/BTCUSDT/2025/20250102.parquet"]
+    bars = pd.read_parquet(root / "binance_1min/BTCUSDT/2025/20250102.parquet")
     assert len(bars) == 1440
     assert bars.trade_count.iloc[0] == 5
 
 
-@pytest.mark.parametrize("job", ["cls_news_download", "binance_klines_download"])
+@pytest.mark.parametrize("job", ["news_download", "market_download"])
 async def test_reject_invalid_ranges_and_denied_targets_before_io(app, job, tmp_path, monkeypatch):
     request = AsyncMock()
-    for module in (cls, klines):
+    for module in (cls, binance):
         monkeypatch.setattr(module, "request", request)
     for args in (
         {"days": True},
@@ -163,10 +184,10 @@ async def test_reject_invalid_ranges_and_denied_targets_before_io(app, job, tmp_
         {"start": "2025-01-02", "end": "2025-01-01"},
         {"start": "2025-01-01", "end": "2025-01-02", "days": 1},
     ):
-        result = await app.call(job, **args)
+        result = await app.call(job, **args, **options(job))
         assert result.metadata["error"]["code"] == "invalid_request"
     denied = Caller("reader", {job: {"targets": ["other"]}})
-    assert not (await app.job_manager.call(job, {}, denied)).success
+    assert not (await app.job_manager.call(job, options(job), denied)).success
     request.assert_not_awaited()
     assert not (tmp_path / "resource").exists()
 
@@ -178,15 +199,15 @@ async def test_invalid_candles_do_not_reach_parquet(app, tmp_path, monkeypatch, 
         rows[-1][column] = value
         return rows
 
-    monkeypatch.setattr(klines, "request", candles)
-    result = await app.call("binance_klines_download", days=1)
+    monkeypatch.setattr(binance, "request", candles)
+    result = await app.call("market_download", datasets=["binance_1min"], days=1)
     assert result.metadata["error"]["code"] == "invalid_kline"
     assert not list(tmp_path.rglob("*.parquet"))
 
 
 async def test_missing_candles_do_not_publish_a_partial_file(app, tmp_path, monkeypatch):
-    monkeypatch.setattr(klines, "request", AsyncMock(return_value=[]))
-    result = await app.call("binance_klines_download", days=1)
+    monkeypatch.setattr(binance, "request", AsyncMock(return_value=[]))
+    result = await app.call("market_download", datasets=["binance_1min"], days=1)
     assert result.metadata["error"]["code"] == "incomplete_klines"
     assert not list(tmp_path.rglob("*.parquet"))
 
@@ -195,16 +216,21 @@ async def test_live_daily_candle_uses_one_shanghai_day(monkeypatch):
     start = datetime(2025, 1, 1, 16, tzinfo=UTC)
     clock = Mock(wraps=datetime)
     clock.now.side_effect = lambda tz: start.replace(minute=1).astimezone(tz)
-    monkeypatch.setattr(klines, "datetime", clock)
+    monkeypatch.setattr(binance, "datetime", clock)
     ms = int(start.timestamp()) * 1000
     row = [ms, "100", "106", "90", "105.01", "1", ms + 86_399_999, "100", 2, "1", "1", "0"]
     fetch = AsyncMock(return_value=[row])
-    monkeypatch.setattr(klines, "request", fetch)
-    download = klines.BinanceKlinesDownloadStep.download_daily
+    monkeypatch.setattr(binance, "request", fetch)
+
+    async def download(symbol="BTCUSDT"):
+        return await market_realtime(dataset="binance_daily", symbol=symbol)
+
     candle = await download("ETHUSDT")
     fetch.assert_awaited_once_with(
-        "GET", klines.URL, params={"symbol": "ETHUSDT", "interval": "1d", "timeZone": "8", "limit": 1}
+        "GET", binance.URL, params={"symbol": "ETHUSDT", "interval": "1d", "timeZone": "8", "limit": 1}
     )
+    assert candle["symbol"] == "ETHUSDT"
+    assert candle["closed"] is False
     assert str(candle["open_time"]) == "2025-01-02 00:00:00+08:00"
     assert candle["open"] == 100
     assert candle["close"] == Decimal("105.01")

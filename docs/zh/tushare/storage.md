@@ -4,6 +4,8 @@
 
 文件根目录为 `<workspace_dir>/<resource_dir>/tushare/`。默认资源目录为 `resource`。6 个市场目录和每个接口的具体路径见[接口清单](catalog.md)。
 
+[工作区目录树](workspace.md) · [实时分钟与补缺](realtime.md)
+
 ## 按数据找文件
 
 | 数据 | 例子 | 保留规则 |
@@ -11,7 +13,9 @@
 | 名单与按日表 | `a_stock/stock_basic.parquet`、`a_stock/2026/20261218/daily.parquet` | 当前版加最近 6 个不同版本 |
 | 海外财务 | `us/us_fina_indicator/AAPL.parquet` | 每只证券 1 版 |
 | 历史分钟 | `a_etf/2026/20261218/etf_mins_5min.parquet` | 每日每频率 1 版 |
-| 实时分钟 | `a_stock/realtime/20261218/feed/1min/0945_data.parquet` | 快照、原值和补采分别按窗口保存 |
+| 实时分钟 | `a_stock/realtime/20261218/rt_min/0945.parquet` | 快照、原值和补采分别按窗口保存 |
+
+旧版 `snapshot/1min`、`feed/1min` 和 `repair/1min` 下的实时文件在校验值与请求版本一致时仍可读取。新数据写入[工作区目录树](workspace.md)中的接口路径。
 
 ## 发布与恢复
 

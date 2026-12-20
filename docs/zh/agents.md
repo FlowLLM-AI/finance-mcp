@@ -29,16 +29,20 @@ finance-mcp build_skill language=zh --output .finance-mcp/generated-skills/finan
 生成的 `SKILL.md` 节选
 
 ```markdown
-### `finance-mcp cls_news_read`
+### `finance-mcp news_read`
 
-Read local CLS news. Providing a consumer advances its daily cursors.
+Read news as of a cutoff or follow new versions by consumer or cursor.
 
 | 参数 | 类型 | 必填 | 默认值 |
 |---|---|---|---|
 | `days` | integer | 否 | — |
 | `start` | string | 否 | — |
 | `end` | string | 否 | — |
+| `source` | string | 是 | — |
 | `consumer` | string | 否 | — |
+| `cursor` | string | 否 | — |
+| `as_of` | string | 否 | — |
+| `scheduled_day` | string | 否 | — |
 | `limit` | integer | 否 | — |
 ```
 
@@ -50,23 +54,23 @@ Read local CLS news. Providing a consumer advances its daily cursors.
 
 | 入口 | 配置 | 验证 |
 | --- | --- | --- |
-| CLI | 确保 Agent 能执行 `finance-mcp`，在其环境设置所需的地址和令牌 | `finance-mcp cls_news_read limit=5` |
-| MCP | Streamable HTTP · `http://127.0.0.1:8080/mcp` · 开启鉴权时填 Bearer Token | `cls_news_read` · `{"limit":5}` |
+| CLI | 确保 Agent 能执行 `finance-mcp`，在其环境设置所需的地址和令牌 | `finance-mcp news_read source=cls limit=5` |
+| MCP | Streamable HTTP · `http://127.0.0.1:8080/mcp` · 开启鉴权时填 Bearer Token | `news_read` · `{"source":"cls","limit":5}` |
 
 在允许下载的服务上试试这条指令。
 
 > 下载最新财联社快讯，摘要最近 5 条，附上发布时间和原文链接，保留我的阅读进度。
 
-检查调用记录。先调用 `cls_news_download`，再调用 `cls_news_read limit=5`，省略 `consumer`。只能读取时，直接查询已保存的数据。若为本例启动了服务，用完后在启动目录运行 `finance-mcp daemon stop`。
+检查调用记录。先调用 `news_download`，再调用 `news_read source=cls limit=5`，省略 `consumer`。只能读取时，直接查询已保存的数据。若为本例启动了服务，用完后在启动目录运行 `finance-mcp daemon stop`。
 
 ## 本地生成和内置技能
 
-要包含部署地址和参数默认值，用启动时的配置在本地生成。可按需添加 `config=app.yaml`。此命令不需要服务，也不访问数据源。选择中文时，指南标题和表头使用中文，Finance MCP 的任务说明保留英文。
+要包含部署地址和非敏感参数的默认值，用启动时的配置在本地生成。令牌单独放在 Agent 的环境变量中。可按需添加 `config=app.yaml`。此命令不需要服务，也不访问数据源。选择中文时，指南标题和表头使用中文，Finance MCP 的任务说明保留英文。
 
 ```sh
 finance-mcp start job=build_skill language=zh --output .finance-mcp/local-skills/finance-mcp/SKILL.md
 ```
 
-需要数据使用经验时，复制完整的[内置技能目录](../../finance_mcp/builtin/skills/finance-mcp/)，保留 `references/` 中的[快讯修订](../../finance_mcp/builtin/skills/finance-mcp/references/cls_news.md)和[分钟线跨日读取](../../finance_mcp/builtin/skills/finance-mcp/references/binance_klines.md)。仓库根目录的 `skills/` 是指向内置技能的链接。生成的同名指南请另存，避免覆盖。
+需要数据使用经验时，复制完整的[内置技能目录](../../finance_mcp/builtin/skills/finance-mcp/)，保留 `references/` 中的[快讯修订](../../finance_mcp/builtin/skills/finance-mcp/references/news.md)和[分钟线跨日读取](../../finance_mcp/builtin/skills/finance-mcp/references/market.md)。仓库根目录的 `skills/` 是指向内置技能的链接。生成的同名指南请另存，避免覆盖。
 
 [四种接入方式](api.md) · [给 Agent 单独的令牌](configuration.md) · [文档首页](index.md)

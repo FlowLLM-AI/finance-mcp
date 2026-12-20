@@ -6,7 +6,7 @@
 
 ## Share a field note
 
-Edit the relevant Markdown file in the [bundled skill’s references](finance_mcp/builtin/skills/finance-mcp/references/). See the examples on [CLS revisions](finance_mcp/builtin/skills/finance-mcp/references/cls_news.md) and [Binance time boundaries](finance_mcp/builtin/skills/finance-mcp/references/binance_klines.md). Link new files from [SKILL.md](finance_mcp/builtin/skills/finance-mcp/SKILL.md) so an agent can find them.
+Edit the relevant Markdown file in the [bundled skill’s references](finance_mcp/builtin/skills/finance-mcp/references/). See the examples on [CLS revisions](finance_mcp/builtin/skills/finance-mcp/references/news.md) and [Binance time boundaries](finance_mcp/builtin/skills/finance-mcp/references/market.md). Link new files from [SKILL.md](finance_mcp/builtin/skills/finance-mcp/SKILL.md) so an agent can find them.
 
 - Give the observation a short heading. Name the source, fields, units, market, time zone and dates that matter.
 - Describe what you observed, how you verified it and any account or version limits. Separate observations from hypotheses.
@@ -51,7 +51,7 @@ finance-mcp start
 
 ```sh
 finance-mcp health_check
-finance-mcp cls_news_read limit=5
+finance-mcp news_read source=cls limit=5
 finance-mcp daemon stop
 ```
 

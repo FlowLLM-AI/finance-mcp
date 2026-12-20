@@ -23,7 +23,7 @@
 
 ## 📊 What is Finance MCP?
 
-Download **CLS news** and **Binance one-minute spot candles** on demand or on a schedule. Finance MCP saves the data in the server’s `.finance-mcp/resource/` directory. After restarting in the same workspace, use the same `consumer` name to pick up where you left off.
+Collect **news and release calendars**, **Binance minute and daily candles**, and **WTI prices**. Finance MCP stores them under `.finance-mcp/resource/` on the server. Resume news after a restart with the same `consumer` name. Tushare keeps its own jobs and directory.
 
 The development build adds [historical and live Tushare data](https://flowllm-ai.github.io/finance-mcp/docs/en/tushare/overview/), scheduled collection, partition verification and local queries. Install from source.
 
@@ -31,17 +31,17 @@ The development build adds [historical and live Tushare data](https://flowllm-ai
 
 | Dataset | Local storage | Notes from the built-in skill (in Chinese) |
 | --- | --- | --- |
-| [CLS news](https://flowllm-ai.github.io/finance-mcp/docs/en/news/) | One JSONL file per Shanghai calendar day | [How news revisions can affect a backtest](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/builtin/skills/finance-mcp/references/cls_news.md) |
-| [Binance spot candles](https://flowllm-ai.github.io/finance-mcp/docs/en/klines/) | One Parquet file per symbol and UTC day | [Why one Shanghai day spans two files](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/builtin/skills/finance-mcp/references/binance_klines.md) |
+| [News and calendars](https://flowllm-ai.github.io/finance-mcp/docs/en/news/) | One JSONL file per Shanghai calendar day | [How news revisions can affect a backtest](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/builtin/skills/finance-mcp/references/news.md) |
+| [Market data](https://flowllm-ai.github.io/finance-mcp/docs/en/klines/) | Daily Parquet by year, minutes by UTC day | [Why one Shanghai day spans two files](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/builtin/skills/finance-mcp/references/market.md) |
 
 ## 🚀 Quickstart
 
 Open two terminals on Linux or macOS and use the same Python 3.11+ environment in both.
 
-**1. Install Finance MCP**
+**1. Install this revision from the repository root**
 
 ```sh
-python -m pip install -U "finance-mcp>=0.2.0"
+python -m pip install .
 ```
 
 **2. Start the service in terminal A and leave it running**
@@ -53,7 +53,7 @@ finance-mcp start
 **3. Read saved news in terminal B**
 
 ```sh
-finance-mcp cls_news_read limit=5
+finance-mcp news_read source=cls limit=5
 ```
 
 This reads up to five saved articles. In a new workspace, `answer.items` is `[]`. [More installation, startup and query examples](https://flowllm-ai.github.io/finance-mcp/docs/en/quickstart/)
@@ -62,12 +62,12 @@ This reads up to five saved articles. In a new workspace, `answer.items` is `[]`
 
 All four examples read up to five saved articles without advancing a cursor. CLI and HTTP return the full JSON response with articles in `answer.items`. The MCP and Python SDK examples print `answer`, which looks like `{'items': []}` in a new workspace.
 
-CLI, HTTP and MCP use the service in terminal A. To see article text, run `finance-mcp cls_news_download` first.
+CLI, HTTP and MCP use the service in terminal A. To see article text, run `finance-mcp start job=news_download 'sources=["cls"]'` first.
 
 ### CLI
 
 ```sh
-finance-mcp cls_news_read limit=5
+finance-mcp news_read source=cls limit=5
 ```
 
 ### HTTP
@@ -75,13 +75,13 @@ finance-mcp cls_news_read limit=5
 If authentication is enabled, add `-H "Authorization: Bearer $FLOWLLM_TOKEN"` to `curl`.
 
 ```sh
-curl --json '{"limit":5}' \
-  "${FLOWLLM_URL:-http://127.0.0.1:8080}/cls_news_read"
+curl --json '{"source":"cls","limit":5}' \
+  "${FLOWLLM_URL:-http://127.0.0.1:8080}/news_read"
 ```
 
 ### MCP
 
-Call `cls_news_read` over Streamable HTTP. In an existing MCP client, pass `{"limit":5}` as the tool arguments.
+Call `news_read` over Streamable HTTP. In an existing MCP client, pass `{"source":"cls","limit":5}` as the tool arguments.
 
 ```python
 import asyncio
@@ -92,7 +92,7 @@ async def main():
     url = os.getenv("FLOWLLM_URL") or "http://127.0.0.1:8080"
     token = os.getenv("FLOWLLM_TOKEN") or None
     async with Client(url.rstrip("/") + "/mcp", auth=token) as client:
-        result = await client.call_tool("cls_news_read", {"limit": 5})
+        result = await client.call_tool("news_read", {"source": "cls", "limit": 5})
         print(result.structured_content["answer"])
 
 asyncio.run(main())
@@ -108,7 +108,7 @@ from finance_mcp import FinanceMcpApp
 
 async def main():
     async with FinanceMcpApp() as app:
-        result = await app.call("cls_news_read", limit=5)
+        result = await app.call("news_read", source="cls", limit=5)
         print(result.answer)
 
 asyncio.run(main())
@@ -116,17 +116,18 @@ asyncio.run(main())
 
 [API details and more examples](https://flowllm-ai.github.io/finance-mcp/docs/en/api/) · [Startup options and authentication](https://flowllm-ai.github.io/finance-mcp/docs/en/configuration/)
 
-## 📥 Download news and minute candles
+## 📥 Download news and market data
 
-Once the server can reach the providers, run these commands in terminal B.
+Run these local jobs in the server launch directory. To trigger downloads remotely, configure `FLOWLLM_TOKEN` on both ends.
 
 ```sh
-finance-mcp cls_news_download
-finance-mcp cls_news_read limit=5
-finance-mcp binance_klines_download symbol=BTCUSDT days=1
+finance-mcp start job=news_download 'sources=["cls"]'
+finance-mcp news_read source=cls limit=5
+finance-mcp start job=market_download 'datasets=["binance_1min","binance_daily","wti_daily"]'
+finance-mcp market_read dataset=binance_daily symbol=BTCUSDT days=7
 ```
 
-Read the news in `answer.items`. The candle job returns a row count and paths to changed files. Prices live on the **server** under `.finance-mcp/resource/binance_klines/BTCUSDT/`.
+News is in `answer.items`. Each market download result lists counts and changed files relative to `.finance-mcp/resource/market/`. Check minute gaps with `market_coverage`.
 
 ## 🤖 Generate an agent skill
 
@@ -149,7 +150,7 @@ finance-mcp daemon status
 finance-mcp daemon stop
 ```
 
-For a one-off local run, use `finance-mcp start job=cls_news_read limit=5`. The `start job=…` form runs in the current process and exits without contacting the service.
+For a one-off local run, use `finance-mcp start job=news_read source=cls limit=5`. The `start job=…` form runs in the current process and exits without contacting the service.
 
 ## 📚 Documentation
 

@@ -46,7 +46,8 @@ export function landing(page, peers, link) {
   const readme = get('readme')
   const { setup, start, run } = get('quickstart.md').examples
   const sources = [
-    ['cls', 'cls_news_download'], ['btc', 'binance_klines_download'],
+    ['cls', `news_download 'sources=["cls"]'`],
+    ['btc', `market_download 'datasets=["binance_1min"]'`],
   ]
   const { cli, mcp, http, sdk } = get('api.md').examples
   const labels = { cls: t('Cailian Press news', '财联社快讯'), btc: t('BTCUSDT one-minute candles', 'BTCUSDT 1 分钟 K 线') }
@@ -78,8 +79,8 @@ export function landing(page, peers, link) {
           </div>
           <div aria-live="polite">${sources.map(([connector,job],i) => `
             <div class="source-view" ${i?'hidden':''} data-view="${escape(connector)}">
-              <strong>${escape(labels[connector])}</strong><small>${t('Run finance-mcp start first','先运行 finance-mcp start')}</small>
-              ${codeBlock('finance-mcp ' + job, 'sh', t, '')}
+              <strong>${escape(labels[connector])}</strong><small>${t('One local run','本地执行一次')}</small>
+              ${codeBlock('finance-mcp start job=' + job, 'sh', t, '')}
             </div>`).join('')}</div>
         </div>
       </div>

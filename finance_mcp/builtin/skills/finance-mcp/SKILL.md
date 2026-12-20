@@ -1,6 +1,6 @@
 ---
 name: finance-mcp
-description: 用 finance-mcp CLI 下载、定时更新和读取本地财联社快讯，下载 Binance 现货分钟线和按权限获取 Tushare 数据。包含快讯修订、阅读进度、K 线收盘延迟和跨日读取的数据使用经验。
+description: 用 finance-mcp CLI 下载、定时更新和读取本地新闻和日历，下载 Binance 分钟线、日线、WTI 和金银行情和按权限获取 Tushare 数据。包含快讯修订、阅读进度、K 线收盘延迟和跨日读取的数据使用经验。
 ---
 
 # Finance MCP
@@ -10,70 +10,52 @@ description: 用 finance-mcp CLI 下载、定时更新和读取本地财联社�
 - 默认连接 `http://127.0.0.1:8080`，本机未配置鉴权时无需令牌。换端口后在客户端设置服务根地址，例如 `export FLOWLLM_URL=http://127.0.0.1:8090`。监听非回环地址必须启用鉴权。
 - 开启鉴权后，在客户端环境中设置 `FLOWLLM_TOKEN`，包括健康检查在内的所有远程调用都需要有效令牌。不要在对话或文件中输出令牌。
 - 在另一个终端运行 `finance-mcp health_check`，确认 `answer.ready` 为 `true`。
-- 用 `finance-mcp help` 查看可用命令。下文的 CLI 请求使用服务端的数据。若只需本地单次执行，可运行 `finance-mcp start job=cls_news_read limit=5`。这条命令直接读取当前目录的工作区。
+- 用 `finance-mcp help` 查看可用命令。下文的 CLI 请求使用服务端的数据。若只需本地单次执行，可运行 `finance-mcp start job=news_read source=cls limit=5`。这条命令直接读取当前目录的工作区。
 - 只有本次启动的实例才在使用结束后按需执行 `finance-mcp daemon stop`。在服务启动目录执行，若自定义工作区则附上相同的 `workspace_dir`。
 
 先检查返回的 `success`，成功时读取 `answer`，失败时查看 `metadata.error`。指定日期范围时包含 `start` 当天，不含 `end` 当天。`days` 和日期范围二选一。
 
-## 财联社快讯
+## 新闻和发布日历
 
-[使用提醒 · 发布时间、修订与消费](references/cls_news.md)
-
-要看最新快讯，先下载再查询。只查本地存量时直接读取。
+仅查询时直接读本地数据。远程下载和实时报价需鉴权。没有远程权限时，只在用户指定的本地工作区执行单次下载。
 
 ```sh
-finance-mcp cls_news_download
-finance-mcp cls_news_read limit=10
+finance-mcp news_catalog
+finance-mcp news_download 'sources=["cls","fed","nbs_calendar"]'
+finance-mcp news_read source=cls limit=5
+finance-mcp news_read source=nbs_calendar scheduled_day=2026-12-15
+finance-mcp news_read source=cls as_of=2026-12-15T10:10:00+08:00
+finance-mcp news_read source=cls consumer=desk limit=20
 ```
 
-首次下载最近 24 小时，之后增量更新。按北京时间写入 `resource/cls_news/YYYYMMDD.jsonl`。同一 `news_id` 的修订保留原行号。下载返回新增、更新和未变化的数量，正文在读取结果的 `answer.items` 中。
+仅财联社可按日期补历史。普通查询返回 `answer.items`，每个 ID 一条。具名读者立即推进，按接收顺序读每次变化。下游需要确认后才推进时，用空字符串 `cursor` 开始，处理后自行保存 `next_cursor`。订阅不能指定日期或截止时间。参见[快讯修订与消费](references/news.md)。
+
+## 行情
 
 ```sh
-# 回刷含今天在内的 7 个自然日
-finance-mcp cls_news_download days=7
-
-# 按北京时间查询 12 月 15 日的快讯
-finance-mcp cls_news_read start=2026-12-15 end=2026-12-16 limit=20
-
-# 为指定消费者读取下一批未读快讯
-finance-mcp cls_news_read consumer=reme limit=50
+finance-mcp market_catalog
+finance-mcp market_download 'datasets=["binance_1min","binance_daily","wti_daily"]'
+finance-mcp market_read dataset=binance_daily symbol=BTCUSDT days=7
+finance-mcp market_coverage dataset=binance_1min symbol=BTCUSDT days=1
+finance-mcp market_realtime dataset=binance_daily 'symbols=["BTCUSDT"]'
 ```
 
-普通查询省略 `consumer`，按发布时间从新到旧返回，默认 50 条。只有用户需要持续消费时才传固定的消费者名。带 `consumer` 时按日期从早到晚、按文件行号读取，成功后立即更新同目录的 `cursors.json`。下游处理失败时，再次调用可能已经是下一批。
-
-## Binance 现货 1 分钟 K 线
-
-[使用提醒 · 收盘延迟与跨天读取](references/binance_klines.md)
-
-```sh
-# 默认交易对 BTCUSDT，首次下载最近 24 小时
-finance-mcp binance_klines_download
-
-# 回刷 ETHUSDT 最近 7 × 24 小时
-finance-mcp binance_klines_download symbol=ETHUSDT days=7
-
-# 回刷指定 UTC 日期
-finance-mcp binance_klines_download symbol=BTCUSDT start=2026-12-15 end=2026-12-16
-```
-
-只保存已收盘的 K 线。增量下载重叠 5 分钟，按开盘时间合并。按 UTC 日期保存到 `resource/binance_klines/{symbol}/YYYY/MM/DD.parquet`。`answer.rows` 包含重叠行，`answer.files` 只列出本次改写的文件，路径相对于交易对目录。
+下载返回各标的结果列表，`rows` 含重叠行，`inserted` 只计新增。分钟线按 UTC 存，日线按北京时间划日。昨日涨跌比较最近两根完整日线。今日涨跌使用 `closed=false` 的实时日线与今日开盘价。油价显示实际报价日。金银默认关闭。参见[收盘与跨天读取](references/market.md)。
 
 ## 定时更新
 
-需要持续更新时，在启动服务时加入定时参数。已有实例请先确认是否可以重启。以下命令同时启用两项任务，单独启用时只保留对应参数。
+只启用需要的批次。启动后会立即访问数据源，已有实例先确认能否重启。新闻每 5 分钟检查到期来源，日历每天 06:05 更新。BTC 分钟线每分钟更新，日线每天 00:05 更新，08:10 校验。WTI 每天 08:05 和 20:05 更新。均为北京时间。
 
 ```sh
-finance-mcp start jobs.cls_news_cron.enabled=true jobs.binance_klines_cron.enabled=true
+finance-mcp start jobs.news_poll_cron.enabled=true jobs.news_calendar_cron.enabled=true jobs.market_minutes_cron.enabled=true jobs.market_daily_cron.enabled=true jobs.market_check_cron.enabled=true
 ```
-
-启动时各下载一次，随后财联社每 5 分钟、BTCUSDT 每分钟更新。每次定时触发后随机等待 0～5 秒。
 
 ## MCP 示例
 
-用 MCP 客户端通过 Streamable HTTP 连接服务根地址下的 `/mcp`，默认是 `http://127.0.0.1:8080/mcp`。默认本机服务无需令牌。如果服务端开启了鉴权，客户端使用 Bearer 认证。下面是查询最近 5 条已下载快讯的 `tools/call` 参数。
+连接服务的 `/mcp`，鉴权时提供 Bearer 令牌。
 
 ```json
-{"name": "cls_news_read", "arguments": {"limit": 5}}
+{"name":"news_read","arguments":{"source":"cls","limit":5}}
 ```
 
 ## Tushare 行情

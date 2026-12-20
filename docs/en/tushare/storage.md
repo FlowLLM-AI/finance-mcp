@@ -4,6 +4,8 @@
 
 Files live under `<workspace_dir>/<resource_dir>/tushare/`. The default resource directory is `resource`. The [catalog](catalog.md) lists all six markets and paths.
 
+[Workspace layout](workspace.md) · [Live minutes and repair](realtime.md)
+
 ## Find a file
 
 | Dataset | Example | Retention |
@@ -11,7 +13,9 @@ Files live under `<workspace_dir>/<resource_dir>/tushare/`. The default resource
 | Reference and daily | `a_stock/stock_basic.parquet`, `a_stock/2026/20261218/daily.parquet` | Current and six previous distinct revisions |
 | Overseas financials | `us/us_fina_indicator/AAPL.parquet` | One per symbol |
 | Historical minutes | `a_etf/2026/20261218/etf_mins_5min.parquet` | One per day and frequency |
-| Live minutes | `a_stock/realtime/20261218/feed/1min/0945_data.parquet` | Separate windows for snapshots, original bars and repairs |
+| Live minutes | `a_stock/realtime/20261218/rt_min/0945.parquet` | Separate windows for snapshots, original bars and repairs |
+
+Older live files under `snapshot/1min`, `feed/1min` and `repair/1min` remain readable when their checksum matches the requested revision. New writes use the API paths in the [workspace layout](workspace.md).
 
 ## Publication and recovery
 

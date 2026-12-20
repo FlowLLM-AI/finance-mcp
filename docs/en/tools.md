@@ -2,36 +2,22 @@
 
 [中文](../zh/tools.md)
 
-Run `finance-mcp start`, then `finance-mcp help` in another terminal to list available jobs. Remote Tushare downloads and partition queries require authentication. The remote CLI, HTTP paths and default MCP tools share the job name. The JSON body contains only job arguments. See [four interfaces](api.md).
+Use `finance-mcp help` for the caller’s [available jobs](api.md). Remote downloads, real-time requests and Tushare partition queries need authentication. Local jobs use `finance-mcp start job=…`.
 
-## Data jobs
+## Jobs
 
-| Job | Required | Optional | Contents of `answer` |
+| Job | Required | Optional | Result |
 | --- | --- | --- | --- |
-| `cls_news_download` | — | `days`, `start`, `end` | Article counts in `inserted`, `updated` and `unchanged` |
-| `cls_news_read` | — | `days`, `start`, `end`, `consumer`, `limit` | Local articles in `items` |
-| `binance_klines_download` | — | `symbol`, `days`, `start`, `end` | `symbol`, `interval` (`1m`), fetched `rows` and written `files` |
+| `market_catalog` | — | — | Datasets, default symbols, units and timezone |
+| `market_download` | `datasets` | `symbols`, `days`, `start`, `end` | Counts and files per target |
+| `market_realtime` | `dataset` | `symbols` | Open daily candle or metal quote |
+| `market_read` | `dataset`, `symbol` | `days`, `start`, `end`, `columns`, `limit`, `offset` | `rows`, `versions` |
+| `market_coverage` | `dataset`, `symbol` | `days`, `start`, `end` | `days`, `complete` |
+| `news_catalog` | — | — | Sources, precision, history, gaps |
+| `news_download` | `sources` | `days`, `start`, `end` | Counts by source |
+| `news_read` | `source` | `days`, `start`, `end`, `limit`, `as_of`, `scheduled_day`, `consumer`, `cursor` | `items`, `next_cursor` |
 
-## Parameters
-
-| Field | Accepted value | Default and behavior |
-| --- | --- | --- |
-| `start` and `end` | Two `YYYY-MM-DD` dates with `start < end` | Includes the first day, excludes the end day. Shanghai dates for news, UTC for candles |
-| `days` | Integer 1–3660, used instead of both dates | News counts calendar days including today. Candles use the last N × 24 hours |
-| `symbol` | 2–32 uppercase letters or digits | `BTCUSDT`. The provider must list the pair |
-| `limit` | Integer from 1 to Python’s `sys.maxsize` | At most 50 articles by default |
-| `consumer` | Name of 1–128 characters | Omit to preview. A name saves the next position by date in the current workspace |
-
-In JSON, send `days` and `limit` as integers, for example `{"days":1,"limit":5}`. Use date strings for `start` and `end`.
-
-Without a date range, downloads start with 24 hours and later run incrementally. Reads search all saved dates up to the limit.
-
-```sh
-finance-mcp cls_news_read limit=5
-finance-mcp cls_news_read consumer=desk limit=50
-```
-
-Both reads return `{"items": []}` in `answer` when the workspace is empty. With data present the second call advances `desk`. See [news ordering](news.md) and [candle files](klines.md).
+Use `days` (1–3660) or `start` inclusive and `end` exclusive in `YYYY-MM-DD` format. For partially failed batches, inspect `metadata.completed` and `metadata.failures`. See [news](news.md) and [market data](klines.md) for time zones, pagination and examples.
 
 ## When a call fails
 
@@ -48,7 +34,7 @@ Check `success` before using `answer`. For a failed job, inspect `metadata.error
 | HTTP 401 | Authentication is enabled. Check `FLOWLLM_TOKEN` for the CLI or the Bearer token for HTTP and MCP |
 | HTTP 404 or missing MCP tool | Check the address, job name, `enable_serve`, MCP allowlist and role grants |
 
-For the installed schema, run `finance-mcp help name=cls_news_read`. The [default configuration](../../finance_mcp/builtin/config/default.yaml) also defines two optional schedules.
+Check `finance-mcp help name=news_read` and [schedule settings](configuration.md).
 
 [Configuration](configuration.md) · [Documentation](index.md)
 

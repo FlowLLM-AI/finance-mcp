@@ -15,7 +15,7 @@ import finance_mcp
 
 
 async def test_reader_continues_over_mcp_after_http_worker_restart(tmp_path, unused_tcp_port):
-    root = tmp_path / ".finance-mcp/resource/cls_news"
+    root = tmp_path / ".finance-mcp/resource/news/cls/2026"
     root.mkdir(parents=True)
     items = [{"news_id": str(i), "published_at": "2026-01-01T12:00:00+08:00"} for i in (1, 2)]
     (root / "20260101.jsonl").write_text("".join(json.dumps(item) + "\n" for item in items))
@@ -55,27 +55,27 @@ async def test_reader_continues_over_mcp_after_http_worker_restart(tmp_path, unu
 
         try:
             worker = await wait_for_worker()
-            for route in ("/health_check", "/cls_news_read", "/mcp"):
+            for route in ("/health_check", "/news_read", "/mcp"):
                 request = http.build_request("POST", route, json={})
                 del request.headers["authorization"]
                 assert (await http.send(request)).status_code == 401
-            args = {"consumer": "desk", "limit": 1}
-            assert (await call("cls_news_read", **args))["items"] == items[:1]
+            args = {"source": "cls", "consumer": "desk", "limit": 1}
+            assert (await call("news_read", **args))["items"] == items[:1]
             await call("manage_service", action="restart", request_key="deploy")
             await wait_for_worker(worker)
             async with Client(url + "/mcp", auth="test-only") as mcp:
                 tools = {tool.name for tool in await mcp.list_tools()}
                 assert {
-                    "cls_news_read",
-                    "cls_news_download",
-                    "binance_klines_download",
+                    "news_read",
+                    "news_download",
+                    "market_download",
                     "manage_task",
                 } <= tools
                 assert "manage_service" not in tools
-                result = await mcp.call_tool("cls_news_read", args)
+                result = await mcp.call_tool("news_read", args)
                 assert result.structured_content is not None
                 assert result.structured_content["answer"]["items"] == items[1:]
-            assert (await call("cls_news_read", **args))["items"] == []
+            assert (await call("news_read", **args))["items"] == []
         finally:
             if process.returncode is None:
                 process.terminate()
