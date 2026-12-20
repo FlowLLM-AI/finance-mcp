@@ -31,7 +31,7 @@ finance-mcp build_skill language=zh --output .finance-mcp/generated-skills/finan
 ```markdown
 ### `finance-mcp cls_news_read`
 
-读取已保存的财联社快讯，指定 consumer 会推进阅读进度。
+Read local CLS news. Providing a consumer advances its daily cursors.
 
 | 参数 | 类型 | 必填 | 默认值 |
 |---|---|---|---|
@@ -61,7 +61,7 @@ finance-mcp build_skill language=zh --output .finance-mcp/generated-skills/finan
 
 ## 本地生成和内置技能
 
-要包含部署地址、示例参数和默认值，用启动时的配置在本地生成。可按需添加 `config=app.yaml`。此命令不需要服务，也不访问数据源。
+要包含部署地址和参数默认值，用启动时的配置在本地生成。可按需添加 `config=app.yaml`。此命令不需要服务，也不访问数据源。选择中文时，指南标题和表头使用中文，Finance MCP 的任务说明保留英文。
 
 ```sh
 finance-mcp start job=build_skill language=zh --output .finance-mcp/local-skills/finance-mcp/SKILL.md

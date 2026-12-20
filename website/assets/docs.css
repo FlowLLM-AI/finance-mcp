@@ -74,3 +74,63 @@ tr:hover { background:var(--hover) }
   .stackable td::before { content:attr(data-label); position:absolute; left:12px; width:29%; color:var(--muted); font-weight:500; font-size:12px }
   .stackable td:first-child { background:var(--surface); font-weight:600 }
 }
+
+/* Progressive enhancement for the API catalog and trading schedule. */
+.ts-explorer { container-type:inline-size; margin:24px 0; font-size:14px; line-height:1.55 }
+.ts-explorer [hidden] { display:none }
+.ts-controls { position:sticky; top:var(--bar); z-index:2; background:var(--bg); display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; align-items:center; padding:14px 0; border-block:1px solid var(--border) }
+.ts-controls :is(select,input,button) { min-width:0; max-width:100%; height:38px; padding:0 10px; border:1px solid var(--border); border-radius:8px; font:inherit; color:var(--ink); background:var(--surface) }
+.ts-controls :focus-visible { outline-offset:1px }
+.ts-controls input { background:var(--bg) }
+.ts-controls select { cursor:pointer }
+.ts-controls button { cursor:pointer; color:var(--link); font-weight:600 }
+.ts-controls output { color:var(--muted); font:12px var(--mono); white-space:nowrap; text-align:center }
+@container (min-width:510px) {
+  .ts-controls { grid-template-columns:repeat(3,minmax(0,1fr)) }
+}
+@container (min-width:720px) {
+  /* Reserve space for the longest labels and counts as filters change. */
+  .ts-controls { grid-template-columns:1fr repeat(3,9.5em) auto auto }
+  .ts-schedule .ts-controls { grid-template-columns:1fr 11.25em 11.25em 8em auto auto }
+  .ts-controls output { min-width:9ch; text-align:right }
+  .ts-schedule output { min-width:7ch }
+}
+@container (max-width:332px) {
+  .ts-controls { font-size:13px }
+  .ts-controls select { padding-inline:6px }
+}
+/* Keep native selection and keyboard handling, with the picker outside the field. */
+@supports (appearance:base-select) {
+  .ts-controls select,.ts-controls select::picker(select) { appearance:base-select }
+  .ts-controls select { align-items:center; justify-content:space-between; gap:6px }
+  .ts-controls select:open { border-color:var(--link) }
+  .ts-controls select::picker-icon { content:""; width:7px; height:7px; margin-inline:2px; border:solid currentColor; border-width:0 1.5px 1.5px 0; transform:translateY(-2px) rotate(45deg) }
+  .ts-controls select::picker(select) { margin-block:6px; padding:4px; max-height:min(320px,45vh); overscroll-behavior:contain; border:1px solid var(--border); border-radius:10px; color:var(--ink); background:var(--overlay); box-shadow:0 6px 20px #11223722 }
+  .ts-controls option { padding:6px; gap:6px; border-radius:6px; cursor:pointer }
+  .ts-controls option::checkmark { order:1; margin-left:auto; color:var(--link) }
+  .ts-controls option:checked { color:var(--link); background:var(--surface); font-weight:500 }
+  .ts-controls option:is(:hover,:focus-visible) { background:color-mix(in srgb,var(--link) 10%,var(--overlay)) }
+}
+.ts-chart svg { width:100%; height:auto; margin:18px 0; display:block }
+.ts-explorer details.ts-entry { margin:0; border:0; border-bottom:1px solid var(--border); border-radius:0; background:none; padding:0; scroll-margin-top:160px }
+.ts-entry summary { display:grid; grid-template-columns:minmax(0,1fr) 100px 90px; gap:12px; align-items:center; padding:13px 10px; list-style:none; cursor:pointer }
+.ts-entry summary::-webkit-details-marker { display:none }
+.ts-entry summary:hover,.ts-entry[open] { background:var(--hover) }
+.ts-entry summary strong { font:600 14px var(--mono); color:var(--link) }
+.ts-entry summary strong:before { content:'+'; display:inline-block; margin-right:9px; color:var(--muted) }
+.ts-entry[open] summary strong:before { content:'−' }
+.ts-entry span { color:var(--muted); font-size:13px }
+.ts-entry small { font-weight:600; font-size:12px; background:var(--surface); text-align:center; border-radius:5px; padding:3px }
+.ts-entry > div { padding:3px 16px 16px 30px; overflow-wrap:anywhere }
+.ts-entry > div p { margin:6px 0; line-height:2.2 }
+.ts-schedule summary { grid-template-columns:168px minmax(0,1fr) }
+.ts-schedule summary strong { font-family:inherit }
+.ts-schedule summary span { font:12px/1.8 var(--mono) }
+@media (max-width:640px) {
+  .ts-controls { position:static }
+  .ts-entry summary { grid-template-columns:minmax(0,1fr) auto; gap:6px }
+  .ts-entry summary strong { grid-column:1/-1 }
+  .ts-schedule summary { grid-template-columns:1fr }
+  .ts-chart { overflow-x:auto }
+  .ts-chart svg { min-width:690px }
+}

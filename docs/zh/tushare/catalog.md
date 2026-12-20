@@ -1,0 +1,30 @@
+# Tushare 接口清单
+
+[English](../../en/tushare/catalog.md)
+
+55 项专用数据集分成 19 组。其余 232 项支持按参数请求，不安排专用定时任务。上游权限由账号决定。点开接口查看请求字段和存储路径。
+
+[下载完整 CSV · 18 列](../../data/tushare.csv) · [执行时间线](schedule.md) · [上游参数定义](../../../finance_mcp/components/tushare/catalog.yaml)
+
+## 接口查询
+
+`finance-mcp tushare_catalog` 返回当前身份可见的接口。`live` 决定使用实时或历史下载，`params` 列出允许的参数。VIP 调用和不同频率可能对应同一上游接口。
+
+## 232 项通用接口怎么选
+
+按主要请求参数归类，每个接口只计一次。具体调用前查看允许参数，更新时点需另行观测。
+
+| 查询方式 | 数量 | 示例 |
+| --- | ---: | --- |
+| 实时 | 7 | `rt_cb_k`、`rt_etf_sz_iopv` |
+| 交易日 | 113 | `bc_bestotcqt`、`bc_otcqt` |
+| 报告期 | 24 | `balancesheet`、`balancesheet_vip` |
+| 公告或发布日 | 18 | `anns_d`、`cb_call` |
+| 周月季年 | 15 | `broker_recommend`、`cn_cpi` |
+| 频率 | 6 | `ft_mins`、`hk_mins` |
+| 日期或区间 | 27 | `aichain_data`、`cctv_news` |
+| 其他条件 | 22 | `aichain_ind`、`bse_mapping` |
+
+## 后续候选
+
+优先评估 `etf_limit`、`stk_auction_o`、`stk_auction_c`、`dividend`、`disclosure_date` 和 `limit_list_d`。业绩预告、快报和公告暂缓。候选项不增加专用下载组。

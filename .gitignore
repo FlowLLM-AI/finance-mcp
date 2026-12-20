@@ -34,3 +34,4 @@ htmlcov/
 .venv/
 *.db
 /website/node_modules/
+!/docs/data/tushare.csv

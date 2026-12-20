@@ -1,0 +1,45 @@
+# Mainland stocks
+
+[中文](../../zh/tushare/stocks.md)
+
+On trading days refresh factors, price limits, premarket data, ST flags and suspension events every five minutes from 09:00 to 09:25. Sample auctions each minute from 09:26 to 09:29. At 16:00–22:00 refresh seven sessions hourly and count margin rows separately for Shanghai, Shenzhen and Beijing. Late markets produce `pending` and leave the previous file untouched. Financial indicators use seven calendar days including weekends. The stock list includes unlisted status UN.
+
+## Suspensions and minute data
+
+Keep each `suspend_d` event. Pause high-frequency repairs only for an S event with no timing, no resumption and no trading evidence. Check temporary halts and ambiguous records separately. Keep raw coverage. Late information informs reconciliation.
+
+At 20:30 use `daily` for Shanghai and Shenzhen symbols over two sessions. Verify exactly 241, 49 and 17 timestamps for 1, 5 and 15 minutes including the opening record. Keep the last good file if retrying gaps fails.
+
+## Datasets
+
+| ID | API | Purpose |
+| --- | --- | --- |
+| 06 | [`trade_cal`](https://tushare.pro/document/2?doc_id=26) | Mainland calendar |
+| 09 | [`stock_basic`](https://tushare.pro/document/2?doc_id=25) | Stock master |
+| 10 | [`namechange`](https://tushare.pro/document/2?doc_id=100) | Name changes |
+| 20 | [`daily`](https://tushare.pro/document/2?doc_id=27) | Daily prices |
+| 21 | [`adj_factor`](https://tushare.pro/document/2?doc_id=28) | Adjustment factors |
+| 22 | [`daily_basic`](https://tushare.pro/document/2?doc_id=32) | Fundamentals |
+| 23 | [`bak_basic`](https://tushare.pro/document/2?doc_id=262) | Supplemental indicators |
+| 24 | [`bak_daily`](https://tushare.pro/document/2?doc_id=255) | Supplemental prices |
+| 25 | [`stk_limit`](https://tushare.pro/document/2?doc_id=183) | Price limits |
+| 26 | [`stk_factor`](catalog.md) | Factors |
+| 27 | [`margin_detail`](https://tushare.pro/document/2?doc_id=59) | Margin balances |
+| 28 | [`moneyflow`](https://tushare.pro/document/2?doc_id=170) | Cash flows |
+| 29 | [`fina_indicator_vip`](https://tushare.pro/document/2?doc_id=79) | Financial indicators by announcement |
+| 30 | [`stk_premarket`](https://tushare.pro/document/2?doc_id=329) | Premarket |
+| 31 | [`cyq_perf`](https://tushare.pro/document/2?doc_id=293) | Cost distribution |
+| 32 | [`stk_auction`](https://tushare.pro/document/2?doc_id=369) | Opening auction |
+| 33 | [`stock_st`](https://tushare.pro/document/2?doc_id=397) | ST flags |
+| 45 | [`stk_mins`](https://tushare.pro/document/2?doc_id=370) | Stock bars, 5 and 15 minutes |
+| 47 | [`stk_mins_1min`](https://tushare.pro/document/2?doc_id=370) | Stock bars, 1 minute |
+| 49 | [`rt_k`](https://tushare.pro/document/2?doc_id=372) | Opening snapshot |
+| 50 | [`rt_min`](https://tushare.pro/document/2?doc_id=374) | Latest minute |
+| 51 | [`rt_min_daily`](https://tushare.pro/document/2?doc_id=457) | Minute repair |
+| 55 | [`suspend_d`](https://tushare.pro/document/2?doc_id=214) | Suspension and resumption |
+
+[Schedule](schedule.md) · [Storage](storage.md)
+
+## Late margin records
+
+In the December 20, 2026 proxy check, `margin_detail` returned 2,019 Shanghai, 2,118 Shenzhen and 356 Beijing rows for December 17, totaling 4,493. December 18 returned only 2,019 Shanghai rows. Full-market requests with a missing exchange return `pending`. Inspect `exchange_rows` to identify the gap. The previous complete file remains available while later evening batches recheck the date.

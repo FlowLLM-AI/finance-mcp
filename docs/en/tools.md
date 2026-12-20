@@ -54,7 +54,7 @@ For the installed schema, run `finance-mcp help name=cls_news_read`. The [defaul
 
 ## Historical and real-time Tushare data
 
-Install the development build from the repository root. Set `TUSHARE_TOKEN` and a private `FLOWLLM_TOKEN` on the server. Only the data service needs the provider token. `TUSHARE_RPM` defaults to 180 requests per process per minute. Provider permissions, credits and endpoint limits still apply.
+Install the development build from the repository root. Set `TUSHARE_TOKEN` and a private `FLOWLLM_TOKEN` on the server. Only the data service needs the provider token. `TUSHARE_RPM` defaults to 300 requests per account and workspace per minute. Provider permissions, credits and endpoint limits still apply.
 
 ```sh
 python -m pip install .
@@ -73,9 +73,10 @@ finance-mcp tushare_read dataset=daily 'partition="20261218"' 'columns=["ts_code
 finance-mcp tushare_realtime 'datasets=["rt_k"]' 'params={"ts_code":"600000.SH"}'
 ```
 
-- `tushare_catalog` lists the bundled [catalog](../../finance_mcp/tushare/catalog.json). The `docs` field contains [Tushare documentation](https://tushare.pro/document/2) page IDs. Its 287 logical names include frequency variants and VIP calls. There are 54 specialized contracts and a generic adapter for the remaining entries. Availability depends on the account. Install `python -m pip install '.[bar]'` to use `pro_bar`.
+- `tushare_catalog` lists the bundled [catalog](../../finance_mcp/components/tushare/catalog.yaml). The `docs` field contains [Tushare documentation](https://tushare.pro/document/2) page IDs. Its 287 logical names include frequency variants and VIP calls. There are 55 specialized contracts and a generic adapter for the remaining entries. Availability depends on the account. Install `python -m pip install '.[bar]'` to use `pro_bar`.
 - Historical `days` counts backwards from `day` inclusive in Shanghai time. Static tables run once. Real-time calls accept today only. Minute collection checks exact symbol and timestamp grids for Shanghai and Shenzhen, excluding Beijing listings. ETF checks also require `etf_basic` and `fund_daily`. Complete chunks survive an interruption. Inspect `metadata.failures` after a failed batch.
-- Under `<workspace_dir>/<resource_dir>/tushare/<dataset>/<partition>/`, `latest.json` points to content-addressed Parquet. Select `static`, a date or the returned `day` key for a parameterized call. `tushare_read` accepts `columns`, `offset` and `limit` up to 2,000 rows. `tushare_coverage` verifies the selected file.
-- [Schedules](../../finance_mcp/builtin/config/default.yaml) default to off. `tushare_daily_cron` refreshes reference tables and seven days of history at 16:00 and 20:00. `tushare_reference_cron` refreshes reference tables in the morning. `tushare_open_cron` fetches limits at 09:26. `tushare_minutes_cron` collects closed 15-minute bars. `tushare_minute_repair_cron` collects one-minute data at 22:00. `tushare_live_cron` and `tushare_etf_cron` capture stock and ETF opening snapshots and closed 15-minute windows. They need a trading calendar and security master and reject coverage below 80%. For other APIs, reuse `tushare_download` in cron_steps with `batch.datasets` and `batch.params`.
-- Use `tushare_read dataset=rt_0945` with a trading date as partition to read a scheduled window. Reads require the matching opening or minute API permission.
+- [Files](tushare/storage.md) are grouped by market, session and API. Read with `static`, the date or the returned `day`. Set `columns`, `offset` and `limit` (up to 2,000 rows).
+- The default configuration loads `presets: [tushare]`. A custom `presets` list replaces that default. Use `presets: [tushare, operations]` to load both.
+- [Schedules](tushare/schedule.md) default to off. Fetch calendars and listings first. The 20:30 job covers two sessions. Live jobs collect one-minute bars.
+- Use `tushare_read dataset=rt_min_0945` with a trading date as partition to read a scheduled window. Reads require the matching opening or minute API permission.
 - A custom minute query requires `params.ts_code` and accepts `freq`, `start_date` and `end_date`. Its results stay separate from complete daily partitions.

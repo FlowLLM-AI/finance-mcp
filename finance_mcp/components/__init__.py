@@ -1,5 +1,16 @@
-"""Finance MCP components."""
+"""Expose the component without initializing the application for snapshot readers."""
 
-from . import connector
+from typing import TYPE_CHECKING
 
-__all__ = ["connector"]
+if TYPE_CHECKING:
+    from .tushare import Tushare
+
+__all__ = ["Tushare"]
+
+
+def __getattr__(name: str):
+    if name == "Tushare":
+        from .tushare import Tushare
+
+        return Tushare
+    raise AttributeError(name)

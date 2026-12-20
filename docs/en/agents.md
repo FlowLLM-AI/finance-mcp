@@ -61,7 +61,7 @@ Check the call log for `cls_news_download` followed by `cls_news_read limit=5` w
 
 ## Local generation and the bundled skill
 
-To include the deployment address, examples and defaults, generate locally using the server configuration. Add `config=app.yaml` if needed. This requires no service or provider access.
+To include the deployment address and parameter defaults, generate locally using the server configuration. Add `config=app.yaml` if needed. This requires no service or provider access. The Chinese guide uses Chinese headings and table headers while keeping Finance MCP job descriptions in English.
 
 ```sh
 finance-mcp start job=build_skill language=en --output .finance-mcp/local-skills/finance-mcp/SKILL.md

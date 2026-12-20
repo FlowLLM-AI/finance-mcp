@@ -30,9 +30,9 @@ pip check
 | 文件或目录 | 负责什么 |
 | --- | --- |
 | [应用入口](finance_mcp/app.py)和[任务配置](finance_mcp/builtin/config/default.yaml) | 注册模块、任务说明、权限和调度 |
-| [数据源 Step](finance_mcp/steps/connector/) | 输入模型、下载、校验、合并和本地读取 |
+| [数据源 Step](finance_mcp/steps/) | 输入模型、下载、校验、合并和本地读取 |
 | [文件工具](finance_mcp/utils/files.py)和 [HTTP 工具](finance_mcp/utils/http.py) | 加锁、原子替换、数据源错误和重试 |
-| [连接器组件](finance_mcp/components/connector/) | 可选的[版本记录和逐页保存进度](docs/zh/data.md) |
+| [Tushare 组件](finance_mcp/components/tushare/component.py) | [共享请求限流和行情存储](docs/zh/data.md) |
 | [技能与参考资料](finance_mcp/builtin/skills/finance-mcp/) | Agent 操作说明、经过验证的数据源使用经验 |
 
 1. 参考[应用架构](docs/zh/architecture.md)定义请求模型、稳定的记录标识和时间边界。把网络取数和文件写入分开。

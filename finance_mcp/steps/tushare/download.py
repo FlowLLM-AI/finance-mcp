@@ -1,0 +1,276 @@
+"""Offline batches. Planning and publication stay outside the provider component."""
+
+import asyncio
+from datetime import datetime, timedelta
+from functools import partial
+from hashlib import sha256
+
+from flowllm import register
+
+from ...components.tushare.api import API_REGISTRY, CATALOG
+from ...utils.files import atomic
+from ...utils.http import ProviderError
+from .base import Batch, MarketStep, partition
+from .minutes import grid, minute_gaps
+from .schedule import calendar, guard, month_end, scheduled_days
+
+
+def validate(frame, spec):
+    if not spec:
+        return frame
+    if spec.sort_fields:
+        frame = frame.sort_values(list(spec.sort_fields), kind="stable").reset_index(drop=True)
+        if frame.duplicated(list(spec.sort_fields)).any():
+            raise ValueError(f"Duplicate records in {spec.name}")
+    return frame
+
+
+@register("tushare_download")
+class Download(MarketStep):
+    input_model = Batch
+    window = None
+    batch = None
+
+    def plan(self, req, now):
+        store = self.tushare.store
+        end = datetime.strptime(req.day, "%Y%m%d") if req.day else now
+        if self.window:
+            days = scheduled_days(store, self.window, now, req.days)
+        else:
+            days = [(end - timedelta(days=i)).strftime("%Y%m%d") for i in range(req.days)]
+        if days and self.window == "close" and all(API_REGISTRY[n].mode == "mins" for n in req.datasets):
+            # Retain failed dates even when they age out of the two-day refresh.
+            for path in sorted(store.checked(".pending").glob("????????")):
+                if path.name.isdigit() and path.name not in days:
+                    days.append(path.name)
+        for i, day in enumerate(days):
+            for name in req.datasets:
+                spec = API_REGISTRY.get(name)
+                if (
+                    self.window == "close"
+                    and i >= req.days
+                    and not store.checked(".pending", day, name).exists()
+                ):
+                    continue
+                if not spec:
+                    yield name, day, req.params
+                    continue
+                if i and spec.mode in ("static", "financial"):
+                    continue
+                if self.window == "reference" and name == "index_weight":
+                    yield name, month_end(calendar(store), end), {}
+                elif self.window == "reference" and name in ("sw_daily", "fina_indicator_vip"):
+                    for j in range(7):
+                        yield name, (end - timedelta(days=j)).strftime("%Y%m%d"), {}
+                elif spec.mode == "financial" and not req.params:
+                    source = spec.market + "_basic"
+                    codes = store.snapshot([source]).table(source, columns=["ts_code"])["ts_code"]
+                    existing = store.checked(spec.market, name).glob("*.parquet")
+                    for code in sorted(set(codes) | {path.stem for path in existing}):
+                        yield name, day, {"ts_code": code}
+                else:
+                    yield name, day, req.params
+
+    async def download(self, name, day, params):
+        import pandas as pd
+
+        spec = API_REGISTRY.get(name)
+        args = dict(params)
+        date = spec.date_param if spec else CATALOG[name].get("date")
+        if date:
+            if str(args.get(date, day)) != day:
+                raise ValueError(f"{date} must match day")
+            args[date] = day
+        if spec and spec.mode == "financial" and set(params) == {"ts_code"}:
+            args.update(start_date="20100101", end_date=day)
+        if spec and spec.mode == "mins":
+            if not args.get("ts_code"):
+                raise ValueError("A custom minute query requires ts_code")
+            points = grid(day, args.setdefault("freq", "1min" if name.endswith("_1min") else "15min"))
+            args.setdefault("start_date", min(points))
+            args.setdefault("end_date", max(points))
+        requests = [args]
+        if spec and spec.index_param and spec.index_param not in args:
+            codes = self.tushare.index_codes[spec.market]
+            requests = [args | {spec.index_param: code} for code in codes]
+        frames = []
+        empty = []
+        for query in requests:
+            data = await self.tushare.fetch(name, query, guard=self.admit)
+            if data.empty:
+                if spec and spec.index_param:
+                    empty.append(query[spec.index_param])
+                continue
+            if (
+                spec
+                and spec.index_param
+                and not data[spec.index_param].eq(query[spec.index_param]).to_numpy().all()
+            ):
+                raise ValueError("Unexpected index code")
+            if (
+                spec
+                and spec.mode == "financial"
+                and "ts_code" in query
+                and not data.ts_code.eq(query["ts_code"]).all()
+            ):
+                raise ValueError("Unexpected financial code")
+            if spec and spec.mode == "mins":
+                data["freq"] = args["freq"]
+            if date in data and not data[date].astype(str).eq(day).to_numpy().all():
+                raise ValueError("Provider returned a different date")
+            frames.append(data)
+        return (pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()), empty
+
+    async def minutes(self, spec, day, freq, target):
+        import pandas as pd
+
+        store = self.tushare.store
+        source = "daily" if spec.market == "a_stock" else "fund_daily"
+        daily = store.snapshot([source], day, day)
+        codes = {c for c in daily.table(source, day, ["ts_code"])["ts_code"] if c.endswith((".SH", ".SZ"))}
+        dependency = daily.version
+        if spec.market == "a_etf":
+            etfs = store.snapshot(["etf_basic"])
+            codes.intersection_update(etfs.table("etf_basic", columns=["ts_code"])["ts_code"])
+            dependency += etfs.version
+        points = grid(day, freq)
+        size = 6000 // len(points)
+        checkpoint = store.state(target, day) / "partial"
+        parts = []
+        saved = []
+        pending = sorted(codes)
+        for i in range(0, len(pending), size):
+            batch = pending[i : i + size]
+            symbols = ",".join(batch)
+            fingerprint = sha256((symbols + dependency + self.batch_id).encode()).hexdigest()
+            path = checkpoint / (fingerprint + ".parquet")
+            if path.is_file() and not path.is_symlink():
+                frame = pd.read_parquet(path)
+                if not minute_gaps(frame, day, freq, batch):
+                    parts.append(frame)
+                    saved.append(path)
+                    continue
+            missing = batch
+            frames = []
+            for _ in range(2):
+                args = {
+                    "ts_code": ",".join(missing),
+                    "freq": freq,
+                    "start_date": min(points),
+                    "end_date": max(points),
+                }
+                part = await self.tushare.query(
+                    spec.endpoint or spec.name,
+                    args,
+                    spec.request_fields,
+                    guard=self.admit,
+                )
+                if part.empty:
+                    continue
+                part = part[part.ts_code.isin(missing)].assign(freq=freq)
+                missing = minute_gaps(part, day, freq, missing)
+                frames.append(part[~part.ts_code.isin(missing)])
+                if not missing:
+                    break
+            if missing:
+                raise ValueError(f"Incomplete {freq} grid for {len(missing)} securities: {missing[:5]}")
+            frame = pd.concat(frames, ignore_index=True)
+            await asyncio.to_thread(atomic, path, frame.to_parquet(index=False))
+            saved.append(path)
+            parts.append(frame)
+        if not parts:
+            raise ValueError("Missing minute quotes")
+        return pd.concat(parts, ignore_index=True), saved
+
+    async def collect(self, name, day, params, freq=None):
+        import pandas as pd
+
+        store = self.tushare.store
+        spec = API_REGISTRY.get(name)
+        target = f"{name}_{freq}" if freq and not name.endswith("_1min") else name
+        part = partition(name, day, params)
+        result = {"dataset": target, "day": part}
+        if (
+            spec
+            and spec.market.startswith("a_")
+            and (freq or spec.date_param == "trade_date")
+            and store.info("trade_cal")
+            and not calendar(store)[day]
+        ):
+            return dict(result, status="closed")
+        details = {}
+        if spec and spec.mode == "financial" and set(params) == {"ts_code"}:
+            previous = store.info(name, part) or {}
+            if previous.get("cutoff", "") > day:
+                raise ValueError("Cannot replace a newer financial history with an earlier cutoff")
+            details["cutoff"] = day
+        saved = []
+        if freq:
+            frame, saved = await self.minutes(spec, day, freq, target)
+        else:
+            frame, empty = await self.download(name, day, params)
+            if empty:
+                result["empty_codes"] = empty
+                if spec and spec.index_param and store.info(name, part):
+                    old = pd.read_parquet(store.file(name, part), columns=[spec.index_param])
+                    if set(empty).intersection(old[spec.index_param]):
+                        return dict(result, error="Missing previously published codes")
+            if frame.empty:
+                if not params and name in {
+                    "stock_basic",
+                    "trade_cal",
+                    "namechange",
+                    "daily",
+                    "adj_factor",
+                    "daily_basic",
+                    "stk_limit",
+                    "bak_basic",
+                }:
+                    raise ValueError(f"Empty required dataset {name}")
+                return dict(result, status="empty")
+        frame = validate(frame, spec)
+        if name == "margin_detail" and not params:
+            counts = frame.ts_code.str[-2:].value_counts()
+            markets = {market: int(counts.get(market, 0)) for market in ("SH", "SZ", "BJ")}
+            if not all(markets.values()):
+                return dict(result, status="pending", exchange_rows=markets, rows=len(frame))
+            details["exchange_rows"] = markets
+        info = await asyncio.to_thread(store.publish, target, part, frame, started=self.started, **details)
+        for path in saved:
+            path.unlink(missing_ok=True)
+        return result | info
+
+    async def execute(self):
+        now = self.clock()
+        req = Batch.model_validate(self.batch) if self.batch else self.context.request
+        self.validate(req, live=False)
+        self.started = now.isoformat()
+        self.batch_id = now.strftime("%Y%m%d%H%M") if self.batch else ""
+        self.admit = partial(guard, self.tushare.store) if self.batch else None
+        results = []
+        store = self.tushare.store
+        for name, day, params in self.plan(req, now):
+            spec = API_REGISTRY.get(name)
+            freqs = [None]
+            if spec and spec.mode == "mins" and not params:
+                freqs = ["1min"] if name.endswith("_1min") else ["5min", "15min"]
+            pending = (
+                store.checked(".pending", day, name) if self.window and spec and spec.mode == "mins" else None
+            )
+            if pending:
+                atomic(pending, {"started": self.started})
+            failed = False
+            for freq in freqs:
+                try:
+                    with store.claim(name, partition(name, day, params)):
+                        result = await self.collect(name, day, params, freq)
+                except (ProviderError, ValueError, KeyError, FileNotFoundError) as error:
+                    result = {"dataset": name, "day": day, "params": params, "error": str(error)}
+                results.append(result)
+                store.observe(self.started, result)
+                failed |= "error" in result
+            if pending and not failed:
+                pending.unlink(missing_ok=True)
+                if not any(pending.parent.iterdir()):
+                    pending.parent.rmdir()
+        self.finish(results)

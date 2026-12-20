@@ -1,20 +1,14 @@
+presets: [tushare]
 timezone: Asia/Shanghai
-
-skill:
-  examples:
-    cls_news_read: {limit: 5}
-    binance_klines_download: {symbol: BTCUSDT, days: 1}
 
 jobs:
   cls_news_download:
     description: Download new CLS news or refresh a date range.
-    description_zh: 下载财联社快讯，支持增量更新或按日期回刷。
     enable_serve: true
     cancellable: true
     steps: [{backend: cls_news_download_step}]
   cls_news_read:
     description: Read local CLS news. Providing a consumer advances its daily cursors.
-    description_zh: 读取已保存的财联社快讯，指定 consumer 会推进阅读进度。
     enable_serve: true
     steps: [{backend: cls_news_read_step}]
   cls_news_cron:
@@ -27,7 +21,6 @@ jobs:
 
   binance_klines_download:
     description: Download closed Binance spot candles at one-minute intervals, partitioned by UTC day.
-    description_zh: 下载 Binance 现货已收盘的 1 分钟 K 线，按交易对和 UTC 日期保存。
     enable_serve: true
     cancellable: true
     steps: [{backend: binance_klines_download_step}]
@@ -38,80 +31,3 @@ jobs:
     cron: "* * * * *"
     init_steps: [{backend: binance_klines_download_step}]
     cron_steps: [{backend: binance_klines_download_step, random_delay_seconds: 5}]
-
-  tushare_catalog:
-    description: List Tushare datasets and accepted parameters.
-    enable_serve: true
-    steps: [{backend: tushare_catalog}]
-  tushare_download:
-    description: Collect historical partitions into the local workspace.
-    enable_serve: true
-    requires_auth: true
-    steps: [{backend: tushare_download}]
-  tushare_realtime:
-    description: Collect a live market snapshot.
-    enable_serve: true
-    requires_auth: true
-    steps: [{backend: tushare_realtime}]
-  tushare_read:
-    description: Read a published Tushare partition.
-    enable_serve: true
-    requires_auth: true
-    steps: [{backend: tushare_read}]
-  tushare_coverage:
-    description: Verify a local partition and report its revision.
-    enable_serve: true
-    requires_auth: true
-    steps: [{backend: tushare_coverage}]
-  tushare_daily_cron:
-    enabled: false
-    backend: cron
-    cron: "0 16,20 * * *"
-    lock_group: history
-    cron_steps:
-      - backend: tushare_download
-        batch: {datasets: [trade_cal, stock_basic, namechange, etf_basic]}
-      - backend: tushare_download
-        batch: {datasets: [daily, adj_factor, stk_limit, index_weight, daily_basic, bak_basic, fund_daily], days: 7}
-  tushare_reference_cron:
-    enabled: false
-    backend: cron
-    cron: "0 8,9 * * 1-5"
-    lock_group: history
-    cron_steps:
-      - backend: tushare_download
-        batch: {datasets: [trade_cal, stock_basic, namechange, etf_basic]}
-  tushare_open_cron:
-    enabled: false
-    backend: cron
-    cron: "26 9 * * 1-5"
-    cron_steps:
-      - backend: tushare_download
-        batch: {datasets: [stk_limit]}
-  tushare_minute_repair_cron:
-    enabled: false
-    backend: cron
-    cron: "0 22 * * 1-5"
-    cron_steps:
-      - backend: tushare_download
-        batch: {datasets: [stk_mins_1min, etf_mins_1min]}
-  tushare_minutes_cron:
-    enabled: false
-    backend: cron
-    lock_group: history
-    cron: "0 17-21 * * 1-5"
-    cron_steps:
-      - backend: tushare_download
-        batch: {datasets: [stk_mins, etf_mins]}
-  tushare_live_cron:
-    enabled: false
-    backend: cron
-    cron: "* 9-15 * * 1-5"
-    cron_steps:
-      - {backend: tushare_realtime, capture_live: true}
-  tushare_etf_cron:
-    enabled: false
-    backend: cron
-    cron: "* 9-15 * * 1-5"
-    cron_steps:
-      - {backend: tushare_realtime, capture_live: true, etf: true}

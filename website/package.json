@@ -10,10 +10,12 @@
     "@fontsource-variable/geist": "5.3.1",
     "@fontsource-variable/space-grotesk": "5.3.1",
     "@fontsource/jetbrains-mono": "5.3.1",
+    "csv-parse": "^7.0.3",
     "github-slugger": "2.0.0",
     "highlight.js": "11.13.0",
     "markdown-it": "15.1.0",
-    "smol-toml": "1.9.1"
+    "smol-toml": "1.9.1",
+    "yaml": "^2.9.1"
   },
   "devDependencies": {
     "parse5": "8.1.1"

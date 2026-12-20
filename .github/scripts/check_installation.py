@@ -12,15 +12,21 @@ SOURCE = Path(__file__).resolve().parents[2] / "finance_mcp"
 
 def main() -> None:
     installed = files("finance_mcp")
-    config = SOURCE / "builtin/config/default.yaml"
+    configs = list((SOURCE / "builtin/config").glob("*.yaml"))
     skill = SOURCE / "builtin/skills/finance-mcp"
-    for path in (SOURCE / "py.typed", config, skill / "SKILL.md", *(skill / "references").rglob("*.md")):
+    for path in (
+        SOURCE / "py.typed",
+        SOURCE / "components/tushare/catalog.yaml",
+        *configs,
+        skill / "SKILL.md",
+        *(skill / "references").rglob("*.md"),
+    ):
         relative = path.relative_to(SOURCE)
         if installed.joinpath(*relative.parts).read_bytes() != path.read_bytes():
             raise ValueError(f"Installed resource differs from source: {relative}")
 
     _, settings, _ = FinanceMcpApp.plan({}, managed=True)
-    jobs = read_config(config)["jobs"]
+    jobs = {name: job for path in configs for name, job in read_config(path)["jobs"].items()}
     if not jobs:
         raise ValueError("Expected application jobs in the default configuration")
     for name, job in jobs.items():

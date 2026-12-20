@@ -26,7 +26,7 @@
 
 按需或定时采集**财联社快讯**和 **Binance 现货分钟线**。Finance MCP 把数据写入服务端的 `.finance-mcp/resource/` 目录。在同一工作区重启服务后，数据仍在。用相同的 `consumer` 名称读取快讯，就能从上次的位置接着读。
 
-开发版提供 [Tushare 历史与实时数据](https://flowllm-ai.github.io/finance-mcp/docs/zh/tools/)，支持按权限定时采集、分区校验和本地查询。请从源码安装开发版。
+开发版提供 [Tushare 历史与实时数据](https://flowllm-ai.github.io/finance-mcp/docs/zh/tushare/overview/)，支持按权限定时采集、分区校验和本地查询。请从源码安装开发版。
 
 <img src="https://raw.githubusercontent.com/FlowLLM-AI/finance-mcp/main/docs/figure/finance-mcp-animated.svg" width="100%" alt="AI Agent 通过 CLI、MCP、HTTP 或 Python SDK 调用 Finance MCP。已支持财联社快讯和 Binance 分钟线，Tushare 按权限启用。数据踩坑指南提醒 Agent 留意快讯修订和 UTC 日期边界。">
 
@@ -160,7 +160,7 @@ finance-mcp daemon stop
 | 接入服务 | [四种接入方式](https://flowllm-ai.github.io/finance-mcp/docs/zh/api/) · [生成 Skill 和接入 Agent](https://flowllm-ai.github.io/finance-mcp/docs/zh/agents/) |
 | 使用已下载的数据 | [财联社快讯与阅读进度](https://flowllm-ai.github.io/finance-mcp/docs/zh/news/) · [Binance 分钟线与跨日读取](https://flowllm-ai.github.io/finance-mcp/docs/zh/klines/) |
 | 配置与调度 | [任务参数与返回值](https://flowllm-ai.github.io/finance-mcp/docs/zh/tools/) · [定时更新与访问权限](https://flowllm-ai.github.io/finance-mcp/docs/zh/configuration/) |
-| 增加数据源 | [应用架构](https://flowllm-ai.github.io/finance-mcp/docs/zh/architecture/) · [自定义连接器](https://flowllm-ai.github.io/finance-mcp/docs/zh/data/) |
+| 增加数据源 | [应用架构](https://flowllm-ai.github.io/finance-mcp/docs/zh/architecture/) · [Tushare 组件](https://flowllm-ai.github.io/finance-mcp/docs/zh/data/) |
 
 ## 🤝 参与贡献
 

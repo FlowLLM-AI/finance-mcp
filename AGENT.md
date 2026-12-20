@@ -7,13 +7,13 @@ Keep one repository, distribution and CLI named `finance-mcp`. The Python packag
 ## Follow the request
 
 - [FinanceMcpApp](finance_mcp/app.py) extends FlowLLM. The framework owns CLI, HTTP, MCP, SDK dispatch, access, scheduling and worker lifecycle. Keep source logic in the application.
-- Define explicit request models. Register implementations with `@register`, export them through package `__all__` and select them in the single [default configuration](finance_mcp/builtin/config/default.yaml). The local service exposes all three data jobs. Keep schedules opt-in and test access with and without tokens.
+- Define explicit request models. Register implementations with `@register`, export them through package `__all__` and select them in the [default configuration](finance_mcp/builtin/config/default.yaml) or a registered preset. Keep schedules opt-in and test access with and without tokens.
 - Share the download Step between direct jobs, `init_steps` and `cron_steps`. Keep provider calls inside `download()` and scope checks, range selection and writes in `execute()`. Validate targets before I/O. Use [file helpers](finance_mcp/utils/files.py) for locking and replacement.
 - Preserve CLS IDs and row positions across edits. Only named consumers advance a daily cursor. Binance files hold closed one-minute candles by symbol and UTC day. Keep overlap counts distinct from new records.
 
 ## Keep extensions separate
 
-Use the [connector protocol](docs/en/data.md) when a source needs versioned pages or recovery. Keep model imports independent of FlowLLM startup and HTTP clients. Pass caller scope into storage and journal operations. Commit resources before advancing a checkpoint. Treat saved data, coverage and event receipts separately. Protect originals and unknown files during cleanup.
+Share Tushare provider access and local storage through the [Tushare component](docs/en/data.md). Keep caller authorization in each Step. Publish complete, validated partitions before updating the current revision. Keep snapshot reads independent of FlowLLM startup and HTTP clients.
 
 ## Deliver changes
 

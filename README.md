@@ -26,7 +26,7 @@
 
 Download **CLS news** and **Binance one-minute spot candles** on demand or on a schedule. Finance MCP saves the data in the server’s `.finance-mcp/resource/` directory. After restarting in the same workspace, use the same `consumer` name to pick up where you left off.
 
-The development build adds [historical and live Tushare data](https://flowllm-ai.github.io/finance-mcp/docs/en/tools/), scheduled collection, partition verification and local queries. Install from source.
+The development build adds [historical and live Tushare data](https://flowllm-ai.github.io/finance-mcp/docs/en/tushare/overview/), scheduled collection, partition verification and local queries. Install from source.
 
 <img src="https://raw.githubusercontent.com/FlowLLM-AI/finance-mcp/main/docs/figure/finance-mcp-animated.svg" width="100%" alt="An AI agent calls Finance MCP via CLI, MCP, HTTP or the Python SDK. CLS news and Binance candles are available. Tushare access depends on account permissions. The Data Pitfalls Guide explains news revisions and UTC day boundaries.">
 
@@ -160,7 +160,7 @@ For a one-off local run, use `finance-mcp start job=cls_news_read limit=5`. The 
 | Connect a client | [Four interfaces](https://flowllm-ai.github.io/finance-mcp/docs/en/api/) · [Generate a skill and connect an agent](https://flowllm-ai.github.io/finance-mcp/docs/en/agents/) |
 | Work with saved data | [CLS news and cursors](https://flowllm-ai.github.io/finance-mcp/docs/en/news/) · [Binance candles and UTC days](https://flowllm-ai.github.io/finance-mcp/docs/en/klines/) |
 | Configure access and schedules | [Job parameters and results](https://flowllm-ai.github.io/finance-mcp/docs/en/tools/) · [Scheduling and access](https://flowllm-ai.github.io/finance-mcp/docs/en/configuration/) |
-| Add a data source | [Architecture](https://flowllm-ai.github.io/finance-mcp/docs/en/architecture/) · [Custom connectors](https://flowllm-ai.github.io/finance-mcp/docs/en/data/) |
+| Add a data source | [Architecture](https://flowllm-ai.github.io/finance-mcp/docs/en/architecture/) · [Tushare component](https://flowllm-ai.github.io/finance-mcp/docs/en/data/) |
 
 ## 🤝 Contributing
 

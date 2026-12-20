@@ -35,6 +35,8 @@ dependencies = [
     "polars>=1.40,<2",
     "pandas>=3.0.6",
     "pyarrow>=25.0.1",
+    "PyYAML>=6.0.5,<7",
+    "exchange-calendars>=4.13.3,<5",
     "pydantic>=2.14.4,<3",
 ]
 
@@ -73,8 +75,8 @@ namespaces = false
 [tool.setuptools.package-data]
 finance_mcp = [
     "py.typed",
-    "tushare/catalog.json",
-    "builtin/config/default.yaml",
+    "components/tushare/catalog.yaml",
+    "builtin/config/*.yaml",
     "builtin/skills/finance-mcp/SKILL.md",
     "builtin/skills/finance-mcp/references/*.md",
     "builtin/skills/finance-mcp/references/*/*.md",

@@ -25,16 +25,16 @@ async def main():
 asyncio.run(main())
 ```
 
-1. [default.yaml](../../finance_mcp/builtin/config/default.yaml) 将 `cls_news_read` 映射到 `cls_news_read_step`。应用从 [steps](../../finance_mcp/steps/__init__.py) 和 [connector](../../finance_mcp/components/connector/__init__.py) 加载导出的实现类。
-2. [ClsNewsReadStep](../../finance_mcp/steps/connector/news/cls.py) 用 `NewsRead` 校验参数，检查调用者对 `cls_news` 的权限。读取本地 JSONL 时会锁定目录，只有传入读者名才更新 `cursors.json`。
+1. [default.yaml](../../finance_mcp/builtin/config/default.yaml) 将 `cls_news_read` 映射到 `cls_news_read_step`。应用从 [steps](../../finance_mcp/steps/__init__.py) 和 [components](../../finance_mcp/components/__init__.py) 加载导出的实现类。
+2. [ClsNewsReadStep](../../finance_mcp/steps/cls_news.py) 用 `NewsRead` 校验参数，检查调用者对 `cls_news` 的权限。读取本地 JSONL 时会锁定目录，只有传入读者名才更新 `cursors.json`。
 3. Step 把包含 `items` 的字典写入 `response.answer`，FlowLLM 再将结果和 `success`、`metadata` 一起返回。
 
 ## 跟踪一次下载
 
 | 任务 | Step | 文件与合并依据 |
 | --- | --- | --- |
-| `cls_news_download`、`cls_news_cron` | [ClsNewsDownloadStep](../../finance_mcp/steps/connector/news/cls.py) | 按北京时间每天一个 JSONL，按 `news_id` 合并 |
-| `binance_klines_download`、`binance_klines_cron` | [BinanceKlinesDownloadStep](../../finance_mcp/steps/connector/binance/klines.py) | 每个交易对按 UTC 日期保存 Parquet，按 `open_time` 合并 |
+| `cls_news_download`、`cls_news_cron` | [ClsNewsDownloadStep](../../finance_mcp/steps/cls_news.py) | 按北京时间每天一个 JSONL，按 `news_id` 合并 |
+| `binance_klines_download`、`binance_klines_cron` | [BinanceKlinesDownloadStep](../../finance_mcp/steps/binance_klines.py) | 每个交易对按 UTC 日期保存 Parquet，按 `open_time` 合并 |
 
 定时任务在启动时和每次触发时复用下载 Step。`download()` 通过 [HTTP 工具](../../finance_mcp/utils/http.py)把数据取到内存。`execute()` 检查目标权限、决定时间范围，调用[文件工具](../../finance_mcp/utils/files.py)加目录锁并原子替换文件。
 
@@ -44,6 +44,6 @@ asyncio.run(main())
 
 ## 新增数据源
 
-按天写文件的来源可以直接用 Step。需要逐页保存进度、单独保留每次修订或发送完成事件时，考虑[自定义连接器](data.md)。内置任务直接读写上表中的文件。
+按天写文件的数据源可直接用 Step。多个任务需要共享请求额度和存储时，参考 [Tushare 组件](data.md)。每个 Step 在访问数据前检查当前调用者的权限。
 
 [开发与测试](../../CONTRIBUTING_ZH.md) · [任务参考](tools.md) · [文档首页](index.md)

@@ -25,16 +25,16 @@ async def main():
 asyncio.run(main())
 ```
 
-1. [default.yaml](../../finance_mcp/builtin/config/default.yaml) maps `cls_news_read` to `cls_news_read_step`. The application loads classes exported by [steps](../../finance_mcp/steps/__init__.py) and [connector](../../finance_mcp/components/connector/__init__.py).
-2. [ClsNewsReadStep](../../finance_mcp/steps/connector/news/cls.py) validates `NewsRead` and checks the caller’s access to `cls_news`. It reads local JSONL under a directory lock. Only a named consumer updates `cursors.json`.
+1. [default.yaml](../../finance_mcp/builtin/config/default.yaml) maps `cls_news_read` to `cls_news_read_step`. The application loads classes exported by [steps](../../finance_mcp/steps/__init__.py) and [components](../../finance_mcp/components/__init__.py).
+2. [ClsNewsReadStep](../../finance_mcp/steps/cls_news.py) validates `NewsRead` and checks the caller’s access to `cls_news`. It reads local JSONL under a directory lock. Only a named consumer updates `cursors.json`.
 3. The Step sets `response.answer` to a dictionary with `items`. FlowLLM returns the result with `success` and `metadata`.
 
 ## Trace a download
 
 | Job | Step | Storage and merge key |
 | --- | --- | --- |
-| `cls_news_download`, `cls_news_cron` | [ClsNewsDownloadStep](../../finance_mcp/steps/connector/news/cls.py) | One JSONL file per Shanghai day, keyed by `news_id` |
-| `binance_klines_download`, `binance_klines_cron` | [BinanceKlinesDownloadStep](../../finance_mcp/steps/connector/binance/klines.py) | One Parquet file per symbol and UTC day, keyed by `open_time` |
+| `cls_news_download`, `cls_news_cron` | [ClsNewsDownloadStep](../../finance_mcp/steps/cls_news.py) | One JSONL file per Shanghai day, keyed by `news_id` |
+| `binance_klines_download`, `binance_klines_cron` | [BinanceKlinesDownloadStep](../../finance_mcp/steps/binance_klines.py) | One Parquet file per symbol and UTC day, keyed by `open_time` |
 
 Each schedule reuses the download Step at startup and on each tick. The Step’s `download()` fetches data into memory via the [HTTP helper](../../finance_mcp/utils/http.py). Its `execute()` checks the target, selects dates and writes through [directory locks and atomic replacement](../../finance_mcp/utils/files.py).
 
@@ -44,6 +44,6 @@ A write replaces one file at a time. A long candle download saves batches of up 
 
 ## Add a source
 
-Use a plain Step for a source that fits the daily file pattern. Choose a [custom connector](data.md) when you need per-page checkpoints, independent revisions or completion events. The built-in jobs write the files above directly.
+Use a Step for a source that writes daily files. When several jobs share a rate limit and storage, follow the [Tushare component](data.md) example. Each Step checks the current caller’s permissions before accessing data.
 
 [Development and tests](../../CONTRIBUTING.md) · [Job reference](tools.md) · [Documentation](index.md)

@@ -12,8 +12,10 @@ class ProviderError(Exception):
         super().__init__(code)
 
 
-async def request(method, url, **options):
+async def request(method, url, *, before_attempt=None, **options):
     for attempt in range(3):
+        if before_attempt is not None:
+            await before_attempt()
         try:
             async with httpx.AsyncClient(timeout=20) as client:
                 response = await client.request(method, url, **options)

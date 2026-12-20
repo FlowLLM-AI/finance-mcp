@@ -236,3 +236,27 @@ test('each tab has its own sidebar, pagination and search index', () => {
     assert.deepEqual(new Set(results.map(([path]) => path)), paths, file)
   }
 })
+
+test('Tushare ships all catalog entries, schedules, static diagrams and data', async () => {
+  const { schedule, chart } = await import('../assets/timeline.mjs')
+  const { parse: csv } = await import('csv-parse/sync')
+  const [headers, ...records] = csv(read('data/tushare.csv'))
+  assert.equal(headers.length, 18)
+  assert.equal(records.length, 287)
+  assert.equal(new Set(records.map(row => row[1])).size, 287)
+  for (const lang of ['zh','en']) {
+    const catalog = pages.get(`docs/${lang}/tushare/catalog/`)
+    for (const row of records) assert.ok(catalog.ids.has('api-' + row[1]), row[1])
+    assert.equal(read(`figure/tushare-${lang}.svg`).trim(), chart(lang === 'zh'))
+  }
+  for (const open of [true, false]) {
+    for (const winter of [true, false]) {
+      const groups = new Map(schedule(open, winter).map(([name, , times]) => [name,times]))
+      assert.equal(groups.size,19)
+      assert.equal(groups.get('美股整表').length,4)
+      assert.equal(groups.get('全球指数').length,open ? 9 : 12)
+      assert.equal(groups.get('美股日表').includes(910),open)
+      assert.equal(groups.get('股票实时行情').length,open ? 242 : 0)
+    }
+  }
+})

@@ -10,6 +10,7 @@
 
 | 想做什么 | 从哪里开始 |
 | --- | --- |
+| 采集 Tushare | [下载指南](tushare/overview.md) · [接口清单](tushare/catalog.md) · [时间线](tushare/schedule.md) |
 | 选择客户端 | [四种接入方式](api.md)，用 CLI、MCP、HTTP 和 Python SDK 查询同一批快讯 |
 | 接入 Agent | [生成 Skill、安装技能与调用验证](agents.md) |
 | 看最新快讯或接着上次读 | [财联社快讯](news.md)，了解修订、排序和每个读者的阅读进度 |
@@ -20,6 +21,6 @@
 
 ## 开发与贡献
 
-从[应用架构](architecture.md)跟踪一次调用。新数据源需要逐页保存进度或保留多个版本时，再看[自定义连接器](data.md)。
+从[应用架构](architecture.md)跟踪一次调用。在 [Tushare 组件](data.md)中查看手动下载和定时任务如何共享请求额度。
 
 也欢迎单独[贡献一条数据使用经验](../../CONTRIBUTING_ZH.md)。[返回项目首页](../../README_ZH.md)。

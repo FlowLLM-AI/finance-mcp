@@ -10,6 +10,7 @@ Follow the [three-step quickstart](quickstart.md) to install Finance MCP, run `f
 
 | I want to… | Start here |
 | --- | --- |
+| Collect Tushare data | [Guide](tushare/overview.md) · [Catalog](tushare/catalog.md) · [Schedule](tushare/schedule.md) |
 | Choose a client | [Four interfaces](api.md) for the same news query using CLI, MCP, HTTP or the Python SDK |
 | Connect an agent | [Generate, install and test a skill](agents.md) |
 | See the latest headlines or resume reading | [CLS news](news.md) explains revisions, sorting and each reader’s position |
@@ -20,6 +21,6 @@ Follow the [three-step quickstart](quickstart.md) to install Finance MCP, run `f
 
 ## Develop and contribute
 
-Follow a request through the [application](architecture.md). For a source that needs page checkpoints or versioned records, see [custom connectors](data.md).
+Follow a request through the [application](architecture.md). See how manual and scheduled downloads share a rate limit in the [Tushare component](data.md).
 
 You can also [contribute a field note](../../CONTRIBUTING.md) without writing code. [Return to the project](../../README.md).

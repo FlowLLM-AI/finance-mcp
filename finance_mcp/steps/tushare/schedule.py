@@ -1,0 +1,123 @@
+"""Translate Shanghai cron candidates into market-local data partitions."""
+
+import asyncio
+from calendar import monthrange
+from datetime import datetime, timedelta
+from functools import lru_cache
+from zoneinfo import ZoneInfo
+
+from ...components.tushare.store import SHANGHAI
+
+NEW_YORK = ZoneInfo("America/New_York")
+PREOPEN = {"adj_factor", "stk_limit", "stk_premarket", "stock_st", "suspend_d"}
+
+
+def calendar(store, name="trade_cal"):
+    frame = store.snapshot([name]).table(name)
+    if "exchange" in frame and name == "trade_cal":
+        import polars as pl
+
+        frame = frame.filter(pl.col("exchange") == "SSE")
+    days = {}
+    for day, opened in frame.select("cal_date", "is_open").iter_rows():
+        if str(opened) not in {"0", "1"} or str(day) in days:
+            raise ValueError(f"Ambiguous {name} entry for {day}")
+        days[str(day)] = bool(int(opened))
+    return days
+
+
+def trading_days(days, end, count):
+    result = []
+    while len(result) < count:
+        day = end.strftime("%Y%m%d")
+        if days[day]:
+            result.append(day)
+        end -= timedelta(days=1)
+    return result
+
+
+def month_end(days, end):
+    last = end.replace(day=monthrange(end.year, end.month)[1])
+    session = trading_days(days, last, 1)[0]
+    if session > end.strftime("%Y%m%d"):
+        session = trading_days(days, end.replace(day=1) - timedelta(days=1), 1)[0]
+    return session
+
+
+@lru_cache(maxsize=16)
+def us_hours(day):
+    import exchange_calendars as xcals
+
+    close = xcals.get_calendar("XNYS").session_close(day.strftime("%Y-%m-%d"))
+    regular = day.replace(tzinfo=NEW_YORK, hour=16, minute=0, second=0, microsecond=0)
+    return close.to_pydatetime().astimezone(SHANGHAI), regular.astimezone(SHANGHAI) + timedelta(hours=6)
+
+
+def scheduled_days(store, window, now, count):
+    """Return most recent first. A missing calendar entry must never imply a holiday."""
+    today = now.strftime("%Y%m%d")
+    at = now.hour * 100 + now.minute
+    if window == "us_financial":
+        return [(now - timedelta(days=1)).strftime("%Y%m%d")]
+    if window == "hk_financial":
+        return [today] if at == 2200 else []
+    if window == "us_open":
+        opened = now.replace(tzinfo=NEW_YORK, hour=9, minute=30).astimezone(SHANGHAI)
+        return [today] if opened.hour - 3 <= now.hour <= opened.hour else []
+    if window == "reference" and now.minute == 0:
+        return [today]
+    if window == "hk_open" and now.hour < 9:
+        return [today] if now.minute == 25 else []
+    if window == "hk_close":
+        hk = calendar(store, "hk_tradecal")
+        return trading_days(hk, now, count) if hk[today] else []
+    if window == "global" and at not in (1000, 1200, 1400):
+        return [today]
+    if window == "us_close":
+        if (now.minute != 0 and at != 1510) or at == 1500:
+            return []
+        end = now - timedelta(days=1)
+        us = calendar(store, "us_tradecal")
+        if not us[end.strftime("%Y%m%d")]:
+            return []
+        start, stop = us_hours(end)
+        if at == 1510:
+            if not calendar(store)[today]:
+                return []
+        elif (
+            now < start
+            or now.replace(second=0, microsecond=0) > stop
+            or (at > 900 and calendar(store)[today])
+        ):
+            return []
+        return trading_days(us, end, count)
+    local = calendar(store)
+    opened = local[today]
+    if window == "global":
+        return [] if opened else [today]
+    if window == "hk_open":
+        return [today] if at == (915 if opened else 925) else []
+    if window == "reference":
+        return [today] if at == (910 if opened else 926) else []
+    if window in ("open", "close"):
+        return trading_days(local, now, count) if opened else []
+    raise ValueError(f"Unknown collection window {window}")
+
+
+def protected(now, endpoint, params):
+    minute = now.hour * 60 + now.minute
+    if not 560 <= minute < 910:
+        return False
+    if params.get("trade_date") == now.strftime("%Y%m%d"):
+        if minute < 566 and endpoint in PREOPEN:
+            return False
+        if 566 <= minute < 570 and endpoint == "stk_auction":
+            return False
+    return True
+
+
+async def guard(store, endpoint, params):
+    now = datetime.now(SHANGHAI)
+    if protected(now, endpoint, params) and calendar(store)[now.strftime("%Y%m%d")]:
+        resume = now.replace(hour=15, minute=10, second=0, microsecond=0)
+        await asyncio.sleep((resume - now).total_seconds())

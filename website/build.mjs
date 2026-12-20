@@ -5,6 +5,7 @@ import MarkdownIt from 'markdown-it'
 import Slugger from 'github-slugger'
 import { parse as parseToml } from 'smol-toml'
 import { codeBlock, repo } from './ui.mjs'
+import { enhance } from './tushare.mjs'
 import { renderPage } from './pages.mjs'
 
 process.chdir(fileURLToPath(new URL('../', import.meta.url)))
@@ -21,6 +22,7 @@ const author = project.authors.map(person => person.name).join(', ')
 const keywords = project.keywords.join(', ')
 const python = project['requires-python'].replace(/^>=(\d+(?:\.\d+)*)$/, '$1+')
 rmSync(out, { recursive: true, force: true })
+cpSync('docs/data/tushare.csv',out+'/data/tushare.csv')
 cpSync('website/assets', out + '/assets', { recursive: true })
 cpSync('docs/figure', out + '/figure', { recursive: true, filter: file => !file.includes('.') || file.endsWith('.svg') })
 for (const font of ['geist', 'space-grotesk', 'jetbrains-mono']) {
@@ -40,7 +42,9 @@ for (const lang of ['en', 'zh']) {
   const files = readdirSync(folder, { recursive: true }).filter(file => file.endsWith('.md')).sort()
   const tabs = [
     ['start', t('Get started', '快速入门'), ['index.md', 'quickstart.md', 'api.md', 'agents.md']],
-    ['guides', t('Data', '数据指南'), ['news.md', 'klines.md']],
+    ['guides', t('Data', '数据指南'), ['news.md', 'klines.md',
+      ...['overview','catalog','schedule','stocks','etf','indices','hk','us-global','realtime','storage','limits']
+        .map(name => 'tushare/' + name + '.md')]],
     ['reference', t('Reference', '参考手册'), ['tools.md', 'configuration.md']],
     ['developers', t('Developers', '开发指南'), ['architecture.md', 'data.md']],
     ['project', t('Project', '项目'), ['readme', 'contributing.md']],
@@ -107,7 +111,7 @@ function destination(page, url) {
   const target = sources.get(file)
   if (target) return pageLink(target)
   if (!existsSync(file) || file.startsWith('..')) throw Error(`${page.file} links to missing ${file}`)
-  if (file.startsWith('docs/figure/')) return page.root + file.slice(5) + suffix
+  if (file.startsWith('docs/figure/') || file.startsWith('docs/data/')) return page.root + file.slice(5) + suffix
   return `${repo}/${statSync(file).isDirectory() ? 'tree' : 'blob'}/main/${file}${suffix}`
 }
 
@@ -156,6 +160,7 @@ function parse(page) {
     if (token.type === 'fence') page.search.at(-1).text += token.content + ' '
   }
   page.article = md.renderer.render(tokens, md.options, page)
+  enhance(page)
 }
 for (const page of sources.values()) parse(page)
 for (const page of pages) {

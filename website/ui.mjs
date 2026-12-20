@@ -3,6 +3,12 @@ import hljs from 'highlight.js/lib/common'
 export const repo = 'https://github.com/FlowLLM-AI/finance-mcp'
 
 const icons = {
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  reset: '<path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/>',
+  timeline: '<path d="M3 5h7m5 0h6M6 12h11M3 19h4m5 0h8" stroke-width="3"/>',
+  list: '<path d="M8 5h13M8 12h13M8 19h13M3 5h.2M3 12h.2M3 19h.2"/>',
+  download: '<path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>',
+  sliders: '<path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/>',
   arrow: '<path d="M4 12h16m-7-7 7 7-7 7"/>',
   external: '<path d="M5 19 19 5M5 5h14v14"/>',
   next: '<path d="m9 6 6 6-6 6"/>',

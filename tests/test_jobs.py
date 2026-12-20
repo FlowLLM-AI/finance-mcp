@@ -12,8 +12,8 @@ from flowllm.core import Caller
 from flowllm.services import Access
 
 from finance_mcp import FinanceMcpApp
-from finance_mcp.steps.connector.binance import klines
-from finance_mcp.steps.connector.news import cls
+from finance_mcp.steps import binance_klines as klines
+from finance_mcp.steps import cls_news as cls
 from finance_mcp.utils import http
 
 
@@ -36,6 +36,8 @@ async def test_loopback_publishes_data_jobs_without_credentials(app, monkeypatch
     guide = await app.job_manager.call("build_skill", {"language": "zh"}, caller)
     assert guide.success
     assert "finance-mcp cls_news_read" in guide.answer
+    assert app.config.jobs["cls_news_read"].description in guide.answer
+    assert "| 参数 | 类型 |" in guide.answer
 
 
 @pytest.mark.parametrize("limit", [True, 2.0, 10**24])

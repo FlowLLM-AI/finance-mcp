@@ -30,9 +30,9 @@ pip check
 | File or directory | What to change |
 | --- | --- |
 | [Application](finance_mcp/app.py) and [job configuration](finance_mcp/builtin/config/default.yaml) | Registration modules, job descriptions, access and schedules |
-| [Source Steps](finance_mcp/steps/connector/) | Input models, downloads, validation, merge rules and local reads |
+| [Source Steps](finance_mcp/steps/) | Input models, downloads, validation, merge rules and local reads |
 | [File](finance_mcp/utils/files.py) and [HTTP](finance_mcp/utils/http.py) helpers | Locks, atomic replacement, provider errors and retries |
-| [Connector components](finance_mcp/components/connector/) | Optional [versioned resources and page checkpoints](docs/en/data.md) |
+| [Tushare component](finance_mcp/components/tushare/component.py) | [Shared rate limit and market storage](docs/en/data.md) |
 | [Skill and references](finance_mcp/builtin/skills/finance-mcp/) | Agent instructions and verified source observations |
 
 1. Follow the [application architecture](docs/en/architecture.md). Define a request model, a stable record key and time boundaries. Keep the network fetch separate from writing files.

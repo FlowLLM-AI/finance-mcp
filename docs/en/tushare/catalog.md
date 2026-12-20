@@ -1,0 +1,30 @@
+# Tushare API catalog
+
+[中文](../../zh/tushare/catalog.md)
+
+55 dedicated datasets use 19 collection groups. The other 232 entries accept parameterized requests without dedicated schedules. Provider access depends on the account. Expand an entry to inspect parameters and storage.
+
+[Download the 18-column CSV (Chinese)](../../data/tushare.csv) · [Schedule](schedule.md) · [Parameter definitions](../../../finance_mcp/components/tushare/catalog.yaml)
+
+## Find an API
+
+`finance-mcp tushare_catalog` lists entries visible to the caller. The `live` flag selects the job and `params` lists accepted keys. VIP and frequency variants may share an upstream API.
+
+## Choosing among 232 general calls
+
+Each entry is counted once by its main request parameter. Check the allowed keys before calling. Publication times require separate observation.
+
+| Lookup | Count | Examples |
+| --- | ---: | --- |
+| Live | 7 | `rt_cb_k`, `rt_etf_sz_iopv` |
+| Session | 113 | `bc_bestotcqt`, `bc_otcqt` |
+| Reporting period | 24 | `balancesheet`, `balancesheet_vip` |
+| Announcement or publication | 18 | `anns_d`, `cb_call` |
+| Week, month, quarter or year | 15 | `broker_recommend`, `cn_cpi` |
+| Frequency | 6 | `ft_mins`, `hk_mins` |
+| Date or range | 27 | `aichain_data`, `cctv_news` |
+| Other filters | 22 | `aichain_ind`, `bse_mapping` |
+
+## Candidates for future schedules
+
+The first candidates are `etf_limit`, `stk_auction_o`, `stk_auction_c`, `dividend`, `disclosure_date` and `limit_list_d`. Earnings forecasts, preliminary results and announcements are deferred. These candidates add no dedicated schedules.

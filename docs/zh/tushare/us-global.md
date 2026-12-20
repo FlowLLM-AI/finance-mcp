@@ -1,0 +1,25 @@
+# 美股与全球指数
+
+[English](../../en/tushare/us-global.md)
+
+美股每日按纽约常规开盘前 5 分钟逐小时倒推 4 批。北京时间为 18:25–21:25 或 19:25–22:25。按 `us_tradecal` 和 XNYS 收盘时间查询，提前收盘时相应提前。常规收盘为次日 04:00 或 05:00，逐小时回看 7 个交易日，至常规收盘后 6 小时。A 股交易日 09:00 后的尾批合并至 15:10。周六早晨仍归档到周五。
+
+每天 15:15 刷新截至前一自然日的美股财务，起始日 20100101。名单不包含 ETF。2026-12-20 代理抽查 `us_etf_basic`，分页返回 6,981 行，单页只返回 6,000 行。
+
+全球指数每 2 小时查 7 个代码的完整历史。A 股交易日跳过 10、12、14 点。各代码按本地最新交易日独立判断更新。
+
+## 数据集
+
+| 编号 | API | 用途和条件 |
+| --- | --- | --- |
+| 02 | [`us_fina_indicator`](https://tushare.pro/document/2?doc_id=393) | 美股财务指标，每天全量刷新，不留备份，代码来自 us_basic 和已有文件 |
+| 04 | [`us_basic`](https://tushare.pro/document/2?doc_id=252) | 美股名单，不限状态，保留同一代码不同上市记录 |
+| 05 | [`us_etf_basic`](https://tushare.pro/document/2?doc_id=504) | 美股 ETF 名单，按每页 1,000 行取全量，独立保存，不进入财务下载 |
+| 08 | [`us_tradecal`](https://tushare.pro/document/2?doc_id=253) | 美股及美股 ETF 共用的交易日历，核对起止日期和缺日 |
+| 14 | [`index_global`](https://tushare.pro/document/2?doc_id=211) | 全球指数日线，按全球列表逐代码取全部历史 |
+| 41 | [`us_etf_daily`](https://tushare.pro/document/2?doc_id=506) | 美股 ETF 日线 |
+| 42 | [`us_daily`](https://tushare.pro/document/2?doc_id=254) | 美股日线 |
+| 43 | [`us_daily_adj`](https://tushare.pro/document/2?doc_id=338) | 美股复权日线 |
+| 44 | [`us_adjfactor`](https://tushare.pro/document/2?doc_id=402) | 美股复权因子 |
+
+[时间线](schedule.md) · [本地文件](storage.md)
