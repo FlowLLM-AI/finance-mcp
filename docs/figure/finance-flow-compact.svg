@@ -1,51 +1,134 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="800" height="596" viewBox="0 0 800 596" fill="none" stroke-linejoin="round" stroke-linecap="round" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="596" viewBox="0 0 800 596" fill="none" stroke-linecap="round" stroke-linejoin="round" role="img" aria-labelledby="title desc">
   <title id="title">One place for financial data</title>
   <desc id="desc">Tushare — Stocks and ETFs. Macro — CPI and GDP. Crypto — Binance BTC. Commodities — Oil and metals. News — CLS and Fed. Calendars — NBS and FOMC. Finance MCP collects data in a local workspace.</desc>
   <style>
-    :root {
-      --text:#202933; --dim:#536578; --icon:#344453; --string:#445e87;
-      --accent:#096f66; --blue:#315faf; --amber:#aa5e10; --panel:#cbd6df; --conn:#90a1b1;
-    }
+    :root { --ink:#102345; --note:#4a6081; --line:#9ebef3; --face:#f1f7ff; --reflection:#fff; --blue:#2565f1; --purple:#7d51e8; --gold:#dd8200; --teal:#018f8d }
     @media (prefers-color-scheme:dark) {
-      :root {
-        --text:#e1e7ee; --dim:#afc2d5; --icon:#ccd6e0; --string:#b0c6e6;
-        --accent:#7ddaca; --blue:#96bfff; --amber:#ffc279; --panel:#44576c; --conn:#73879a;
-      }
+      :root { --ink:#f0f6ff; --note:#bdd1ec; --line:#5278ad; --face:#182f55; --reflection:#568bd3; --blue:#68adff; --purple:#b59aff; --gold:#ffba54; --teal:#38dfce }
     }
-    text { fill:var(--text); font:600 23px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif }
-    .heading { font-size:27px; font-weight:700; letter-spacing:-.55px }
-    .title { font-size:34px; font-weight:700; letter-spacing:-1px }
-    .note { font-size:19px; font-weight:500; fill:var(--dim) }
-    .code { font:19px ui-monospace,"SFMono-Regular",Menlo,Consolas,"Liberation Mono",monospace }
-    .strong { font-weight:700 }
-    .accent { fill:var(--accent) }
-    .string { fill:var(--string) }
-    .blue { fill:var(--blue) }
-    .amber { fill:var(--amber) }
-    .panel,.rule { stroke:var(--panel); stroke-width:1.7 }
-    .wire { stroke:var(--conn); stroke-width:2.2 }
-    .symbol { stroke:var(--icon); stroke-width:1.8 }
-    .flow { stroke:var(--highlight,var(--accent)); stroke-width:3.2; stroke-dasharray:6 11; opacity:0 }
+    text { fill:var(--ink); font:650 23px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif; letter-spacing:-.55px }
+    .note { fill:var(--note); font-size:17px; font-weight:500; letter-spacing:-.2px }
+    .count { font-weight:750; font-size:46px; letter-spacing:-1.6px }
+    .packet { stroke-dasharray:7 112; stroke-dashoffset:10 }
+    .spark { fill:#63cdff }
     @media(prefers-reduced-motion:no-preference){
-      .flow { animation:dash 1.4s linear infinite, active 16s ease-in-out var(--at) infinite }
-      .stage { animation:edge 16s ease-in-out var(--at) infinite }
-      .eyes { animation:blink 8s ease-in-out infinite }
+      .packet { animation:transfer 4.8s cubic-bezier(.37,0,.46,1) var(--delay) infinite }
+      .float { animation:float 5s ease-in-out infinite }
+      .spark { animation:twinkle 3.6s ease-in-out var(--delay) infinite }
+      .scan { animation:scan 7s linear infinite }
     }
-    @keyframes dash { to { stroke-dashoffset:-34 } }
-    @keyframes active { 0%,25%,100% { opacity:0 } 3%,22% { opacity:1 } }
-    @keyframes edge {
-      0%,25%,100% { stroke:var(--panel); stroke-width:1.7 }
-      3%,22% { stroke:var(--highlight,var(--accent)); stroke-width:2.5 }
-    }
-    @keyframes blink { 0%,46%,50%,100% { opacity:1 } 48% { opacity:0 } }
+    @keyframes transfer { 0%,8% { stroke-dashoffset:10 } 82%,100% { stroke-dashoffset:-102 } }
+    @keyframes float { 0%,100% { transform:translateY(3px) } 50% { transform:translateY(-9px) } }
+    @keyframes twinkle { 0%,100% { opacity:.12 } 50% { opacity:1 } }
+    @keyframes scan { to { stroke-dashoffset:-100 } }
   </style>
-  <g transform="translate(272 13) scale(2.7083)" class="symbol" style="stroke:var(--icon)"><path d="M6 6h12q4 0 4 4v7q0 4-4 4H6q-4 0-4-4v-7q0-4 4-4zM12 6V2H9M0 12v3m24-3v3"/><path d="M8 12v3m8-3v3" class="eyes"/></g><text x="365" y="66" class="title" text-anchor="start" style="font-size:48px">Agents</text>
-  <path d="M400 83V110M140 110Q140 97 153 97H647Q660 97 660 110" class="wire"/><path d="M400 83V110M140 110Q140 97 153 97H647Q660 97 660 110" class="flow" style="--at:-16s;--highlight:var(--blue)"/>
-  <g transform="translate(140 110)"><rect x="-40" y="0" width="80" height="80" rx="14" class="panel stage" style="--at:-16s;--highlight:var(--blue)"/><g transform="translate(-23 17) scale(1.9167)" class="symbol" style="stroke:var(--icon)"><path d="M4 4v3m0 9v4M2 7h4v9H2zM12 2v3m0 7v5M10 5h4v7h-4zM20 7v4m0 8v3m-2-11h4v8h-4z"/></g><text x="0" y="119" class="" text-anchor="middle" style="font-size:34px">Tushare</text></g>
-  <g transform="translate(400 110)"><rect x="-40" y="0" width="80" height="80" rx="14" class="panel stage" style="--at:-12s;--highlight:var(--blue)"/><g transform="translate(-23 17) scale(1.9167)" class="symbol" style="stroke:var(--icon)"><path d="M2 9l10-6 10 6H2zm3 3v6m5-6v6m5-6v6m5-6v6M2 21h20"/></g><text x="0" y="119" class="" text-anchor="middle" style="font-size:34px">Macro</text></g>
-  <g transform="translate(660 110)"><rect x="-40" y="0" width="80" height="80" rx="14" class="panel stage" style="--at:-8s;--highlight:var(--blue)"/><g transform="translate(-23 17) scale(1.9167)" class="symbol" style="stroke:var(--icon)"><path d="M6 5h8a3.5 3.5 0 0 1 0 7H9m0-7v14m-3 0h9a3.5 3.5 0 0 0 0-7h-2M10 2v3m4-3v3m-4 14v3m4-3v3"/></g><text x="0" y="119" class="" text-anchor="middle" style="font-size:34px">Crypto</text></g>
-  <g transform="translate(140 250)"><rect x="-40" y="0" width="80" height="80" rx="14" class="panel stage" style="--at:-4s;--highlight:var(--blue)"/><g transform="translate(-23 17) scale(1.9167)" class="symbol" style="stroke:var(--icon)"><path d="M8 4h8l2 6H6zm-4 9h6l1 6H2zm10 0h6l2 6h-9z"/></g><text x="0" y="119" class="" text-anchor="middle" style="font-size:34px">Commodities</text></g>
-  <g transform="translate(400 250)"><rect x="-40" y="0" width="80" height="80" rx="14" class="panel stage" style="--at:-16s;--highlight:var(--blue)"/><g transform="translate(-23 17) scale(1.9167)" class="symbol" style="stroke:var(--icon)"><path d="M18 9h4v10a2 2 0 0 1-4 0V4H2v15a2 2 0 0 0 2 2h16M6 9h8m-8 4h8m-8 4h4"/></g><text x="0" y="119" class="" text-anchor="middle" style="font-size:34px">News</text></g>
-  <g transform="translate(660 250)"><rect x="-40" y="0" width="80" height="80" rx="14" class="panel stage" style="--at:-12s;--highlight:var(--blue)"/><g transform="translate(-23 17) scale(1.9167)" class="symbol" style="stroke:var(--icon)"><path d="M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2zM7 3v5m10-5v5M3 11h18M7 16h2m5 0h2"/></g><text x="0" y="119" class="" text-anchor="middle" style="font-size:34px">Calendars</text></g>
-  <g transform="translate(400 385)"><g transform="rotate(90)"><path d="M0 0H44" class="wire"/><path d="M0 0H44" class="flow" style="--at:-8s;--highlight:var(--accent)"/><path d="M37 -7l7 7-7 7" class="wire"/></g></g><rect x="95" y="445" width="610" height="94" rx="14" class="panel stage" style="--at:-4s;--highlight:var(--accent)"/><g transform="translate(133 464) scale(2.25)" class="symbol" style="stroke:var(--accent)"><path d="M2 6q0-2 2-2h5l3 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2zM2 10h20"/></g><text x="211" y="506" class="heading" text-anchor="start" style="font-size:43px">Local workspace</text>
+  <defs>
+    <linearGradient id="tile" x1=".1" y1="0" x2=".85" y2="1">
+      <stop stop-color="#0dd6bb"/><stop offset=".44" stop-color="#079ce9"/><stop offset=".75" stop-color="#2660f6"/><stop offset="1" stop-color="#6b3ce4"/>
+    </linearGradient>
+    <g id="mark">
+    <rect x="4" y="4" width="120" height="120" rx="33" fill="url(#tile)"/>
+    <rect x="8" y="8" width="112" height="112" rx="30" fill="none" stroke="#fff" stroke-width="2" opacity=".3"/>
+    <path d="M14 70Q66 62 112 18Q104 5 84 5H40Q5 5 5 41V73Z" fill="#fff" opacity=".1"/>
+    <path d="M30 40Q30 28 42 28H104L94 45Q92 48 88 48H51V92Q51 97 46 97H35Q30 97 30 92Z" fill="white"/>
+    <path d="M40.5 93V105" stroke="white" stroke-width="5" stroke-linecap="round"/>
+    <path d="M71 56V88" stroke="#9ffff3" stroke-width="5" stroke-linecap="round"/>
+    <path d="M61 63H94L85 78H61Z" fill="#9ffff3"/>
+  </g>
+    <linearGradient id="case" x2="0" y2="1">
+      <stop stop-color="var(--reflection)" stop-opacity=".37"/>
+      <stop offset="1" stop-color="var(--face)" stop-opacity=".46"/>
+    </linearGradient>
+    <linearGradient id="edge">
+      <stop stop-color="#3dcfff"/><stop offset=".06" stop-color="#0579ff"/>
+      <stop offset=".3" stop-color="#274df5"/><stop offset=".46" stop-color="#1478ff"/>
+      <stop offset=".51" stop-color="#599fff"/><stop offset=".59" stop-color="#2047e5"/>
+      <stop offset=".87" stop-color="#4422cf"/><stop offset="1" stop-color="#9770ff"/>
+    </linearGradient>
+    <linearGradient id="surface" x1=".1" y1=".1" x2=".9" y2=".9">
+      <stop stop-color="#78fff6"/><stop offset=".32" stop-color="#26c9ff"/>
+      <stop offset=".68" stop-color="#3376ff"/><stop offset="1" stop-color="#a572ff"/>
+    </linearGradient>
+    <linearGradient id="rim">
+      <stop stop-color="#f0ffff"/><stop offset=".3" stop-color="#41fff4"/>
+      <stop offset=".5" stop-color="#f2ffff"/><stop offset=".73" stop-color="#90ccff"/>
+      <stop offset="1" stop-color="#eecaff"/>
+    </linearGradient>
+    <radialGradient id="beam">
+      <stop stop-color="#fff"/><stop offset=".35" stop-color="#62ffff" stop-opacity=".95"/>
+      <stop offset="1" stop-color="#1ad7ff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="shade">
+      <stop stop-color="#2746ec" stop-opacity=".44"/><stop offset="1" stop-color="#5574fa" stop-opacity="0"/>
+    </radialGradient>
+    <path id="deck" d="M-130-12L-23-67Q0-79 23-67L130-12Q153 0 130 12L23 67Q0 79-23 67L-130 12Q-153 0-130-12Z"/>
+    <path id="lip" d="M-141.5 0Q-141.5 6-130 12L-23 67Q0 79 23 67L130 12Q141.5 6 141.5 0"/>
+    <path id="glint" d="M0-12Q1-1 10 0Q1 1 0 12Q-1 1-10 0Q-1-1 0-12"/>
+    <g id="layer">
+      <path d="M-141.5 0H141.5V20Q141.5 26 130 32L23 87Q0 99-23 87L-130 32Q-141.5 26-141.5 20Z" fill="url(#edge)"/>
+      <use href="#lip" y="18" stroke="#4736df" opacity=".45" stroke-width="3"/>
+      <use href="#lip" y="20" stroke="url(#rim)" stroke-width="1.6"/>
+      <use href="#deck" fill="url(#surface)" stroke="url(#rim)" stroke-width="2.7"/>
+      <path d="M-112 33l28 14" stroke="#75ffed" stroke-width="4" stroke-dasharray="1 8"/>
+      <path d="M70 53l45-23" stroke="#a3caff" stroke-width="4" stroke-dasharray="1 4"/>
+    </g>
+  </defs>
+  <g stroke="var(--blue)" style="--delay:-0s">
+    <path d="M257 97h12q20 0 20 20V211q0 26 18 38L400 311" opacity=".09" stroke-width="8"/>
+    <path d="M257 97h12q20 0 20 20V211q0 26 18 38L400 311" opacity=".48" stroke-width="1.8"/>
+    <path d="M257 97h12q20 0 20 20V211q0 26 18 38L400 311" pathLength="100" class="packet" stroke-width="4"/>
+  </g>
+  <g stroke="var(--purple)" style="--delay:-1.7s">
+    <path d="M543 97h-12q-20 0 -20 20V211q0 26 -18 38L400 311" opacity=".09" stroke-width="8"/>
+    <path d="M543 97h-12q-20 0 -20 20V211q0 26 -18 38L400 311" opacity=".48" stroke-width="1.8"/>
+    <path d="M543 97h-12q-20 0 -20 20V211q0 26 -18 38L400 311" pathLength="100" class="packet" stroke-width="4"/>
+  </g>
+  <g stroke="var(--gold)" style="--delay:-3.4s">
+    <path d="M198 291h8q14 0 28 7L400 367" opacity=".09" stroke-width="8"/>
+    <path d="M198 291h8q14 0 28 7L400 367" opacity=".48" stroke-width="1.8"/>
+    <path d="M198 291h8q14 0 28 7L400 367" pathLength="100" class="packet" stroke-width="4"/>
+  </g>
+  <g stroke="var(--teal)" style="--delay:-0.2999999999999998s">
+    <path d="M549 291h-8q-14 0 -28 7L400 367" opacity=".09" stroke-width="8"/>
+    <path d="M549 291h-8q-14 0 -28 7L400 367" opacity=".48" stroke-width="1.8"/>
+    <path d="M549 291h-8q-14 0 -28 7L400 367" pathLength="100" class="packet" stroke-width="4"/>
+  </g>
+  <g stroke="var(--teal)" style="--delay:-2s">
+    <path d="M257 485h12q20 0 20-20V437q0-12 16-20L400 380" opacity=".09" stroke-width="8"/>
+    <path d="M257 485h12q20 0 20-20V437q0-12 16-20L400 380" opacity=".48" stroke-width="1.8"/>
+    <path d="M257 485h12q20 0 20-20V437q0-12 16-20L400 380" pathLength="100" class="packet" stroke-width="4"/>
+  </g>
+  <g stroke="var(--blue)" style="--delay:-3.7s">
+    <path d="M543 485h-12q-20 0 -20-20V437q0-12 -16-20L400 380" opacity=".09" stroke-width="8"/>
+    <path d="M543 485h-12q-20 0 -20-20V437q0-12 -16-20L400 380" opacity=".48" stroke-width="1.8"/>
+    <path d="M543 485h-12q-20 0 -20-20V437q0-12 -16-20L400 380" pathLength="100" class="packet" stroke-width="4"/>
+  </g><g transform="translate(400 315) scale(0.87)">
+    <ellipse cy="100" rx="173" ry="68" fill="url(#shade)"/>
+    <use href="#layer" y="69"/>
+    <use href="#layer" y="35"/>
+    <use href="#layer"/>
+    <use href="#deck" transform="scale(.9)" stroke="white" opacity=".55" stroke-width="1.6"/>
+    <ellipse rx="104" ry="51" fill="url(#beam)"/>
+    <ellipse rx="78" ry="35" stroke="#c5ffff" stroke-width="1.6"/>
+    <ellipse rx="85" ry="39" stroke="#fff" stroke-width="2.5" pathLength="100" stroke-dasharray="15 35" class="scan"/>
+    <path d="M-66-90V0M-48-65V17M-24-50V8M27-76V9M53-90V21M70-88V-6" stroke="#9cffff" stroke-width="2" opacity=".8"/>
+    <g class="float">
+      <g transform="translate(-82 -184) matrix(1.25 -.15 0 1.25 0 0)">
+        <rect x="1" y="10" rx="33" width="120" height="120" fill="url(#edge)"/>
+        <use href="#mark"/>
+        <rect x="4" y="4" width="120" height="120" rx="33" stroke="url(#rim)" stroke-width="1.5"/>
+      </g>
+    </g>
+    <use href="#glint" class="spark" transform="translate(-73 -212) scale(1)" style="--delay:-0s"/>
+  <use href="#glint" class="spark" transform="translate(117 -157) scale(0.75)" style="--delay:-0.7s"/>
+  <use href="#glint" class="spark" transform="translate(129 -89) scale(0.6)" style="--delay:-1.4s"/>
+  <use href="#glint" class="spark" transform="translate(-128 -57) scale(0.5)" style="--delay:-2.0999999999999996s"/>
+  <use href="#glint" class="spark" transform="translate(163 43) scale(0.72)" style="--delay:-2.8s"/>
+  <use href="#glint" class="spark" transform="translate(-154 52) scale(0.6)" style="--delay:-3.5s"/>
+  </g><g transform="translate(46 38)"><rect width="211" height="118" rx="26" fill="url(#case)" stroke="var(--line)" stroke-opacity=".64" stroke-width="1.5"/><g style="--symbol:var(--blue)" stroke-width="2"><g transform="translate(82.5 14) scale(1.9167)" class="symbol" style="stroke:var(--symbol)"><path d="M4 4v3m0 9v4M2 7h4v9H2zM12 2v3m0 7v5M10 5h4v7h-4zM20 7v4m0 8v3m-2-11h4v8h-4z"/></g></g><text x="105.5" y="99" class="" text-anchor="middle" style="font-size:32px">Tushare</text></g>
+  <g transform="translate(543 38)"><rect width="211" height="118" rx="26" fill="url(#case)" stroke="var(--line)" stroke-opacity=".64" stroke-width="1.5"/><g style="--symbol:var(--purple)" stroke-width="2"><g transform="translate(82.5 14) scale(1.9167)" class="symbol" style="stroke:var(--symbol)"><path d="M2 9l10-6 10 6H2zm3 3v6m5-6v6m5-6v6m5-6v6M2 21h20"/></g></g><text x="105.5" y="99" class="" text-anchor="middle" style="font-size:32px">Macro</text></g>
+  <g transform="translate(9 232)"><rect width="189" height="118" rx="26" fill="url(#case)" stroke="var(--line)" stroke-opacity=".64" stroke-width="1.5"/><g style="--symbol:var(--gold)" stroke-width="2"><g transform="translate(71.5 14) scale(1.9167)" class="symbol" style="stroke:var(--symbol)"><path d="M6 5h8a3.5 3.5 0 0 1 0 7H9m0-7v14m-3 0h9a3.5 3.5 0 0 0 0-7h-2M10 2v3m4-3v3m-4 14v3m4-3v3"/></g></g><text x="94.5" y="99" class="" text-anchor="middle" style="font-size:32px">Crypto</text></g>
+  <g transform="translate(549 232)"><rect width="242" height="118" rx="26" fill="url(#case)" stroke="var(--line)" stroke-opacity=".64" stroke-width="1.5"/><g style="--symbol:var(--teal)" stroke-width="2"><g transform="translate(98 14) scale(1.9167)" class="symbol" style="stroke:var(--symbol)"><path d="M8 4h8l2 6H6zm-4 9h6l1 6H2zm10 0h6l2 6h-9z"/></g></g><text x="121" y="99" class="" text-anchor="middle" style="font-size:32px">Commodities</text></g>
+  <g transform="translate(46 426)"><rect width="211" height="118" rx="26" fill="url(#case)" stroke="var(--line)" stroke-opacity=".64" stroke-width="1.5"/><g style="--symbol:var(--teal)" stroke-width="2"><g transform="translate(82.5 14) scale(1.9167)" class="symbol" style="stroke:var(--symbol)"><path d="M18 9h4v10a2 2 0 0 1-4 0V4H2v15a2 2 0 0 0 2 2h16M6 9h8m-8 4h8m-8 4h4"/></g></g><text x="105.5" y="99" class="" text-anchor="middle" style="font-size:32px">News</text></g>
+  <g transform="translate(543 426)"><rect width="211" height="118" rx="26" fill="url(#case)" stroke="var(--line)" stroke-opacity=".64" stroke-width="1.5"/><g style="--symbol:var(--blue)" stroke-width="2"><g transform="translate(82.5 14) scale(1.9167)" class="symbol" style="stroke:var(--symbol)"><path d="M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2zM7 3v5m10-5v5M3 11h18M7 16h2m5 0h2"/></g></g><text x="105.5" y="99" class="" text-anchor="middle" style="font-size:32px">Calendars</text></g>
 </svg>

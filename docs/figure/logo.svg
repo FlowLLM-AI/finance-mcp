@@ -1,35 +1,47 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="780" height="138" viewBox="0 0 780 138" fill="none" stroke-linejoin="round" stroke-linecap="round" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="850" height="128" viewBox="0 0 850 128"
+     role="img" aria-labelledby="title desc">
   <title id="title">Finance MCP</title>
-  <desc id="desc">Candlestick monogram and wordmark.</desc>
-  <style>
-    :root {
-      --text:#202933; --dim:#536578; --icon:#344453; --string:#445e87;
-      --accent:#096f66; --blue:#315faf; --amber:#aa5e10; --panel:#cbd6df; --conn:#90a1b1;
-    }
-    @media (prefers-color-scheme:dark) {
-      :root {
-        --text:#e1e7ee; --dim:#afc2d5; --icon:#ccd6e0; --string:#b0c6e6;
-        --accent:#7ddaca; --blue:#96bfff; --amber:#ffc279; --panel:#44576c; --conn:#73879a;
+  <desc id="desc">A candlestick F and the Finance MCP wordmark.</desc>
+  <defs>
+    <linearGradient id="tile" x1=".1" y1="0" x2=".85" y2="1">
+      <stop stop-color="#0dd6bb"/><stop offset=".44" stop-color="#079ce9"/><stop offset=".75" stop-color="#2660f6"/><stop offset="1" stop-color="#6b3ce4"/>
+    </linearGradient>
+    <linearGradient id="accent" gradientUnits="userSpaceOnUse" x1="612" x2="845">
+      <stop stop-color="#009dba"/><stop offset=".56" stop-color="#236cef"/><stop offset="1" stop-color="#6546dd"/>
+    </linearGradient>
+    <style>
+      .name { fill:#102345 }
+      @media (prefers-color-scheme:dark) {
+        .name { fill:#ebf7ff }
+        #accent stop:nth-child(1) { stop-color:#4ae6b7 }
+        #accent stop:nth-child(2) { stop-color:#54cde1 }
+        #accent stop:nth-child(3) { stop-color:#aa95ff }
       }
-    }
-    text { fill:var(--text); font:600 23px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif }
-    .heading { font-size:27px; font-weight:700; letter-spacing:-.55px }
-    .title { font-size:34px; font-weight:700; letter-spacing:-1px }
-    .note { font-size:19px; font-weight:500; fill:var(--dim) }
-    .code { font:19px ui-monospace,"SFMono-Regular",Menlo,Consolas,"Liberation Mono",monospace }
-    .strong { font-weight:700 }
-    .accent { fill:var(--accent) }
-    .string { fill:var(--string) }
-    .blue { fill:var(--blue) }
-    .amber { fill:var(--amber) }
-    .panel,.rule { stroke:var(--panel); stroke-width:1.7 }
-    .wire { stroke:var(--conn); stroke-width:2.2 }
-    .symbol { stroke:var(--icon); stroke-width:1.8 }
-    .flow { stroke:var(--highlight,var(--accent)); stroke-width:3.2; stroke-dasharray:6 11; opacity:0 }
-    .title { font-size:106px; letter-spacing:-4px }
-  </style>
-  <g transform="translate(0 9)"><g stroke-width="6">
-    <path stroke="var(--icon)" d="M22 82V21Q22 16 27 16H107L94 35H43V82ZM32 82V99"/>
-    <path stroke="var(--accent)" d="M62 53H97L86 70H62ZM73 44V53M73 70V84"/>
-  </g></g><text x="134" y="105" class="title">Finance <tspan class="accent">MCP</tspan></text>
+    </style>
+    <path id="n" d="M0 105V46h15v8q6-10 19-10c14 0 22 9 22 25v36H40V72q0-14-11-14c-8 0-13 6-13 16v31Z"/>
+  </defs>
+  <g id="mark">
+    <rect x="4" y="4" width="120" height="120" rx="33" fill="url(#tile)"/>
+    <rect x="8" y="8" width="112" height="112" rx="30" fill="none" stroke="#fff" stroke-width="2" opacity=".3"/>
+    <path d="M14 70Q66 62 112 18Q104 5 84 5H40Q5 5 5 41V73Z" fill="#fff" opacity=".1"/>
+    <path d="M30 40Q30 28 42 28H104L94 45Q92 48 88 48H51V92Q51 97 46 97H35Q30 97 30 92Z" fill="white"/>
+    <path d="M40.5 93V105" stroke="white" stroke-width="5" stroke-linecap="round"/>
+    <path d="M71 56V88" stroke="#9ffff3" stroke-width="5" stroke-linecap="round"/>
+    <path d="M61 63H94L85 78H61Z" fill="#9ffff3"/>
+  </g>
+  <g class="name" fill-rule="evenodd">
+    <path d="M153 105V32a8 8 0 0 1 8-8h49v15h-40v19h35v15h-35v32Z"/>
+    <circle cx="229" cy="28" r="9.5"/>
+    <path d="M221 46h16v59h-16Z"/>
+    <use href="#n" x="251"/>
+    <path d="M318 76c0-19 12-32 28-32q12 0 18 9v-7h16v59h-16v-8q-6 10-19 10c-16 0-27-13-27-31Zm16 0c0 10 6 17 15 17s15-7 15-17-6-18-15-18-15 8-15 18Z"/>
+    <use href="#n" x="394"/>
+    <path d="M519 64l-15 4q-3-10-13-10c-9 0-15 7-15 18s6 17 15 17q10 0 14-10l14 4q-6 20-28 20c-18 0-31-13-31-31s13-32 31-32q22 0 28 20Z"/>
+    <path d="M585 80h-44q2 14 16 14 10 0 14-7l13 5q-7 15-28 15c-18 0-31-12-31-31s13-32 31-32q31 0 29 36Zm-44-11h28q-1-12-13-12t-15 12Z"/>
+  </g>
+  <g fill="url(#accent)" fill-rule="evenodd">
+    <path d="M612 105V24h17l23 40 23-40h17v81h-16V52l-19 33h-10l-19-33v53Z"/>
+    <path d="M773 48l-16 5q-5-15-18-15c-14 0-21 11-21 27s8 26 21 26q14 0 19-15l15 5q-8 26-34 26c-23 0-38-17-38-42s15-43 38-43q26 0 34 26Z"/>
+    <path d="M782 105V24h32c20 0 31 10 31 27s-11 28-31 28h-15v26Zm17-41h15q14 0 14-13t-14-13h-15Z"/>
+  </g>
 </svg>

@@ -208,12 +208,22 @@ test('all illustrations are reproducible, transparent and English-only', async (
   const { figures } = await import('../art.mjs')
   const generated = figures(JSON.parse(read('data/en.json')))
   const assets = [...files].filter(path => /^(figure|assets)\/.*\.svg$/.test(path) && !path.endsWith('-still.svg'))
-  assert.deepEqual(new Set(assets),new Set(Object.keys(generated)))
+  // The restored wordmark is the source for the blue tile in the generated illustrations.
+  const logo = readFileSync(new URL('../../docs/figure/logo.svg',import.meta.url),'utf8')
+  assert.equal(read('figure/logo.svg'),logo)
+  assert.deepEqual(new Set(assets),new Set(['figure/logo.svg',...Object.keys(generated)]))
+  const branded = new Set(['assets/mark.svg','figure/readme-catalog.svg','figure/finance-mcp-animated.svg','figure/finance-flow-compact.svg'])
   for (const [path,svg] of Object.entries(generated)) {
     assert.equal(read(path),svg,`Run npm run figures --prefix website to update ${path}`)
     assert.match(svg, /^<svg [^>]*fill="none"/,path)
-    assert.match(svg, /prefers-color-scheme:dark/,path)
-    assert.doesNotMatch(svg, /\p{Script=Han}|<image|<filter|Gradient|background:|<rect[^>]*fill=/u,path)
+    assert.doesNotMatch(svg, /\p{Script=Han}|<image|<filter|background:|<rect[^>]*width="100%"/u,path)
+    if (path!=='assets/mark.svg') assert.match(svg, /prefers-color-scheme:dark/,path)
+    if (branded.has(path)) {
+      assert.ok(svg.includes(logo.match(/<g id="mark">[^]*?<\/g>/)[0]),path)
+      assert.ok(svg.includes(logo.match(/<linearGradient id="tile"[^]*?<\/linearGradient>/)[0]),path)
+    } else {
+      assert.doesNotMatch(svg, /Gradient|<rect[^>]*fill=/,path)
+    }
   }
   for (const name of ['README.md','README_ZH.md']) {
     const source = readFileSync(new URL('../../'+name,import.meta.url),'utf8')
