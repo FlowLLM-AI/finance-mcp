@@ -239,9 +239,17 @@ test('all illustrations are reproducible, transparent and English-only', async (
   }
   for (const name of ['README.md','README_ZH.md']) {
     const source = readFileSync(new URL('../../'+name,import.meta.url),'utf8')
+    const width = Number(source.match(/alt="Finance MCP" width="(\d+)"/)?.[1])
+    const [,w,h] = logo.match(/viewBox="0 0 (\d+) (\d+)"/)
+    assert.ok(Math.abs(width*h/w - 440*128/624) < 0.5, name+' logo height')
+    const badges = []
     for (const [,src] of source.matchAll(/<img src="([^"]+)"/g)) {
-      assert.ok(readmeFigures.includes(src.split('/').at(-1)),src)
+      if (src.startsWith('https://img.shields.io/')) badges.push(src)
+      else assert.ok(readmeFigures.includes(src.split('/').at(-1)),src)
     }
+    assert.equal(badges.length,11)
+    assert.ok(badges.every(src=>!/\p{Script=Han}/u.test(decodeURIComponent(src))))
+    assert.doesNotMatch(source.split('## ')[0], /<a [^>]*>[^<]+<\/a>/)
   }
 })
 

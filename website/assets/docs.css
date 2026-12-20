@@ -32,7 +32,8 @@ article details { margin-block:22px; padding:12px 18px; border:1px solid var(--b
 article summary { color:var(--link); cursor:pointer; font-weight:500 }
 article details .code-block { margin:12px 0 4px }
 article img { width:100%; height:auto; border-radius:16px; display:block; margin:26px auto }
-article h1 img { max-width:370px; border-radius:0; margin:18px 0 }
+/* Match the FlowLLM README logo height (440 × 128 / 624) at the Finance MCP aspect ratio. */
+article h1 img { max-width:599px; border-radius:0; margin:18px 0 }
 .table-wrap { overflow:auto; border-radius:12px; border:1px solid var(--border) }
 table { width:100%; border-collapse:collapse; font-size:14px; line-height:1.65; overflow-wrap:normal }
 th,td { padding:12px 15px; text-align:left; vertical-align:top; min-width:110px; border-bottom:1px solid var(--border) }
