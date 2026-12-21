@@ -100,3 +100,78 @@ ssh -N -L 127.0.0.1:18080:127.0.0.1:8080 deploy@finance-node
 升级先构建并检查新环境，再停旧服务。新进程验收通过后才快进代码并切换 `current`。新进程启动失败时会尝试重启旧环境。此操作不回滚数据和配置。遇到失败先检查 `status`、`service.log` 和 `logs/`，核对端口、令牌和挂载。恢复可用配置后重新验收。代码目录有本地改动或分支分叉时，先保留并处理差异。
 
 脚本后台启动进程，不注册开机自启。机器重启后先确认挂载，再运行 `start` 和 `verify`。
+
+## 5. 将项目代码从 main 发布到服务器
+
+项目代码先进入 `origin/main`，再更新服务。推送本身不会重启服务器。只改文档时无需重启。远端的凭据、私有配置、工作区和临时补数脚本留在 Git 仓库外。
+
+### 本机提交并推送
+
+在本机项目根目录检查分支和差异。下面的命令适用于直接向 `main` 提交的维护者。将示例路径和提交说明换成本次改动，逐项检查暂存内容。
+
+```bash
+git status --short --branch
+git diff
+test "$(git branch --show-current)" = main
+git add -- finance_mcp/components/tushare/aliases.py finance_mcp/steps/tushare/minutes.py \
+  finance_mcp/steps/tushare/query.py tests/test_tushare.py
+git diff --cached
+python -m pytest -q
+git commit -m "fix: validate historical minute coverage"
+git push origin main
+git rev-parse main
+```
+
+测试通过后再提交。若通过 PR 合并，合并后执行 `git fetch origin main`，以 `git rev-parse origin/main` 的结果为准。记录要部署的完整提交号。推送被拒时，先同步并检查上游变更，重新测试，避免强推。
+
+### 按安装方式选择一种更新流程
+
+**脚本托管的安装**。本机执行 `bash scripts/deploy/manage.sh check`，若输出 `Managed release True`，继续在本机执行以下命令。脚本在执行时重新拉取最新的 `origin/main`，通过 SSH 传送 Git bundle。核对输出的提交号。手工切换远端代码目录会让它与 `current` 指向的环境不一致。
+
+```bash
+bash scripts/deploy/manage.sh status
+bash scripts/deploy/manage.sh update
+bash scripts/deploy/manage.sh verify
+```
+
+**直接从 Git 工作区运行的服务**。适用于服务器能访问 `origin`、服务实际导入该工作区源码的情况。下例假设已有私有启动脚本 `bin/finance-mcp` 和 `bin/start`。按实际路径和进程管理方式替换。若服务安装自 wheel，需先构建并安装目标版本。仅拉取源码无法更新已安装的 wheel。
+
+登录服务器，在同一个 Bash 会话中执行。先检查 NAS 挂载、空闲任务和独立补数进程。避开正在写入的批次。把 `<commit>` 换成本机记录的完整提交号。
+
+```bash
+set -e
+runtime=/srv/finance/.finance-mcp
+cd /srv/finance/finance-mcp
+target='<commit>'
+test "$(git branch --show-current)" = main
+test -z "$(git status --porcelain)"
+git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main
+test "$(git rev-parse origin/main)" = "$target"
+previous=$(git rev-parse HEAD)
+git merge-base --is-ancestor "$previous" "$target"
+echo "$previous"
+git diff --stat "$previous" "$target"
+"$runtime/bin/finance-mcp" daemon status
+```
+
+保存旧提交号和启动方式。遇到本地改动、分支分叉或目标提交不符，先排查。依赖有变化时，先在独立环境验证新版本，保留旧环境。确认任务空闲、依赖兼容后停止服务，等旧进程完全退出再执行快进和启动。
+
+```bash
+"$runtime/bin/finance-mcp" daemon stop
+```
+
+```bash
+git merge --ff-only "$target"
+test "$(git rev-parse HEAD)" = "$target"
+"$runtime/bin/start"
+```
+
+启动就绪后执行以下检查。确认 `ready` 为真、版本和工作进程符合预期，并读取一个已知的 NAS 分区。对照更新前后的定时任务。独立运行的补数或验收进程可能使用自己的代码副本，单独检查其日志和进度。
+
+```bash
+"$runtime/bin/finance-mcp" daemon status
+"$runtime/bin/finance-mcp" version
+"$runtime/bin/finance-mcp" health_check
+```
+
+**恢复**。若手工更新后启动或验收失败，停止新进程，确认工作区干净，用 `git switch --detach "$previous"` 临时恢复旧提交，配回原环境，再启动和验收。修复进入 `main` 后，在下一次维护时停服、执行 `git switch main` 并按上面的步骤更新。代码回退不会还原已写入的数据。

@@ -100,3 +100,78 @@ Run `bash scripts/deploy/manage.sh <action>` locally. Run one maintenance operat
 Updates build and check the new environment before stopping the old service. The checkout fast-forwards and `current` switches after successful startup verification. If candidate startup fails, the script attempts to restart the previous environment. Configuration and data remain unchanged by this rollback. Check `status`, `service.log` and `logs/`, then inspect ports, credentials and mounts. Restore working settings and verify again. Preserve and resolve any checkout changes or branch divergence before retrying.
 
 The scripts start a background process without registering a boot service. After reboot, check mounts before running `start` and `verify`.
+
+## 5. Deploy project changes from main
+
+Publish project changes to `origin/main` before updating the service. A push alone does not restart the server. Documentation-only changes need no service restart. Keep credentials, private settings, workspaces and one-off backfill scripts outside the repository.
+
+### Commit and push locally
+
+Check the branch and diff in your local checkout. This example assumes you work directly on `main`. Substitute the paths and commit message for your change and review the staged diff.
+
+```bash
+git status --short --branch
+git diff
+test "$(git branch --show-current)" = main
+git add -- finance_mcp/components/tushare/aliases.py finance_mcp/steps/tushare/minutes.py \
+  finance_mcp/steps/tushare/query.py tests/test_tushare.py
+git diff --cached
+python -m pytest -q
+git commit -m "fix: validate historical minute coverage"
+git push origin main
+git rev-parse main
+```
+
+Commit after tests pass. For a merged PR, run `git fetch origin main` after the merge and use `git rev-parse origin/main`. Record the full commit ID to deploy. If the push is rejected, reconcile upstream changes and retest. Avoid force pushes.
+
+### Choose one update procedure for the installation
+
+**Script-managed release.** Run `bash scripts/deploy/manage.sh check` locally. If it reports `Managed release True`, run the following commands locally. The script fetches the latest `origin/main` at update time and sends a Git bundle over SSH. Check the printed commit ID. Manually switching the remote checkout would put it out of sync with the environment selected by `current`.
+
+```bash
+bash scripts/deploy/manage.sh status
+bash scripts/deploy/manage.sh update
+bash scripts/deploy/manage.sh verify
+```
+
+**Service running from a Git checkout.** Use this procedure when the server can access `origin` and imports the application directly from that checkout. The example assumes existing private wrappers named `bin/finance-mcp` and `bin/start`. Adjust the paths and process manager commands to your installation. For a wheel installation, build and install the target package. Fetching source alone leaves the installed wheel unchanged.
+
+Log in to the server and use the same Bash session throughout. Check the NAS mount, running jobs and independent backfills. Avoid interrupting active writes. Replace `<commit>` with the full commit ID recorded locally.
+
+```bash
+set -e
+runtime=/srv/finance/.finance-mcp
+cd /srv/finance/finance-mcp
+target='<commit>'
+test "$(git branch --show-current)" = main
+test -z "$(git status --porcelain)"
+git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main
+test "$(git rev-parse origin/main)" = "$target"
+previous=$(git rev-parse HEAD)
+git merge-base --is-ancestor "$previous" "$target"
+echo "$previous"
+git diff --stat "$previous" "$target"
+"$runtime/bin/finance-mcp" daemon status
+```
+
+Save the previous commit ID and startup procedure. Resolve local edits, branch divergence or an unexpected target before proceeding. For dependency changes, test a separate environment and retain the previous one. Once jobs are idle and dependencies are compatible, stop the service. Wait for the old process to exit before fast-forwarding and starting the new one.
+
+```bash
+"$runtime/bin/finance-mcp" daemon stop
+```
+
+```bash
+git merge --ff-only "$target"
+test "$(git rev-parse HEAD)" = "$target"
+"$runtime/bin/start"
+```
+
+Once startup finishes, run the following checks. Confirm that `ready` is true, verify the version and worker, and read a known NAS partition. Compare the schedules with the previous deployment. Independent backfills and audits can run from separate copies of the code. Check their logs and progress separately.
+
+```bash
+"$runtime/bin/finance-mcp" daemon status
+"$runtime/bin/finance-mcp" version
+"$runtime/bin/finance-mcp" health_check
+```
+
+**Recovery.** If a manual update fails to start or pass verification, stop the new process, confirm a clean checkout and temporarily restore the old commit with `git switch --detach "$previous"`. Restore the matching environment, start and verify again. Once the fix reaches `main`, stop the service at the next maintenance window, run `git switch main` and repeat the update. Reverting code does not restore data already written.
