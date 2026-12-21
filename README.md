@@ -37,7 +37,7 @@ To replay the market at 10:05, start with the headlines received by then and che
 
 ## 📰 What’s new
 
-**0.2.3 · Tushare**　[Historical bars](https://flowllm-ai.github.io/finance-mcp/docs/en/tushare/stocks/) keep the symbol traded on that date. [Live queries](https://flowllm-ai.github.io/finance-mcp/docs/en/tushare/realtime/) can include repairs or list securities traded through a given minute. [Auction views](https://flowllm-ai.github.io/finance-mcp/docs/en/tushare/storage/) classify quotes using the stock and ETF rosters.
+**Tushare**　[Historical bars](https://flowllm-ai.github.io/finance-mcp/docs/en/tushare/stocks/) keep the symbol traded on that date. [Live queries](https://flowllm-ai.github.io/finance-mcp/docs/en/tushare/realtime/) can include repairs or list securities traded through a given minute. [Auction views](https://flowllm-ai.github.io/finance-mcp/docs/en/tushare/storage/) classify quotes using the stock and ETF rosters.
 
 ## 🚀 Quickstart
 

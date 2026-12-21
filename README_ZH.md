@@ -37,7 +37,7 @@ Finance MCP 是一个开源金融数据服务。它定时采集财经快讯、�
 
 ## 📰 最新动态
 
-**0.2.3 · Tushare**　[历史分钟线](https://flowllm-ai.github.io/finance-mcp/docs/zh/tushare/stocks/)保留交易当天的代码。[实时分钟](https://flowllm-ai.github.io/finance-mcp/docs/zh/tushare/realtime/)可合并补采记录，或只列出截至指定分钟已成交的证券。[集合竞价](https://flowllm-ai.github.io/finance-mcp/docs/zh/tushare/storage/)可按股票和 ETF 名单重新分类。
+**Tushare**　[历史分钟线](https://flowllm-ai.github.io/finance-mcp/docs/zh/tushare/stocks/)保留交易当天的代码。[实时分钟](https://flowllm-ai.github.io/finance-mcp/docs/zh/tushare/realtime/)可合并补采记录，或只列出截至指定分钟已成交的证券。[集合竞价](https://flowllm-ai.github.io/finance-mcp/docs/zh/tushare/storage/)可按股票和 ETF 名单重新分类。
 
 ## 🚀 快速开始
 
