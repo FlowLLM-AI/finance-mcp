@@ -10,11 +10,19 @@ STOCK_CODE_CHANGES = {
     "001914.SZ": ("000043.SZ", "19940928", "20191216"),
     "001872.SZ": ("000022.SZ", "19930505", "20181226"),
     "601360.SH": ("601313.SH", "20120116", "20180228"),
+    # Shanghai Pharmaceuticals changed its exchange code on 2010-03-05.
+    # Earlier daily bars are backdated, including days with only the new symbol.
+    "601607.SH": ("600849.SH", "19940324", "20100305"),
 }
 
 # The old listing can disappear from etf_basic after conversion. Use its own
 # fund_basic listing interval, which can end before the successor starts trading.
 FUND_CODE_CHANGES = {
+    "165313.SZ": ("150003.SZ", "20080919", "20130318"),
+    "160916.SZ": ("150002.SZ", "20070907", "20120727"),
+    "160512.SZ": ("184705.SZ", "20000517", "20110422"),
+    "160211.SZ": ("184703.SZ", "20000630", "20091019"),
+    "161810.SZ": ("184706.SZ", "20010808", "20090701"),
     "160812.SZ": ("184690.SZ", "19990421", "20140404"),
     "160813.SZ": ("184699.SZ", "19991126", "20141105"),
     "160918.SZ": ("184691.SZ", "19990518", "20140410"),
@@ -57,6 +65,10 @@ def historical_codes(daily, day: str, codes: set[str], *, fund: bool, details=No
     aliases, shares, volumes = {}, {}, {}
     for new, old in pairs.items():
         if fund and quotes.get(old):
+            # Most 184801.SZ sessions have no successor row at all. Require
+            # the historical fund's own volume even when no alias is removed.
+            if old not in codes:
+                volumes[old] = round(quotes[old][QUOTE_FIELDS.index("vol")] * 100, 6)
             targets.add(old)
         quote = quotes.get(new)
         if new not in codes or not quote:

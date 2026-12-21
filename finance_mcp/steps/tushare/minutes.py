@@ -60,6 +60,25 @@ def minute_codes(store, market, day, *, details=None):
     return sorted(codes), dependency
 
 
+def minute_coverage(store, market, dataset, day, info):
+    """Recheck a full session against today's rules, including pre-migration files."""
+    import pandas as pd
+
+    # A valid digest alone missed 184801.SZ in older ETF partitions. Neither
+    # the stored row count nor a previous "missing" list pins the roster.
+    details = {}
+    codes, _ = minute_codes(store, market, day, details=details)
+    freq = dataset.rsplit("_", 1)[1]
+    with store.pinned_path(dataset, day, info["revision"]) as path:
+        frame = pd.read_parquet(path)
+    required = {"ts_code", "trade_time", "freq", "open", "close", "high", "low", "vol", "amount"}
+    if not required.issubset(frame.columns) or len(frame) != info["rows"] or frame.ts_code.isna().any():
+        raise ValueError("Invalid minute partition")
+    missing = minute_gaps(frame, day, freq, codes, details.get("expected_volume"))
+    unexpected = sorted(set(frame.ts_code) - set(codes))
+    return dict(info | details, expected=len(codes), missing=missing, unexpected=unexpected)
+
+
 def read_batch(path, day, freq, batch, volumes=None):
     import pandas as pd
 

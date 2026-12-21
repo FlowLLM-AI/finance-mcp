@@ -10,6 +10,7 @@ from ...components.tushare.live import live_view
 from ...components.tushare.store import source
 from ...components.tushare.views import AUCTIONS, classified, unambiguous
 from .base import MarketStep, Query, Selection
+from .minutes import minute_coverage
 from .realtime import SLOTS
 
 
@@ -66,15 +67,27 @@ class Coverage(PartitionStep):
         try:
             info, rows = await self.partition()
             if info and rows is None:
-                await asyncio.to_thread(store.resolve, req.dataset, req.partition, info["revision"])
+                spec = API_REGISTRY.get(source(req.dataset))
+                # Parameterized single-symbol queries have a hashed partition
+                # and must not be compared with the full market.
+                if spec and spec.mode == "mins" and len(req.partition) == 8 and req.partition.isdigit():
+                    self.check("daily" if spec.market == "a_stock" else "fund_daily")
+                    if spec.market == "a_etf":
+                        self.check("etf_basic")
+                    info = await asyncio.to_thread(
+                        minute_coverage, store, spec.market, req.dataset, req.partition, info
+                    )
+                else:
+                    await asyncio.to_thread(store.resolve, req.dataset, req.partition, info["revision"])
             ok = bool(
                 info
                 and info.get("status") != "conflicted"
                 and not info.get("excluded_rows")
                 and info.get("expected") != 0
                 and info.get("missing", []) == []
+                and not info.get("unexpected")
             )
-        except ValueError:
+        except (ValueError, FileNotFoundError):
             pass
         self.context.response.answer = {"complete": ok, "partition": info}
 

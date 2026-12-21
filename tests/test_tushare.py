@@ -684,6 +684,7 @@ def _daily_quote(code, day):
         ("001914.SZ", "000043.SZ", "20191213", "20191216"),
         ("001872.SZ", "000022.SZ", "20181220", "20181226"),
         ("601360.SH", "601313.SH", "20180214", "20180228"),
+        ("601607.SH", "600849.SH", "20100203", "20100305"),
     ],
 )
 def test_stock_alias_trading_dates(new, old, last, start):
@@ -790,6 +791,11 @@ def test_historical_minutes_use_pinned_daily_revision_and_keep_unconfirmed_funds
         ("160918.SZ", "184691.SZ", "20140409", "20140410", "aliases"),
         ("160919.SZ", "184701.SZ", "20141225", "20141226", "aliases"),
         ("160641.SZ", "184801.SZ", "20240814", "20250708", "aliases"),
+        ("165313.SZ", "150003.SZ", "20130315", "20130318", "aliases"),
+        ("160916.SZ", "150002.SZ", "20120724", "20120727", "aliases"),
+        ("160512.SZ", "184705.SZ", "20110421", "20110422", "aliases"),
+        ("160211.SZ", "184703.SZ", "20091016", "20091019", "aliases"),
+        ("161810.SZ", "184706.SZ", "20090630", "20090701", "aliases"),
     ],
 )
 def test_historical_fund_listing_and_share_classes(new, old, day, end, kind):
@@ -1020,6 +1026,53 @@ async def test_snapshot_is_available_on_demand(app, client, monkeypatch, api, co
     assert client.store.file(api, result.answer[0]["day"]).parent.name == api
 
 
+@pytest.mark.parametrize("freq", ["1min", "5min", "15min"])
+async def test_minute_coverage_rechecks_old_fund_roster_and_grid(app, client, freq):
+    day, old, current = "20250707", "184801.SZ", "510300.SH"
+    store = client.store
+    dataset = "etf_mins_" + freq
+    args = {"dataset": dataset, "partition": day}
+
+    async def coverage():
+        result = await app.call("tushare_coverage", **args)
+        assert result.success, result
+        return result.answer
+
+    def bars(code):
+        frame = pd.DataFrame({"trade_time": sorted(grid(day, freq)), "freq": freq, **_daily_quote(code, day)})
+        frame["vol"] = 0
+        frame.loc[1, "vol"] = 12300
+        return frame
+
+    current_rows = bars(current)
+    original = store.publish(dataset, day, current_rows, expected=1, missing=[])
+    assert not (await coverage())["complete"]
+    store.publish("etf_basic", "static", pd.DataFrame({"ts_code": [current]}))
+    store.publish("fund_daily", day, pd.DataFrame([_daily_quote(current, day)]))
+    assert (await coverage())["complete"]
+    store.publish("fund_daily", day, pd.DataFrame([_daily_quote(c, day) for c in (current, old)]))
+    result = await coverage()
+    assert not result["complete"]
+    assert result["partition"]["missing"] == [old]
+    assert result["partition"]["expected"] == 2
+    assert store.info(dataset, day)["revision"] == original["revision"]
+    assert store.info(dataset, day)["missing"] == []
+
+    for issue in ["duplicate", "volume", "unexpected", "complete"]:
+        history = bars(old)
+        if issue == "duplicate":
+            history.loc[1, "trade_time"] = history.loc[0, "trade_time"]
+        if issue == "volume":
+            history.loc[1, "vol"] += 1
+        if issue == "unexpected":
+            history = pd.concat([history, bars("160641.SZ")])
+        store.publish(dataset, day, pd.concat([current_rows, history]))
+        result = await coverage()
+        assert result["complete"] == (issue == "complete")
+        if issue == "unexpected":
+            assert result["partition"]["unexpected"] == ["160641.SZ"]
+
+
 async def test_custom_minutes_leave_full_day_untouched(app, client, tmp_path, monkeypatch):
     row = {"ts_code": CODE, "trade_time": "2024-01-03 09:35:00", "close": 10.0}
     provider = AsyncMock(return_value=pd.DataFrame([row]))
@@ -1031,6 +1084,8 @@ async def test_custom_minutes_leave_full_day_untouched(app, client, tmp_path, mo
     assert result.answer[0]["day"].startswith(DAY + "-")
     assert Market(tmp_path / "resource/tushare").info("stk_mins", DAY) is None
     assert provider.call_args.args[1]["freq"] == "5min"
+    coverage = await app.call("tushare_coverage", dataset="stk_mins", partition=result.answer[0]["day"])
+    assert coverage.answer["complete"]
 
 
 async def test_default_quota_and_snapshot_spacing(client, monkeypatch):
