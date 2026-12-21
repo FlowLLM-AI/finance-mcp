@@ -51,12 +51,16 @@ def minute_codes(store, market, day, *, details=None):
     frame = daily.table(source, day)
     codes = {c for c in frame["ts_code"] if c.endswith((".SH", ".SZ"))}
     dependency = daily.version
+    fund_symbols = None
     if market == "a_etf":
         # A fund conversion can reset list_date while earlier sessions still have trades.
         etfs = store.snapshot(["etf_basic"])
-        codes.intersection_update(etfs.table("etf_basic", columns=["ts_code"])["ts_code"])
+        fund_symbols = set(etfs.table("etf_basic", columns=["ts_code"])["ts_code"])
+        codes.intersection_update(fund_symbols)
         dependency += etfs.version
-    codes = historical_codes(frame, day, codes, fund=market == "a_etf", details=details)
+    codes = historical_codes(
+        frame, day, codes, fund=market == "a_etf", details=details, fund_symbols=fund_symbols
+    )
     return sorted(codes), dependency
 
 

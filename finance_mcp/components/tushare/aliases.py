@@ -28,6 +28,24 @@ FUND_CODE_CHANGES = {
     "160918.SZ": ("184691.SZ", "19990518", "20140410"),
     "160919.SZ": ("184701.SZ", "20000110", "20141226"),
     "160641.SZ": ("184801.SZ", "20150930", "20250708"),
+    # The 184688.SZ delist_date in fund_basic is the record date. It still
+    # traded on Feb 8. The exchange notice ends the listing on Feb 18.
+    "159925.SZ": ("184688.SZ", "19980407", "20130218"),
+    "160133.SZ": ("184698.SZ", "19990920", "20140703"),
+}
+# Some fund_daily rows carry an extra digit or letter. etf_mins uses the
+# six-digit symbol. Only these observed pairs and sessions are confirmed.
+# Never strip suffixes globally or replace a session's own six-digit quote.
+FUND_DAILY_VARIANTS = {
+    "1618111.SZ": ("161811.SZ", "20091030", "20140107"),
+    "1642051.SZ": ("164205.SZ", "20100917", "20150507"),
+    "1601231.SZ": ("160123.SZ", "20110725", "20160817"),
+    "5010021.SH": ("501002.SH", "20181224", "20181225"),
+    "5020001.SH": ("502000.SH", "20181224", "20181225"),
+    "5020201.SH": ("502020.SH", "20181224", "20181225"),
+    "5020561.SH": ("502056.SH", "20181224", "20181225"),
+    "161022A.SZ": ("161022.SZ", "20210816", "20210817"),
+    "1610221.SZ": ("161022.SZ", "20240130", "20240131"),
 }
 # Historical B shares traded before A shares were listed. Never relabel B as A
 # or use this relationship to join returns across share classes.
@@ -53,16 +71,33 @@ def _quotes(daily, day, symbols):
     return quotes
 
 
-def historical_codes(daily, day: str, codes: set[str], *, fund: bool, details=None) -> set[str]:
+def historical_codes(
+    daily, day: str, codes: set[str], *, fund: bool, details=None, fund_symbols=None
+) -> set[str]:
     """Resolve a pinned daily roster without changing either source table."""
     changes = FUND_CODE_CHANGES | FUND_SHARE_CLASSES if fund else STOCK_CODE_CHANGES
     pairs = {new: old for new, (old, start, end) in changes.items() if start <= day < end}
-    if not pairs:
+    variants = {
+        source: symbol
+        for source, (symbol, start, end) in FUND_DAILY_VARIANTS.items()
+        if fund and start <= day < end and fund_symbols is not None and symbol in fund_symbols
+    }
+    if not pairs and not variants:
         return codes
 
-    quotes = _quotes(daily, day, [*pairs, *pairs.values()])
+    quotes = _quotes(daily, day, [*pairs, *pairs.values(), *variants])
     targets = codes.copy()
     aliases, shares, volumes = {}, {}, {}
+    for source, symbol in variants.items():
+        if symbol in codes or source not in daily["ts_code"]:
+            continue
+        quote = quotes.get(source)
+        if not quote:
+            raise ValueError(f"Invalid or repeated fund_daily quote for {source} on {day}")
+        targets.discard(source)
+        targets.add(symbol)
+        aliases[source] = symbol
+        volumes[symbol] = round(quote[QUOTE_FIELDS.index("vol")] * 100, 6)
     for new, old in pairs.items():
         if fund and quotes.get(old):
             # Most 184801.SZ sessions have no successor row at all. Require

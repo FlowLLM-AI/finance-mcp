@@ -791,6 +791,8 @@ def test_historical_minutes_use_pinned_daily_revision_and_keep_unconfirmed_funds
         ("160918.SZ", "184691.SZ", "20140409", "20140410", "aliases"),
         ("160919.SZ", "184701.SZ", "20141225", "20141226", "aliases"),
         ("160641.SZ", "184801.SZ", "20240814", "20250708", "aliases"),
+        ("159925.SZ", "184688.SZ", "20130208", "20130218", "aliases"),
+        ("160133.SZ", "184698.SZ", "20140702", "20140703", "aliases"),
         ("165313.SZ", "150003.SZ", "20130315", "20130318", "aliases"),
         ("160916.SZ", "150002.SZ", "20120724", "20120727", "aliases"),
         ("160512.SZ", "184705.SZ", "20110421", "20110422", "aliases"),
@@ -818,12 +820,70 @@ def test_historical_fund_listing_and_share_classes(new, old, day, end, kind):
 
 
 @pytest.mark.parametrize(
+    ("source", "symbol", "day"),
+    [
+        ("1618111.SZ", "161811.SZ", "20091030"),
+        ("1642051.SZ", "164205.SZ", "20150506"),
+        ("1601231.SZ", "160123.SZ", "20160816"),
+        ("5010021.SH", "501002.SH", "20181224"),
+        ("5020001.SH", "502000.SH", "20181224"),
+        ("5020201.SH", "502020.SH", "20181224"),
+        ("5020561.SH", "502056.SH", "20181224"),
+        ("161022A.SZ", "161022.SZ", "20210816"),
+        ("1610221.SZ", "161022.SZ", "20240130"),
+    ],
+)
+def test_fund_daily_variant_requires_listed_minute_symbol(tmp_path, source, symbol, day):
+    store = Market(tmp_path)
+    quote = _daily_quote(source, day)
+    store.publish("fund_daily", day, pd.DataFrame([quote]))
+    store.publish("etf_basic", "static", pd.DataFrame({"ts_code": ["510300.SH"]}))
+    assert minutes.minute_codes(store, "a_etf", day)[0] == []
+    store.publish("etf_basic", "static", pd.DataFrame({"ts_code": [symbol]}))
+    details = {}
+    assert minutes.minute_codes(store, "a_etf", day, details=details)[0] == [symbol]
+    assert details["aliases"] == {source: symbol}
+    assert details["expected_volume"] == {symbol: 12300}
+    assert details["raw_expected"] == 0
+    assert details["expected"] == 1
+    assert store.snapshot(["fund_daily"], day, day).table("fund_daily", day)["ts_code"].to_list() == [source]
+
+
+def test_fund_variants_keep_native_quotes_and_reject_ambiguous_inputs():
+    import polars as pl
+
+    source, symbol, day = "161022A.SZ", "161022.SZ", "20210816"
+    quote = _daily_quote(source, day)
+    for date in ("20210815", "20210817"):
+        frame = pl.DataFrame([_daily_quote(source, date)])
+        assert not historical_codes(frame, date, set(), fund=True, fund_symbols={symbol})
+    unknown = pl.DataFrame([_daily_quote("161022B.SZ", day)])
+    assert not historical_codes(unknown, day, set(), fund=True, fund_symbols={symbol})
+    assert not historical_codes(pl.DataFrame([quote]), day, set(), fund=False)
+    both = pl.DataFrame([quote, dict(_daily_quote(symbol, day), vol=456)])
+    details = {}
+    assert historical_codes(both, day, {symbol}, fund=True, fund_symbols={symbol}, details=details) == {
+        symbol
+    }
+    assert not details
+    for rows in (
+        [quote, quote],
+        [dict(quote, vol=-1)],
+        [dict(quote, trade_date="20210817")],
+        [{"ts_code": source}],
+    ):
+        with pytest.raises(ValueError, match="fund_daily"):
+            historical_codes(pl.DataFrame(rows), day, set(), fund=True, fund_symbols={symbol})
+
+
+@pytest.mark.parametrize(
     ("new", "old", "day", "market"),
     [
         ("601360.SH", "601313.SH", "20161014", "stk"),
         ("001872.SZ", "000022.SZ", "20131114", "stk"),
         ("160919.SZ", "184701.SZ", "20140916", "etf"),
         ("160513.SZ", "150043.SZ", "20130402", "etf"),
+        ("1601231.SZ", "160123.SZ", "20150305", "etf"),
     ],
 )
 async def test_minute_download_keeps_historical_code_and_checks_volume(
@@ -834,8 +894,11 @@ async def test_minute_download_keeps_historical_code_and_checks_volume(
     source = "daily"
     if market == "etf":
         source = "fund_daily"
-        store.publish("etf_basic", "static", pd.DataFrame({"ts_code": [new]}))
-        rows.append(_daily_quote(old, day))
+        if new == "1601231.SZ":
+            store.publish("etf_basic", "static", pd.DataFrame({"ts_code": [old]}))
+        else:
+            store.publish("etf_basic", "static", pd.DataFrame({"ts_code": [new]}))
+            rows.append(_daily_quote(old, day))
     store.publish(source, day, pd.DataFrame(rows))
     extra = 0
 
@@ -866,7 +929,7 @@ async def test_minute_download_keeps_historical_code_and_checks_volume(
     for item in result.answer:
         name = item["dataset"]
         assert item["expected_volume"] == {old: 12300}
-        assert item["raw_missing"] == [new]
+        assert item["raw_missing"] == ([] if new == "1601231.SZ" else [new])
         assert set(store.snapshot([name], day, day).table(name, day)["ts_code"]) == {old}
     name = datasets[1]
     before = store.info(name, day)

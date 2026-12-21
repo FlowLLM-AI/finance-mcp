@@ -8,6 +8,10 @@ Share `trade_cal` with mainland equities. Intersect `etf_basic` and that session
 
 After a fund conversion, `etf_basic` can omit an earlier listing. Include its valid `fund_daily` row during its [trading interval](../../../finance_mcp/components/tushare/aliases.py). Remove the later symbol from the minute roster only when the two daily rows match exactly on open, high, low, close, volume and amount. In that case minute volume must sum to daily volume times 100. Even a one-unit difference requires review.
 
+When only an extended daily code appears, check the dated pairs in `FUND_DAILY_VARIANTS`. For example, on 2013-02-04 the daily code was `1601231.SZ`. Minute downloads and coverage checks use `160123.SZ` from `etf_basic`, record the pair in `aliases` and check total volume against the original daily row. A six-digit daily quote takes precedence if both exist.
+
+For `184688.SZ`, the [termination notice](https://static.cninfo.com.cn/finalpage/2013-02-07/62120536.PDF) identifies 2013-02-08 as the record date and 2013-02-18 as the end of the listing. Keep the February 8 session in coverage checks even when the minute API returns no rows.
+
 On 2013-04-02 the traded B share was `150043.SZ`. The file keeps this code. The `historical_share_classes` field records its relationship with the later listing `160513.SZ` separately. Keep returns for the two classes separate.
 
 Check each live minute against the listed Shanghai and Shenzhen ETF roster. Track [live coverage](realtime.md) independently of stocks.
