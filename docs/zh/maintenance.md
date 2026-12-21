@@ -112,7 +112,7 @@ ssh -N -L 127.0.0.1:18080:127.0.0.1:8080 deploy@finance-node
 ```bash
 git status --short --branch
 git diff
-test "$(git branch --show-current)" = main
+test "$(git symbolic-ref --short HEAD)" = main
 git add -- finance_mcp/components/tushare/aliases.py finance_mcp/steps/tushare/minutes.py \
   finance_mcp/steps/tushare/query.py tests/test_tushare.py
 git diff --cached
@@ -143,7 +143,7 @@ set -e
 runtime=/srv/finance/.finance-mcp
 cd /srv/finance/finance-mcp
 target='<commit>'
-test "$(git branch --show-current)" = main
+test "$(git symbolic-ref --short HEAD)" = main
 test -z "$(git status --porcelain)"
 git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main
 test "$(git rev-parse origin/main)" = "$target"
@@ -174,4 +174,4 @@ test "$(git rev-parse HEAD)" = "$target"
 "$runtime/bin/finance-mcp" health_check
 ```
 
-**恢复**。若手工更新后启动或验收失败，停止新进程，确认工作区干净，用 `git switch --detach "$previous"` 临时恢复旧提交，配回原环境，再启动和验收。修复进入 `main` 后，在下一次维护时停服、执行 `git switch main` 并按上面的步骤更新。代码回退不会还原已写入的数据。
+**恢复**。若手工更新后启动或验收失败，停止新进程，确认工作区干净，用 `git checkout --detach "$previous"` 临时恢复旧提交，配回原环境，再启动和验收。修复进入 `main` 后，在下一次维护时停服、执行 `git checkout main` 并按上面的步骤更新。代码回退不会还原已写入的数据。

@@ -112,7 +112,7 @@ Check the branch and diff in your local checkout. This example assumes you work 
 ```bash
 git status --short --branch
 git diff
-test "$(git branch --show-current)" = main
+test "$(git symbolic-ref --short HEAD)" = main
 git add -- finance_mcp/components/tushare/aliases.py finance_mcp/steps/tushare/minutes.py \
   finance_mcp/steps/tushare/query.py tests/test_tushare.py
 git diff --cached
@@ -143,7 +143,7 @@ set -e
 runtime=/srv/finance/.finance-mcp
 cd /srv/finance/finance-mcp
 target='<commit>'
-test "$(git branch --show-current)" = main
+test "$(git symbolic-ref --short HEAD)" = main
 test -z "$(git status --porcelain)"
 git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main
 test "$(git rev-parse origin/main)" = "$target"
@@ -174,4 +174,4 @@ Once startup finishes, run the following checks. Confirm that `ready` is true, v
 "$runtime/bin/finance-mcp" health_check
 ```
 
-**Recovery.** If a manual update fails to start or pass verification, stop the new process, confirm a clean checkout and temporarily restore the old commit with `git switch --detach "$previous"`. Restore the matching environment, start and verify again. Once the fix reaches `main`, stop the service at the next maintenance window, run `git switch main` and repeat the update. Reverting code does not restore data already written.
+**Recovery.** If a manual update fails to start or pass verification, stop the new process, confirm a clean checkout and temporarily restore the old commit with `git checkout --detach "$previous"`. Restore the matching environment, start and verify again. Once the fix reaches `main`, stop the service at the next maintenance window, run `git checkout main` and repeat the update. Reverting code does not restore data already written.
