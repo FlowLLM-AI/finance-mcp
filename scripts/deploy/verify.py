@@ -23,15 +23,17 @@ def check_storage():
         store = Market(temp)
         day = "20240103"
         for market, prefix in (("a_stock", "rt"), ("a_etf", "rt_etf")):
-            for name, path in (
-                ("_k_0930", "_k.parquet"),
-                ("_min_0945", "_min/0945.parquet"),
-                ("_min_daily_1505", "_min_daily/1505.parquet"),
-            ):
-                dataset = prefix + name
+            root = store.root / market / "realtime" / day
+            # Daily snapshots are direct queries. Scheduled windows archive minutes only.
+            paths = {
+                f"{prefix}_k": store.root / "queries" / f"{prefix}_k" / f"{day}.parquet",
+                f"{prefix}_min_0930": root / f"{prefix}_min/0930.parquet",
+                f"{prefix}_min_0945": root / f"{prefix}_min/0945.parquet",
+                f"{prefix}_min_daily_1505": root / f"{prefix}_min_daily/1505.parquet",
+            }
+            for dataset, expected in paths.items():
                 store.publish(dataset, day, pd.DataFrame({"source": [dataset]}))
                 snapshot = store.snapshot([dataset])
-                expected = store.root / market / "realtime" / day / (prefix + path)
                 if snapshot.path(dataset, day) != expected or snapshot.table(dataset, day).item() != dataset:
                     raise RuntimeError(f"Temporary partition failed verification: {dataset}")
 

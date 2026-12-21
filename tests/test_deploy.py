@@ -109,3 +109,8 @@ def test_failed_candidate_restarts_previous_release(remote, tmp_path, monkeypatc
     assert calls == [current / "bin/python", *candidate, current / "bin/python"]
     assert current.resolve() == old
     assert not Path("current.next").is_symlink()
+
+
+def test_deployment_storage_probe(monkeypatch):
+    monkeypatch.syspath_prepend(str(SCRIPTS))
+    importlib.import_module("verify").check_storage()
