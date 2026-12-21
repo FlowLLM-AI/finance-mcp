@@ -93,7 +93,7 @@ Check SVGs in light and dark themes, at phone width and with reduced motion. The
 
 ## Build and release
 
-Start with an empty `dist/`. The [version file](finance_mcp/_version.py) supplies the package, runtime and site version. The archive check expects one wheel and one source archive.
+Start with an empty `dist/`. Set the Finance MCP version only in [`_version.py`](finance_mcp/_version.py). The package and runtime both read it. The archive check expects one wheel and one source archive.
 
 ```sh
 python -m build
@@ -101,7 +101,7 @@ python -m twine check --strict dist/*
 python .github/scripts/check_distributions.py
 ```
 
-Before publishing, add the planned tag to the last command, for example `--tag v0.2.0`. Pushing to `main` runs CI and deploys the docs. Publishing a GitHub Release starts the package release.
+Before publishing, pass the planned release tag to the last command with `--tag`. Pushing to `main` runs CI and deploys documentation changes. Publishing a GitHub Release starts the package release.
 
 The [installation check](.github/scripts/check_installation.py) compares packaged files with the configuration, catalogs and both Skill editions. The [release workflow](.github/workflows/release-python.yml) checks the tag, attaches the tested files to GitHub Releases and publishes stable releases to PyPI.
 

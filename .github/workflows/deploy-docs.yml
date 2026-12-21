@@ -17,7 +17,6 @@ on:
       - finance_mcp/components/news/catalog.json
       - finance_mcp/components/tushare/**
       - pyproject.toml
-      - finance_mcp/_version.py
   workflow_dispatch:
 
 permissions:

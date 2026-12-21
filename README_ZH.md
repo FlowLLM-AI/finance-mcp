@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://flowllm-ai.github.io/finance-mcp/docs/zh/quickstart/"><img src="https://img.shields.io/badge/python-3.11%2B-blue?logo=python&amp;logoColor=white" alt="Python 3.11+"></a>
-  <a href="https://pypi.org/project/finance-mcp/"><img src="https://img.shields.io/pypi/v/finance-mcp.svg?logo=pypi&amp;logoColor=white" alt="PyPI 版本"></a>
+  <a href="https://pypi.org/project/finance-mcp/"><img src="https://img.shields.io/badge/PyPI-finance--mcp-3775A9?logo=pypi&amp;logoColor=white" alt="PyPI"></a>
   <a href="https://pypi.org/project/finance-mcp/"><img src="https://img.shields.io/pypi/dm/finance-mcp" alt="月下载量"></a>
   <a href="https://github.com/FlowLLM-AI/finance-mcp/graphs/commit-activity"><img src="https://img.shields.io/github/commit-activity/m/FlowLLM-AI/finance-mcp?style=flat-square&amp;logo=github" alt="提交记录"></a>
   <a href="https://github.com/FlowLLM-AI/finance-mcp/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-black" alt="Apache 2.0"></a>
@@ -261,6 +261,8 @@ finance-mcp daemon stop
 
 遇到异常字段或数据延迟？欢迎[贡献一条使用经验](https://flowllm-ai.github.io/finance-mcp/zh/contributing/)，写下数据集、日期、预期结果和实际观察。也欢迎贡献新数据源和代码。
 
+[提交问题](https://github.com/FlowLLM-AI/finance-mcp/issues/new/choose)
+
 ## 📚 文档
 
 | 任务 | 指南 |
@@ -271,4 +273,6 @@ finance-mcp daemon stop
 | 部署与维护 | [下载管理](https://flowllm-ai.github.io/finance-mcp/docs/zh/downloads/) · [工作区](https://flowllm-ai.github.io/finance-mcp/docs/zh/workspace/) · [SSH 部署](https://flowllm-ai.github.io/finance-mcp/docs/zh/maintenance/) |
 | 开发与扩展 | [任务与参数](https://flowllm-ai.github.io/finance-mcp/docs/zh/tools/) · [应用架构](https://flowllm-ai.github.io/finance-mcp/docs/zh/architecture/) · [Tushare 组件](https://flowllm-ai.github.io/finance-mcp/docs/zh/data/) |
 
-[提交问题](https://github.com/FlowLLM-AI/finance-mcp/issues/new/choose) · [Apache License 2.0](https://github.com/FlowLLM-AI/finance-mcp/blob/main/LICENSE)
+## ⚖️ 许可证
+
+Finance MCP 采用 [Apache License 2.0](https://github.com/FlowLLM-AI/finance-mcp/blob/main/LICENSE) 开源。

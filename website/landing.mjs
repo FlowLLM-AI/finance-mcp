@@ -3,7 +3,7 @@ import { cards } from './art.mjs'
 import { explorer, timetable } from './sources.mjs'
 
 function hero(page, link, tagline) {
-  const {t, root, version, python, catalog} = page
+  const {t, root, python, catalog} = page
   const mobile = cards(true)
   const areas = cards(false).map(({label,id,x,y,w,h,group},i)=>{
     if (!catalog.some(row=>row.id===id && row.group===group)) throw Error('Missing illustrated dataset '+id)
@@ -13,7 +13,7 @@ function hero(page, link, tagline) {
   }).join('')
   return `<section class="hero"><div class="wrap">
     <div class="headline">
-      <a class="version" href="${repo}"><i></i>v${version}<span></span>Python ${python} ${icon('next')}</a>
+      <a class="repo-link" href="${repo}"><i></i>GitHub<span></span>Python ${python} ${icon('next')}</a>
       <h1>Finance <span>MCP</span></h1>
       <p class="tagline">${escape(tagline)}</p>
       <p class="lede">${t(`Explore ${catalog.length} entries across markets, macro data and news. Use the Agent Skill to query local data, download updates and check for gaps.`,`从股票、ETF 到比特币、金银和财经快讯，收录 ${catalog.length} 项数据与接口。用 Agent Skill 查询本地数据、下载更新和检查缺口。`)}</p>

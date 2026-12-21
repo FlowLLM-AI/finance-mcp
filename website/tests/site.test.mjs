@@ -110,6 +110,9 @@ test('site keywords and the English tagline match the Python package', () => {
 test('the PyPI README uses public diagrams and the Chinese README previews local diagrams', () => {
   for (const [file, lang, home] of [['README.md', 'en', ''], ['README_ZH.md', 'zh', 'zh/']]) {
     const markdown = readFileSync(new URL('../../' + file, import.meta.url), 'utf8')
+    const license = lang === 'en' ? 'License' : '许可证'
+    assert.ok(markdown.includes(`## ⚖️ ${license}\n\n`), file)
+    assert.doesNotMatch(markdown, /img\.shields\.io\/pypi\/v\//)
     const figures = lang === 'en'
       ? 'https://raw.githubusercontent.com/flowllm-ai/finance-mcp/main/docs/figure/'
       : 'docs/figure/'

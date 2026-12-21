@@ -93,7 +93,7 @@ python -m http.server 4178 --bind 127.0.0.1 --directory website/dist
 
 ## 构建与发布
 
-从空的 `dist/` 目录开始。[版本文件](finance_mcp/_version.py)统一提供安装包、运行时和网站版本。检查脚本要求目录里恰好有一个 wheel 和一个源码包。
+从空的 `dist/` 目录开始。只在 [`_version.py`](finance_mcp/_version.py) 中设置 Finance MCP 的版本号。安装包和运行时都从这里读取。检查脚本要求目录里恰好有一个 wheel 和一个源码包。
 
 ```sh
 python -m build
@@ -101,7 +101,7 @@ python -m twine check --strict dist/*
 python .github/scripts/check_distributions.py
 ```
 
-发布前，在最后一条命令后加上计划使用的标签，例如 `--tag v0.2.0`。推送到 `main` 会运行检查、部署文档。发布 GitHub Release 才会启动发包流程。
+发布前，在最后一条命令中用 `--tag` 指定计划使用的发布标签。推送到 `main` 会运行检查并部署文档改动。发布 GitHub Release 才会启动发包流程。
 
 [安装检查](.github/scripts/check_installation.py)核对随包安装的配置、数据目录和两份内置 Skill。[发布流程](.github/workflows/release-python.yml)核对标签，把已测试的文件附到 GitHub Release，正式版还会上传到 PyPI。
 

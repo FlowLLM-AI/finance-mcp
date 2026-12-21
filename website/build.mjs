@@ -25,7 +25,6 @@ function brandUrl(path) {
 }
 const brand = { mark:brandUrl('website/assets/mark.svg'), logo:brandUrl('docs/figure/logo.svg') }
 
-const version = read('finance_mcp/_version.py').match(/__version__\s*=\s*["']([\w.+-]+)["']/)[1]
 const { project } = parseToml(read('pyproject.toml'))
 const author = project.authors.map(person => person.name).join(', ')
 const keywords = project.keywords.join(', ')
@@ -66,7 +65,7 @@ for (const lang of ['en', 'zh']) {
   ]
 
   function add(key, url, file, tab, group) {
-    const page = { lang, t, catalog, key, url, file, tab, group, version, author, keywords, python, brand, root: '../'.repeat(url.split('/').length - 1) }
+    const page = { lang, t, catalog, key, url, file, tab, group, author, keywords, python, brand, root: '../'.repeat(url.split('/').length - 1) }
     if (file) {
       if (sources.has(file)) throw Error('Duplicate tab entry for ' + file)
       const content = read(file)

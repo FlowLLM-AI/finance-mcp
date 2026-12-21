@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://flowllm-ai.github.io/finance-mcp/docs/en/quickstart/"><img src="https://img.shields.io/badge/python-3.11%2B-blue?logo=python&amp;logoColor=white" alt="Python 3.11+"></a>
-  <a href="https://pypi.org/project/finance-mcp/"><img src="https://img.shields.io/pypi/v/finance-mcp.svg?logo=pypi&amp;logoColor=white" alt="PyPI version"></a>
+  <a href="https://pypi.org/project/finance-mcp/"><img src="https://img.shields.io/badge/PyPI-finance--mcp-3775A9?logo=pypi&amp;logoColor=white" alt="PyPI"></a>
   <a href="https://pypi.org/project/finance-mcp/"><img src="https://img.shields.io/pypi/dm/finance-mcp" alt="Monthly downloads"></a>
   <a href="https://github.com/FlowLLM-AI/finance-mcp/graphs/commit-activity"><img src="https://img.shields.io/github/commit-activity/m/FlowLLM-AI/finance-mcp?style=flat-square&amp;logo=github" alt="Commit activity"></a>
   <a href="https://github.com/FlowLLM-AI/finance-mcp/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-black" alt="Apache 2.0"></a>
@@ -261,6 +261,8 @@ finance-mcp daemon stop
 
 Found an unexpected value or a late correction? [Contribute a field note](https://flowllm-ai.github.io/finance-mcp/contributing/) with the dataset, date, expected result and what you observed. Data sources and code changes are welcome too.
 
+[Report an issue](https://github.com/FlowLLM-AI/finance-mcp/issues/new/choose)
+
 ## 📚 Documentation
 
 | Task | Guides |
@@ -271,4 +273,6 @@ Found an unexpected value or a late correction? [Contribute a field note](https:
 | Operate the service | [Downloads](https://flowllm-ai.github.io/finance-mcp/docs/en/downloads/) · [Workspace](https://flowllm-ai.github.io/finance-mcp/docs/en/workspace/) · [SSH deployment](https://flowllm-ai.github.io/finance-mcp/docs/en/maintenance/) |
 | Develop and extend | [Jobs and parameters](https://flowllm-ai.github.io/finance-mcp/docs/en/tools/) · [Architecture](https://flowllm-ai.github.io/finance-mcp/docs/en/architecture/) · [Tushare component](https://flowllm-ai.github.io/finance-mcp/docs/en/data/) |
 
-[Report an issue](https://github.com/FlowLLM-AI/finance-mcp/issues/new/choose) · [Apache License 2.0](https://github.com/FlowLLM-AI/finance-mcp/blob/main/LICENSE)
+## ⚖️ License
+
+Finance MCP is licensed under the [Apache License 2.0](https://github.com/FlowLLM-AI/finance-mcp/blob/main/LICENSE).
