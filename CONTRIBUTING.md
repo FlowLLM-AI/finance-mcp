@@ -14,7 +14,7 @@ Add the observation to the corresponding guide in both `docs/en/` and `docs/zh/`
 - Describe what you observed, how you verified it and any account or version limits. Separate observations from hypotheses.
 - Explain how to handle the issue and what remains uncertain. If it is fixed, add the date you checked and any historical impact.
 
-When calls change, update the CLI examples and MCP mapping in the [bundled SKILL.md](finance_mcp/builtin/skills/finance-mcp/SKILL.md). FlowLLM generates [role-specific guides](docs/en/agents.md). Keep English job descriptions in the job configuration, Chinese translations in [zh.yaml](finance_mcp/builtin/skills/finance-mcp/zh.yaml) and local introductions in the two locale files. Put shared arguments in `skill.examples` in [default.yaml](finance_mcp/builtin/config/default.yaml).
+Keep the CLI examples and MCP mapping in the [English](finance_mcp/builtin/skills/finance-mcp/SKILL.md) and [Chinese](finance_mcp/builtin/skills/finance-mcp_zh/SKILL.md) editions in sync. Both use `name: finance-mcp`. FlowLLM generates [role-specific guides](docs/en/agents.md) separately. Keep only `SKILL.md` in each skill directory. Write `description` and `description_zh` together in each public job’s configuration. Set the local introductions in `skill.templates` and shared arguments in `skill.examples` in [default.yaml](finance_mcp/builtin/config/default.yaml).
 
 ## Contribute a dataset
 
@@ -103,6 +103,6 @@ python .github/scripts/check_distributions.py
 
 Before publishing, add the planned tag to the last command, for example `--tag v0.2.0`. Pushing to `main` runs CI and deploys the docs. Publishing a GitHub Release starts the package release.
 
-The [installation check](.github/scripts/check_installation.py) compares packaged files with the configuration, catalogs, `SKILL.md` and both locales. The [release workflow](.github/workflows/release-python.yml) checks the tag, attaches the tested files to GitHub Releases and publishes stable releases to PyPI.
+The [installation check](.github/scripts/check_installation.py) compares packaged files with the configuration, catalogs and both Skill editions. The [release workflow](.github/workflows/release-python.yml) checks the tag, attaches the tested files to GitHub Releases and publishes stable releases to PyPI.
 
 In the [pull request](.github/PULL_REQUEST_TEMPLATE.md), describe user-visible changes and verification, including anything you could not test. See [development conventions](AGENT.md) and the [documentation index](docs/en/index.md).

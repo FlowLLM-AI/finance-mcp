@@ -11,7 +11,7 @@ A catalog entry tells you an API exists. Check the local workspace and the accou
 | [News and calendars](news.md) | Poll seven feeds and refresh two calendars | CLS accepts dates. Other feeds keep what the collector actually received |
 | [BTC](klines.md) | Download minutes and official daily bars independently | Inspect missing minutes, retry a range and verify again |
 | [Commodities](commodities.md) | Save observations and five-minute snapshots | Respect the quote date. Missed spot samples cannot be reconstructed |
-| [Tushare](tushare/overview.md) | 55 dedicated rules across 13 jobs | Check trading dates, prerequisite tables, account limits and failed batches |
+| [Tushare](tushare/overview.md) | 53 scheduled datasets across 13 jobs | Check trading dates, prerequisite tables, account limits and failed batches |
 
 [Check all 19 default jobs](configuration.md). Starting the service can consume provider quotas. Tushare’s other 232 API names take parameters on demand.
 

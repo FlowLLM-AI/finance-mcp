@@ -12,11 +12,12 @@ from unittest.mock import AsyncMock, Mock
 import httpx
 import pandas as pd
 import pytest
-from flowllm.config import parse, resource
+import yaml
+from flowllm.config import parse
 from flowllm.core import Caller
 from flowllm.services import Access
 
-from finance_mcp import FinanceMcpApp
+from finance_mcp import FinanceMcpApp, load_skill
 from finance_mcp.components.market import binance
 from finance_mcp.components.news import cls
 from finance_mcp.steps.shared import collection
@@ -29,9 +30,32 @@ async def app(tmp_path):
         yield application
 
 
-async def test_bundled_skill_examples_match_published_jobs(app):
+def test_bundled_skill_locales():
+    assert load_skill() == load_skill("en-US")
+    assert load_skill("zh_CN") == load_skill("zh")
+    with pytest.raises(ValueError, match="locale"):
+        load_skill("../other")
+    english, chinese = load_skill("en"), load_skill("zh")
+    assert not re.search(r"[\u4e00-\u9fff]", english)
+    assert re.search(r"[\u4e00-\u9fff]", chinese)
+    assert re.findall(r"^finance-mcp .+$", english, re.MULTILINE) == re.findall(
+        r"^finance-mcp .+$", chinese.replace("language=zh", "language=en"), re.MULTILINE
+    )
+
+
+@pytest.mark.parametrize(("language", "directory"), [("en", "finance-mcp"), ("zh", "finance-mcp_zh")])
+async def test_bundled_skill_examples_match_published_jobs(app, language, directory):
     """Validate the packaged instructions without downloading or advancing a cursor."""
-    skill = files("finance_mcp").joinpath("builtin/skills/finance-mcp/SKILL.md").read_text(encoding="utf-8")
+    source = (
+        files("finance_mcp").joinpath("builtin", "skills", directory, "SKILL.md").read_text(encoding="utf-8")
+    )
+    header, body = source.removeprefix("---\n").split("\n---\n", 1)
+    metadata = yaml.safe_load(header)
+    assert metadata["name"] == "finance-mcp"
+    assert bool(re.search(r"[\u4e00-\u9fff]", metadata["description"])) == (language == "zh")
+    skill = load_skill(language)
+    assert skill == body.strip()
+    assert f"/docs/{language}/tools/" in skill
     caller = Caller(protocol="http")
     jobs = app.job_manager.public(caller)
     commands = []
@@ -40,8 +64,10 @@ async def test_bundled_skill_examples_match_published_jobs(app):
         params = parse(args)
         jobs[name].prepare_call(params, caller)
         commands.append((name, params))
-    assert {name for name, _ in commands} >= {"news_read", "market_read", "tushare_read"}
-    assert {args["language"] for name, args in commands if name == "build_skill"} == {"zh", "en"}
+    assert {name for name, _ in commands} >= {
+        name for name in jobs if name.startswith(("news_", "market_", "tushare_"))
+    }
+    assert {args["language"] for name, args in commands if name == "build_skill"} == {language}
     tool = json.loads(skill.split("```json\n")[1].split("```")[0])
     mcp = Caller(protocol="mcp")
     assert (tool["name"], tool["arguments"]) in commands
@@ -55,18 +81,22 @@ async def test_skill_language_and_localized_job_examples(app):
     assert chinese.success
     assert default.metadata["language"] == "en"
     assert chinese.metadata["language"] == "zh"
-    translations = resource(app.spec.skill_locales["zh"])["jobs"]
+    assert "timezone-aware" in default.answer
+    assert "带时区" not in default.answer
+    assert "带时区" in chinese.answer
+    assert "timezone-aware" not in chinese.answer
     published = {
         name
         for name, job in app.config.jobs.items()
         if name.startswith(("news_", "market_", "tushare_")) and job.enable_serve
     }
-    assert translations.keys() == published
+    assert published
     for name in published:
-        english = app.config.jobs[name].description
-        assert english in default.answer
-        assert english not in chinese.answer
-        assert translations[name] in chinese.answer
+        job = app.config.jobs[name]
+        assert job.description in default.answer
+        assert job.description not in chinese.answer
+        assert job.description_zh in chinese.answer
+        assert job.description_zh not in default.answer
     for guide in (default, chinese):
         headings = re.findall(r"^### `finance-mcp (.+)`$", guide.answer, re.MULTILINE)
         examples = {}
@@ -91,6 +121,8 @@ async def test_request_language_overrides_config_without_changing_it(tmp_path):
             assert "market_read" not in guide.answer
             assert "news_download" not in guide.answer
             assert "source=cls" not in guide.answer
+            assert "timezone-aware" not in guide.answer
+            assert "带时区" not in guide.answer
             assert "127.0.0.1" not in guide.answer
 
 

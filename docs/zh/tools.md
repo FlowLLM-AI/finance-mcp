@@ -74,9 +74,9 @@ finance-mcp tushare_realtime 'datasets=["rt_k"]' 'params={"ts_code":"600000.SH"}
 ```
 
 - `tushare_catalog` 读取随包提供的[接口目录](../../finance_mcp/components/tushare/catalog.yaml)。`docs` 对应 [Tushare 文档](https://tushare.pro/document/2)的页面编号。287 个逻辑名称包含频率变体和 VIP 接口。55 项使用专用规则，其余使用通用参数转发。目录不代表当前账号全部可用。`pro_bar` 需另装 `python -m pip install '.[bar]'`。
-- 历史下载的 `day` 是上海日期，`days` 向前计数并包含当日。静态资料只下载一次。实时查询只允许当天。分钟线以日线证券为准，沪深逐代码逐时间点检查，排除北交所。ETF 还需 `etf_basic` 和 `fund_daily`。已完成的小批次可在中断后复用。失败详情见 `metadata.failures`。
+- 历史下载的 `day` 是上海日期，`days` 向前计数并包含当日。静态资料只下载一次。实时查询只允许当天。历史分钟线以日线证券为准，沪深逐代码逐时间点检查，排除北交所。ETF 还需 `etf_basic` 和 `fund_daily`。已完成的小批次可在中断后复用。失败详情见 `metadata.failures`。
 - [本地文件与版本](tushare/storage.md)按市场、交易日和接口组织。读取用 `static`、日期或返回的 `day`。可指定 `columns`、`offset` 和 `limit`（最多 2,000 行）。
 - 默认配置通过 `presets: [tushare]` 加载 Tushare。自定义 `presets` 会替换默认列表。要同时启用运维功能和 Tushare，请写 `presets: [tushare, operations]`。
 - [定时任务](tushare/schedule.md)默认开启。先下载日历和名单。历史分钟在 20:30 取两个交易日，实时任务采集 1 分钟行情。
-- 定时窗口通过 `tushare_read dataset=rt_min_0945` 等读取，分区为交易日。开盘和分钟窗口分别沿用对应实时接口的授权。
+- 定时窗口通过 `tushare_read dataset=rt_min_0945` 等读取，分区为交易日。[实时分钟](tushare/realtime.md)可选 `view=combined` 读取补齐后的窗口，或 `view=traded` 读取截至该分钟已成交的名单。两者都需原始分钟和补采接口的权限。
 - 自定义分钟查询需指定 `params.ts_code`，可选 `freq`、`start_date` 和 `end_date`。结果单独保存，不覆盖整日分区。

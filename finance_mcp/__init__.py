@@ -3,12 +3,13 @@
 from typing import TYPE_CHECKING
 
 from ._version import __version__
+from .builtin import load_skill
 
 if TYPE_CHECKING:
     from .app import FinanceMcpApp
     from .components.tushare.store import Market, Snapshot
 
-__all__ = ["FinanceMcpApp", "Market", "Snapshot", "__version__"]
+__all__ = ["FinanceMcpApp", "Market", "Snapshot", "__version__", "load_skill"]
 
 
 def __dir__() -> list[str]:

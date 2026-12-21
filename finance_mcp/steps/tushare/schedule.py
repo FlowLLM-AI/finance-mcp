@@ -125,6 +125,9 @@ def protected(now, endpoint, params):
 
 async def guard(store, endpoint, params):
     now = datetime.now(SHANGHAI)
-    if protected(now, endpoint, params) and calendar(store)[now.strftime("%Y%m%d")]:
+    if (
+        protected(now, endpoint, params)
+        and (await asyncio.to_thread(calendar, store))[now.strftime("%Y%m%d")]
+    ):
         resume = now.replace(hour=15, minute=10, second=0, microsecond=0)
         await asyncio.sleep((resume - now).total_seconds())

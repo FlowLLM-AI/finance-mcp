@@ -14,9 +14,13 @@ If one date fills the page, the client retries at the same offset with limits of
 
 ## Suspensions and minute data
 
-Keep each `suspend_d` event. Pause high-frequency repairs only for an S event with no timing, no resumption and no trading evidence. Check temporary halts and ambiguous records separately. Keep raw coverage. Late information informs reconciliation.
+Keep each `suspend_d` event. Include suspended stocks in [live minute](realtime.md) checks. Count zero-volume rows and repair missing rows. The closing report lists full-day suspensions with no timing or other event.
 
 At 20:30 use `daily` for Shanghai and Shenzhen symbols over two sessions. Verify exactly 241, 49 and 17 timestamps for 1, 5 and 15 minutes including the opening record. Keep the last good file if retrying gaps fails.
+
+Use the [listing history](../../../finance_mcp/components/tushare/aliases.py) to select the symbol traded on the session date. On 2025-02-14, `daily` contains both `300114.SZ` and `302132.SZ`. Request only `300114.SZ` when each has one valid row and open, high, low, close, volume and amount match exactly. If the rows disagree, retain both targets. On 2016-10-14, the only daily symbol is `601360.SH`. Request minutes for `601313.SH` and verify the total volume. Stop substituting on the effective date.
+
+Keep the original daily rows and the actual minute symbols. For adjusted partitions, `raw_expected`, `expected` and `raw_missing` record the initial roster size, adjusted size and displaced symbols. The `aliases` mapping gives the query direction. The `expected_volume` field lists the session totals to check in shares. For exact coverage, still compare each original symbol and date.
 
 ## Datasets
 
@@ -41,7 +45,7 @@ At 20:30 use `daily` for Shanghai and Shenzhen symbols over two sessions. Verify
 | 33 | [`stock_st`](https://tushare.pro/document/2?doc_id=397) | ST flags |
 | 45 | [`stk_mins`](https://tushare.pro/document/2?doc_id=370) | Stock bars, 5 and 15 minutes |
 | 47 | [`stk_mins_1min`](https://tushare.pro/document/2?doc_id=370) | Stock bars, 1 minute |
-| 49 | [`rt_k`](https://tushare.pro/document/2?doc_id=372) | Opening snapshot |
+| 49 | [`rt_k`](https://tushare.pro/document/2?doc_id=372) | Live daily quote on request |
 | 50 | [`rt_min`](https://tushare.pro/document/2?doc_id=374) | Latest minute |
 | 51 | [`rt_min_daily`](https://tushare.pro/document/2?doc_id=457) | Minute repair |
 | 55 | [`suspend_d`](https://tushare.pro/document/2?doc_id=214) | Suspension and resumption |

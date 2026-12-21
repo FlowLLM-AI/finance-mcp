@@ -22,6 +22,19 @@ def key(value):
     return value
 
 
+def partition_key(dataset: str, value: str) -> str:
+    """Preserve literal '!' markers that distinguish reused financial tickers."""
+    from .api import API_REGISTRY
+
+    # 00013!.HK and 00013.HK identify different issuers. US codes can also contain
+    # embedded or repeated markers (PVILF!AA). Refreshes reuse the filename stem as
+    # ts_code, so the query, Parquet file and lock must all keep the exact spelling.
+    spec = API_REGISTRY.get(dataset)
+    if spec and spec.mode == "financial" and re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.!-]{0,127}", value):
+        return value
+    return key(value)
+
+
 def source(name: str) -> str:
     """Resolve saved frequency and window names to the permission-bearing API."""
     return (
@@ -60,7 +73,7 @@ class Market:
     def file(self, dataset, day="static"):
         from .api import API_REGISTRY
 
-        name, partition = key(dataset), key(str(day))
+        name, partition = key(dataset), partition_key(dataset, str(day))
         api = source(name)
         spec = API_REGISTRY.get(api)
         if spec and spec.mode == "static" and partition == "static":
@@ -81,7 +94,7 @@ class Market:
         return self.checked("queries", name, f"{partition}.parquet")
 
     def state(self, dataset, day):
-        return self.checked(".state", key(dataset), key(str(day)))
+        return self.checked(".state", key(dataset), partition_key(dataset, str(day)))
 
     @contextmanager
     def claim(self, dataset, day):
@@ -191,6 +204,8 @@ class Market:
             yield self.resolve(dataset, day, revision)
 
     def days(self, dataset, start="00000000", end="99999999"):
+        if str(start) == str(end) and re.fullmatch(r"[0-9]{8}", str(start)):
+            return [str(start)] if self.info(dataset, start) else []
         root = self.state(dataset, "static").parent
         return sorted(
             p.parent.name

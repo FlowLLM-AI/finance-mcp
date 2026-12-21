@@ -14,9 +14,13 @@
 
 ## 停复牌和分钟数据
 
-保留 `suspend_d` 的每条停复牌记录。只有 S 且时段为空、没有交易证据时暂停高频补缺。临停、同日有 S 和 R 或信息未知时继续检查。保留原始覆盖率。盘后新信息只用于事后核对。
+保留 `suspend_d` 的每条停复牌记录。停牌股票也纳入[实时分钟](realtime.md)核对。零成交量算已收到，缺行照常补查。收盘报告单列时段为空且没有复牌等其他事件的全天停牌代码。
 
 20:30 根据当日及前一交易日的 `daily` 取沪深股票，分别检查 1、5、15 分钟的 241、49、17 个时点，含开盘记录。每点只允许一条。重试后仍有缺口则保留旧文件。
+
+[历史代码表](../../../finance_mcp/components/tushare/aliases.py)按交易日选择当时挂牌的股票代码。2025-02-14 的 `daily` 同时有 `300114.SZ` 和 `302132.SZ`。两个代码各有一条有效日线，且开、高、低、收、成交量和成交额完全一致时，分钟线只取当时交易的 `300114.SZ`。两行有分歧时保留两个目标。2016-10-14 的日线只有 `601360.SH`，分钟线则查 `601313.SH`，并核对全天成交量。改码生效日起停止替换。
+
+原始日线不变，分钟文件保留接口返回的实际代码。调整过的分区用 `raw_expected`、`expected` 和 `raw_missing` 分别记录原名单数量、调整后数量和原名单中被替换的代码。`aliases` 记录查询方向，`expected_volume` 记录需要核对的全天股数。原始代码覆盖率仍按代码和日期逐一比较。
 
 ## 数据集
 
@@ -41,8 +45,8 @@
 | 33 | [`stock_st`](https://tushare.pro/document/2?doc_id=397) | 当日 ST 股票名单 |
 | 45 | [`stk_mins`](https://tushare.pro/document/2?doc_id=370) | 股票 5、15 分钟线，按同日 daily 取沪深代码，分别存储 |
 | 47 | [`stk_mins_1min`](https://tushare.pro/document/2?doc_id=370) | 股票 1 分钟线，按同日 daily 取沪深代码，与 45 共用 stk_mins 任务，不单独调度 |
-| 49 | [`rt_k`](https://tushare.pro/document/2?doc_id=372) | 开盘快照轮询到达标，独立保存，不阻塞分钟采集 |
-| 50 | [`rt_min`](https://tushare.pro/document/2?doc_id=374) | 优先取最新一分钟，持续追缺，满 45 秒且达到 80% 可部分发布，目标 100% |
+| 49 | [`rt_k`](https://tushare.pro/document/2?doc_id=372) | 实时日线，仅主动查询 |
+| 50 | [`rt_min`](https://tushare.pro/document/2?doc_id=374) | 按沪深上市名单检查每分钟，缺失代码单独补查 |
 | 51 | [`rt_min_daily`](https://tushare.pro/document/2?doc_id=457) | 后台按股票去重补缺，失败延迟重试，收盘先本地核对，齐全则跳过 |
 | 55 | [`suspend_d`](https://tushare.pro/document/2?doc_id=214) | 每日停复牌，按日期取全部 S 和 R，保留同日多事件及原始时段 |
 

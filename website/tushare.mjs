@@ -17,8 +17,10 @@ if (jobs.length !== 13) throw Error('Check Tushare default schedules')
 export const entries = rows.map(row => {
   const [id, name, , , , , group, , market, path, purpose, endpoint, live, , , params, , category] = row
   const api = catalog[name]
+  const automatic = id && name !== 'rt_k' && name !== 'rt_etf_k'
   if (!api || !/^[a-zA-Z0-9_]+$/.test(name) || api.live !== (live === '是') || api.params.join(' ') !== params ||
-      (id && !(api.live ? realtime.has(market) : scheduled.has(name))) || (id && !groups.some(([key]) => key === group))) {
+      (automatic && !(api.live ? realtime.has(market) : scheduled.has(name))) ||
+      (automatic ? !groups.some(([key]) => key === group) : group)) {
     throw Error('Tushare documentation mismatch for ' + name)
   }
   return {id, name, group, market, path, endpoint, api, purpose, category}

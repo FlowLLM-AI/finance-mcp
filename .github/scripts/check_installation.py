@@ -5,7 +5,7 @@ from pathlib import Path
 
 from flowllm.config import read_config
 
-from finance_mcp import FinanceMcpApp
+from finance_mcp import FinanceMcpApp, load_skill
 
 SOURCE = Path(__file__).resolve().parents[2] / "finance_mcp"
 
@@ -13,17 +13,21 @@ SOURCE = Path(__file__).resolve().parents[2] / "finance_mcp"
 def main() -> None:
     installed = files("finance_mcp")
     configs = list((SOURCE / "builtin/config").glob("*.yaml"))
-    skill = "builtin/skills/finance-mcp"
-    resources = {"SKILL.md", "en.yaml", "zh.yaml"}
-    if {item.name for item in installed.joinpath(skill).iterdir()} != resources:
-        raise ValueError("Expected a bilingual Skill entry point and both FlowLLM locales")
+    skills = SOURCE / "builtin/skills"
+    for language, directory in (("en", "finance-mcp"), ("zh", "finance-mcp_zh")):
+        bundled = installed.joinpath("builtin", "skills", directory)
+        if {item.name for item in bundled.iterdir()} != {"SKILL.md"}:
+            raise ValueError(f"Expected only SKILL.md in {directory}")
+        body = (skills / directory / "SKILL.md").read_text(encoding="utf-8").split("\n---\n", 1)[1]
+        if load_skill(language) != body.strip():
+            raise ValueError(f"Incorrect bundled skill for {language}")
     for path in (
         SOURCE / "py.typed",
         SOURCE / "components/tushare/catalog.yaml",
         SOURCE / "components/market/catalog.json",
         SOURCE / "components/news/catalog.json",
         *configs,
-        *(SOURCE / skill / name for name in resources),
+        *skills.glob("*/SKILL.md"),
     ):
         relative = path.relative_to(SOURCE)
         if installed.joinpath(*relative.parts).read_bytes() != path.read_bytes():

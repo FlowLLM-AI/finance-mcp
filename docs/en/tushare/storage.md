@@ -15,7 +15,9 @@ Files live under `<workspace_dir>/<resource_dir>/tushare/`. The default resource
 | Reference and daily | `a_stock/stock_basic.parquet`, `a_stock/2026/20261218/daily.parquet` | Current and six previous distinct revisions |
 | Overseas financials | `us/us_fina_indicator/AAPL.parquet` | One per symbol |
 | Historical minutes | `a_etf/2026/20261218/etf_mins_5min.parquet` | One per day and frequency |
-| Live minutes | `a_stock/realtime/20261218/rt_min/0945.parquet` | Separate windows for snapshots, original bars and repairs |
+| Live minutes | `a_stock/realtime/20261218/rt_min/0945.parquet` | Separate windows for original bars and repairs |
+
+Hong Kong and US financial files keep the original `ts_code`. The delisted `00013!.HK` and the later `00013.HK` identify different issuers and use separate files, `00013!.HK.parquet` and `00013.HK.parquet`. Keep embedded markers in US symbols such as `PVILF!AA` too. Pass the original symbol without the file extension when reading.
 
 Older live files under `snapshot/1min`, `feed/1min` and `repair/1min` remain readable when their checksum matches the requested revision. New writes use the API paths in the [workspace layout](workspace.md).
 
@@ -44,3 +46,17 @@ finance-mcp tushare_read dataset=us_daily 'partition="20261217"' allow_conflicts
 Validated files are replaced atomically. Unchanged data creates no revision. Empty results leave good data intact. Use the returned partition for custom queries. Import snapshots with `from finance_mcp import Market, Snapshot`. The old import path was removed. Pins expire with retained files. Archive copies for long-term reproduction.
 
 `.state` holds hashes, checkpoints and gaps. `.pending` tracks failed minute days beyond the two-session window. `.observations` records batch results. Inspect `metadata.failures` before retrying failed partitions. Previous workspaces are not migrated automatically. Recollect into a fresh resource directory.
+
+## Auction classification and conflict filtering
+
+`tushare_read` and `tushare_coverage` default to raw partitions. Both views below run at read time and leave source records intact.
+
+- `view=classified` requires access to both daily auction feeds (`stk_auction`, `etf_auction`) and both current rosters (`stock_basic`, `etf_basic`). The view checks listing and available delisting dates, collapses identical quotes and lists disagreements in both `conflict_codes` and `missing`. Codes matching both or neither roster appear in `unclassified`. A roster refresh can change historical classifications. The result includes all four source revisions. A missing auction quote does not imply zero volume.
+- `view=unambiguous` applies to daily datasets with declared keys. It omits all rows belonging to conflicting keys before pagination and reports `excluded_rows`. Coverage still returns `complete=false` for a conflicted source.
+
+```sh
+finance-mcp tushare_read dataset=etf_auction 'partition="20261221"' view=classified limit=5
+finance-mcp tushare_read dataset=us_daily 'partition="20261217"' view=unambiguous limit=5
+```
+
+Historical minute retries reuse checkpoints across runs for the same date, frequency, symbol batch and dependency revisions. Retries revalidate the grid and applicable volume totals. Publication clears partial batches for that date and frequency.

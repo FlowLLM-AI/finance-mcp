@@ -14,7 +14,7 @@
 - 写清楚你看到了什么、如何验证、是否受账号权限或版本限制。把观察到的事实和推测分开。
 - 说明怎么处理、还存在哪些不确定性。若问题已经修复，补上复核日期和仍受影响的历史区间。
 
-调用方式变化时，更新[内置 SKILL.md](finance_mcp/builtin/skills/finance-mcp/SKILL.md) 中的 CLI 示例和 MCP 参数对照。FlowLLM [按权限生成指南](docs/zh/agents.md)。英文任务说明写在任务配置中，中文翻译写入 [zh.yaml](finance_mcp/builtin/skills/finance-mcp/zh.yaml)。本地版引言分别放在两份语言文件中，共用的示例参数写在 [default.yaml](finance_mcp/builtin/config/default.yaml) 的 `skill.examples`。
+调用方式变化时，同步更新[中文版](finance_mcp/builtin/skills/finance-mcp_zh/SKILL.md)和[英文版](finance_mcp/builtin/skills/finance-mcp/SKILL.md)的 CLI 示例和 MCP 参数对照，两份文件的技能名都是 `finance-mcp`。FlowLLM 另行[按权限生成指南](docs/zh/agents.md)。每个技能目录只保留 `SKILL.md`。在各公开任务的配置里用 `description` 和 `description_zh` 分别写英文和中文说明。在 [default.yaml](finance_mcp/builtin/config/default.yaml) 中，用 `skill.templates` 配置本地版的中英文引言，用 `skill.examples` 配置共用的示例参数。
 
 ## 贡献数据
 
@@ -46,7 +46,7 @@ pip check
 | [数据源 Step](finance_mcp/steps/) | 校验参数和权限、选择时间范围、组织下载与读取 |
 | [文件工具](finance_mcp/utils/files.py)和 [HTTP 工具](finance_mcp/utils/http.py) | 加锁、原子替换、数据源错误和重试 |
 | [Tushare 组件](finance_mcp/components/tushare/component.py) | [共享请求限流和行情存储](docs/zh/data.md) |
-| [内置 Skill](finance_mcp/builtin/skills/finance-mcp/SKILL.md) | CLI 调用步骤、必要提醒和 MCP 示例 |
+| [内置 Skill](finance_mcp/builtin/skills/finance-mcp_zh/SKILL.md) | CLI 调用步骤、必要提醒和 MCP 示例 |
 
 1. 参考[应用架构](docs/zh/architecture.md)定义请求模型、稳定的记录标识和时间边界。把网络取数和文件写入分开。
 2. 优先复用已有 Step。需要新操作时，用 `@register` 注册 Step，从 [steps](finance_mcp/steps/__init__.py) 导出，并在默认配置中增加任务。取数或写文件前检查调用者对目标的权限，明确是否在本机服务中开放新任务，内置采集计划默认开启，缺少密钥时跳过相应来源。
@@ -103,6 +103,6 @@ python .github/scripts/check_distributions.py
 
 发布前，在最后一条命令后加上计划使用的标签，例如 `--tag v0.2.0`。推送到 `main` 会运行检查、部署文档。发布 GitHub Release 才会启动发包流程。
 
-[安装检查](.github/scripts/check_installation.py)核对随包安装的配置、数据目录、`SKILL.md` 和两份语言文件。[发布流程](.github/workflows/release-python.yml)核对标签，把已测试的文件附到 GitHub Release，正式版还会上传到 PyPI。
+[安装检查](.github/scripts/check_installation.py)核对随包安装的配置、数据目录和两份内置 Skill。[发布流程](.github/workflows/release-python.yml)核对标签，把已测试的文件附到 GitHub Release，正式版还会上传到 PyPI。
 
 在 [PR](.github/PULL_REQUEST_TEMPLATE.md) 中说明用户能看到的变化、验证结果和未测试的部分。另见[开发约定](AGENT.md)和[文档首页](docs/zh/index.md)。

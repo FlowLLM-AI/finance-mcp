@@ -2,9 +2,11 @@
 
 [中文](../zh/agents.md)
 
-Save the [bilingual SKILL.md](../../finance_mcp/builtin/skills/finance-mcp/SKILL.md) as `finance-mcp/SKILL.md` under the agent’s skills directory and reload it. It covers discovery, reads, downloads and gap checks using CLI examples and one MCP mapping. See [field notes](field-notes.md) for revisions, time zones and coverage.
+Choose the [English](../../finance_mcp/builtin/skills/finance-mcp/SKILL.md) or [Chinese](../../finance_mcp/builtin/skills/finance-mcp_zh/SKILL.md) edition. Save just the selected file as `finance-mcp/SKILL.md` in the agent’s skills directory and reload it. Both editions use `name: finance-mcp` and the same CLI commands and MCP arguments. See the [field notes](field-notes.md) for revisions, time zones and coverage.
 
-To list only commands available to the current account, use the generated guide below instead. Regenerate it when permissions change.
+In Python, `from finance_mcp import load_skill` lets an embedded agent read the Markdown body without the installation header or a running service. Use `load_skill("en")` for English (the default) or `load_skill("zh")` for Chinese. Regional tags such as `en-US` and `zh_CN` also work.
+
+For a guide limited to the commands available to the current account, use `build_skill` below. Regenerate it when permissions change.
 
 ## Connect to the service
 
@@ -45,7 +47,7 @@ Check the call log for `news_download` followed by `news_read source=cls limit=5
 
 ## Generate a skill for the current caller
 
-The bundled file contains both languages. For a single-language guide, have the agent pass the user’s preferred language or the language of the conversation to FlowLLM’s `build_skill`. Command names, parameter names and JSON keys stay the same.
+Choose the user’s preferred language when calling FlowLLM’s `build_skill`. The bundled file you installed does not change the service setting. Command names, parameter names and JSON keys stay the same.
 
 - `language=en` generates English and `language=zh` generates Chinese. An explicit choice applies to that request only.
 - If omitted, FlowLLM uses the server’s `skill.language` setting, which defaults to `en`. For example, start the service in terminal A with `finance-mcp start skill.language=zh`. Running `finance-mcp build_skill` in terminal B will then return Chinese. FlowLLM has no access to the conversation.
@@ -90,7 +92,7 @@ To include the deployment address and non-sensitive parameter defaults, generate
 finance-mcp start job=build_skill language=en --output .finance-mcp/local-skills/finance-mcp/SKILL.md
 ```
 
-The repository’s `skills/` symlink points to the bundled Skill. Write generated guides to a separate directory to avoid overwriting the source. The service checks permissions on each call.
+The repository’s `skills/` symlink exposes both editions. Save generated guides outside that directory to avoid overwriting the source files. The service checks permissions on each call.
 
 If you started the service for this example, run `finance-mcp daemon stop` from the launch directory when finished.
 

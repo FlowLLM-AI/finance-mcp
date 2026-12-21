@@ -51,7 +51,7 @@
 
 ## 用 Agent Skill 查询数据
 
-将[中英文双语 SKILL.md](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/builtin/skills/finance-mcp/SKILL.md) 放到 Agent 技能目录的 `finance-mcp/` 下。Agent 可以按 CLI 示例查目录、读取和补采数据，也可以用 MCP 调用同一任务。
+将[中文版 SKILL.md](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/builtin/skills/finance-mcp_zh/SKILL.md) 保存到 Agent 技能目录下的 `finance-mcp/SKILL.md`，再重新加载技能。[英文版](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/builtin/skills/finance-mcp/SKILL.md) 使用相同的技能名，两种语言任选一份安装。
 
 **10:05 的回测能用更正后的快讯吗？** 原稿 10:03 收到，更正稿 10:09 才到。把 `as_of` 设为 10:05，当时能看到的只有原稿。
 

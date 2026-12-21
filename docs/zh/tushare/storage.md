@@ -15,7 +15,9 @@
 | 名单与按日表 | `a_stock/stock_basic.parquet`、`a_stock/2026/20261218/daily.parquet` | 当前版加最近 6 个不同版本 |
 | 海外财务 | `us/us_fina_indicator/AAPL.parquet` | 每只证券 1 版 |
 | 历史分钟 | `a_etf/2026/20261218/etf_mins_5min.parquet` | 每日每频率 1 版 |
-| 实时分钟 | `a_stock/realtime/20261218/rt_min/0945.parquet` | 快照、原值和补采分别按窗口保存 |
+| 实时分钟 | `a_stock/realtime/20261218/rt_min/0945.parquet` | 原值和补采分别按窗口保存 |
+
+港美股财务文件以原始 `ts_code` 命名。退市的 `00013!.HK` 和后来的 `00013.HK` 属于不同公司，分别保存为 `00013!.HK.parquet` 和 `00013.HK.parquet`。美股代码中的 `!` 也要保留，如 `PVILF!AA`。查询时传原始代码，省略文件扩展名。
 
 旧版 `snapshot/1min`、`feed/1min` 和 `repair/1min` 下的实时文件在校验值与请求版本一致时仍可读取。新数据写入[工作区目录树](workspace.md)中的接口路径。
 
@@ -44,3 +46,17 @@ finance-mcp tushare_read dataset=us_daily 'partition="20261217"' allow_conflicts
 校验后原子替换。内容不变不增版，空表不覆盖旧值。自定义查询使用返回的分区键。用 `from finance_mcp import Market, Snapshot` 读取快照，旧导入路径已移除。快照只固定版本号，超过保留期限会报错。需要长期复现时另存文件。
 
 `.state` 保存版本摘要、断点和缺口。`.pending` 记录超出两天窗口后仍待补的历史分钟日期。`.observations` 记录批次结果。检查 `metadata.failures` 后重试失败分区。原有工作区不会自动迁移，使用新的资源目录重新采集。
+
+## 跨表分类和冲突过滤
+
+`tushare_read` 与 `tushare_coverage` 默认读取原始分区。以下视图在读取时计算，不改写原始记录。
+
+- `view=classified` 同时读取当天的 `stk_auction`、`etf_auction` 和当前的 `stock_basic`、`etf_basic`，需要四张表的权限。按上市日期和可用的退市日期筛选名单。相同报价只保留一次，报价不一致的代码计入 `conflict_codes` 和 `missing`。两张名单都匹配或都不匹配的代码进入 `unclassified`。历史名单可能随整表刷新变化，结果附带四个来源版本。缺少竞价记录不等于零成交。
+- `view=unambiguous` 适用于声明了记录键的日表。分页前排除冲突键下的所有行，`excluded_rows` 为排除行数。原分区存在冲突时，覆盖检查仍返回 `complete=false`。
+
+```sh
+finance-mcp tushare_read dataset=etf_auction 'partition="20261221"' view=classified limit=5
+finance-mcp tushare_read dataset=us_daily 'partition="20261217"' view=unambiguous limit=5
+```
+
+历史分钟按日期、频率、证券批次和依赖版本复用已通过校验的断点。跨日重试时重新校验分钟网格与需要对照的成交量。成功发布后清理该日期和频率的临时批次。

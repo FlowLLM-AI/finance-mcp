@@ -39,5 +39,5 @@ jobs:
 | `tushare_us_daily_cron` | 美股日表及 15:10 合并补查 |
 | `tushare_us_financial_cron` | 美股财务 |
 | `tushare_global_cron` | 全球指数 |
-| `tushare_live_cron` | 股票实时快照、最新分钟和补缺 |
-| `tushare_etf_cron` | ETF 实时快照、最新分钟和补缺 |
+| `tushare_live_cron` | 股票最新分钟和补缺 |
+| `tushare_etf_cron` | ETF 最新分钟和补缺 |

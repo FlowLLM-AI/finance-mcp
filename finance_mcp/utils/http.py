@@ -18,7 +18,8 @@ async def request(method, url, *, before_attempt=None, raw=False, **options) -> 
         if before_attempt is not None:
             await before_attempt()
         try:
-            async with httpx.AsyncClient(timeout=20) as client:
+            # Client construction loads the TLS trust store synchronously.
+            async with await asyncio.to_thread(httpx.AsyncClient, timeout=20) as client:
                 response = await client.request(method, url, **options)
                 if response.status_code < 500 and response.status_code not in (408, 429):
                     if response.status_code != 200:
@@ -26,7 +27,7 @@ async def request(method, url, *, before_attempt=None, raw=False, **options) -> 
                     if raw:
                         return response.content
                     try:
-                        return response.json()
+                        return await asyncio.to_thread(response.json)
                     except ValueError:
                         raise ProviderError("invalid_provider_response") from None
         except httpx.RequestError:

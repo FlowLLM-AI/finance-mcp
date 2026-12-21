@@ -39,5 +39,5 @@ All 13 schedules are enabled by default. One job can run several groups, and an 
 | `tushare_us_daily_cron` | US daily tables and the combined 15:10 catch-up |
 | `tushare_us_financial_cron` | US financials |
 | `tushare_global_cron` | Global indices |
-| `tushare_live_cron` | Stock snapshots, latest minutes and repairs |
-| `tushare_etf_cron` | ETF snapshots, latest minutes and repairs |
+| `tushare_live_cron` | Stock minutes and repairs |
+| `tushare_etf_cron` | ETF minutes and repairs |

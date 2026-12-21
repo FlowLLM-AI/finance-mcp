@@ -1,19 +1,31 @@
-# Live minutes and repair
+# Live minutes and repairs
 
 [中文](../../zh/tushare/realtime.md)
 
-A published window can still miss securities. Check `expected`, `coverage` and `missing` before deciding whether the opening snapshot or a later minute needs repair.
+**A complete minute can include securities with no trades.** A stock with zero volume at 09:30 and its first trade at 09:32 counts toward 09:30 coverage. It joins the traded list at 09:32.
 
-Opening snapshots and actual 09:30 bars are separate. Stocks and ETFs track coverage independently under a [shared quota](limits.md). Only listed Shanghai and Shenzhen securities participate.
+## Inspect a session
 
-See the [workspace layout](workspace.md) for snapshot, bar and repair paths and read examples.
+```bash
+finance-mcp tushare_coverage dataset=rt_min_0930 'partition="20261221"' view=combined
+finance-mcp tushare_read dataset=rt_min_0930 'partition="20261221"' view=combined limit=5
+finance-mcp tushare_read dataset=rt_min_1030 'partition="20261221"' view=traded limit=5
+```
 
-## Each minute
+For ETFs replace `rt_min` with `rt_etf_min`. Page with `offset` and `limit`. Both jobs accept the following views.
 
-1. At 09:30 request `rt_k` and `rt_min` concurrently. ETFs use `rt_etf_k` and `rt_etf_min`. Accept same-day snapshots with valid timestamps and positive open and previous close. Retry before 09:40.
-2. From 09:31 to 11:30 and 13:01 to 15:00 fetch the latest closed minute in batches of up to 300. Retry missing symbols. Publish immediately at full coverage or after 45 seconds at 80% or better. Inspect `coverage`, `expected` and `missing` for partial results.
-3. On restart or a missed minute, combine gaps per symbol into a single `rt_min_daily` or `rt_etf_min_daily` call. Lunch runs repairs only. Reconcile at 15:05. Store repaired rows separately so the original window remains available.
+| view | Result | Scope of `complete` |
+| --- | --- | --- |
+| `raw` (default) | [Original window](workspace.md) | Original rows for that minute |
+| `combined` | Original rows with gaps filled by symbol and actual bar time | The requested minute after repairs |
+| `traded` | Symbols with any positive volume through the requested minute and their first observed trading minute, `first_slot` | Every expected bar from 09:30 through that minute, including zero volume |
 
-## Example
+The last two views require permission to read both the feed and repairs. They combine published files at read time, including later repairs for earlier bars. Check `complete` with `tushare_coverage`. Partition fields `expected` and `received` count symbol-minute pairs. `missing` lists symbols with gaps and `rows` counts results before pagination. Gaps can hide trades or delay the observed first trade.
 
-A 10:15 start captures the current minute and repairs through 10:14. In a replay of 1,080 rows for 24 symbols, three gaps across two symbols required two requests. A complete day needs none. See [stocks](stocks.md) for suspensions. Opening latency and post-close availability still need live validation.
+## Collection order
+
+1. Check the roster at 09:00. On the first run after opening, freeze the Shanghai and Shenzhen listings from `stock_basic` and `etf_basic` separately, including suspended securities. Request `rt_k` and `rt_etf_k` manually.
+2. From 09:30 to 11:30 and 13:01 to 15:00, fetch up to 300 symbols per batch and retry missing codes. Publish immediately when complete. At second 57, save available valid rows and report outstanding codes.
+3. Starting the next minute, combine gaps per symbol into one `rt_min_daily` or `rt_etf_min_daily` request. A late start recovers earlier windows the same way. Lunch runs repairs only. Reconcile remaining gaps at 15:05. Stocks and ETFs share the [request quota](limits.md).
+
+Prices, volume and amount must be finite and nonnegative, with a positive close. Except at 09:30, the open and close must fall within the reported range. Repairs continue each minute from 15:01 through 15:04. The final check at 15:05 reports `complete` if all slots are present. Otherwise the job fails with `incomplete`, the number of missing bars in `remaining` and affected symbols in `missing`. Original and repair files remain available.

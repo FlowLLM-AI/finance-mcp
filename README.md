@@ -51,7 +51,7 @@ Find a stock price, check the time of a central bank announcement or retrieve th
 
 ## Query data with the Agent Skill
 
-Save the [bilingual SKILL.md](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/builtin/skills/finance-mcp/SKILL.md) under `finance-mcp/` in the agent’s skills directory. It shows how to find, read and download data with the CLI and how to map a command to MCP.
+Save the [English SKILL.md](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/builtin/skills/finance-mcp/SKILL.md) as `finance-mcp/SKILL.md` in your agent’s skills directory. The [Chinese edition](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/builtin/skills/finance-mcp_zh/SKILL.md) uses the same name. Install one edition and reload the agent’s skills.
 
 **Could a 10:05 backtest use the corrected headline?** The original arrived at 10:03 and the correction at 10:09. With `as_of` set to 10:05, only the original was available.
 

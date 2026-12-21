@@ -10,7 +10,7 @@ from ...components.tushare.store import SHANGHAI
 from ...utils.files import atomic, read
 from ...utils.http import ProviderError
 from .base import Batch, MarketStep, partition
-from .minutes import slots
+from .minutes import slots, valid_prices
 from .schedule import calendar
 
 SLOTS = slots(1)
@@ -41,35 +41,25 @@ def suspended(store, day):
     return full - other
 
 
-def valid(frame, now, codes, opening=False):
+def valid(frame, now, codes):
     import pandas as pd
 
     frame = frame.rename(columns={"time": "trade_time", "code": "ts_code"})
     ts = pd.to_datetime(frame.trade_time, errors="coerce")
-    use = frame.ts_code.isin(codes) & ts.dt.date.eq(now.date()) & ts.le(now.replace(tzinfo=None))
-    if opening:
-        use &= ts.dt.strftime("%H%M").ge("0930") & frame.open.gt(0) & frame.pre_close.gt(0)
-    else:
-        use &= (
-            ts.dt.strftime("%H%M").isin(SLOTS)
-            & ts.dt.second.eq(0)
-            & frame.close.gt(0)
-            & frame.vol.ge(0)
-            & frame.amount.ge(0)
-        )
-        if "freq" in frame:
-            use &= frame.freq.str.lower().eq("1min")
-        frame["freq"] = "1min"
-    return (
-        frame.assign(slot=ts.dt.strftime("%H%M")).loc[use].drop_duplicates(["ts_code", "slot"], keep="last")
+    slot = ts.dt.strftime("%H%M")
+    use = (
+        frame.ts_code.isin(codes)
+        & ts.dt.date.eq(now.date())
+        & ts.le(now.replace(tzinfo=None))
+        & ts.eq(ts.dt.floor("min"))
+        & slot.isin(SLOTS)
+        & frame.close.gt(0)
+        & valid_prices(frame, slot.eq("0930"))
     )
-
-
-def symbols(codes, opening, etf):
-    if opening:
-        patterns = sorted({code[0] + "*" + code[-3:] for code in codes})
-        return patterns if etf else [",".join(patterns)]
-    return [",".join(codes[i : i + 300]) for i in range(0, len(codes), 300)]
+    if "freq" in frame:
+        use &= frame.freq.str.lower().eq("1min")
+    frame = frame.assign(freq="1min", slot=slot)
+    return frame.loc[use & ~frame.duplicated(["ts_code", "slot"], keep=False)]
 
 
 @register("tushare_realtime")
@@ -102,7 +92,22 @@ class Realtime(MarketStep):
                 results.append({"dataset": name, "error": str(exc)})
         self.finish(results)
 
-    async def poll(self, api, slot, codes, deadline, opening=False):
+    async def bars(self, api, symbols, deadline):
+        remaining = (deadline - datetime.now(SHANGHAI)).total_seconds()
+        if remaining <= 0:
+            return None
+        try:
+            async with asyncio.timeout(remaining):
+                raw = await self.download(api, {"ts_code": ",".join(symbols), "freq": "1MIN"})
+        except TimeoutError:
+            return None
+        except ProviderError as error:
+            if not error.retryable:
+                raise
+            return None
+        return None if raw.empty else valid(raw, datetime.now(SHANGHAI), symbols)
+
+    async def poll(self, api, slot, codes, deadline):
         import pandas as pd
 
         store = self.tushare.store
@@ -111,57 +116,30 @@ class Realtime(MarketStep):
             return []
         pending = set(codes)
         frames = []
-        published = 0
-        results = []
         while pending and datetime.now(SHANGHAI) < deadline:
-            for symbol in symbols(sorted(pending), opening, self.market == "a_etf"):
-                args = {"ts_code": symbol}
-                if not opening:
-                    args["freq"] = "1MIN"
-                try:
-                    async with asyncio.timeout(max(0, (deadline - datetime.now(SHANGHAI)).total_seconds())):
-                        raw = await self.download(api, args)
-                except (TimeoutError, ProviderError) as error:
-                    if isinstance(error, ProviderError) and not error.retryable:
-                        raise
+            batch = sorted(pending)
+            for i in range(0, len(batch), 300):
+                frame = await self.bars(api, batch[i : i + 300], deadline)
+                if frame is None:
                     continue
-                if raw.empty:
-                    continue
-                frame = valid(raw, datetime.now(SHANGHAI), pending, opening)
-                if not opening:
-                    frame = frame[frame.slot == slot]
+                frame = frame[frame.slot == slot]
                 if not frame.empty:
                     frames.append(frame)
                     pending.difference_update(frame.ts_code)
-            coverage = 1 - len(pending) / len(codes)
-            if (
-                coverage > published
-                and coverage >= 0.8
-                and (opening or not pending or datetime.now(SHANGHAI).second >= 45)
-            ):
-                info = await asyncio.to_thread(
-                    store.publish,
-                    name,
-                    self.day,
-                    pd.concat(frames, ignore_index=True),
-                    coverage=coverage,
-                    expected=len(codes),
-                    missing=sorted(pending),
-                )
-                results.append(info)
-                published = coverage
-                if opening:
-                    break
             if pending:
                 await asyncio.sleep(min(1, max(0, (deadline - datetime.now(SHANGHAI)).total_seconds())))
-        if frames and len(codes) - len(pending) > round(published * len(codes)):
-            partial_path = store.state(name, self.day) / "received.parquet"
-            atomic(partial_path, pd.concat(frames, ignore_index=True).to_parquet(index=False))
-        if not results:
-            results.append(
-                {"dataset": name, "day": self.day, "status": "incomplete", "missing": sorted(pending)}
-            )
-        return results
+        if not frames:
+            return [{"dataset": name, "day": self.day, "status": "incomplete", "missing": sorted(pending)}]
+        info = await asyncio.to_thread(
+            store.publish,
+            name,
+            self.day,
+            pd.concat(frames, ignore_index=True),
+            coverage=1 - len(pending) / len(codes),
+            expected=len(codes),
+            missing=sorted(pending),
+        )
+        return [info]
 
     async def repair(self, prefix, slot, codes, deadline):
         import pandas as pd
@@ -169,42 +147,22 @@ class Realtime(MarketStep):
         store = self.tushare.store
         path = store.state(prefix + "_min_daily", self.day) / "gaps.json"
         gaps = {k: set(v) for k, v in read(path, {}).items()}
-        halted = suspended(store, self.day) if self.market == "a_stock" else set()
-        observed = set()
+        pending = {}
         for prior in SLOTS:
             if prior >= slot:
                 break
             if prior not in gaps:
-                name = prefix + "_min_" + prior
-                info = store.info(name, self.day)
-                missing = set(info["missing"] if info else codes)
-                raw = store.state(name, self.day) / "received.parquet"
-                if raw.is_file() and not raw.is_symlink():
-                    missing.difference_update(pd.read_parquet(raw, columns=["ts_code"]).ts_code)
-                gaps[prior] = missing
-            observed.update(halted - gaps[prior])
-        pending = {}
-        for prior, missing_codes in gaps.items():
-            for code in missing_codes:
-                if code not in halted or code in observed:
-                    pending.setdefault(code, set()).add(prior)
+                info = store.info(prefix + "_min_" + prior, self.day)
+                gaps[prior] = set(info["missing"] if info else codes)
+            for code in gaps[prior]:
+                pending.setdefault(code, set()).add(prior)
         frames = []
         for code, missing in pending.items():
-            remaining = (deadline - datetime.now(SHANGHAI)).total_seconds()
-            if remaining <= 0:
+            if datetime.now(SHANGHAI) >= deadline:
                 break
-            try:
-                async with asyncio.timeout(remaining):
-                    raw = await self.download(prefix + "_min_daily", {"ts_code": code, "freq": "1MIN"})
-            except TimeoutError:
-                break
-            except ProviderError as error:
-                if not error.retryable:
-                    raise
+            frame = await self.bars(prefix + "_min_daily", [code], deadline)
+            if frame is None:
                 continue
-            if raw.empty:
-                continue
-            frame = valid(raw, datetime.now(SHANGHAI), [code])
             frame = frame[frame.slot.isin(missing)]
             if not frame.empty:
                 frames.append(frame)
@@ -221,13 +179,16 @@ class Realtime(MarketStep):
             merged = pd.concat(frames, ignore_index=True).drop_duplicates(["ts_code", "slot"])
             results.append(await asyncio.to_thread(store.publish, name, self.day, merged))
         if slot == "1505":
+            remaining = sum(map(len, gaps.values()))
             results.append(
                 {
                     "dataset": prefix + "_min_daily",
                     "day": self.day,
-                    "status": "reconciled",
-                    "remaining": sum(map(len, gaps.values())),
-                    "halted": sorted(halted - observed),
+                    "status": "incomplete" if remaining else "complete",
+                    "remaining": remaining,
+                    "missing": sorted(set().union(*gaps.values())),
+                    **({"error": f"{remaining} minute records still missing"} if remaining else {}),
+                    "halted": sorted(suspended(store, self.day)) if self.market == "a_stock" else [],
                 }
             )
         await asyncio.to_thread(atomic, path, {k: sorted(v) for k, v in gaps.items()})
@@ -242,7 +203,7 @@ class Realtime(MarketStep):
             return
         etf = self.market == "a_etf"
         prefix = "rt_etf" if etf else "rt"
-        for suffix in ("_k", "_min", "_min_daily"):
+        for suffix in ("_min", "_min_daily"):
             self.check(prefix + suffix)
         self.day = now.strftime("%Y%m%d")
         slot = now.strftime("%H%M")
@@ -253,12 +214,16 @@ class Realtime(MarketStep):
             or not calendar(store)[self.day]
         ):
             return
-        codes = universe(store, self.day, etf)
+        # Keep the same denominator through restarts and later listing refreshes.
+        roster = store.state(prefix + "_min", self.day) / "universe.json"
+        codes = read(roster) or universe(store, self.day, etf)
         if not codes:
             raise ValueError("Empty live universe")
         if slot == "0900":
             self.finish([{"market": self.market, "day": self.day, "expected": len(codes)}])
             return
+        if not roster.exists():
+            atomic(roster, codes)
         deadline = now.replace(second=57, microsecond=0)
         if slot == "1505":
             deadline = now.replace(hour=15, minute=10, second=0, microsecond=0)
@@ -266,10 +231,7 @@ class Realtime(MarketStep):
             tasks = []
             if slot in SLOTS:
                 tasks.append(self.poll(prefix + "_min", slot, codes, deadline))
-            if slot < "0940":
-                tasks.append(self.poll(prefix + "_k", "0930", codes, deadline, opening=True))
-            if slot <= "1500" or slot == "1505":
-                tasks.append(self.repair(prefix, slot, codes, deadline))
+            tasks.append(self.repair(prefix, slot, codes, deadline))
             batches = await asyncio.gather(*tasks, return_exceptions=True)
         results = []
         for batch in batches:
@@ -278,5 +240,5 @@ class Realtime(MarketStep):
             else:
                 results.extend(batch)
         for result in results:
-            store.observe(now.isoformat(), result)
+            await asyncio.to_thread(store.observe, now.isoformat(), result)
         self.finish(results)

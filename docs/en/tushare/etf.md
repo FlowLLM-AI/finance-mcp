@@ -6,7 +6,11 @@ Before retrying missing ETF minutes, verify the symbol in both the ETF directory
 
 Share `trade_cal` with mainland equities. Intersect `etf_basic` and that session’s `fund_daily` for historical minutes. Sample auctions at 09:26–09:29. From 16:00 to 22:00 refresh seven sessions of prices, adjustments, shares and auctions hourly. At 20:30 use `etf_mins` for two days of 1, 5 and 15 minute bars.
 
-Opening snapshots query each exchange separately. Track [live coverage](realtime.md) independently of stocks.
+After a fund conversion, `etf_basic` can omit an earlier listing. Include its valid `fund_daily` row during its [trading interval](../../../finance_mcp/components/tushare/aliases.py). Remove the later symbol from the minute roster only when the two daily rows match exactly on open, high, low, close, volume and amount. In that case minute volume must sum to daily volume times 100. Even a one-unit difference requires review.
+
+On 2013-04-02 the traded B share was `150043.SZ`. The file keeps this code. The `historical_share_classes` field records its relationship with the later listing `160513.SZ` separately. Keep returns for the two classes separate.
+
+Check each live minute against the listed Shanghai and Shenzhen ETF roster. Track [live coverage](realtime.md) independently of stocks.
 
 ## Datasets
 
@@ -20,7 +24,7 @@ Opening snapshots query each exchange separately. Track [live coverage](realtime
 | 37 | [`etf_share_size`](https://tushare.pro/document/2?doc_id=408) | Fund shares |
 | 46 | [`etf_mins`](https://tushare.pro/document/2?doc_id=387) | ETF bars, 5 and 15 minutes |
 | 48 | [`etf_mins_1min`](https://tushare.pro/document/2?doc_id=387) | ETF bars, 1 minute |
-| 52 | [`rt_etf_k`](https://tushare.pro/document/2?doc_id=400) | ETF opening snapshot |
+| 52 | [`rt_etf_k`](https://tushare.pro/document/2?doc_id=400) | Live daily ETF quote on request |
 | 53 | [`rt_etf_min`](https://tushare.pro/document/2?doc_id=416) | ETF latest minute |
 | 54 | [`rt_etf_min_daily`](https://tushare.pro/document/2?doc_id=470) | ETF minute repair |
 

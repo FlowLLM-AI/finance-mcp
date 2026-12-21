@@ -8,10 +8,11 @@ from hashlib import sha256
 from flowllm import register
 
 from ...components.tushare.api import API_REGISTRY, CATALOG
+from ...components.tushare.component import concat_frames
 from ...utils.files import atomic
 from ...utils.http import ProviderError
 from .base import Batch, MarketStep, partition
-from .minutes import grid, minute_gaps
+from .minutes import complete_rows, grid, minute_codes, read_batch, save_batch
 from .schedule import calendar, guard, month_end, scheduled_days
 
 
@@ -62,6 +63,31 @@ def validate(frame, spec, *, details=None):
         # Upstream tie order may change between polls. Avoid spurious revisions.
         frame = frame.sort_values(keys + [col for col in frame if col not in keys], kind="stable")
     return frame.reset_index(drop=True)
+
+
+def _check_response(data, spec, query, date, day):
+    if spec and spec.index_param and not data[spec.index_param].eq(query[spec.index_param]).to_numpy().all():
+        raise ValueError("Unexpected index code")
+    if (
+        spec
+        and spec.mode == "financial"
+        and "ts_code" in query
+        and not data.ts_code.eq(query["ts_code"]).all()
+    ):
+        raise ValueError("Unexpected financial code")
+    if spec and spec.mode == "mins":
+        data["freq"] = query["freq"]
+    if date in data and not data[date].astype(str).eq(day).to_numpy().all():
+        raise ValueError("Provider returned a different date")
+
+
+def _previously_published(store, name, part, column, empty):
+    import pandas as pd
+
+    if not store.info(name, part):
+        return False
+    old = pd.read_parquet(store.file(name, part), columns=[column])
+    return bool(set(empty).intersection(old[column]))
 
 
 @register("tushare_download")
@@ -120,8 +146,6 @@ class Download(MarketStep):
                     yield name, day, req.params
 
     async def download(self, name, day, params):
-        import pandas as pd
-
         spec = API_REGISTRY.get(name)
         args = dict(params)
         date = spec.date_param if spec else CATALOG[name].get("date")
@@ -149,55 +173,27 @@ class Download(MarketStep):
                 if spec and spec.index_param:
                     empty.append(query[spec.index_param])
                 continue
-            if (
-                spec
-                and spec.index_param
-                and not data[spec.index_param].eq(query[spec.index_param]).to_numpy().all()
-            ):
-                raise ValueError("Unexpected index code")
-            if (
-                spec
-                and spec.mode == "financial"
-                and "ts_code" in query
-                and not data.ts_code.eq(query["ts_code"]).all()
-            ):
-                raise ValueError("Unexpected financial code")
-            if spec and spec.mode == "mins":
-                data["freq"] = args["freq"]
-            if date in data and not data[date].astype(str).eq(day).to_numpy().all():
-                raise ValueError("Provider returned a different date")
+            await asyncio.to_thread(_check_response, data, spec, query, date, day)
             frames.append(data)
-        return (pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()), empty
+        return await asyncio.to_thread(concat_frames, frames), empty
 
-    async def minutes(self, spec, day, freq, target):
-        import pandas as pd
-
+    async def minutes(self, spec, day, freq, target, details):
         store = self.tushare.store
-        source = "daily" if spec.market == "a_stock" else "fund_daily"
-        daily = store.snapshot([source], day, day)
-        codes = {c for c in daily.table(source, day, ["ts_code"])["ts_code"] if c.endswith((".SH", ".SZ"))}
-        dependency = daily.version
-        if spec.market == "a_etf":
-            etfs = store.snapshot(["etf_basic"])
-            codes.intersection_update(etfs.table("etf_basic", columns=["ts_code"])["ts_code"])
-            dependency += etfs.version
+        pending, dependency = await asyncio.to_thread(minute_codes, store, spec.market, day, details=details)
+        volumes = details.get("expected_volume")
         points = grid(day, freq)
         size = 6000 // len(points)
         checkpoint = store.state(target, day) / "partial"
         parts = []
-        saved = []
-        pending = sorted(codes)
         for i in range(0, len(pending), size):
             batch = pending[i : i + size]
             symbols = ",".join(batch)
-            fingerprint = sha256((symbols + dependency + self.batch_id).encode()).hexdigest()
+            fingerprint = sha256((symbols + dependency).encode()).hexdigest()
             path = checkpoint / (fingerprint + ".parquet")
-            if path.is_file() and not path.is_symlink():
-                frame = pd.read_parquet(path)
-                if not minute_gaps(frame, day, freq, batch):
-                    parts.append(frame)
-                    saved.append(path)
-                    continue
+            frame = await asyncio.to_thread(read_batch, path, day, freq, batch, volumes)
+            if frame is not None:
+                parts.append(frame)
+                continue
             missing = batch
             frames = []
             for _ in range(2):
@@ -215,24 +211,21 @@ class Download(MarketStep):
                 )
                 if part.empty:
                     continue
-                part = part[part.ts_code.isin(missing)].assign(freq=freq)
-                missing = minute_gaps(part, day, freq, missing)
-                frames.append(part[~part.ts_code.isin(missing)])
+                complete, missing = await asyncio.to_thread(complete_rows, part, day, freq, missing, volumes)
+                frames.append(complete)
                 if not missing:
                     break
             if missing:
-                raise ValueError(f"Incomplete {freq} grid for {len(missing)} securities: {missing[:5]}")
-            frame = pd.concat(frames, ignore_index=True)
-            await asyncio.to_thread(atomic, path, frame.to_parquet(index=False))
-            saved.append(path)
+                raise ValueError(
+                    f"Incomplete {freq} grid or volume mismatch for {len(missing)} securities: {missing[:5]}"
+                )
+            frame = await asyncio.to_thread(save_batch, path, frames)
             parts.append(frame)
         if not parts:
             raise ValueError("Missing minute quotes")
-        return pd.concat(parts, ignore_index=True), saved
+        return await asyncio.to_thread(concat_frames, parts), checkpoint
 
     async def collect(self, name, day, params, freq=None):
-        import pandas as pd
-
         store = self.tushare.store
         spec = API_REGISTRY.get(name)
         target = f"{name}_{freq}" if freq and not name.endswith("_1min") else name
@@ -242,27 +235,31 @@ class Download(MarketStep):
             spec
             and spec.market.startswith("a_")
             and (freq or spec.date_param == "trade_date")
-            and store.info("trade_cal")
-            and not calendar(store)[day]
+            and await asyncio.to_thread(store.info, "trade_cal")
+            and not (await asyncio.to_thread(calendar, store))[day]
         ):
             return dict(result, status="closed")
         details = {}
         if spec and spec.mode == "financial" and set(params) == {"ts_code"}:
-            previous = store.info(name, part) or {}
+            previous = await asyncio.to_thread(store.info, name, part) or {}
             if previous.get("cutoff", "") > day:
                 raise ValueError("Cannot replace a newer financial history with an earlier cutoff")
             details["cutoff"] = day
-        saved = []
+        checkpoint = None
         if freq:
-            frame, saved = await self.minutes(spec, day, freq, target)
+            frame, checkpoint = await self.minutes(spec, day, freq, target, details)
         else:
             frame, empty = await self.download(name, day, params)
             if empty:
                 result["empty_codes"] = empty
-                if spec and spec.index_param and store.info(name, part):
-                    old = pd.read_parquet(store.file(name, part), columns=[spec.index_param])
-                    if set(empty).intersection(old[spec.index_param]):
-                        return dict(result, error="Missing previously published codes")
+                if (
+                    spec
+                    and spec.index_param
+                    and await asyncio.to_thread(
+                        _previously_published, store, name, part, spec.index_param, empty
+                    )
+                ):
+                    return dict(result, error="Missing previously published codes")
             if frame.empty:
                 if not params and name in {
                     "stock_basic",
@@ -276,17 +273,23 @@ class Download(MarketStep):
                 }:
                     raise ValueError(f"Empty required dataset {name}")
                 return dict(result, status="empty")
-        frame = validate(frame, spec, details=details)
-        if name == "margin_detail" and not params:
-            counts = frame.ts_code.str[-2:].value_counts()
-            markets = {market: int(counts.get(market, 0)) for market in ("SH", "SZ", "BJ")}
-            if not all(markets.values()):
-                return dict(result, status="pending", exchange_rows=markets, rows=len(frame))
-            details["exchange_rows"] = markets
-        info = await asyncio.to_thread(store.publish, target, part, frame, started=self.started, **details)
-        for path in saved:
-            path.unlink(missing_ok=True)
-        return result | info
+        frame = await asyncio.to_thread(validate, frame, spec, details=details)
+
+        def publish():
+            if name == "margin_detail" and not params:
+                counts = frame.ts_code.str[-2:].value_counts()
+                markets = {market: int(counts.get(market, 0)) for market in ("SH", "SZ", "BJ")}
+                if not all(markets.values()):
+                    return dict(result, status="pending", exchange_rows=markets, rows=len(frame))
+                details["exchange_rows"] = markets
+            info = store.publish(target, part, frame, started=self.started, **details)
+            # The partition claim covers every generation of this frequency's partials.
+            if checkpoint:
+                for path in checkpoint.glob("*.parquet"):
+                    path.unlink(missing_ok=True)
+            return result | info
+
+        return await asyncio.to_thread(publish)
 
     async def execute(self):
         if self.batch and self.skip_unconfigured_schedule():
@@ -295,11 +298,13 @@ class Download(MarketStep):
         req = Batch.model_validate(self.batch) if self.batch else self.context.request
         self.validate(req, live=False)
         self.started = now.isoformat()
-        self.batch_id = now.strftime("%Y%m%d%H%M") if self.batch else ""
         self.admit = partial(guard, self.tushare.store) if self.batch else None
         results = []
         store = self.tushare.store
-        for name, day, params in self.plan(req, now):
+        # Planning reads calendars and snapshots lazily, including data from earlier steps.
+        plan = self.plan(req, now)
+        while item := await asyncio.to_thread(next, plan, None):
+            name, day, params = item
             spec = API_REGISTRY.get(name)
             freqs = [None]
             if spec and spec.mode == "mins" and not params:
@@ -308,7 +313,7 @@ class Download(MarketStep):
                 store.checked(".pending", day, name) if self.window and spec and spec.mode == "mins" else None
             )
             if pending:
-                atomic(pending, {"started": self.started})
+                await asyncio.to_thread(atomic, pending, {"started": self.started})
             failed = False
             for freq in freqs:
                 try:
@@ -317,7 +322,7 @@ class Download(MarketStep):
                 except (ProviderError, ValueError, KeyError, FileNotFoundError) as error:
                     result = {"dataset": name, "day": day, "params": params, "error": str(error)}
                 results.append(result)
-                store.observe(self.started, result)
+                await asyncio.to_thread(store.observe, self.started, result)
                 failed |= "error" in result
             if pending and not failed:
                 pending.unlink(missing_ok=True)

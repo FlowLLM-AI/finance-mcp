@@ -4,13 +4,14 @@ import json
 import os
 from datetime import datetime
 from hashlib import sha256
+from typing import Literal
 
 from flowllm import BaseStep, FlowError, Ref, Request
 from pydantic import Field
 
 from ...components import Tushare
 from ...components.tushare.api import API_REGISTRY, CATALOG
-from ...components.tushare.store import SHANGHAI, key
+from ...components.tushare.store import SHANGHAI, partition_key
 
 
 def partition(name, day, params):
@@ -18,7 +19,7 @@ def partition(name, day, params):
     if spec and spec.mode == "financial" and set(params) == {"ts_code"}:
         if not isinstance(params["ts_code"], str):
             raise ValueError("Financial downloads require one ts_code")
-        return key(params["ts_code"])
+        return partition_key(name, params["ts_code"])
     base = "static" if spec and spec.mode == "static" else day
     if not params:
         return base
@@ -29,6 +30,7 @@ def partition(name, day, params):
 class Selection(Request):
     dataset: str
     partition: str = "static"
+    view: Literal["raw", "combined", "traded", "classified", "unambiguous"] = "raw"
 
 
 class Query(Selection):

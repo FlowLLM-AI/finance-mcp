@@ -13,25 +13,30 @@ components:
 jobs:
   tushare_catalog:
     description: List Tushare datasets and accepted parameters.
+    description_zh: 查看 Tushare 数据集和允许的请求参数。
     enable_serve: true
     steps: [{backend: tushare_catalog}]
   tushare_download:
     description: Collect historical partitions into the local workspace.
+    description_zh: 将 Tushare 历史数据下载到本地工作区。
     enable_serve: true
     requires_auth: true
     steps: [{backend: tushare_download, tushare: default}]
   tushare_realtime:
     description: Collect a live market snapshot.
+    description_zh: 获取 Tushare 实时行情快照。
     enable_serve: true
     requires_auth: true
     steps: [{backend: tushare_realtime, tushare: default}]
   tushare_read:
     description: Read a published Tushare partition.
+    description_zh: 读取已发布的 Tushare 分区。
     enable_serve: true
     requires_auth: true
     steps: [{backend: tushare_read, tushare: default}]
   tushare_coverage:
     description: Verify a local partition and report its revision.
+    description_zh: 校验本地 Tushare 分区并返回版本号。
     enable_serve: true
     requires_auth: true
     steps: [{backend: tushare_coverage, tushare: default}]

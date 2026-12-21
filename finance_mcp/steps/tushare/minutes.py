@@ -2,6 +2,9 @@
 
 from datetime import datetime
 
+from ...components.tushare.aliases import historical_codes
+from ...utils.files import atomic
+
 
 def slots(step):
     return [
@@ -17,19 +20,66 @@ def grid(day, freq):
     return {f"{date} {s[:2]}:{s[2:]}:00" for s in slots(int(freq.removesuffix("min")))}
 
 
-def minute_gaps(frame, day, freq, codes):
-    expected = grid(day, freq)
+def valid_prices(frame, opening):
+    """Require finite prices and sizes. Opening rows may lack an intraminute range."""
     values = frame[["open", "high", "low", "close", "vol", "amount"]]
     valid = (values.ge(0) & values.lt(float("inf")) & values.notna()).all(axis=1)
     bars = frame.high.ge(frame[["open", "close", "low"]].max(axis=1)) & frame.low.le(
         frame[["open", "close", "high"]].min(axis=1)
     )
-    valid &= (
-        (bars | frame.trade_time.str.endswith("09:30:00"))
-        & frame.freq.eq(freq)
-        & frame.trade_time.isin(expected)
-    )
+    return valid & (bars | opening)
+
+
+def minute_gaps(frame, day, freq, codes, volumes=None):
+    expected = grid(day, freq)
+    valid = valid_prices(frame, frame.trade_time.str.endswith("09:30:00"))
+    valid &= frame.freq.eq(freq) & frame.trade_time.isin(expected)
     valid &= ~frame.duplicated(["ts_code", "trade_time"], keep=False)
     summary = valid.groupby(frame.ts_code).agg(["size", "sum"])
     good = summary.index[(summary["size"] == len(expected)) & (summary["sum"] == len(expected))]
-    return sorted(set(codes) - set(good))
+    missing = set(codes) - set(good)
+    if volumes and (check := volumes.keys() & set(good)):
+        totals = frame.groupby("ts_code").vol.sum()
+        missing.update(c for c in check if totals[c] != volumes[c])
+    return sorted(missing)
+
+
+def minute_codes(store, market, day, *, details=None):
+    """Pin the daily universe and include its revisions in the checkpoint key."""
+    source = "daily" if market == "a_stock" else "fund_daily"
+    daily = store.snapshot([source], day, day)
+    frame = daily.table(source, day)
+    codes = {c for c in frame["ts_code"] if c.endswith((".SH", ".SZ"))}
+    dependency = daily.version
+    if market == "a_etf":
+        # A fund conversion can reset list_date while earlier sessions still have trades.
+        etfs = store.snapshot(["etf_basic"])
+        codes.intersection_update(etfs.table("etf_basic", columns=["ts_code"])["ts_code"])
+        dependency += etfs.version
+    codes = historical_codes(frame, day, codes, fund=market == "a_etf", details=details)
+    return sorted(codes), dependency
+
+
+def read_batch(path, day, freq, batch, volumes=None):
+    import pandas as pd
+
+    if not path.is_file() or path.is_symlink():
+        return None
+    frame = pd.read_parquet(path)
+    if set(frame.ts_code) != set(batch) or minute_gaps(frame, day, freq, batch, volumes):
+        return None
+    return frame
+
+
+def complete_rows(part, day, freq, missing, volumes=None):
+    part = part[part.ts_code.isin(missing)].assign(freq=freq)
+    missing = minute_gaps(part, day, freq, missing, volumes)
+    return part[~part.ts_code.isin(missing)], missing
+
+
+def save_batch(path, frames):
+    import pandas as pd
+
+    frame = pd.concat(frames, ignore_index=True)
+    atomic(path, frame.to_parquet(index=False))
+    return frame

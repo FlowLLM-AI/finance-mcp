@@ -17,6 +17,18 @@ from .pagination import NamechangePages, OffsetPages
 from .store import SHANGHAI, Market
 
 
+def concat_frames(frames):
+    import pandas as pd
+
+    return pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
+
+
+def _dataframe(rows, columns):
+    import pandas as pd
+
+    return pd.DataFrame(rows, columns=columns)
+
+
 @register("pro")
 class Tushare(BaseComponent):
     component_type = "tushare"
@@ -66,8 +78,6 @@ class Tushare(BaseComponent):
 
     async def fetch(self, name, params, *, guard=None):
         """Translate one logical query into all required provider variants and pages."""
-        import pandas as pd
-
         spec = API_REGISTRY.get(name)
         variants = spec.request_variants if spec else ((),)
         requests = [params | dict(v) for v in variants if all(params.get(k, val) == val for k, val in v)]
@@ -91,7 +101,7 @@ class Tushare(BaseComponent):
             if spec and set(spec.request_fields) - set(frame.columns):
                 raise ValueError(f"Incomplete schema for {name}")
             frames.append(frame)
-        return pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
+        return await asyncio.to_thread(concat_frames, frames)
 
     async def query(self, endpoint, params, fields=(), *, paginated=False, guard=None):
         if endpoint == "pro_bar":
@@ -144,7 +154,8 @@ class Tushare(BaseComponent):
                 raise ValueError("Malformed Tushare response")
             items = data["items"]
             if attempts:
-                self.store.observe(
+                await asyncio.to_thread(
+                    self.store.observe,
                     attempts[0],
                     {
                         "api": endpoint,
@@ -175,7 +186,7 @@ class Tushare(BaseComponent):
                 if more:
                     minimum_rows = max(minimum_rows, len(rows) + len(items) + 1)
                 more = more or len(items) == pages.limit
-                items = pages.accept(items, columns, more)
+                items = await asyncio.to_thread(pages.accept, items, columns, more)
             elif more:
                 raise ValueError("Incomplete response, narrow the request")
             rows.extend(items)
@@ -183,9 +194,7 @@ class Tushare(BaseComponent):
                 if len(rows) < minimum_rows:
                     raise ValueError("Final page ended before the advertised next row")
                 break
-        import pandas as pd
-
-        return pd.DataFrame(rows, columns=columns)
+        return await asyncio.to_thread(_dataframe, rows, columns)
 
     async def _pro_bar(self, params, guard):
         """The SDK computes adjusted prices locally. Route its raw reads through our quota."""

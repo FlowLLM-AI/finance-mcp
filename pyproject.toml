@@ -80,8 +80,7 @@ finance_mcp = [
     "components/market/catalog.json",
     "components/news/catalog.json",
     "builtin/config/*.yaml",
-    "builtin/skills/finance-mcp/SKILL.md",
-    "builtin/skills/finance-mcp/*.yaml",
+    "builtin/skills/*/SKILL.md",
 ]
 
 [tool.setuptools.dynamic]

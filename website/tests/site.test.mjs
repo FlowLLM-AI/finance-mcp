@@ -301,7 +301,8 @@ test('Tushare timeline and list have matching times and expandable API links', a
     assert.match(html, /data-view="list"/)
     const rows = [...html.matchAll(/<details class="ts-entry"[^>]*>([\s\S]*?)<\/details>/g)]
     assert.equal(rows.length,20)
-    assert.equal([...html.matchAll(/href="\.\.\/catalog\/#api-/g)].length,55)
+    assert.equal([...html.matchAll(/href="\.\.\/catalog\/#api-/g)].length,53)
+    assert.doesNotMatch(html, /#api-rt(?:_etf)?_k"/)
     for (const [i,[zh,en,points]] of schedule().entries()) {
       const row = rows[i][1]
       const times = timeLabel(points, lang === 'zh')
@@ -417,7 +418,19 @@ test('the homepage prioritizes data, download management and the bundled Skill',
         assert.ok(notes.refs.some(([url])=>url===target),target)
       }
     }
-    assert.ok(read('docs/'+lang+'/agents/index.html').includes('finance-mcp/SKILL.md'))
+  }
+})
+
+test('installation links list the matching Skill first and use a single installation name', () => {
+  for (const [lang, home] of [['en', ''], ['zh', 'zh/']]) {
+    const editions = ['finance-mcp', 'finance-mcp_zh']
+    if (lang === 'zh') editions.reverse()
+    for (const path of [home + 'readme/', 'docs/' + lang + '/agents/']) {
+      const html = read(path + 'index.html')
+      const links = [...html.matchAll(/href="[^"]*\/builtin\/skills\/([^/]+)\/SKILL\.md"/g)]
+      assert.deepEqual(links.map(match => match[1]), editions, path)
+      assert.ok(html.includes('<code>finance-mcp/SKILL.md</code>'), path)
+    }
   }
 })
 
@@ -448,7 +461,6 @@ test('README diagrams reflect the public catalog, recovery commands and Skill', 
     assert.ok(positions.at(-1) < html.indexOf('<div class="code-block">'))
     assert.match(html, /<details>\s*<summary>[^<]*Python SDK[^<]*<\/summary>/)
     assert.ok(html.includes(String(rows.length)))
-    assert.ok(html.includes('finance-mcp/SKILL.md'))
     for (const guide of ['news','klines','tushare/overview','agents']) {
       assert.ok(pages.get(path).refs.some(([url])=>url==='docs/'+lang+'/'+guide+'/'),guide)
     }

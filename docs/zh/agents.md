@@ -2,9 +2,11 @@
 
 [English](../en/agents.md)
 
-将[双语 SKILL.md](../../finance_mcp/builtin/skills/finance-mcp/SKILL.md) 保存到 Agent 技能目录下的 `finance-mcp/SKILL.md`，重新加载即可。它用 CLI 示例说明如何查目录、读取、下载和补缺，并给出 MCP 参数对照。快讯修订、跨日和覆盖率详见[数据使用经验](field-notes.md)。
+选择[中文版](../../finance_mcp/builtin/skills/finance-mcp_zh/SKILL.md)或[英文版](../../finance_mcp/builtin/skills/finance-mcp/SKILL.md)，只将所选文件保存到 Agent 技能目录下的 `finance-mcp/SKILL.md`，再重新加载技能。两份文件的技能名都是 `finance-mcp`，CLI 命令和 MCP 参数相同。快讯修订、跨日和覆盖率详见[数据使用经验](field-notes.md)。
 
-如果只希望 Agent 看到当前账号可用的命令，可以改用下面生成的同名指南。权限变化后重新生成。
+要在 Python 中把内置说明交给 Agent，可以先执行 `from finance_mcp import load_skill`，再调用 `load_skill("zh")` 读取中文正文。`load_skill()` 默认读取英文，也支持 `zh_CN`、`en-US` 等地区写法。返回内容省略安装用的文件头，无需启动服务。
+
+如果只希望 Agent 看到当前账号可用的命令，可以改用下面的 `build_skill`。权限变化后重新生成。
 
 ## 连接服务
 
@@ -45,7 +47,7 @@ finance-mcp news_read source=cls limit=5
 
 ## 按当前权限生成 Skill
 
-内置文件同时包含中英文。需要单一语言的指南时，让 Agent 根据用户指定的语言或对话语言，调用一次 FlowLLM 的 `build_skill`。命令名、参数名和 JSON 字段保持不变。
+调用 FlowLLM 的 `build_skill` 时按用户偏好选择语言。安装哪个内置文件不会改变服务的语言设置。命令名、参数名和 JSON 字段保持不变。
 
 - `language=zh` 生成中文，`language=en` 生成英文。单次指定只影响这次输出。
 - 省略 `language` 时使用服务配置 `skill.language`，默认 `en`。例如在终端 A 用 `finance-mcp start skill.language=zh` 启动服务，终端 B 执行 `finance-mcp build_skill` 就会得到中文。FlowLLM 不读取聊天内容。
@@ -90,7 +92,7 @@ finance-mcp build_skill language=zh --output .finance-mcp/generated-skills/finan
 finance-mcp start job=build_skill language=zh --output .finance-mcp/local-skills/finance-mcp/SKILL.md
 ```
 
-仓库根目录的 `skills/` 指向内置 Skill。将生成结果保存在独立目录中，避免覆盖源文件。服务在每次调用时检查权限。
+仓库根目录的 `skills/` 指向两种语言的内置文件。将生成结果保存在独立目录中，避免覆盖源文件。服务在每次调用时检查权限。
 
 若为本例启动了服务，用完后在启动目录运行 `finance-mcp daemon stop`。
 
