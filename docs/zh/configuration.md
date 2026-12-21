@@ -42,7 +42,7 @@ MCP 地址相应变为 `http://127.0.0.1:8090/mcp`，HTTP 调用地址为 `http:
 
 ## 什么时候需要 token
 
-默认只监听本机 `http://127.0.0.1:8080`，未配置鉴权时无需 token。服务端设置 `FLOWLLM_TOKEN` 或配置角色令牌后，所有远程请求都要带有效 token，包括健康检查。CLI 从环境变量读取，HTTP 和 MCP 使用 Bearer 认证。监听非回环地址必须配置鉴权。
+默认只监听本机 `http://127.0.0.1:8080`，未配置鉴权时仅开放允许匿名调用的任务。服务端设置 `FLOWLLM_TOKEN` 或配置角色令牌后，所有远程请求都要带有效 token，包括健康检查。CLI 从环境变量读取，HTTP 和 MCP 使用 Bearer 认证。监听非回环地址必须配置鉴权。
 
 本机试用时，用 `openssl rand -hex 32` 生成一次随机值，分别在两个终端设置同一值。请替换下面的占位符。FlowLLM 0.4.5 起默认读取当前目录或向上五层内最近的 `.env`。不要把令牌写进 YAML、Skill 或版本库。
 
@@ -115,7 +115,7 @@ finance-mcp start jobs.market_spot_cron.enabled=false
 
 `jobs.<任务名>.enable_serve=false` 同时隐藏该任务的 CLI、HTTP 和 MCP 入口。它不影响 SDK 或定时任务。要保留接口但禁止匿名调用，可设置 `jobs.<任务名>.requires_auth=true`。
 
-本机匿名客户端可读本地数据。远程下载和实时报价需鉴权。以下命令可对所有客户端隐藏下载入口。
+默认配置下，本机匿名客户端可查三类目录，读取新闻和普通行情，检查普通行情覆盖情况。通过服务下载、获取实时报价或调用 `tushare_read` 和 `tushare_coverage` 都需鉴权。以下命令可对所有客户端隐藏下载入口。
 
 ```sh
 finance-mcp start jobs.news_download.enable_serve=false jobs.market_download.enable_serve=false

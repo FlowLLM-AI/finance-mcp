@@ -12,7 +12,7 @@ finance-mcp tushare_read dataset=rt_min_0930 'partition="20261221"' view=combine
 finance-mcp tushare_read dataset=rt_min_1030 'partition="20261221"' view=traded limit=5
 ```
 
-ETF 将 `rt_min` 换成 `rt_etf_min`。按 `offset` 和 `limit` 分页。两种查询都支持下列 `view` 参数。
+ETF 将 `rt_min` 换成 `rt_etf_min`。两种查询都支持下列 `view` 参数。仅 `tushare_read` 支持 `offset` 和 `limit` 分页。
 
 | view | 返回内容 | `complete` 的判断范围 |
 | --- | --- | --- |
@@ -21,6 +21,8 @@ ETF 将 `rt_min` 换成 `rt_etf_min`。按 `offset` 和 `limit` 分页。两种�
 | `traded` | 从开盘到指定分钟至少一次 `vol > 0` 的代码和首次观察到成交的分钟 `first_slot` | 从 09:30 到指定分钟的所有应采记录，包含零成交 |
 
 后两种视图需要分钟和补采接口的读取权限。查询时合并已发布文件，包含后来补回的早前行情。用 `tushare_coverage` 查看 `complete`。分区信息中的 `expected`、`received` 按证券与分钟计数，`missing` 列出仍缺记录的代码，`rows` 是分页前的结果行数。有缺口时，已成交名单可能不全，首次成交时间也可能偏晚。
+
+**回测提醒**　10:05 之后补到的早盘记录也会出现在 `combined` 和 `traded` 中。`first_slot` 表示行情分钟，不能证明当时已经收到该记录。
 
 ## 采集顺序
 

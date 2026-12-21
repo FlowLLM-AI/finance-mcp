@@ -22,7 +22,7 @@ Follow the [quickstart](quickstart.md) to install. Skip this step for an existin
 finance-mcp start service.host=127.0.0.1 service.port=8080
 ```
 
-The default local service needs no token. For an authenticated server, set `FLOWLLM_TOKEN` in terminal B to the token assigned to the agent. For a custom address, set `FLOWLLM_URL` to the service root, such as `http://127.0.0.1:8090`.
+The catalog and news examples below need no token by default. [Configure authentication](configuration.md) for downloads, live quotes and Tushare partition reads and checks. For an authenticated server, set `FLOWLLM_TOKEN` in terminal B to the token assigned to the agent. For a custom address, set `FLOWLLM_URL` to the service root, such as `http://127.0.0.1:8090`.
 
 ## Choose CLI or MCP
 

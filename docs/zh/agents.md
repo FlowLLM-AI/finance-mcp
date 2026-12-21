@@ -22,7 +22,7 @@
 finance-mcp start service.host=127.0.0.1 service.port=8080
 ```
 
-本机默认无需 token。开启鉴权后，在终端 B 设置 `FLOWLLM_TOKEN`，使用 Agent 实际获授权的令牌。服务地址有变时设置 `FLOWLLM_URL`，例如 `http://127.0.0.1:8090`。
+下面的目录和快讯查询默认无需 token。要下载、获取实时报价或读取和校验 Tushare 分区，请先[配置服务鉴权](configuration.md)。开启鉴权后，在终端 B 设置 `FLOWLLM_TOKEN`，使用 Agent 实际获授权的令牌。服务地址有变时设置 `FLOWLLM_URL`，例如 `http://127.0.0.1:8090`。
 
 ## 选择 CLI 或 MCP
 

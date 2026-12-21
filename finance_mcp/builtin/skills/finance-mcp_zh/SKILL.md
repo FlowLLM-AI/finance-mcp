@@ -52,6 +52,8 @@ finance-mcp tushare_read dataset=daily 'partition="20261218"' limit=5
 
 远程校验和读取分区需要鉴权。八位日期用字符串。静态表省略 `partition`，自定义查询用返回的 `day` 作分区键。若 `answer.partition.status` 为 `conflicted`，先报告冲突并暂停合并。另行核对日期、证券代码和单位。
 
+校验和读取时使用相同的 `view`，默认 `raw`。实时分钟用 `combined` 查看补采后的单个窗口，`traded` 查看截至该分钟有过成交的证券。两者都可能包含后来补到的数据。竞价用 `classified` 核对股票与 ETF 归属，检查 `missing` 和 `unclassified`。需要排除冲突键时，有记录键的日表可用 `unambiguous`，报告 `excluded_rows`。
+
 ## 下载和补缺
 
 仅在需要更新且有权限时下载或获取实时行情。`TUSHARE_TOKEN` 和 `GOLD_API_KEY` 等上游密钥由服务端配置。

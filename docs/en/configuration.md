@@ -42,7 +42,7 @@ MCP now connects to `http://127.0.0.1:8090/mcp`. Send HTTP requests to `http://1
 
 ## When a token is required
 
-The default listener is `http://127.0.0.1:8080` on this machine. Anonymous calls can read local files. Downloads and live quotes need credentials. Set `FLOWLLM_TOKEN` on the server or configure role tokens. Then every remote request, including health checks, needs a valid token. The CLI reads it from the environment. HTTP and MCP use Bearer authentication. Binding to a non-loopback address requires authentication.
+The default listener is `http://127.0.0.1:8080` on this machine. Without authentication, the service exposes only jobs that allow anonymous access. Set `FLOWLLM_TOKEN` on the server or configure role tokens. Then every remote request, including health checks, needs a valid token. The CLI reads it from the environment. HTTP and MCP use Bearer authentication. Binding to a non-loopback address requires authentication.
 
 For a local test, generate one value with `openssl rand -hex 32` and use that same value in both terminals. Replace the placeholders below. FlowLLM 0.4.5+ automatically reads the nearest `.env` in the current directory or up to five parents. Keep tokens out of YAML, skills and Git.
 
@@ -115,7 +115,7 @@ Schedules use Shanghai time. [News feeds](news.md) have individual polling inter
 
 Set `jobs.<job>.enable_serve=false` to hide a job from the remote CLI, HTTP and MCP. The SDK and scheduler are unaffected. Use `jobs.<job>.requires_auth=true` to exclude it from anonymous access.
 
-Anonymous loopback clients can read local data. Remote downloads and live quotes require authentication. To hide the download jobs from all clients, run the following command.
+By default, anonymous loopback clients can browse all three catalogs, read news and market archives and check market coverage. Downloads, live quotes, `tushare_read` and `tushare_coverage` through the service require authentication. To hide the download jobs from all clients, run the following command.
 
 ```sh
 finance-mcp start jobs.news_download.enable_serve=false jobs.market_download.enable_serve=false

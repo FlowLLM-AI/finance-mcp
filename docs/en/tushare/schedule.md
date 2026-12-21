@@ -6,6 +6,8 @@ To investigate a late partition, choose the market and session first. Compare th
 
 Times use Beijing time throughout. Marks indicate planned requests. Actual availability depends on the provider and each market’s calendar. Expand a row for the API list.
 
+The stock and ETF live rows show 241 bar times and the 15:05 final check. The [live jobs](realtime.md) also check rosters at 09:00 and run repairs during lunch and at 15:01–15:04.
+
 [Static timeline](../../figure/tushare-en.svg) · [Schedule preset](../../../finance_mcp/builtin/config/tushare.yaml) · [Shared quota](limits.md)
 
 ## Adjust a schedule

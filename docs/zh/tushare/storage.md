@@ -41,12 +41,6 @@ finance-mcp tushare_coverage dataset=us_daily 'partition="20261217"'
 finance-mcp tushare_read dataset=us_daily 'partition="20261217"' allow_conflicts=true limit=5
 ```
 
-## 发布与恢复
-
-校验后原子替换。内容不变不增版，空表不覆盖旧值。自定义查询使用返回的分区键。用 `from finance_mcp import Market, Snapshot` 读取快照，旧导入路径已移除。快照只固定版本号，超过保留期限会报错。需要长期复现时另存文件。
-
-`.state` 保存版本摘要、断点和缺口。`.pending` 记录超出两天窗口后仍待补的历史分钟日期。`.observations` 记录批次结果。检查 `metadata.failures` 后重试失败分区。原有工作区不会自动迁移，使用新的资源目录重新采集。
-
 ## 跨表分类和冲突过滤
 
 `tushare_read` 与 `tushare_coverage` 默认读取原始分区。以下视图在读取时计算，不改写原始记录。
@@ -59,4 +53,16 @@ finance-mcp tushare_read dataset=etf_auction 'partition="20261221"' view=classif
 finance-mcp tushare_read dataset=us_daily 'partition="20261217"' view=unambiguous limit=5
 ```
 
+`tushare_coverage` 传入相同的 `dataset`、`partition` 和 `view`，省略 `limit`。在 `classified` 视图下，`complete` 只检查目标名单。两份名单共有的代码不计入 `expected`，即使 `complete=true` 也要查看 `unclassified`。
+
+## 发布与恢复
+
+校验后原子替换。内容不变不增版，空表不覆盖旧值。自定义查询使用返回的分区键。用 `from finance_mcp import Market, Snapshot` 读取快照，旧导入路径已移除。快照只固定版本号，超过保留期限会报错。需要长期复现时另存文件。
+
+`.state` 保存版本摘要、断点和缺口。`.pending` 记录超出两天窗口后仍待补的历史分钟日期。`.observations` 记录批次结果。检查 `metadata.failures` 后重试失败分区。
+
 历史分钟按日期、频率、证券批次和依赖版本复用已通过校验的断点。跨日重试时重新校验分钟网格与需要对照的成交量。成功发布后清理该日期和频率的临时批次。
+
+**从 0.2.2 之前的开发版迁移**　如果使用过已移除的 Connector 模块，请保留原文件，改用新的资源目录重新采集。
+
+从 0.2.2 升级时，定时分钟文件的路径不变，保留现有实时文件和配套的 `.state` 目录即可。

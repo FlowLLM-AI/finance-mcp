@@ -78,5 +78,16 @@ finance-mcp tushare_realtime 'datasets=["rt_k"]' 'params={"ts_code":"600000.SH"}
 - [Files](tushare/storage.md) are grouped by market, session and API. Read with `static`, the date or the returned `day`. Set `columns`, `offset` and `limit` (up to 2,000 rows).
 - The default configuration loads `presets: [tushare]`. A custom `presets` list replaces that default. Use `presets: [tushare, operations]` to load both.
 - [Schedules](tushare/schedule.md) are on by default. Fetch calendars and listings first. The 20:30 job covers two sessions. Live jobs collect one-minute bars.
-- Use `tushare_read dataset=rt_min_0945` with a trading date as partition to read a scheduled window. [Live minute views](tushare/realtime.md) support `view=combined` for a repaired window and `view=traded` for symbols traded through that minute. Both require feed and repair permissions.
+- `tushare_coverage` and `tushare_read` support [five views](tushare/overview.md). The default is `view=raw`. Use `combined` or `traded` for live minutes, `classified` for auctions and `unambiguous` for keyed daily tables. Only `tushare_read` accepts `allow_conflicts=true` to inspect conflicting raw rows.
 - A custom minute query requires `params.ts_code` and accepts `freq`, `start_date` and `end_date`. Its results stay separate from complete daily partitions.
+
+### Download historical minutes manually
+
+For full sessions, omit `params` and use the names below. The 20:30 schedule requests all four download names.
+
+| Market | Name in `tushare_download` → `datasets` | `dataset` for coverage and reads |
+| --- | --- | --- |
+| Stocks | `stk_mins_1min` | `stk_mins_1min` |
+| Stocks | `stk_mins` | `stk_mins_5min` · `stk_mins_15min` |
+| ETF | `etf_mins_1min` | `etf_mins_1min` |
+| ETF | `etf_mins` | `etf_mins_5min` · `etf_mins_15min` |

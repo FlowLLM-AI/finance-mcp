@@ -78,5 +78,16 @@ finance-mcp tushare_realtime 'datasets=["rt_k"]' 'params={"ts_code":"600000.SH"}
 - [本地文件与版本](tushare/storage.md)按市场、交易日和接口组织。读取用 `static`、日期或返回的 `day`。可指定 `columns`、`offset` 和 `limit`（最多 2,000 行）。
 - 默认配置通过 `presets: [tushare]` 加载 Tushare。自定义 `presets` 会替换默认列表。要同时启用运维功能和 Tushare，请写 `presets: [tushare, operations]`。
 - [定时任务](tushare/schedule.md)默认开启。先下载日历和名单。历史分钟在 20:30 取两个交易日，实时任务采集 1 分钟行情。
-- 定时窗口通过 `tushare_read dataset=rt_min_0945` 等读取，分区为交易日。[实时分钟](tushare/realtime.md)可选 `view=combined` 读取补齐后的窗口，或 `view=traded` 读取截至该分钟已成交的名单。两者都需原始分钟和补采接口的权限。
+- `tushare_coverage` 和 `tushare_read` 支持[五种读取方式](tushare/overview.md)。默认 `view=raw`。实时分钟用 `combined` 或 `traded`，竞价用 `classified`，有记录键的日表可用 `unambiguous`。只有 `tushare_read` 支持 `allow_conflicts=true`，仅在排查原始冲突行时使用。
 - 自定义分钟查询需指定 `params.ts_code`，可选 `freq`、`start_date` 和 `end_date`。结果单独保存，不覆盖整日分区。
+
+### 手动下载历史分钟线
+
+不传 `params` 时，按下表指定整日下载和读取的名称。20:30 的定时任务会同时请求四个下载名称。
+
+| 市场 | `tushare_download` 的 `datasets` 元素 | 校验或读取时的 `dataset` |
+| --- | --- | --- |
+| 股票 | `stk_mins_1min` | `stk_mins_1min` |
+| 股票 | `stk_mins` | `stk_mins_5min` · `stk_mins_15min` |
+| ETF | `etf_mins_1min` | `etf_mins_1min` |
+| ETF | `etf_mins` | `etf_mins_5min` · `etf_mins_15min` |

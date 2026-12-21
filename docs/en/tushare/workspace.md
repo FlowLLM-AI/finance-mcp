@@ -25,7 +25,7 @@ By default, Tushare writes to `.finance-mcp/resource/tushare/` under the launch 
 └── .quota/<account>/slots.json
 ```
 
-The six markets cover 55 dedicated APIs. Two historical APIs each produce both 5-minute and 15-minute files, giving 57 path templates. The trees show current files. Reference and daily tables retain up to six earlier versions. Overseas financials, historical minutes and live windows keep one version per file.
+The trees show scheduled files across six markets. Stocks and ETFs each have 1-, 5- and 15-minute files. Check the [download and read names](../tools.md) for each frequency. New `rt_k` and `rt_etf_k` results come from manual queries only and go under `queries/`. See [retention rules](storage.md).
 
 ## Mainland stocks
 

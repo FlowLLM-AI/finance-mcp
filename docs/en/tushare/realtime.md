@@ -12,7 +12,7 @@ finance-mcp tushare_read dataset=rt_min_0930 'partition="20261221"' view=combine
 finance-mcp tushare_read dataset=rt_min_1030 'partition="20261221"' view=traded limit=5
 ```
 
-For ETFs replace `rt_min` with `rt_etf_min`. Page with `offset` and `limit`. Both jobs accept the following views.
+For ETFs replace `rt_min` with `rt_etf_min`. Both jobs accept the views below. Only `tushare_read` accepts `offset` and `limit` for pagination.
 
 | view | Result | Scope of `complete` |
 | --- | --- | --- |
@@ -21,6 +21,8 @@ For ETFs replace `rt_min` with `rt_etf_min`. Page with `offset` and `limit`. Bot
 | `traded` | Symbols with any positive volume through the requested minute and their first observed trading minute, `first_slot` | Every expected bar from 09:30 through that minute, including zero volume |
 
 The last two views require permission to read both the feed and repairs. They combine published files at read time, including later repairs for earlier bars. Check `complete` with `tushare_coverage`. Partition fields `expected` and `received` count symbol-minute pairs. `missing` lists symbols with gaps and `rows` counts results before pagination. Gaps can hide trades or delay the observed first trade.
+
+**Backtests**　Both `combined` and `traded` can include morning bars repaired after a 10:05 cutoff. The `first_slot` field indicates bar time. It cannot establish when the record arrived.
 
 ## Collection order
 

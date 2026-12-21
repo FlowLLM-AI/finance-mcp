@@ -16,11 +16,13 @@ If one date fills the page, the client retries at the same offset with limits of
 
 Keep each `suspend_d` event. Include suspended stocks in [live minute](realtime.md) checks. Count zero-volume rows and repair missing rows. The closing report lists full-day suspensions with no timing or other event.
 
-At 20:30 use `daily` for Shanghai and Shenzhen symbols over two sessions. Verify exactly 241, 49 and 17 timestamps for 1, 5 and 15 minutes including the opening record. Keep the last good file if retrying gaps fails.
+At 20:30 use `daily` for Shanghai and Shenzhen symbols over two sessions. Verify exactly 241, 49 and 17 timestamps for 1, 5 and 15 minutes including the opening record. Keep the last good file if retrying gaps fails. For [manual downloads](../tools.md), use `stk_mins_1min` for one minute and `stk_mins` for five and fifteen minutes.
 
 Use the [listing history](../../../finance_mcp/components/tushare/aliases.py) to select the symbol traded on the session date. On 2025-02-14, `daily` contains both `300114.SZ` and `302132.SZ`. Request only `300114.SZ` when each has one valid row and open, high, low, close, volume and amount match exactly. If the rows disagree, retain both targets. On 2016-10-14, the only daily symbol is `601360.SH`. Request minutes for `601313.SH` and verify the total volume. Stop substituting on the effective date.
 
 Keep the original daily rows and the actual minute symbols. For adjusted partitions, `raw_expected`, `expected` and `raw_missing` record the initial roster size, adjusted size and displaced symbols. The `aliases` mapping gives the query direction. The `expected_volume` field lists the session totals to check in shares. For exact coverage, still compare each original symbol and date.
+
+Use the [classified auction view](storage.md) to check conflicting or unclassified stock and ETF quotes.
 
 ## Datasets
 

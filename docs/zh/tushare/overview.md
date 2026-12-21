@@ -2,19 +2,17 @@
 
 [English](../../en/tushare/overview.md)
 
-要下载一天 A 股行情，先选 `daily` 和交易日期。换成其他市场时，先换对应的交易日历和证券名单，再请求目标分区。
-
-先取交易日历和股票名单，再下载一天的行情。下载时需要上游权限，读取本地文件无需上游令牌。以下示例适用于当前源码版，13 个 Tushare 定时任务默认开启，缺少 `TUSHARE_TOKEN` 时跳过。
+先下载一个已收盘交易日的 A 股日线，再按问题选择读取方式。切换市场时，换用当地的交易日历和证券名单。
 
 [查 287 个接口](catalog.md) · [看执行时间线](schedule.md) · [工作区目录树](workspace.md) · [版本规则](storage.md)
-
-**升级到 0.2.2**　旧版 Connector 模块已移除。若使用过开发版 Tushare，请改用 `from finance_mcp import Market, Snapshot`，并在新的资源目录重新采集。旧文件不会自动迁移。详见[本地文件与版本](storage.md)。
 
 ![55 项专用规则与 232 项通用请求](../../figure/tushare-map.svg)
 
 ## 下载并验证第一份日线
 
-按[快速开始](../quickstart.md)从源码安装，在服务进程的环境中设置 `TUSHARE_TOKEN`。可选的 `TUSHARE_BASE_URL` 指向独立的[代理脚本](../../../scripts/tushare_proxy.py)。远程调用另需[服务鉴权](../configuration.md)。把示例日期换成已收盘交易日。
+按[快速开始](../quickstart.md)安装，在终端 A 启动服务前设置 `TUSHARE_TOKEN`。可选的 `TUSHARE_BASE_URL` 指向独立的[代理脚本](../../../scripts/tushare_proxy.py)。默认开启 13 个 Tushare 定时任务，未配置上游令牌时跳过采集。读取本地分区无需上游令牌。
+
+通过服务下载、校验和读取分区还需要[服务鉴权](../configuration.md)。在两个终端设置相同的 `FLOWLLM_TOKEN`，重启服务后，在终端 B 执行下列命令。把三处日期换成同一个已收盘交易日。
 
 ```bash
 finance-mcp tushare_catalog
@@ -24,13 +22,27 @@ finance-mcp tushare_coverage dataset=daily 'partition="20261218"'
 finance-mcp tushare_read dataset=daily 'partition="20261218"' 'columns=["ts_code","close"]' limit=5
 ```
 
-`complete=true` 表示文件通过摘要校验且未标记记录冲突。仍需核对交易日、行数和证券名单。休市、停牌、上游尚未更新和下载失败要分别处理。
+对上面的 `daily` 查询，`answer.complete=true` 表示文件通过摘要校验且未标记记录冲突。仍需核对交易日、行数和证券名单。休市、停牌、上游尚未更新和下载失败要分别处理。
+
+## 该用哪种读取方式？
+
+先用 `tushare_coverage` 查覆盖情况，再用相同的 `dataset`、`partition` 和 `view` 调用 `tushare_read`。前者返回 `answer.complete`，后者返回 `answer.rows`。两者都在 `answer.partition` 中说明本次查询的范围。
+
+| 想知道什么 | `view` | 重点看什么 |
+| --- | --- | --- |
+| 文件里原本保存了什么？ | `raw`（默认） | 原分区的 `revision`。出现 `status=conflicted` 时默认拒绝读取 |
+| [补采后这一分钟齐了吗？](realtime.md) | `combined` | 如 `rt_min_0930`，按代码和行情分钟补缺，检查 `missing` |
+| [到这一分钟哪些证券有过成交？](realtime.md) | `traded` | 如 `rt_etf_min_1030`，`first_slot` 是首次观察到正成交量的分钟 |
+| [竞价报价属于股票还是 ETF？](storage.md) | `classified` | 用两张竞价表和两份名单分类，核对 `sources`、`conflict_codes`、`unclassified` |
+| [日表去掉冲突键后还剩哪些行？](storage.md) | `unambiguous` | 仅适用于声明了记录键的日表。检查 `excluded_rows`，报告被排除的行数 |
+
+视图只影响本次读取。补采或名单刷新后，再次查询的结果可能变化。回测时保存查询结果，并核对当时已经收到哪些记录。
 
 ## 回测和跨表核对
 
 - 手动下载按上海日期从 `day` 向前数 `days` 个自然日，包含当天。回测股票名单时结合 `trade_cal`、`stock_basic` 和 `namechange` 核对当时的证券与名称。财报按公告日判断可见性，报告期末可能尚未披露。
 - 沪深股票分钟线依赖当日 `daily`，ETF 依赖 `fund_daily` 和 `etf_basic`。先补依赖表，再按证券和交易日检查时间点。详见[股票分钟线](stocks.md)和 [ETF](etf.md)。
-- 合并日线、分钟线和实时报价前，逐接口核对成交量、成交额的单位和价格复权方式。保留原始值，统一口径后再比较。开盘快照缺失时不能用下午的最新价替代，参见[窗口补缺](realtime.md)。
+- 合并日线、分钟线和实时报价前，逐接口核对成交量、成交额的单位和价格复权方式。保留原始值，统一口径后再比较。09:30 的缺口只能用对应时点的[分钟记录](realtime.md)补齐。
 - 核对 `partition.status`，遇到 `conflicted` 先排查[冲突记录](storage.md)。保存查询参数和 `revision`，以便在版本保留期内复查。
 
 ## 按市场选择

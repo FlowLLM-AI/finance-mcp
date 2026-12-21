@@ -32,7 +32,7 @@ Choose one of these alternatives if needed.
 finance-mcp start
 ```
 
-The default address is `http://127.0.0.1:8080`. Local calls need no token. Finance MCP stores data under `.finance-mcp/resource/` in the launch directory. The first collection runs in the background. Skip to [step 3](#3-list-sources-in-terminal-b) to try a local read.
+The default address is `http://127.0.0.1:8080`. The catalog and news examples below work without a token by default. Through the service, downloads, live quotes and Tushare partition reads and checks require [service authentication](configuration.md). Finance MCP stores data under `.finance-mcp/resource/` in the launch directory. The first collection runs in the background. Skip to [step 3](#3-list-sources-in-terminal-b) to try a local read.
 
 ### Change the address, workspace or token
 

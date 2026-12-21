@@ -136,6 +136,7 @@ test('the PyPI README uses public diagrams and the Chinese README previews local
 })
 
 test('the landing page, README and guide use the same local service examples', () => {
+  const news = JSON.parse(readFileSync(new URL('../../finance_mcp/components/news/catalog.json', import.meta.url), 'utf8'))
   for (const [lang, home] of [['en', ''], ['zh', 'zh/']]) {
     const guide = `docs/${lang}/quickstart/`
     const { blocks, sections } = pages.get(guide)
@@ -143,7 +144,10 @@ test('the landing page, README and guide use the same local service examples', (
     const landing = pages.get(home).blocks
     const steps = ['python -m pip install .', 'finance-mcp start', 'finance-mcp news_catalog']
     assert.deepEqual(sections.map(s => blocks[s.firstBlock]), steps)
-    assert.deepEqual(readme.blocks.slice(0, 3), steps)
+    assert.deepEqual(readme.blocks.slice(0, steps.length), steps)
+    const sample = JSON.parse(readme.blocks[steps.length])
+    const { interval_minutes, history } = news.cls
+    assert.deepEqual(sample.answer.cls, { interval_minutes, history, type: 'news' })
     const setup = landing.indexOf(steps[0])
     assert.ok(setup >= 0)
     assert.deepEqual(landing.slice(setup, setup + 3), steps)
@@ -458,7 +462,9 @@ test('README diagrams reflect the public catalog, recovery commands and Skill', 
     }
     const positions = readmeFigures.map(name=>html.indexOf('figure/'+name))
     assert.ok(positions.every((pos,i)=>pos>=0 && (!i || pos>positions[i-1])))
-    assert.ok(positions.at(-1) < html.indexOf('<div class="code-block">'))
+    const quickstart = html.indexOf('<div class="code-block">')
+    const skill = html.indexOf('/builtin/skills/')
+    assert.ok(positions[1] < quickstart && quickstart < skill && skill < positions[2], path)
     assert.match(html, /<details>\s*<summary>[^<]*Python SDK[^<]*<\/summary>/)
     assert.ok(html.includes(String(rows.length)))
     for (const guide of ['news','klines','tushare/overview','agents']) {

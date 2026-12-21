@@ -41,12 +41,6 @@ finance-mcp tushare_coverage dataset=us_daily 'partition="20261217"'
 finance-mcp tushare_read dataset=us_daily 'partition="20261217"' allow_conflicts=true limit=5
 ```
 
-## Publication and recovery
-
-Validated files are replaced atomically. Unchanged data creates no revision. Empty results leave good data intact. Use the returned partition for custom queries. Import snapshots with `from finance_mcp import Market, Snapshot`. The old import path was removed. Pins expire with retained files. Archive copies for long-term reproduction.
-
-`.state` holds hashes, checkpoints and gaps. `.pending` tracks failed minute days beyond the two-session window. `.observations` records batch results. Inspect `metadata.failures` before retrying failed partitions. Previous workspaces are not migrated automatically. Recollect into a fresh resource directory.
-
 ## Auction classification and conflict filtering
 
 `tushare_read` and `tushare_coverage` default to raw partitions. Both views below run at read time and leave source records intact.
@@ -59,4 +53,16 @@ finance-mcp tushare_read dataset=etf_auction 'partition="20261221"' view=classif
 finance-mcp tushare_read dataset=us_daily 'partition="20261217"' view=unambiguous limit=5
 ```
 
+Use the same `dataset`, `partition` and `view` for `tushare_coverage` and omit `limit`. The `classified` check covers only the target roster. Symbols in both rosters are excluded from `expected`. Inspect `unclassified` even when `complete=true`.
+
+## Publication and recovery
+
+Validated files are replaced atomically. Unchanged data creates no revision. Empty results leave good data intact. Use the returned partition for custom queries. Import snapshots with `from finance_mcp import Market, Snapshot`. The old import path was removed. Pins expire with retained files. Archive copies for long-term reproduction.
+
+`.state` holds hashes, checkpoints and gaps. `.pending` tracks failed minute days beyond the two-session window. `.observations` records batch results. Inspect `metadata.failures` before retrying failed partitions.
+
 Historical minute retries reuse checkpoints across runs for the same date, frequency, symbol batch and dependency revisions. Retries revalidate the grid and applicable volume totals. Publication clears partial batches for that date and frequency.
+
+**Migrating from a development checkout before 0.2.2**　If you used the removed Connector modules, keep your original files and collect into a fresh resource directory.
+
+When upgrading from 0.2.2, keep the existing live files and their matching `.state` directory together. The scheduled minute paths are unchanged.

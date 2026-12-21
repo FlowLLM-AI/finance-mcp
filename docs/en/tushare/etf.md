@@ -2,15 +2,17 @@
 
 [中文](../../zh/tushare/etf.md)
 
-Before retrying missing ETF minutes, verify the symbol in both the ETF directory and that day’s fund prices. Keep opening quotes separate from closed minutes.
+Before retrying missing ETF minutes, verify the symbol in both the ETF directory and that day’s fund prices. For converted funds, check the earlier symbol’s listing interval too.
 
-Share `trade_cal` with mainland equities. Intersect `etf_basic` and that session’s `fund_daily` for historical minutes. Sample auctions at 09:26–09:29. From 16:00 to 22:00 refresh seven sessions of prices, adjustments, shares and auctions hourly. At 20:30 use `etf_mins` for two days of 1, 5 and 15 minute bars.
+Share `trade_cal` with mainland equities. Intersect `etf_basic` and that session’s `fund_daily` for historical minutes. Sample auctions at 09:26–09:29. From 16:00 to 22:00 refresh seven sessions of prices, adjustments, shares and auctions hourly. The 20:30 job fetches two sessions. For [manual downloads](../tools.md), use `etf_mins_1min` for one minute and `etf_mins` for five and fifteen minutes.
 
 After a fund conversion, `etf_basic` can omit an earlier listing. Include its valid `fund_daily` row during its [trading interval](../../../finance_mcp/components/tushare/aliases.py). Remove the later symbol from the minute roster only when the two daily rows match exactly on open, high, low, close, volume and amount. In that case minute volume must sum to daily volume times 100. Even a one-unit difference requires review.
 
 On 2013-04-02 the traded B share was `150043.SZ`. The file keeps this code. The `historical_share_classes` field records its relationship with the later listing `160513.SZ` separately. Keep returns for the two classes separate.
 
 Check each live minute against the listed Shanghai and Shenzhen ETF roster. Track [live coverage](realtime.md) independently of stocks.
+
+Use the [classified auction view](storage.md) to check conflicting or unclassified stock and ETF quotes.
 
 ## Datasets
 

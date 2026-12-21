@@ -52,6 +52,8 @@ finance-mcp tushare_read dataset=daily 'partition="20261218"' limit=5
 
 Remote checks and reads require authentication. Quote eight-digit dates as strings. Omit `partition` for static data. For a custom query use the returned `day` as the partition key. If `answer.partition.status` is `conflicted`, report the conflict and pause before joining rows. Verify dates, symbols and units separately.
 
+Use the same `view` for coverage and reads. The default is `raw`. For live minutes, `combined` fills gaps in one window and `traded` lists symbols traded through that minute. Both can include later repairs. For stock and ETF auctions, use `classified` and check `missing` and `unclassified`. To exclude conflicting keys from keyed daily tables, use `unambiguous` and report `excluded_rows`.
+
 ## Download and verify
 
 Request updates or live quotes only when needed and authorized. Keep provider keys such as `TUSHARE_TOKEN` and `GOLD_API_KEY` on the server.
