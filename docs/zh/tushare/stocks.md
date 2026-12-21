@@ -46,10 +46,10 @@
 | 32 | [`stk_auction`](https://tushare.pro/document/2?doc_id=369) | 股票集合竞价，传 ts_type=STK |
 | 33 | [`stock_st`](https://tushare.pro/document/2?doc_id=397) | 当日 ST 股票名单 |
 | 45 | [`stk_mins`](https://tushare.pro/document/2?doc_id=370) | 股票 5、15 分钟线，按同日 daily 取沪深代码，分别存储 |
-| 47 | [`stk_mins_1min`](https://tushare.pro/document/2?doc_id=370) | 股票 1 分钟线，按同日 daily 取沪深代码，与 45 共用 stk_mins 任务，不单独调度 |
+| 47 | [`stk_mins_1min`](https://tushare.pro/document/2?doc_id=370) | 股票 1 分钟线，按同日 daily 取沪深代码 |
 | 49 | [`rt_k`](https://tushare.pro/document/2?doc_id=372) | 实时日线，仅主动查询 |
 | 50 | [`rt_min`](https://tushare.pro/document/2?doc_id=374) | 按沪深上市名单检查每分钟，缺失代码单独补查 |
-| 51 | [`rt_min_daily`](https://tushare.pro/document/2?doc_id=457) | 后台按股票去重补缺，失败延迟重试，收盘先本地核对，齐全则跳过 |
+| 51 | [`rt_min_daily`](https://tushare.pro/document/2?doc_id=457) | 按股票合并缺口，逐只补采，15:05 核对剩余缺口 |
 | 55 | [`suspend_d`](https://tushare.pro/document/2?doc_id=214) | 每日停复牌，按日期取全部 S 和 R，保留同日多事件及原始时段 |
 
 [时间线](schedule.md) · [本地文件](storage.md)

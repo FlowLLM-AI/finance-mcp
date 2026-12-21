@@ -22,6 +22,8 @@ For ETFs replace `rt_min` with `rt_etf_min`. Both jobs accept the views below. O
 
 The last two views require permission to read both the feed and repairs. They combine published files at read time, including later repairs for earlier bars. Check `complete` with `tushare_coverage`. Partition fields `expected` and `received` count symbol-minute pairs. `missing` lists symbols with gaps and `rows` counts results before pagination. Gaps can hide trades or delay the observed first trade.
 
+`combined` and `traded` require the session roster in `.state/<api>/YYYYMMDD/universe.json`, where `<api>` is `rt_min` or `rt_etf_min`. If the roster is missing or empty, coverage returns `complete=false` and `partition=null`, and reads return `not_found`. Published windows remain available with `raw`.
+
 **Backtests**　Both `combined` and `traded` can include morning bars repaired after a 10:05 cutoff. The `first_slot` field indicates bar time. It cannot establish when the record arrived.
 
 ## Collection order

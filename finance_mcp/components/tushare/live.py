@@ -8,6 +8,9 @@ def live_view(store, api, day, slots, *, traded=False):
     import polars as pl
 
     codes = read(store.state(api, day) / "universe.json")
+    if not codes:
+        return None, None
+
     frames = []
     columns = ["ts_code", "slot", "vol"] if traded else None
     for slot in slots:
@@ -15,11 +18,7 @@ def live_view(store, api, day, slots, *, traded=False):
         info = store.info(name, day)
         if info:
             with store.pinned_path(name, day, info["revision"]) as path:
-                frame = pl.read_parquet(path, columns=columns)
-            frames.append(frame)
-            if codes is None and "missing" in info:
-                # Older sessions predate the frozen daily roster.
-                codes = frame["ts_code"].to_list() + info["missing"]
+                frames.append(pl.read_parquet(path, columns=columns))
 
     folder = store.file(f"{api}_daily_1505", day).parent
     for path in sorted(folder.glob("[0-9][0-9][0-9][0-9].parquet")):
@@ -36,11 +35,10 @@ def live_view(store, api, day, slots, *, traded=False):
         return None, None
 
     bars = pl.concat(frames, how="diagonal_relaxed").unique(["ts_code", "slot"], keep="first")
-    if codes:
-        bars = bars.filter(pl.col("ts_code").is_in(codes))
+    bars = bars.filter(pl.col("ts_code").is_in(codes))
     counts = bars.group_by("ts_code").len()
     complete_codes = counts.filter(pl.col("len") == len(slots))["ts_code"]
-    expected = len(codes) * len(slots) if codes else None
+    expected = len(codes) * len(slots)
     rows = bars
     if traded:
         rows = (
@@ -53,6 +51,6 @@ def live_view(store, api, day, slots, *, traded=False):
         "rows": rows.height,
         "expected": expected,
         "received": bars.height,
-        "coverage": bars.height / expected if expected else None,
-        "missing": sorted(set(codes) - set(complete_codes)) if codes else None,
+        "coverage": bars.height / expected,
+        "missing": sorted(set(codes) - set(complete_codes)),
     }, rows.sort("ts_code")

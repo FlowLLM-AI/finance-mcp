@@ -149,7 +149,6 @@ For `a_stock/realtime/20261218/`, use the dataset keys below. For ETFs, replace 
 
 | File | dataset | Meaning |
 | --- | --- | --- |
-| `rt_k.parquet` | `rt_k_0930` | Legacy opening snapshot only |
 | `rt_min/0945.parquet` | `rt_min_0945` | Original 09:45 bar |
 | `rt_min_daily/1505.parquet` | `rt_min_daily_1505` | Records recovered at 15:05, possibly for several earlier minutes |
 
@@ -166,5 +165,3 @@ finance-mcp tushare_read dataset=rt_min_daily_1505 'partition="20261218"' limit=
 - `queries/` holds general APIs, manual live requests and filtered queries. Read with the returned `dataset` and `day`. A full overseas financial request with just a symbol still writes to its market directory.
 - `.state/` holds `info.json`, historical minute checkpoints in `partial/`, the session roster in `universe.json` and missing bars in `gaps.json`.
 - `.pending/` tracks outstanding dates. `.observations/` logs requests and batches by Beijing date. `.quota/` coordinates request spacing for each account.
-
-**Switching layouts**　Keep older live files with their state directory. Reads check their original location and verify the requested revision. New windows use the paths above. Files are not moved automatically.

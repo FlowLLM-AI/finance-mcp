@@ -24,11 +24,11 @@ ETF 与股票共用 `trade_cal`。用 `etf_basic` 和当日 `fund_daily` 的交�
 | 35 | [`fund_daily`](https://tushare.pro/document/2?doc_id=127) | 场内基金日线，与 ETF 名单核对，单列差异 |
 | 36 | [`fund_adj`](https://tushare.pro/document/2?doc_id=199) | 基金复权因子，按交易日分页并核对相邻页 |
 | 37 | [`etf_share_size`](https://tushare.pro/document/2?doc_id=408) | 份额、净值和规模，仅盘后回查，记录跨日补发 |
-| 46 | [`etf_mins`](https://tushare.pro/document/2?doc_id=387) | 统一 etf_mins 任务，5、15 分钟分频率保存，1 分钟见原编号 48 |
-| 48 | [`etf_mins_1min`](https://tushare.pro/document/2?doc_id=387) | etf_mins 的 1 分钟输出，已并入 46，不独立调度 |
+| 46 | [`etf_mins`](https://tushare.pro/document/2?doc_id=387) | ETF 5、15 分钟线，分频率保存 |
+| 48 | [`etf_mins_1min`](https://tushare.pro/document/2?doc_id=387) | ETF 1 分钟线，按当日基金日线和 ETF 名单核对代码 |
 | 52 | [`rt_etf_k`](https://tushare.pro/document/2?doc_id=400) | ETF 实时日线，仅主动查询 |
 | 53 | [`rt_etf_min`](https://tushare.pro/document/2?doc_id=416) | ETF 最新 1 分钟线，优先取当根，持续追缺 |
-| 54 | [`rt_etf_min_daily`](https://tushare.pro/document/2?doc_id=470) | ETF 当日 1 分钟线，后台逐只补缺，收盘本地核对 |
+| 54 | [`rt_etf_min_daily`](https://tushare.pro/document/2?doc_id=470) | ETF 当日 1 分钟线，逐只补采，15:05 核对剩余缺口 |
 
 [时间线](schedule.md) · [本地文件](storage.md)
 

@@ -22,6 +22,8 @@ ETF 将 `rt_min` 换成 `rt_etf_min`。两种查询都支持下列 `view` 参数
 
 后两种视图需要分钟和补采接口的读取权限。查询时合并已发布文件，包含后来补回的早前行情。用 `tushare_coverage` 查看 `complete`。分区信息中的 `expected`、`received` 按证券与分钟计数，`missing` 列出仍缺记录的代码，`rows` 是分页前的结果行数。有缺口时，已成交名单可能不全，首次成交时间也可能偏晚。
 
+`combined` 和 `traded` 都依赖当天固定的证券名单 `.state/<接口名>/YYYYMMDD/universe.json`，接口名为 `rt_min` 或 `rt_etf_min`。名单缺失或为空时，校验返回 `complete=false`、`partition=null`，读取返回 `not_found`。仍可用 `raw` 查看已发布的原始窗口。
+
 **回测提醒**　10:05 之后补到的早盘记录也会出现在 `combined` 和 `traded` 中。`first_slot` 表示行情分钟，不能证明当时已经收到该记录。
 
 ## 采集顺序

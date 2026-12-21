@@ -149,7 +149,6 @@ global/
 
 | 文件 | dataset | 时间含义 |
 | --- | --- | --- |
-| `rt_k.parquet` | `rt_k_0930` | 仅旧版开盘快照 |
 | `rt_min/0945.parquet` | `rt_min_0945` | 09:45 的原始分钟 |
 | `rt_min_daily/1505.parquet` | `rt_min_daily_1505` | 15:05 这一批补到的记录，可包含多个早前分钟 |
 
@@ -166,5 +165,3 @@ finance-mcp tushare_read dataset=rt_min_daily_1505 'partition="20261218"' limit=
 - `queries/` 保存通用接口、手动实时请求和带自定义筛选的查询。按返回的 `dataset` 和 `day` 读取。仅指定证券代码的港美股全量财务请求仍写入市场目录。
 - `.state/` 保存 `info.json`、历史分钟断点 `partial/`、当日实时名单 `universe.json` 和缺口清单 `gaps.json`。
 - `.pending/` 记录待补采日期，`.observations/` 按北京时间记录请求与批次结果，`.quota/` 协调同一账户的请求间隔。
-
-**从旧版切换**　请保留旧实时文件和对应的状态目录。读取时会检查原路径并核对版本，新窗口使用上表中的路径。旧文件不会自动搬迁。

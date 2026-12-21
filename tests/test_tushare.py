@@ -24,6 +24,7 @@ from finance_mcp.steps.tushare import base, download, minutes, schedule
 from finance_mcp.steps.tushare.download import validate
 from finance_mcp.steps.tushare.minutes import grid, minute_gaps
 from finance_mcp.steps.tushare.realtime import Realtime
+from finance_mcp.utils.files import atomic
 
 DAY = "20240103"
 CODE = "600000.SH"
@@ -457,11 +458,10 @@ def test_exact_grid(freq, size):
 
 
 @pytest.mark.parametrize(("market", "prefix"), [("a_stock", "rt"), ("a_etf", "rt_etf")])
-def test_live_archive_isolates_snapshots_minutes_repairs_and_queries(tmp_path, market, prefix):
+def test_live_archive_isolates_minutes_repairs_and_queries(tmp_path, market, prefix):
     store = Market(tmp_path)
     root = tmp_path / market / "realtime" / DAY
     paths = {
-        f"{prefix}_k_0930": root / f"{prefix}_k.parquet",
         f"{prefix}_min_0930": root / f"{prefix}_min/0930.parquet",
         f"{prefix}_min_0945": root / f"{prefix}_min/0945.parquet",
         f"{prefix}_min_daily_0945": root / f"{prefix}_min_daily/0945.parquet",
@@ -474,24 +474,46 @@ def test_live_archive_isolates_snapshots_minutes_repairs_and_queries(tmp_path, m
     for name, path in paths.items():
         assert pinned.path(name, DAY) == path
         assert pinned.table(name, DAY)["origin"].to_list() == [name]
-    with pytest.raises(ValueError, match="0930"):
-        store.file(f"{prefix}_k_0945", DAY)
 
 
-@pytest.mark.parametrize(
-    ("dataset", "mode"), [("rt_k_0930", "snapshot"), ("rt_min_0930", "feed"), ("rt_min_daily_0930", "repair")]
-)
-def test_pinned_live_partition_survives_layout_change(tmp_path, dataset, mode):
+@pytest.mark.parametrize(("api", "mode"), [("rt_min", "feed"), ("rt_min_daily", "repair")])
+def test_live_partition_requires_its_published_path(tmp_path, api, mode):
     store = Market(tmp_path)
+    dataset = f"{api}_0945"
     store.publish(dataset, DAY, pd.DataFrame({"value": [1]}))
     snapshot = store.snapshot([dataset])
-    legacy = tmp_path / "a_stock" / "realtime" / DAY / mode / "1min/0930_data.parquet"
-    legacy.parent.mkdir(parents=True)
-    store.file(dataset, DAY).rename(legacy)
-    assert snapshot.table(dataset, DAY)["value"].to_list() == [1]
-    legacy.write_bytes(b"invalid")
+    misplaced = tmp_path / "a_stock" / "realtime" / DAY / mode / "1min/0945_data.parquet"
+    misplaced.parent.mkdir(parents=True)
+    store.file(dataset, DAY).rename(misplaced)
     with pytest.raises(ValueError, match="Corrupt"):
         snapshot.path(dataset, DAY)
+
+
+@pytest.mark.parametrize("api", ["rt_k", "rt_etf_k"])
+async def test_daily_quotes_have_no_scheduled_window(app, client, api):
+    dataset = f"{api}_0930"
+    # A stale state entry must not make a window available through the daily quote API.
+    atomic(client.store.state(dataset, DAY) / "info.json", {"revision": "unused"})
+    for job in ("tushare_read", "tushare_coverage"):
+        result = await app.call(job, dataset=dataset, partition=DAY)
+        assert not result.success
+        assert result.metadata["error"]["code"] == "not_found"
+
+
+@pytest.mark.parametrize("view", ["combined", "traded"])
+@pytest.mark.parametrize(("api", "empty"), [("rt_min", False), ("rt_etf_min", True)])
+async def test_live_views_require_the_frozen_roster(app, client, api, view, empty):
+    if empty:
+        atomic(client.store.state(api, DAY) / "universe.json", [])
+    args = {"dataset": f"{api}_0930", "partition": DAY}
+    bars = pd.DataFrame([{"ts_code": CODE, "slot": "0930", "vol": 1}])
+    client.store.publish(args["dataset"], DAY, bars, missing=[])
+    assert (await app.call("tushare_read", **args)).answer["rows"] == bars.to_dict("records")
+    coverage = await app.call("tushare_coverage", **args, view=view)
+    assert coverage.answer == {"complete": False, "partition": None}
+    result = await app.call("tushare_read", **args, view=view)
+    assert not result.success
+    assert result.metadata["error"]["code"] == "not_found"
 
 
 async def test_live_window(app, client, monkeypatch):
@@ -1261,7 +1283,6 @@ async def test_cold_start_repairs_missing_including_halted(app, client, monkeypa
         )
 
     from finance_mcp.steps.tushare.realtime import valid
-    from finance_mcp.utils.files import atomic
 
     codes = [CODE, halted]
     atomic(store.state("rt_min", DAY) / "universe.json", codes)
@@ -1294,6 +1315,7 @@ async def test_partial_etf_minute_keeps_zero_volume_and_rejects_duplicates(app, 
     step = Realtime(None, tushare=client, market="a_etf")
     step.day = DAY
     codes = ["589610.SH", "589910.SH", "510300.SH"]
+    atomic(client.store.state("rt_etf_min", DAY) / "universe.json", codes)
     now = datetime(2024, 1, 3, 9, 30, 54, tzinfo=SHANGHAI)
     clock = SimpleNamespace(now=lambda tz: now)
     monkeypatch.setattr("finance_mcp.steps.tushare.realtime.datetime", clock)
@@ -1348,7 +1370,6 @@ async def test_repeated_repair_keeps_previous_symbols(client, monkeypatch):
 
 async def test_realtime_complete_day_has_no_repairs(client, monkeypatch):
     from finance_mcp.steps.tushare.realtime import SLOTS
-    from finance_mcp.utils.files import atomic
 
     step = Realtime(None, tushare=client, market="a_stock")
     step.day = DAY
@@ -1583,7 +1604,6 @@ def test_realtime_invalid_quotes():
 
 async def test_final_gap_fails_job_and_can_recover(app, client, monkeypatch):
     from finance_mcp.steps.tushare.realtime import SLOTS
-    from finance_mcp.utils.files import atomic
 
     store = client.store
     now = datetime(2024, 1, 3, 15, 5, 1, tzinfo=SHANGHAI)

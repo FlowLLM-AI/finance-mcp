@@ -70,19 +70,7 @@ For other machines, configure credentials before running `finance-mcp start serv
 
 The default is `.finance-mcp/` under the launch directory. To share local files across commands, pass the same absolute `workspace_dir` each time, including when starting a server or using `daemon`. Remote clients always use the server’s workspace.
 
-## Upgrading existing jobs
-
-Update client calls, role grants and schedule settings. Remote downloads now require authentication.
-
-| Previous job | Current job | Selection |
-| --- | --- | --- |
-| `cls_news_download` | `news_download` | `sources=["cls"]` |
-| `cls_news_read` | `news_read` | `source=cls` |
-| `binance_klines_download` | `market_download` | `datasets=["binance_1min"]`, optionally `symbols=["BTCUSDT"]` |
-| `cls_news_cron` | `news_poll_cron` | Polls multiple news sources by default |
-| `binance_klines_cron` | `market_minutes_cron` | Defaults to BTCUSDT |
-
-The new jobs use `resource/news/` and `resource/market/`. Existing CLS and Binance archives stay in place. Download the history you need into the new layout and start fresh reader cursors. Old reader positions do not carry over.
+## Configure provider keys
 
 With FlowLLM 0.4.5+, you can put `GOLD_API_KEY` and `TUSHARE_TOKEN` in a private `.env` in the trusted launch directory. Exported values take priority. After editing the file, run `finance-mcp daemon restart request_key=rotate-1` with a new key per restart. Check `finance-mcp market_catalog` for `metals_daily.enabled`. A configured key still needs upstream authorization.
 

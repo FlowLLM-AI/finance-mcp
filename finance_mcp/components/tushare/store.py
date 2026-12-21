@@ -39,7 +39,7 @@ def source(name: str) -> str:
     """Resolve saved frequency and window names to the permission-bearing API."""
     return (
         name.rsplit("_", 1)[0]
-        if re.fullmatch(r"(?:stk|etf)_mins_(?:5|15)min|rt(?:_etf)?_(?:min|k|min_daily)_\d{4}", name)
+        if re.fullmatch(r"(?:stk|etf)_mins_(?:5|15)min|rt(?:_etf)?_min(?:_daily)?_\d{4}", name)
         else name
     )
 
@@ -84,10 +84,6 @@ class Market:
             if spec.mode == "realtime" and name != api:
                 # Only scheduled windows belong in the shared live archive.
                 window = name.rsplit("_", 1)[1]
-                if api.endswith("_k"):
-                    if window != "0930":
-                        raise ValueError("Opening snapshots use the 0930 window")
-                    return self.checked(spec.market, "realtime", partition, f"{api}.parquet")
                 return self.checked(spec.market, "realtime", partition, api, f"{window}.parquet")
             if spec.mode in {"daily", "mins"}:
                 return self.checked(spec.market, partition[:4], partition, f"{name}.parquet")
@@ -177,21 +173,6 @@ class Market:
         rollback = self.state(dataset, day) / "previous.parquet"
         if digest(rollback) == revision:
             return rollback
-        # Older live partitions share the same state keys but used mode/1min paths.
-        # Never serve a legacy file unless it matches the requested revision.
-        if dataset.startswith("rt_") and re.fullmatch(r"\d{8}", str(day)):
-            from .api import API_REGISTRY
-
-            api = source(dataset)
-            spec = API_REGISTRY.get(api)
-            if spec and spec.mode == "realtime":
-                mode = "snapshot" if api.endswith("_k") else "repair" if api.endswith("_daily") else "feed"
-                window = dataset.removeprefix(api + "_")
-                legacy = self.checked(
-                    spec.market, "realtime", str(day), mode, "1min", f"{window}_data.parquet"
-                )
-                if digest(legacy) == revision:
-                    return legacy
         for backup in path.parent.glob(f"{path.stem}.before-*-{key(revision)[:8]}.parquet"):
             if digest(backup) == revision:
                 return backup

@@ -70,19 +70,7 @@ MCP 客户端选择 Streamable HTTP，连接 `http://127.0.0.1:8080/mcp`，把�
 
 默认工作区是启动目录下的 `.finance-mcp/`。不同目录的命令要共用数据时，每次都传入相同的绝对路径 `workspace_dir`，包括启动服务和运行 `daemon` 命令。远程客户端使用服务端的工作区。
 
-## 升级已有任务
-
-同步更新客户端调用、角色授权和定时配置中的任务名。远程下载现在需要鉴权。
-
-| 原任务 | 新任务 | 选择范围 |
-| --- | --- | --- |
-| `cls_news_download` | `news_download` | `sources=["cls"]` |
-| `cls_news_read` | `news_read` | `source=cls` |
-| `binance_klines_download` | `market_download` | `datasets=["binance_1min"]`，可指定 `symbols=["BTCUSDT"]` |
-| `cls_news_cron` | `news_poll_cron` | 默认轮询多个新闻来源 |
-| `binance_klines_cron` | `market_minutes_cron` | 默认采集 BTCUSDT |
-
-新任务使用 `resource/news/` 和 `resource/market/`。原财联社和币安文件保留在旧目录，不会自动迁移。请按需补采历史数据，并从新目录重新建立阅读进度。
+## 配置上游密钥
 
 使用 FlowLLM 0.4.5 及以上版本时，可将 `GOLD_API_KEY` 和 `TUSHARE_TOKEN` 写入可信启动目录下的私有 `.env`。终端已导出的值优先。修改文件后执行 `finance-mcp daemon restart request_key=rotate-1`，每次新的重启换一个请求键。通过 `finance-mcp market_catalog` 检查 `metals_daily.enabled`。是否有权限仍以上游实际响应为准。
 

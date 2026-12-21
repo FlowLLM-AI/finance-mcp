@@ -19,8 +19,6 @@ Files live under `<workspace_dir>/<resource_dir>/tushare/`. The default resource
 
 Hong Kong and US financial files keep the original `ts_code`. The delisted `00013!.HK` and the later `00013.HK` identify different issuers and use separate files, `00013!.HK.parquet` and `00013.HK.parquet`. Keep embedded markers in US symbols such as `PVILF!AA` too. Pass the original symbol without the file extension when reading.
 
-Older live files under `snapshot/1min`, `feed/1min` and `repair/1min` remain readable when their checksum matches the requested revision. New writes use the API paths in the [workspace layout](workspace.md).
-
 ## Offline duplicates
 
 Ordinary offline tables collapse identical rows. Dedicated tables also compare rows with the same declared key. A sparse row is removed only if another source row contains every known value plus at least one more. Values from different rows are never combined. General APIs have no declared key and only collapse exact duplicates. Historical minutes and live capture retain their own strict checks.
@@ -57,12 +55,8 @@ Use the same `dataset`, `partition` and `view` for `tushare_coverage` and omit `
 
 ## Publication and recovery
 
-Validated files are replaced atomically. Unchanged data creates no revision. Empty results leave good data intact. Use the returned partition for custom queries. Import snapshots with `from finance_mcp import Market, Snapshot`. The old import path was removed. Pins expire with retained files. Archive copies for long-term reproduction.
+Validated files are replaced atomically. Unchanged data creates no revision. Empty results leave good data intact. Use the returned partition for custom queries. Import snapshots with `from finance_mcp import Market, Snapshot`. Pins expire with retained files. Archive copies for long-term reproduction.
 
 `.state` holds hashes, checkpoints and gaps. `.pending` tracks failed minute days beyond the two-session window. `.observations` records batch results. Inspect `metadata.failures` before retrying failed partitions.
 
 Historical minute retries reuse checkpoints across runs for the same date, frequency, symbol batch and dependency revisions. Retries revalidate the grid and applicable volume totals. Publication clears partial batches for that date and frequency.
-
-**Migrating from a development checkout before 0.2.2**　If you used the removed Connector modules, keep your original files and collect into a fresh resource directory.
-
-When upgrading from 0.2.2, keep the existing live files and their matching `.state` directory together. The scheduled minute paths are unchanged.
