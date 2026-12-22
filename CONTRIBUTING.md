@@ -14,6 +14,18 @@ Add the observation to the corresponding guide in both `docs/en/` and `docs/zh/`
 - Describe what you observed, how you verified it and any account or version limits. Separate observations from hypotheses.
 - Explain how to handle the issue and what remains uncertain. If it is fixed, add the date you checked and any historical impact.
 
+For [Tushare cases](docs/en/tushare/pitfalls.md), replace the example ID with the next unused number. Keep existing IDs stable. Match IDs, order and API lists in both languages. The website links cases to catalog entries automatically. Keep operational logs and private paths local.
+
+```markdown
+### T00 <symptom>
+
+`daily` · `stk_limit`
+
+<date, sample, units, request, observation>
+
+**<action>** <checks, decision, uncertainty>
+```
+
 Keep the CLI examples and MCP mapping in the [English](finance_mcp/builtin/skills/finance-mcp/SKILL.md) and [Chinese](finance_mcp/builtin/skills/finance-mcp_zh/SKILL.md) editions in sync. Both use `name: finance-mcp`. FlowLLM generates [role-specific guides](docs/en/agents.md) separately. Keep only `SKILL.md` in each skill directory. Write `description` and `description_zh` together in each public job’s configuration. Set the local introductions in `skill.templates` and shared arguments in `skill.examples` in [default.yaml](finance_mcp/builtin/config/default.yaml).
 
 ## Contribute a dataset

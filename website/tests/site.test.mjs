@@ -475,3 +475,22 @@ test('README diagrams reflect the public catalog, recovery commands and Skill', 
     }
   }
 })
+
+test('field notes are discoverable by case ID and link back to matching bilingual sections', async () => {
+  const { matches } = await import('../assets/records.mjs')
+  for (const lang of ['en', 'zh']) {
+    const catalog = JSON.parse(read('data/'+lang+'.json'))
+    const guide = 'docs/'+lang+'/tushare/pitfalls/'
+    const directory = pages.get('docs/'+lang+'/sources/')
+    assert.ok(pages.get('docs/'+lang+'/field-notes/').refs.some(([url]) => url===guide))
+    for (const row of catalog) {
+      for (const entry of row.cases ?? []) {
+        const [url, anchor] = entry.url.split('#')
+        assert.equal('docs/'+lang+'/'+url, guide)
+        assert.ok(directory.refs.some(([path, id]) => path===guide && id===anchor), entry.title)
+        assert.ok(matches(catalog, {q:entry.title.split(' ')[0]}).includes(row))
+      }
+    }
+    assert.ok(matches(catalog,{q:'T06'}).some(row => row.id==='stk_mins'))
+  }
+})

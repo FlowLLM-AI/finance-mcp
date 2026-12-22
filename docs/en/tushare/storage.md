@@ -62,3 +62,5 @@ Validated files are replaced atomically. Unchanged data creates no revision. Emp
 Historical minute retries reuse checkpoints across runs for the same date, frequency, symbol batch and dependency revisions. Retries revalidate the grid and applicable volume totals. Publication clears partial batches for that date and frequency.
 
 For full-day stock and ETF minutes, `tushare_coverage` rebuilds the roster from the daily data and historical listing rules. It verifies each expected timestamp, prices, sizes and applicable volume totals. Missing roster inputs prevent a complete result even when the checksum matches. `missing` includes absent or invalid symbols and `unexpected` lists symbols outside the roster. This read-only check excludes custom queries for individual symbols.
+
+For the seven sessions in [case T21](pitfalls.md), 15-minute partitions also report `shanghai_volume_check`. Its `symbols` counts checked symbols. The `source` and `revision` identify the daily reference. Coverage is read-only. Save a copy of any historical minute revision you need before downloading again.

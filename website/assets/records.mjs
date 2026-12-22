@@ -33,5 +33,7 @@ export function renderRecords(rows,t,guide) {
       <pre><code>${escape(row.command)}</code></pre></div>
       <a href="${guide}${escape(row.guide)}">${t('Usage guide','查看使用指南')} →</a>
       <a href="${guide}sources/?group=${row.group}#${escape(row.id)}">${t('Permalink','固定链接')} ↗</a>
+      ${row.cases ? `<div class="record-notes"><strong>${t('Field notes','使用经验')}</strong>${row.cases
+        .map(c => `<a href="${guide}${escape(c.url)}">${escape(c.title)}</a>`).join('')}</div>` : ''}
     </div></details>`).join('')
 }

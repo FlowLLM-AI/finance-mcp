@@ -14,6 +14,18 @@
 - 写清楚你看到了什么、如何验证、是否受账号权限或版本限制。把观察到的事实和推测分开。
 - 说明怎么处理、还存在哪些不确定性。若问题已经修复，补上复核日期和仍受影响的历史区间。
 
+在 [Tushare 数据避坑手册](docs/zh/tushare/pitfalls.md)增加案例时，沿用下面的结构。把示例编号改成下一个未用编号，已有编号保持不变。两种语言使用相同编号、顺序和接口列表。网站会自动把案例链接到相关数据目录，运维日志和私有路径留在本地。
+
+```markdown
+### T00 <symptom>
+
+`daily` · `stk_limit`
+
+<date, sample, units, request, observation>
+
+**<action>** <checks, decision, uncertainty>
+```
+
 调用方式变化时，同步更新[中文版](finance_mcp/builtin/skills/finance-mcp_zh/SKILL.md)和[英文版](finance_mcp/builtin/skills/finance-mcp/SKILL.md)的 CLI 示例和 MCP 参数对照，两份文件的技能名都是 `finance-mcp`。FlowLLM 另行[按权限生成指南](docs/zh/agents.md)。每个技能目录只保留 `SKILL.md`。在各公开任务的配置里用 `description` 和 `description_zh` 分别写英文和中文说明。在 [default.yaml](finance_mcp/builtin/config/default.yaml) 中，用 `skill.templates` 配置本地版的中英文引言，用 `skill.examples` 配置共用的示例参数。
 
 ## 贡献数据

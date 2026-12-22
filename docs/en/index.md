@@ -7,6 +7,7 @@ A unified financial data infrastructure for AI agents.
 - [Find data](sources.md) Search 301 entries by instrument, provider or API name.
 - [Manage downloads](downloads.md) Schedule updates, inspect missing dates and resume work.
 - [Interpret the data](field-notes.md) Check revisions, time zones and coverage before analysis.
+- [Investigate anomalies](tushare/pitfalls.md) Check identifiers, volume, nulls and conflicts against real cases.
 
 ## Choose a dataset
 

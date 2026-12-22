@@ -33,6 +33,7 @@ To replay the market at 10:05, start with the headlines received by then and che
 
 - **Find the right source.** Search the [301 catalog entries](https://flowllm-ai.github.io/finance-mcp/docs/en/sources/) by instrument, institution or API name. Check update intervals, time zones and access requirements.
 - **Spot gaps.** [Check downloads](https://flowllm-ai.github.io/finance-mcp/docs/en/downloads/) for missing BTC minutes. Resume interrupted Tushare minute downloads using batches that pass validation again.
+- **Turn data issues into automated checks.** Some complete sets of 15-minute bars overstated volume about 100-fold. Finance MCP checks those sessions against daily totals. The [field guide](https://flowllm-ai.github.io/finance-mcp/docs/en/tushare/pitfalls/) documents examples, evidence and limits.
 - **Give agents context.** The bundled [Agent Skill](https://flowllm-ai.github.io/finance-mcp/docs/en/agents/) explains how to query and verify data. The [field notes](https://flowllm-ai.github.io/finance-mcp/docs/en/field-notes/) walk through revisions, trading days and backtest cutoffs.
 
 ## 📰 What’s new

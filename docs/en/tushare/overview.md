@@ -4,7 +4,7 @@
 
 Start with daily bars for one completed A-share session, then choose a view for your question. Use the local trading calendar and security roster for each market.
 
-[Browse 287 APIs](catalog.md) · [Explore the schedule](schedule.md) · [Workspace layout](workspace.md) · [Retention](storage.md)
+[Browse 287 APIs](catalog.md) · [Explore the schedule](schedule.md) · [Workspace layout](workspace.md) · [Retention](storage.md) · [Data pitfalls](pitfalls.md)
 
 ![55 dedicated rules and 232 on-demand APIs](../../figure/tushare-map.svg)
 

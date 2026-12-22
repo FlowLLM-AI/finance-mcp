@@ -1,6 +1,15 @@
-"""Choose the symbols that actually traded during a historical minute session."""
+"""Determine historical minute symbols and their daily volume checks."""
 
+from decimal import Decimal
 from math import isfinite
+
+# T21 in the Tushare field notes. Some archived 15-minute Shanghai volumes
+# are about 100x too large even though all 17 timestamps and prices pass.
+# The native feed now has more precision than old_vol / 100. Re-fetch a
+# mismatching symbol and verify its total, never rescale the saved bars.
+SHANGHAI_VOLUME_DAYS = frozenset(
+    {"20240403", "20240419", "20240426", "20240430", "20240524", "20240531", "20240614"}
+)
 
 # Daily symbol -> (historical symbol, first listing, exclusive end).
 # On 2025-02-14 daily contains both 302132.SZ and 300114.SZ. In contrast,
@@ -54,6 +63,35 @@ FUND_SHARE_CLASSES = {
     "161505.SZ": ("150079.SZ", "20120608", "20140425"),
 }
 QUOTE_FIELDS = ("open", "high", "low", "close", "vol", "amount")
+
+
+def shanghai_volumes(daily, day, codes, *, fund):
+    """Return exact daily share/unit totals for the affected 15-minute series."""
+    targets = {c for c in codes if c.endswith(".SH") and (not fund or c.startswith(("51", "56", "58")))}
+    if not targets:
+        return {}
+    if not {"ts_code", "trade_date", "vol"}.issubset(daily.columns):
+        raise ValueError(f"Missing daily volume fields on {day}")
+    volumes = {}
+    for code, date, lots in daily.select("ts_code", "trade_date", "vol").iter_rows():
+        if code not in targets:
+            continue
+        if (
+            code in volumes
+            or str(date) != day
+            or type(lots) not in (int, float)
+            or not isfinite(lots)
+            or lots < 0
+        ):
+            raise ValueError(f"Invalid daily volume for {code} on {day}")
+        # Avoid floating-point drift for large totals such as 5,593,514.93 lots.
+        units = Decimal(str(lots)) * 100
+        if units != int(units):
+            raise ValueError(f"Fractional daily units for {code} on {day}")
+        volumes[code] = int(units)
+    if volumes.keys() != targets:
+        raise ValueError(f"Missing daily volume on {day}")
+    return volumes
 
 
 def _quotes(daily, day, symbols):

@@ -26,6 +26,9 @@
 .no-match { padding-top:24px }
 .record-body a { display:inline-block; color:var(--link); margin:14px 22px 0 0 }
 .record-body .path { margin-top:8px; font-size:13px; color:var(--muted) }
+.record-notes { display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 18px; margin-top:16px; padding-top:12px; border-top:1px solid var(--border); font-size:14px }
+.record-notes strong { color:var(--muted); font-weight:500 }
+.record-notes a { margin:0 }
 .record-body .code-block { margin-top:12px }
 .record-body pre { white-space:pre-wrap; overflow-wrap:anywhere }
 .record-body .copy-code { width:auto; padding:0 8px }

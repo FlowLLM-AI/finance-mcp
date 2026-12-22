@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from ...components.tushare.aliases import historical_codes
+from ...components.tushare.aliases import SHANGHAI_VOLUME_DAYS, historical_codes, shanghai_volumes
 from ...utils.files import atomic
 
 
@@ -46,6 +46,14 @@ def minute_gaps(frame, day, freq, codes, volumes=None):
 
 def minute_codes(store, market, day, *, details=None):
     """Pin the daily universe and include its revisions in the checkpoint key."""
+    codes, dependency, _ = minute_requirements(store, market, day, None, details)
+    return codes, dependency
+
+
+def minute_requirements(store, market, day, freq, details):
+    """Use the same daily revision for the roster, retry and coverage checks."""
+    if details is None:
+        details = {}
     source = "daily" if market == "a_stock" else "fund_daily"
     daily = store.snapshot([source], day, day)
     frame = daily.table(source, day)
@@ -61,7 +69,17 @@ def minute_codes(store, market, day, *, details=None):
     codes = historical_codes(
         frame, day, codes, fund=market == "a_etf", details=details, fund_symbols=fund_symbols
     )
-    return sorted(codes), dependency
+    volumes = details.get("expected_volume", {})
+    if freq == "15min" and day in SHANGHAI_VOLUME_DAYS:
+        # Keep thousands of daily values out of the metadata and observation log.
+        extra = shanghai_volumes(frame, day, codes, fund=market == "a_etf")
+        volumes = volumes | extra
+        details["shanghai_volume_check"] = {
+            "symbols": len(extra),
+            "source": source,
+            "revision": daily.partitions[source][day],
+        }
+    return sorted(codes), dependency, volumes
 
 
 def minute_coverage(store, market, dataset, day, info):
@@ -71,14 +89,14 @@ def minute_coverage(store, market, dataset, day, info):
     # A valid digest alone missed 184801.SZ in older ETF partitions. Neither
     # the stored row count nor a previous "missing" list pins the roster.
     details = {}
-    codes, _ = minute_codes(store, market, day, details=details)
     freq = dataset.rsplit("_", 1)[1]
+    codes, _, volumes = minute_requirements(store, market, day, freq, details)
     with store.pinned_path(dataset, day, info["revision"]) as path:
         frame = pd.read_parquet(path)
     required = {"ts_code", "trade_time", "freq", "open", "close", "high", "low", "vol", "amount"}
     if not required.issubset(frame.columns) or len(frame) != info["rows"] or frame.ts_code.isna().any():
         raise ValueError("Invalid minute partition")
-    missing = minute_gaps(frame, day, freq, codes, details.get("expected_volume"))
+    missing = minute_gaps(frame, day, freq, codes, volumes)
     unexpected = sorted(set(frame.ts_code) - set(codes))
     return dict(info | details, expected=len(codes), missing=missing, unexpected=unexpected)
 

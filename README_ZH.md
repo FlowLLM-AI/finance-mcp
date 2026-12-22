@@ -33,6 +33,7 @@ Finance MCP 是一个开源金融数据服务。它定时采集财经快讯、�
 
 - **找到合适的数据。** 在[数据目录](https://flowllm-ai.github.io/finance-mcp/docs/zh/sources/)中按标的、机构或接口名搜索 301 项数据与接口，查看更新频率、时间口径和访问条件。
 - **知道哪里缺数据。** [检查下载结果](https://flowllm-ai.github.io/finance-mcp/docs/zh/downloads/)，找出漏掉的 BTC 分钟线。Tushare 历史分钟下载中断后，可以复用已校验的小批次。
+- **把真实的数据问题变成自动检查。** 有些 15 分钟线一根没少，成交量却放大了约 100 倍。Finance MCP 用日线复核这些历史记录，在[避坑手册](https://flowllm-ai.github.io/finance-mcp/docs/zh/tushare/pitfalls/)里记录样本、验证方法和适用范围。
 - **让 Agent 用对数据。** 内置 [Agent Skill](https://flowllm-ai.github.io/finance-mcp/docs/zh/agents/) 说明如何查询和校验。[数据使用经验](https://flowllm-ai.github.io/finance-mcp/docs/zh/field-notes/)用具体案例解释快讯修订、跨日行情和回测时点。
 
 ## 📰 最新动态

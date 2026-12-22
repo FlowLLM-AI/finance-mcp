@@ -12,7 +12,7 @@ from ...components.tushare.component import concat_frames
 from ...utils.files import atomic
 from ...utils.http import ProviderError
 from .base import Batch, MarketStep, partition
-from .minutes import complete_rows, grid, minute_codes, read_batch, save_batch
+from .minutes import complete_rows, grid, minute_requirements, read_batch, save_batch
 from .schedule import calendar, guard, month_end, scheduled_days
 
 
@@ -179,8 +179,9 @@ class Download(MarketStep):
 
     async def minutes(self, spec, day, freq, target, details):
         store = self.tushare.store
-        pending, dependency = await asyncio.to_thread(minute_codes, store, spec.market, day, details=details)
-        volumes = details.get("expected_volume")
+        pending, dependency, volumes = await asyncio.to_thread(
+            minute_requirements, store, spec.market, day, freq, details
+        )
         points = grid(day, freq)
         size = 6000 // len(points)
         checkpoint = store.state(target, day) / "partial"

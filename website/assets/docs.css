@@ -16,6 +16,9 @@ article h1,article h2,article h3,article h4 { line-height:1.24; color:var(--ink)
 article h1 { font-size:clamp(35px,3.5vw,48px); margin:12px 0 24px; letter-spacing:-.046em }
 article h2 { font-size:27px; margin:48px 0 16px; padding-top:31px; border-top:1px solid var(--border); scroll-margin-top:-16px }
 article h3 { font-size:21px; margin:32px 0 12px }
+article[data-page="tushare/pitfalls.md"] h3 + p { margin:6px 0 12px; color:var(--muted); line-height:2 }
+article[data-page="tushare/pitfalls.md"] h3 + p code { color:var(--link); white-space:nowrap }
+article[data-page="tushare/pitfalls.md"] h3:target { border-left:3px solid var(--accent); padding-left:12px }
 article h4 { font-size:18px; margin:22px 0 10px }
 article p { margin:16px 0 }
 article strong { color:var(--ink); font-weight:620 }

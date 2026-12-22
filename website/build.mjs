@@ -51,13 +51,12 @@ for (const lang of ['en', 'zh']) {
   const t = (en, zh) => lang === 'en' ? en : zh
   const home = t('', 'zh/')
   const catalog = records(t)
-  write('data/' + lang + '.json', JSON.stringify(catalog))
   const folder = 'docs/' + lang + '/'
   const files = readdirSync(folder, { recursive: true }).filter(file => file.endsWith('.md')).sort()
   const tabs = [
     ['start', t('Docs', '文档'), ['index.md', 'quickstart.md', 'tools.md', 'api.md']],
     ['guides', t('Data catalog', '数据目录'), ['sources.md', 'field-notes.md', 'news.md', 'calendars.md', 'klines.md', 'commodities.md',
-      ...['overview','catalog','schedule','stocks','etf','indices','hk','us-global','realtime','workspace','storage','limits']
+      ...['overview','pitfalls','catalog','schedule','stocks','etf','indices','hk','us-global','realtime','workspace','storage','limits']
         .map(name => 'tushare/' + name + '.md')]],
     ['reference', t('Downloads', '下载管理'), ['downloads.md', 'configuration.md', 'workspace.md', 'maintenance.md']],
     ['skills', 'Agent Skill', ['agents.md']],
@@ -139,12 +138,31 @@ md.renderer.rules.html_block = (tokens, i) => {
 md.renderer.rules.fence = (tokens, i, options, env) => codeBlock(tokens[i].content, tokens[i].info, env.t)
 md.renderer.rules.table_open = () => '<div class="table-wrap"><table>'
 md.renderer.rules.table_close = () => '</table></div>'
+
+// A case starts with a numbered heading and one line of API names.
+// The same Markdown drives search, the guide and the links on each dataset.
+function indexCase(page, heading, paragraph) {
+  const code = heading.title.match(/^T\d+\b/)?.[0]
+  const apis = paragraph?.children?.filter(c => c.type === 'code_inline').map(c => c.content)
+  if (!code || !apis?.length || new Set(apis).size !== apis.length || page.cases.has(code)) {
+    throw Error('Check case ' + heading.title)
+  }
+  page.cases.set(code, apis)
+  for (const id of apis) {
+    const row = page.catalog.find(r => r.id === id && r.group === 'tushare')
+    if (!row) throw Error('Check API ' + id + ' in ' + code)
+    row.cases ??= []
+    row.cases.push({ title: heading.title, url: 'tushare/pitfalls/#' + heading.id })
+  }
+}
+
 function parse(page) {
   const slugger = new Slugger()
   const tokens = md.parse(page.body, page)
   page.toc = []
   page.anchors = []
   page.examples = {}
+  if (page.key === 'tushare/pitfalls.md') page.cases = new Map()
   page.search = [{ title: page.title, section: '', url: page.url, text: '' }]
   for (const [i, token] of tokens.entries()) {
     if (token.type === 'html_block') {
@@ -161,6 +179,11 @@ function parse(page) {
       const id = slugger.slug(title)
       token.attrSet('id', id)
       page.toc.push({ title, id, tag: token.tag })
+      if (page.cases && token.tag === 'h3') {
+        // heading_open, inline, heading_close, paragraph_open, inline
+        const labels = tokens[i + 3]?.type === 'paragraph_open' && tokens[i + 4]
+        indexCase(page, page.toc.at(-1), labels)
+      }
       page.search.push({ title: page.title, section: title, url: page.url + '#' + id, text: '' })
     }
     for (const child of token.children ?? []) {
@@ -175,10 +198,22 @@ function parse(page) {
   }
   page.article = md.renderer.render(tokens, md.options, page)
   enhance(page)
-  if (page.key === 'sources.md') page.article += explorer(page)
 }
 for (const page of sources.values()) parse(page)
+
+const guides = pages.filter(p => p.cases)
+if (guides.length !== 2) throw Error('Missing Tushare field notes')
+for (const page of guides) {
+  const other = guides.find(p => p.lang !== page.lang)
+  if (JSON.stringify([...page.cases]) !== JSON.stringify([...other.cases])) throw Error('Check translated cases')
+  for (const row of page.catalog.filter(row => row.cases)) {
+    const alternate = other.catalog.find(r => r.id === row.id)
+    row.tags += ' ' + [...row.cases, ...alternate.cases].map(c => c.title).join(' ')
+  }
+  write('data/' + page.lang + '.json', JSON.stringify(page.catalog))
+}
 for (const page of pages) {
+  if (page.key === 'sources.md') page.article += explorer(page)
   const peers = pages.filter(p => p.lang === page.lang)
   const other = pages.find(p => p.lang !== page.lang && p.key === page.key)
   if (!other || other.tab !== page.tab) throw Error('Missing translation for ' + page.file)

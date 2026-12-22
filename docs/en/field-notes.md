@@ -4,6 +4,8 @@
 
 Use these examples to check when a record became visible, whether a series is complete and when you can join datasets. See [Agent Skill](agents.md) for commands.
 
+**Investigating Tushare data?** Use the [case guide](tushare/pitfalls.md) for symbol identity, minutes, revisions and publication delays. Search the [catalog](sources.md) by API or case ID, such as `T06` for volume differences.
+
 ## Which news version was visible?
 
 A 10:00 headline was first saved at 10:03. A correction arrived at 10:09. A 10:05 backtest can only see the first version. Filter by a timezone-aware cutoff, then check `received_at`. If the workspace did not retain that history, report the uncertainty.

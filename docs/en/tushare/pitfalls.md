@@ -1,0 +1,215 @@
+# Tushare data pitfalls
+
+[中文](../../zh/tushare/pitfalls.md)
+
+Check the session and instrument first, then missing rows and fields, then values. These cases were checked against archived data and provider responses on December 21–22, 2026 with Finance MCP 0.2.3. Sessions use the local exchange date. Schedules use Beijing time. Entitlements, request time and archive versions can change the results.
+
+| Symptom | Start here | Decision |
+| --- | --- | --- |
+| Missing or repeated symbol | [Instrument identity](#instrument-identity) | Verify the listing period and share class |
+| Files exist but the backtest has gaps | [Minutes and auctions](#minutes-and-auctions) | Check every slot by symbol, date and frequency |
+| Nulls, unusual prices or revised values | [Fields and versions](#fields-and-versions) | Record the evidence and retain the original |
+| Successful job with no rows | [Publication and coverage](#publication-and-coverage) | Separate holidays, delays, lack of coverage and failed requests |
+| Tables disagree on row counts or symbols | [Cross-table checks](#cross-table-checks) | Verify markets, timestamps, pagination and keys |
+
+> **Check coverage and read the same version.** Substitute a stored partition. Compare `partition.revision` across the two responses and repeat the check if it changed. When `complete=false`, inspect `missing`, `unexpected` and `status` before using the session.
+
+```bash
+finance-mcp tushare_coverage dataset=etf_mins_1min 'partition="20200225"'
+finance-mcp tushare_read dataset=etf_mins_1min 'partition="20200225"' limit=2
+```
+
+## Instrument identity
+
+### T01 Daily and minute symbols disagree
+
+`daily` · `stk_mins` · `stk_mins_1min` · `stock_basic` · `namechange`
+
+On 2016-10-14, daily data uses `601360.SH` while minutes use `601313.SH`. On 2025-02-14, the daily table contains both `302132.SZ` and `300114.SZ`. Joining only on today's code can lose or double-count trades.
+
+**Check** the effective dates, both quotes and the minute symbol. Apply the mapping to the expected roster and retain the original `ts_code`. A matching name or price alone cannot establish identity. See the [dated mappings](../../../finance_mcp/components/tushare/aliases.py).
+
+### T02 Fund conversions, share classes and code variants
+
+`fund_daily` · `etf_basic` · `etf_mins` · `etf_mins_1min`
+
+A conversion can remove a historical listing from the current roster. Samples from 2015-09-30 through 2025-07-07 include `184801.SZ`. On 2024-01-30, daily symbol `1610221.SZ` maps to minute symbol `161022.SZ`. Separately, `150043.SZ` traded before the A shares listed.
+
+**Check** listing dates, quotes and volume. Limit each mapping to verified sessions. Preserve A and B histories independently. Never strip suffixes globally or chain returns across share classes. See [fund minutes](etf.md).
+
+### T03 Money flows contain both old and new codes
+
+`moneyflow` · `daily`
+
+For all 646 flagged dates between 2016-11-29 and 2019-12-13, symbol queries returned both `000043.SZ` and `001914.SZ` with different values. The archive matched the older code.
+
+**Action** Hold the second row until the identity and effective date are clear for this dataset. A mapping verified for minutes cannot establish how to aggregate money flows.
+
+### T04 Exchange suffixes, punctuation and empty symbols
+
+`stk_limit` · `us_daily` · `us_basic` · `hk_fina_indicator` · `us_fina_indicator`
+
+Historical limits contained `900xxx.BJ` where the provider now returns `900xxx.SH`. By contrast, `00013!.HK` and `00013.HK` require separate files. Some US daily rows have null symbols, while the literal ticker `NA` also returns quotes.
+
+**Action** Correct a suffix only if the old key disappeared upstream, the new key is free locally and every other field agrees. Preserve punctuation. Check CSV null parsing and leave unidentified rows unassigned.
+
+## Minutes and auctions
+
+### T05 A valid file can still miss a security
+
+`stk_mins` · `stk_mins_1min` · `etf_mins` · `etf_mins_1min`
+
+A roster change leaves the old checksum intact. The ETF file for 2020-02-25 was readable, yet coverage flagged `184801.SZ`. Stored `missing` metadata can be absent or stale.
+
+**Check** the current full-session roster with `tushare_coverage`. For 1, 5 and 15 minutes require 241, 49 and 17 distinct slots respectively, including 09:30. One duplicate can hide a missing slot. A separate parameterized query cannot prove full-market coverage. See [storage](storage.md).
+
+### T06 All slots present, volume still differs
+
+`daily` · `fund_daily` · `stk_mins` · `etf_mins`
+
+On 2009-01-05, the 49 five-minute bars of `600849.SH` total 4,245,300 shares. The corresponding `601607.SH` daily record has 42,452.76 lots, or 4,245,276 shares. The difference is 24 shares. For `184801.SZ` on 2020-02-25, the difference is 1,100 units.
+
+**Action** For mappings with volume checks, compare the daily lots multiplied by 100 with the sum in shares or units. Precision could explain some small differences, but the cause remains uncertain. Avoid a blanket tolerance, changing the last bar or synthesizing another frequency.
+
+### T07 Daily data without usable minutes
+
+`fund_daily` · `etf_mins_1min` · `stk_mins_1min`
+
+On 2015-01-05, `159001.SZ` had a daily quote and an empty one-minute response for the full session. On 2014-12-22, `600062.SH` returned 241 bars, yet the 09:34 close was below that bar's low.
+
+**Action** Query one symbol and verify timezone, frequency, pagination and bounds. Track empty responses, slot errors and invalid prices separately. Publish only after the original bars pass validation.
+
+### T08 Live recovery and historical bars serve different purposes
+
+`rt_k` · `rt_min` · `rt_min_daily` · `rt_etf_k` · `rt_etf_min` · `rt_etf_min_daily`
+
+A retry of a live snapshot can return a later minute. Fetching a full day for every instrument consumes many requests.
+
+**Action** Pin the session roster, save each snapshot and group gaps by instrument. Use `view=combined` for recovered bars. Zero volume counts as received. Use `view=traded` for symbols with trades through that time. Check historical bars separately after the close. See [live recovery](realtime.md).
+
+### T09 Missing auction quotes
+
+`stk_auction` · `etf_auction` · `suspend_d` · `stock_basic` · `etf_basic`
+
+On 2026-12-21, cross-checking both tables recovered 25 ETFs. The [halt notice](https://www.guosen.com.cn/gs/edu/rights_protection.html?id=000100010001000100020006&parentid=00010001000100010002) listed all eight missing funds. Trading resumed at 10:30 and positive volume first appeared at 10:31. All six missing stocks were on the suspension list.
+
+On 2026-12-22 the nine funds absent from both tables included [eight ETFs](https://cj.sina.com.cn/articles/view/5993531560/1653e08a801901r63y) and [501225.SH](https://fund.eastmoney.com/gonggao/016667%2CAN202612211832954157.html). All announced trading halts until 10:30. All first showed positive volume at 10:31. The similarly halted `159577.SZ` had a row with zero volume and a null price. Distinguish a missing row from zero volume.
+
+**Action** Use `view=classified`, then compare the session roster, suspensions and first trades. Keep unclassified rows and conflicting quotes. Never substitute the first trade for the auction price.
+
+### T21 Some Shanghai 15-minute volumes are about 100 times too high
+
+`stk_mins` · `stk_mins_1min` · `daily` · `etf_mins` · `etf_mins_1min` · `fund_daily`
+
+On 2024-06-14 the archive held all 17 bars for `601328.SH`, totaling 55,935,150,200 shares. Dividing by 100 gives 559,351,502 shares, still nine too many. The daily quote of 5,593,514.93 lots represents **559,351,493 shares**. Keep 09:30 separate and group the remaining 1-minute and 5-minute bars by the ending time of each interval. Both streams agreed in every interval. A fresh native 15-minute query on 2026-12-22 matched them. Dividing by 100 would have miscounted 991 bars across the seven sessions.
+
+**Action** The [check](../../../finance_mcp/components/tushare/aliases.py) covers April 3, 19, 26 and 30, May 24 and 31, and June 14 of 2024. It applies to Shanghai stocks and Shanghai funds with prefixes `51`, `56` or `58`. Downloads, checkpoint reuse and coverage checks require the 15-minute sum to equal daily lots times 100 for the same symbol. Coverage lists mismatches in `missing`. A failed retry preserves the previous file. For an archival repair, verify fresh native bars interval by interval and review turnover separately. Avoid blanket scaling or synthesizing bars.
+
+```bash
+finance-mcp tushare_coverage dataset=stk_mins_15min 'partition="20240614"'
+finance-mcp tushare_coverage dataset=etf_mins_15min 'partition="20240614"'
+```
+
+### T22 A fresh query can lose recorded trades
+
+`stk_mins` · `stk_mins_1min` · `daily`
+
+On 2015-03-05, `000001.SZ` had all 241 one-minute bars but zero volume after 14:30. The archived 15-minute bars totaled 82,860,485 shares, matching the daily quote. New 1-minute, 5-minute and 15-minute queries on 2026-12-22 each returned just 70,922,503 shares.
+
+**Action** Compare timestamps, last positive volume, session totals and the previous revision. Several frequencies may share a gap. Retain the version supported by the daily total and flag finer gaps separately. Never allocate a 15-minute bar across 15 minutes.
+
+## Fields and versions
+
+### T10 Appending rows leaves old nulls in place
+
+`stk_premarket` · `daily` · `stk_limit`
+
+On 2024-05-10, 21 premarket rows lacked the previous close and both price limits. Adding missing symbols left those fields empty.
+
+**Action** Require a value from the premarket endpoint and exact agreement with `daily.pre_close` or the corresponding `stk_limit` price on the same key. Fill only nulls. A later repair cannot establish what was visible before the open.
+
+### T11 Out-of-range closing prices depend on the market
+
+`daily` · `hk_daily` · `hk_daily_adj`
+
+Archived lows exceeded the close for `920489.BJ` on 2014-06-18 and 2014-07-28. Both date and symbol queries changed only the low. For `00022.HK` on 2026-12-21, the provider still returned a close above the high.
+
+**Action** Keep the old revision and compare fields on both requests. Flag the Hong Kong case for review without applying mainland minute rules to it. Never infer highs or lows from opening and closing prices.
+
+### T12 Historical values change on a later request
+
+`cyq_perf` · `etf_share_size` · `daily_basic`
+
+For 2026-12-02 the historical price range, holding costs and profit ratios changed. In the ETF sample only names changed on 2026-08-21, while shares and fund size also differed on 2022-04-21.
+
+**Action** Separate new keys, missing fields, same-key revisions and local-only rows. Check units, adjustments and definitions. Record observation times, revision hashes and input rosters. Backtests need the version available at the time.
+
+### T13 Conflicting values under one key
+
+`us_daily` · `us_daily_adj` · `us_adjfactor` · `us_etf_daily`
+
+A fresh request for 2026-12-17 still showed a conflict for `NVVE`. Different values can remain after removing exact duplicates and rows fully subsumed by a more complete original record.
+
+**Action** Default reads reject flagged conflicts. Use `view=unambiguous` to exclude every row under each conflicting key. Coverage remains incomplete. Use `allow_conflicts=true` only for investigation. Never select the first row arbitrarily. See [duplicate handling](storage.md).
+
+## Publication and coverage
+
+### T14 Different publication dates and delays
+
+`trade_cal` · `margin_detail` · `etf_share_size` · `fina_indicator_vip` · `sw_daily`
+
+The December 18 margin table still lacked one exchange at 08:35 on the next trading day. By 09:05 it covered all three. Financial announcements appeared on Saturday, December 19, while industry bars follow trading sessions.
+
+**Action** Separate trade date, announcement date and receipt time. Check holidays and exchange coverage. A calendar day can have no announcements. The first local observation does not establish a release deadline. See the [schedule](schedule.md).
+
+### T15 Index close without other fields
+
+`index_daily` · `index_dailybasic` · `index_weight` · `index_global`
+
+`000906.SH` had daily prices and weights, yet the indicator response was empty. Early rows for both CSI 300 symbols include close-only observations. Global indices have different latest sessions.
+
+**Action** Check coverage per code and field. Check weights on the latest completed month-end trading session and global indices after each local close. Retain `empty_codes`. Avoid zero fills or carrying values across markets. See [indices](indices.md).
+
+### T16 A listed symbol can have no financial reports
+
+`us_basic` · `hk_basic` · `us_fina_indicator` · `hk_fina_indicator`
+
+The sample returned reports for `AAPL` and `AMD`, but empty responses for `BRK.A` and `BRK.B`. Track symbols with punctuation separately. A single empty response cannot establish why data is unavailable.
+
+**Action** Reconcile the union of the roster and existing filenames. Count successful responses, empty results and failures separately. Keep existing files on empty results. Financial files retain only the current version, so historical availability needs separate evidence.
+
+## Cross-table checks
+
+### T17 More adjustment factors than quotes
+
+`adj_factor` · `daily` · `fund_adj` · `fund_daily` · `hk_adjfactor` · `hk_daily`
+
+On 2026-12-21, mainland stocks, funds and Hong Kong stocks had 5,575, 2,192 and 2,259 quoted symbols. Their factor tables had 5,583, 2,254 and 2,788. Using every factor row as an expected quote would suggest gaps in all three.
+
+**Action** Define the research universe first. Join by market, session and symbol. Count factors only, prices only and matches separately. Check suspensions and listing periods. Never manufacture raw prices from adjustment factors.
+
+### T18 Tables become available at different times
+
+`stock_st` · `adj_factor` · `bak_basic` · `bak_daily` · `stk_factor`
+
+On 2026-12-21 the first 09:00 poll returned neither the ST list nor stock adjustment factors. At 09:05 they had 195 and 5,583 rows respectively. Backup fundamentals were available at 16:00, while backup daily prices and technical factors first appeared in the 19:00 batch.
+
+**Action** Record the first nonempty, first complete and last revised observations per table. On an early empty result, keep the earlier version and show its date. An empty response cannot establish that there are no ST stocks.
+
+### T19 Index directories, industry versions and membership
+
+`etf_index` · `index_classify` · `index_member_all`
+
+The ETF benchmark directory describes indices. In the Shenwan classification sample, 870 rows across two editions had only 641 distinct `index_code` values. The membership table had 5,891 current records without an `out_date`.
+
+**Action** Retain the classification source `src` and level. Check entry and exit dates and the applicable edition when reconstructing past membership. A current member with no exit date has an open interval. Keep these rows.
+
+### T20 Market calendars and paginated rosters
+
+`trade_cal` · `hk_tradecal` · `us_tradecal` · `us_etf_basic`
+
+The calendars checked here show mainland exchanges open on 2026-12-25 and Hong Kong and US markets closed. The US ETF roster had 6,981 symbols. An earlier single-page query returned only 6,000 rows.
+
+**Action** Check the exchange calendar. A US quote arriving the following Beijing morning still belongs to its US session. Finish pagination and check duplicates across pages and the unique symbol count. Keep US ETFs separate from the equity financial roster.
+
+[More field notes](../field-notes.md) · [Contribute a reproducible case](../../../CONTRIBUTING.md)

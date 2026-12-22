@@ -4,7 +4,7 @@
 
 先下载一个已收盘交易日的 A 股日线，再按问题选择读取方式。切换市场时，换用当地的交易日历和证券名单。
 
-[查 287 个接口](catalog.md) · [看执行时间线](schedule.md) · [工作区目录树](workspace.md) · [版本规则](storage.md)
+[查 287 个接口](catalog.md) · [看执行时间线](schedule.md) · [工作区目录树](workspace.md) · [版本规则](storage.md) · [数据避坑手册](pitfalls.md)
 
 ![55 项专用规则与 232 项通用请求](../../figure/tushare-map.svg)
 

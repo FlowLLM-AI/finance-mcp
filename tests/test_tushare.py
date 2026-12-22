@@ -1764,3 +1764,94 @@ async def test_final_gap_fails_job_and_can_recover(app, client, monkeypatch):
     assert (await app.call("tushare_coverage", dataset="rt_min_1500", partition=DAY, view="combined")).answer[
         "complete"
     ]
+
+
+@pytest.mark.parametrize(
+    ("market", "code", "control"),
+    [("a_stock", "601328.SH", "000001.SZ"), ("a_etf", "510300.SH", "501018.SH")],
+)
+async def test_shanghai_15min_retries_native_volume_and_preserves_old_revision(
+    app, client, monkeypatch, market, code, control
+):
+    day = "20240614"
+    fund = market == "a_etf"
+    api = "etf_mins" if fund else "stk_mins"
+    daily = "fund_daily" if fund else "daily"
+    target = api + "_15min"
+    store = client.store
+    if fund:
+        store.publish("etf_basic", "static", pd.DataFrame({"ts_code": [code, control]}))
+    info = store.publish(
+        daily, day, pd.DataFrame([_daily_quote(code, day) | {"vol": 5593514.93}, _daily_quote(control, day)])
+    )
+
+    def bars(symbol, freq, total):
+        frame = pd.DataFrame(
+            {"trade_time": sorted(grid(day, freq)), "freq": freq, **_daily_quote(symbol, day)}
+        )
+        frame["vol"] = 0
+        frame.loc[1, "vol"] = total
+        return frame
+
+    inflated = bars(code, "15min", 55935150200)
+    untouched = bars(control, "15min", 12301)
+    previous = store.publish(target, day, pd.concat([inflated, untouched]))
+    args = {"dataset": target, "partition": day}
+    check = (await app.call("tushare_coverage", **args)).answer
+    assert not check["complete"]
+    assert check["partition"]["missing"] == [code]
+    assert check["partition"]["shanghai_volume_check"] == {
+        "source": daily,
+        "symbols": 1,
+        "revision": info["revision"],
+    }
+    codes, _, checks = minutes.minute_requirements(store, market, day, "15min", {})
+    cached = store.state(target, day) / "partial" / "stale.parquet"
+    minutes.save_batch(cached, [inflated, untouched])
+    assert minutes.read_batch(cached, day, "15min", codes, checks) is None
+    calls = []
+    fixed = False
+
+    async def query(endpoint, params, fields, **kwargs):
+        freq, symbols = params["freq"], params["ts_code"].split(",")
+        if freq == "5min":
+            return pd.concat([bars(c, freq, 1) for c in symbols])
+        calls.append(symbols)
+        if fixed and symbols == [code]:
+            return bars(code, freq, 559351493)
+        return pd.concat([untouched if c == control else inflated for c in symbols])
+
+    monkeypatch.setattr(client, "query", query)
+    request = {"datasets": [api], "day": day}
+    assert not (await app.call("tushare_download", **request)).success
+    assert store.info(target, day)["revision"] == previous["revision"]
+    assert calls == [sorted([code, control]), [code]]
+    fixed = True
+    assert (await app.call("tushare_download", **request)).success
+    assert calls[-1] == [code]
+    assert (await app.call("tushare_coverage", **args)).answer["complete"]
+    result = store.snapshot([target], day, day).table(target, day).to_pandas()
+    assert result.groupby("ts_code").vol.sum().to_dict() == {code: 559351493, control: 12301}
+    assert result.amount.eq(135).all()
+
+
+def test_shanghai_volume_scope_and_daily_evidence(tmp_path):
+    store = Market(tmp_path)
+    day = "20240403"
+    codes = ["510300.SH", "560000.SH", "588000.SH", "501018.SH", "159915.SZ", "184801.SZ"]
+    rows = [_daily_quote(c, day) for c in codes]
+    store.publish("etf_basic", "static", pd.DataFrame({"ts_code": codes[:-1]}))
+    store.publish("fund_daily", day, pd.DataFrame(rows))
+    details = {}
+    _, _, volumes = minutes.minute_requirements(store, "a_etf", day, "15min", details)
+    assert volumes == dict.fromkeys([*codes[:3], codes[-1]], 12300)
+    assert details["expected_volume"] == {"184801.SZ": 12300}
+    for freq in ["1min", "5min"]:
+        assert minutes.minute_requirements(store, "a_etf", day, freq, {})[2] == {"184801.SZ": 12300}
+    store.publish("daily", DAY, pd.DataFrame([_daily_quote(CODE, DAY)]))
+    assert not minutes.minute_requirements(store, "a_stock", DAY, "15min", {})[2]
+    row = _daily_quote(CODE, day)
+    for invalid in [[row, row], [row | {"vol": None}], [row | {"trade_date": DAY}], [row | {"vol": 1.001}]]:
+        store.publish("daily", day, pd.DataFrame(invalid))
+        with pytest.raises(ValueError, match="daily"):
+            minutes.minute_requirements(store, "a_stock", day, "15min", {})
