@@ -1,5 +1,6 @@
 """Read-only checks on complete, literal symbol grids. Never synthesize replacement bars."""
 
+from decimal import Decimal
 from math import isfinite
 
 
@@ -17,7 +18,8 @@ def daily_units(frame, day, codes, overrides):
             or lots < 0
         ):
             raise ValueError(f"Invalid daily volume for {code} on {day}")
-        result[code] = round(lots * 100, 6)
+        # 168666721.80 lots times 100 in binary floats adds 0.000002 phantom units.
+        result[code] = float(Decimal(str(lots)) * 100)
     result.update(overrides)
     if set(result) != codes:
         raise ValueError(f"Missing daily references on {day}")
@@ -56,6 +58,8 @@ def inspect_bars(frame, dataset, expected, strict_volumes, issues):
             }
         )
 
+    if expected is None:
+        return
     totals = frame.groupby("ts_code", sort=True).vol.sum()
     for code, actual in totals.items():
         delta = abs(actual - expected[code])

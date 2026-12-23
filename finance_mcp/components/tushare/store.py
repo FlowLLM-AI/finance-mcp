@@ -234,6 +234,29 @@ class Market:
         return Snapshot(self.root, partitions)
 
 
+def minute_amount(dataset, frame):
+    """Keep minute snapshots stackable even when every turnover in a slot is integral."""
+    import polars as pl
+
+    if "amount" not in frame or source(dataset) not in {
+        "stk_mins",
+        "etf_mins",
+        "stk_mins_1min",
+        "etf_mins_1min",
+        "rt_min",
+        "rt_etf_min",
+        "rt_min_daily",
+        "rt_etf_min_daily",
+    }:
+        return frame
+    # The 14:59 files on 2026-12-23 used Int64 while the rest used Float64.
+    # Reject unsafe casts and leave the raw Parquet and its digest untouched.
+    amount = frame["amount"]
+    if amount.dtype.is_integer() and ((amount.min() or 0) < -(2**53) or (amount.max() or 0) > 2**53):
+        raise ValueError("Minute amount exceeds exact Float64 integer range")
+    return frame.with_columns(pl.col("amount").cast(pl.Float64))
+
+
 class Snapshot(Market):
     """Resolve the pinned revision or fail if retention has expired."""
 
@@ -252,4 +275,4 @@ class Snapshot(Market):
         import polars as pl
 
         with self.pinned_path(dataset, day, self.partitions[dataset][str(day)]) as path:
-            return pl.read_parquet(path, columns=columns)
+            return minute_amount(dataset, pl.read_parquet(path, columns=columns))

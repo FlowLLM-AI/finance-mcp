@@ -19,6 +19,10 @@ Files live under `<workspace_dir>/<resource_dir>/tushare/`. The default resource
 
 Hong Kong and US financial files keep the original `ts_code`. The delisted `00013!.HK` and the later `00013.HK` identify different issuers and use separate files, `00013!.HK.parquet` and `00013.HK.parquet`. Keep embedded markers in US symbols such as `PVILF!AA` too. Pass the original symbol without the file extension when reading.
 
+## Minute turnover types
+
+Python `Snapshot.table()` returns the selected `amount` column as `Float64` in CNY for historical, live and repair minutes for stocks and ETFs. Integers with absolute values above `2**53` raise an error to prevent precision loss. The original Parquet, revision and raw `tushare_read` view stay unchanged. When reading files directly, read each file separately, check the range and cast that column before stacking. See [T32](pitfalls.md).
+
 ## Offline duplicates
 
 Ordinary offline tables collapse identical rows. Dedicated tables also compare rows with the same declared key. A sparse row is removed only if another source row contains every known value plus at least one more. Values from different rows are never combined. General APIs have no declared key and only collapse exact duplicates. Historical minutes and live capture retain their own strict checks.

@@ -218,6 +218,14 @@ Across 577 unpublished partitions, 627 existing symbol, date and frequency combi
 
 **Local trial** For `159939.SZ` on 2015-06-02, a copy received only the volume and turnover from fresh 15-minute bars at 09:30, 09:45, 13:15 and 13:30. Prices stayed unchanged. Volume rose from 5,453,400 to 7,948,300 units and turnover reached CNY 19,695,887.40. Both matched the daily record. The rollback check passed. Even after adding `160123.SZ`, the two funds in T07 were missing, so the partition remained unpublished. Follow the [replay procedure](storage.md) to track edits and additions separately, then check the entire roster again.
 
+### T32 Turnover at 14:59 can have an integer type
+
+`rt_min` · `rt_etf_min` · `fund_daily`
+
+On 2026-12-23, stocks and ETFs each had 241 windows. Both 14:59 files used `Int64` for `amount`. The other 480 used `Float64`. Strict stacking fails across these types. Read each file via a [Python snapshot](storage.md) before stacking. The type difference alone does not indicate bad turnover or require rewriting or downloading files again.
+
+A separate false alarm concerned volume. On 2026-12-22, daily volume for `588170.SH` was 168,666,721.80 lots, or 16,866,672,180 units. Binary floating-point multiplication by 100 added about 0.000002 units. The audit converts lots from decimal text before comparison and still detects a real one-unit discrepancy.
+
 ## Fields and versions
 
 ### T23 A premarket check can pass while resumed and newly listed stocks are missing

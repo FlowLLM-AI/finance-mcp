@@ -46,15 +46,25 @@ jobs:
 
 ## 盘后只读巡检
 
-可在服务器上用系统 cron 单独安排巡检。下例假定服务器使用北京时间，工作日 22:40 运行，在 20:30 分钟下载和 22:00 日线刷新之后。把 Python、行情根目录和报告目录换成部署机绝对路径。先确认数据盘已挂载。报告目录必须在行情根目录之外，建议只允许维护者读取。
+在服务器的系统 cron 中安排[巡检](../../../finance_mcp/steps/tushare/audit.py)，每天北京时间 22:40 运行。周六也要检查美股周五的数据。替换为实际的 Python、行情根目录和报告目录绝对路径。先检查数据盘挂载，报告只允许维护者读取，放在行情根目录之外。巡检只读本地数据，不调用 Tushare、不改行情、不自动补数。
 
 ```cron
-40 22 * * 1-5 /srv/finance/.finance-mcp/current/bin/python -m finance_mcp.steps.tushare.audit --root /srv/finance/.finance-mcp/workspace/resource/tushare --output /srv/finance/.finance-mcp/workspace/minute-audit
+40 22 * * * /srv/finance/.finance-mcp/current/bin/python -m finance_mcp.steps.tushare.audit --root /srv/finance/.finance-mcp/workspace/resource/tushare --output /srv/finance/.finance-mcp/workspace/minute-audit --full
 ```
 
-[巡检程序](../../../finance_mcp/steps/tushare/audit.py)读取本地交易日历。开市时检查当天和前一个交易日，休市时记录 `closed`。可用同一命令追加 `--day 20170330` 单独复查指定日期，单日复查只更新对应日期的报告。巡检不调用行情接口，不消耗下载额度，不改行情或触发补数。
+不带 `--full` 时只查沪深股票和 ETF 历史分钟。加上后，按两地交易日历分别安排以下检查。两边都无需检查时记录 `closed`，一边日历缺失时继续检查另一边。
 
-- 先读 `latest.json` 的执行时间和各日状态，再读 `YYYYMMDD.json` 的 `issues`、分区行数、名单映射与输入版本。每个日期保存最近一次结果。只有所有检查通过且没有提示时才标记 `ok`。
+| 报告 | 检查范围 |
+| --- | --- |
+| `YYYYMMDD.json` | 境内开市日复查当天和上一交易日的 1、5、15 分钟，共 6 个分区 |
+| `premarket/YYYYMMDD.json` | 同两天，结合名单、停复牌、竞价、09:30 和日线检查盘前缺码及无效价格，单列新股与复牌股 |
+| `live/YYYYMMDD.json` | 同两天，原始记录优先，补采只填空缺。按采集名单检查每只证券的 241 个时点、时间与窗口、成交额及日量，保留每个文件的金额类型 |
+| `us/YYYYMMDD.json` | 北京时间前一天是美股交易日时，回看最近 7 个美股交易日的 `us_daily`、`us_etf_daily`、`us_daily_adj` 和 `us_adjfactor`。按记录键区分数值冲突、仅空值互补和完全重复，保留差异字段和原值，不选取其中一行 |
+
+先看 `latest.json` 的时间和状态。每次结果保存在 `runs/<run>/`，包括 `summary.json`。同一检查、日期和问题第一次出现计为 `new`，再次发现计为 `ongoing`。同一美股记录键的冲突字段变化见 `added_fields`、`removed_fields`。复查完整且问题消失才计为 `resolved`，检查不完整时保留为 `unverified`。美股冲突记录整条消失时标记为 `us_missing_key`，原冲突保留待核实。日期移出检查范围后，未结报告仍可在 `outstanding.json` 找到。
+
+追加 `--day 20170330` 可复查这一天，带 `--full` 时也查同一日期的美股开市数据。单日复查更新对应日期、归档与未结清单，保留定时任务的 `latest.json`。仅所有检查通过且没有提示时标记 `ok`。
+
 - `incomplete` 退出码为 2。先看交易日历、参考表、未完成下载、版本变化、缺码、重复或缺失时点、价格格式和严格成交量检查。按历史代码规则核对沪深股票与 ETF，每个代码需要 241、49、17 个唯一时点。缺口与金额提示可以同时出现。
 - `review` 表示有数值提示。日量按手乘 100，普通量差同时超过 50 股或份和日量的 1% 才提示。逐段对照 1 与 5、1 与 15、5 与 15 分钟，一侧为零或量差同时超过 50 和较大一侧的 1% 时提示。按品种和交易所，至少 20 只当日有成交的证券中，某个 15 分钟时段至少 90% 零量时单列，09:30 除外。
 - 金额按 [T29](pitfalls.md) 检查。量额仅一项为零、偏离超过 100 元且超过该根金额 1%、或偏离超过 1 万元均提示，超 100 万元另标。原因可重叠，同一根只记一次金额提示。提示只用于复查，避免从其他频率推算补值。

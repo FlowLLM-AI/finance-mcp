@@ -1,0 +1,178 @@
+"""Additional local checks. Never request new quotes or select a winning duplicate."""
+
+from datetime import datetime
+
+import polars as pl
+
+from ...components.tushare.api import API_REGISTRY
+from ...components.tushare.intraday import daily_units, inspect_bars
+from ...components.tushare.live import live_view
+from ...components.tushare.quality import PREMARKET_INPUTS, inspect_partition
+from ...components.tushare.store import digest
+from ...utils.files import read
+from .minutes import minute_gaps, minute_requirements, slots
+
+US_TABLES = ("us_daily", "us_etf_daily", "us_daily_adj", "us_adjfactor")
+
+
+def premarket(store, day, report):
+    name = "stk_premarket"
+    info = store.info(name, day)
+    if not info or info.get("status"):
+        raise ValueError("No usable premarket partition")
+    report["revisions"][name] = info["revision"]
+    summary, frame = inspect_partition(store, name, day, info, None, set(PREMARKET_INPUTS))
+    if frame["ts_code"].is_duplicated().any():
+        raise ValueError("Repeated premarket symbol")
+    quality = summary["quality"]
+    report["quality"] = quality
+    report["partitions"][name] = {"rows": frame.height, "expected": summary["expected"]}
+    sources = quality["sources"]
+    for ref in ("daily", "suspend_d", "stk_auction", "rt_min_0930"):
+        if ref not in sources:
+            report["issues"].append({"kind": "missing_reference", "dataset": ref})
+    for key in ("missing", "unexpected"):
+        for code in summary[key]:
+            flags = [
+                label
+                for label in ("resumed_missing", "listing_day_missing", "traded_missing")
+                if code in quality[label]
+            ]
+            report["issues"].append(
+                {"kind": "premarket_" + key, "dataset": name, "ts_code": code, "reasons": flags}
+            )
+    for symbol, flags in frame.select("ts_code", "quality_flags").iter_rows():
+        if flags:
+            report["issues"].append(
+                {"kind": "premarket_fields", "dataset": name, "ts_code": symbol, "fields": flags}
+            )
+    for ref, meta in sources.items():
+        dataset = "daily" if ref == "previous_daily" else ref
+        if (store.info(dataset, meta["day"]) or {}).get("revision") != meta["revision"]:
+            report["issues"].append({"kind": "changed_during_audit", "dataset": ref})
+
+
+def us_quotes(store, day, name, report, previous=()):
+    # Only this explicit inspection can see every conflicting row. User reads stay protected.
+    info = store.info(name, day)
+    if not info or info.get("status") not in (None, "conflicted"):
+        raise ValueError("No usable US partition")
+    report["revisions"][name] = info["revision"]
+    with store.pinned_path(name, day, info["revision"]) as path:
+        frame = pl.read_parquet(path)
+    keys = list(API_REGISTRY[name].sort_fields)
+    if (
+        not frame.height
+        or frame.height != info["rows"]
+        or any(frame[k].null_count() for k in keys)
+        or not frame["trade_date"].cast(pl.String).eq(day).all()
+    ):
+        raise ValueError("Invalid US keys, date or row count")
+    # A vanished symbol is not evidence that the supplier fixed the conflicting values.
+    watched = {
+        tuple(row[k] for k in keys)
+        for row in previous
+        if row["dataset"] == name and row["kind"].startswith("us_")
+    }
+    if watched:
+        watched.difference_update(frame.select(keys).iter_rows())
+        for key in sorted(watched):
+            report["issues"].append(
+                {"kind": "us_missing_key", "dataset": name, **dict(zip(keys, key, strict=True))}
+            )
+    repeated = frame.filter(frame.select(keys).is_duplicated())
+    groups = repeated.partition_by(keys)
+    report["partitions"][name] = {"rows": frame.height, "duplicate_keys": len(groups)}
+    for group in groups:
+        identity = group.select(keys).row(0, named=True)
+        different = [k for k in group.columns if group[k].n_unique() > 1]
+        conflicts = [k for k in different if group[k].drop_nulls().n_unique() > 1]
+        issue = {
+            "kind": "us_conflict" if conflicts else "us_complementary" if different else "us_duplicate",
+            "dataset": name,
+            **identity,
+            "rows": group.height,
+            "fields": different,
+            "conflicting_fields": conflicts,
+            "values": {k: group[k].to_list() for k in different},
+        }
+        report["issues"].append(issue)
+    if info.get("status") == "conflicted" and not groups:
+        report["issues"].append({"kind": "conflict_metadata", "dataset": name})
+
+
+def live_minutes(store, day, api, report):
+    universe = store.state(api, day) / "universe.json"
+    before = digest(universe)
+    codes = read(universe, [])
+    if not before or not codes or len(codes) != len(set(codes)):
+        raise ValueError("Missing or repeated live symbols")
+    expected = set(codes)
+    trace = {"amount_types": {}, "revisions": report["revisions"]}
+    info, bars = live_view(store, api, day, slots(1), audit=trace)
+    if info is None or bars is None or digest(universe) != before:
+        raise ValueError("Missing live bars or changed universe")
+    if not {"open", "high", "low", "close", "freq", "vol", "amount", "trade_time"} <= set(bars.columns):
+        raise ValueError("Missing live bar fields")
+    report["partitions"][api] = {
+        "rows": bars.height,
+        "expected": info["expected"],
+        "universe_sha256": before,
+        "amount_types": trace["amount_types"],
+    }
+    # Timestamps and slots must agree, even if a swap would leave the whole grid complete.
+    stamps = (
+        datetime.strptime(day, "%Y%m%d").strftime("%Y-%m-%d ")
+        + pl.col("slot").str.slice(0, 2)
+        + ":"
+        + pl.col("slot").str.slice(2, 2)
+        + ":00"
+    )
+    if bars["trade_time"].null_count() or bars.filter(pl.col("trade_time") != stamps).height:
+        raise ValueError("Live timestamps do not match the scheduled slots")
+    data = bars.to_pandas()
+    bad = set(minute_gaps(data, day, "1min", expected))
+    if bad:
+        missing = set(slots(1))
+        actual = bars.filter(pl.col("ts_code").is_in(bad)).group_by("ts_code").agg(pl.col("slot"))
+        present = dict(actual.iter_rows())
+        for code in sorted(bad):
+            report["issues"].append(
+                {
+                    "kind": "live_grid",
+                    "dataset": api,
+                    "ts_code": code,
+                    "missing": sorted(missing - set(present.get(code, ()))),
+                }
+            )
+        data = data[~data.ts_code.isin(bad)]
+    inspect_bars(data, api, None, {}, report["issues"])
+    fund = api == "rt_etf_min"
+    name = "fund_daily" if fund else "daily"
+    refs = [(name, day), ("etf_basic", "static")] if fund else [(name, day)]
+    for ref, part in refs:
+        meta = store.info(ref, part)
+        if not meta or meta.get("status"):
+            raise ValueError(f"Missing daily reference {ref}")
+        report["revisions"][ref] = meta["revision"]
+    roster, _, strict = minute_requirements(store, "a_etf" if fund else "a_stock", day, "1min", {})
+    if not roster:
+        raise ValueError("Empty daily roster")
+    daily = store.snapshot([name], day, day).table(name, day, columns=["ts_code", "trade_date", "vol"])
+    units = daily_units(daily, day, set(roster), strict)
+    totals = data.groupby("ts_code").vol.sum()
+    for code, volume in units.items():
+        if code in bad or (not volume and code not in expected):
+            continue
+        if code not in expected:
+            report["issues"].append({"kind": "live_missing_code", "dataset": api, "ts_code": code})
+        elif abs(volume - totals[code]) > 0.000001:
+            report["issues"].append(
+                {
+                    "kind": "live_daily_volume",
+                    "dataset": api,
+                    "ts_code": code,
+                    "expected": volume,
+                    "actual": float(totals[code]),
+                }
+            )
