@@ -98,8 +98,7 @@ class MarketDownload(BaseStep):
                 start = min(start, pending[0][0])
             yield start, end
 
-    async def collect(self, series, req, now):
-        scheduled = isinstance(self.settings, MarketDownloadSettings)
+    async def collect(self, series, req, now, *, scheduled):
         base = {"dataset": series.dataset, "symbol": series.symbol}
         results = []
         async with collecting(series.state):
@@ -134,9 +133,8 @@ class MarketDownload(BaseStep):
                         result["latest"] = rows[-1][series.key].isoformat()
                         await asyncio.to_thread(series.mark, start, end, False)
                 except (ProviderError, FlowError, OSError, ValueError) as exc:
-                    code = getattr(exc, "code", "storage_error")
-                    result.update(error=code, retryable=getattr(exc, "retryable", False))
-                    if code == "incomplete_klines":
+                    result.update(collection.failure(exc))
+                    if result["error"] == "incomplete_klines":
                         result["empty_codes"] = [series.symbol]
                     await asyncio.to_thread(series.mark, start, end, True)
                 results.append(result)
@@ -163,9 +161,8 @@ class MarketDownload(BaseStep):
         return results
 
     async def execute(self, ctx):
-        scheduled = isinstance(self.settings, MarketDownloadSettings)
+        req, scheduled = collection.resolve_batch(ctx, self.settings)
         now = collection.clock(ctx)
-        req = self.settings.batch if scheduled else ctx.request
         names = req.datasets
         if scheduled:
             names = [n for n in names if enabled(n)]
@@ -175,7 +172,7 @@ class MarketDownload(BaseStep):
         if names:
             for series in targets(ctx, names, req.symbols, mode="history"):
                 try:
-                    batch = await self.collect(series, req, now)
+                    batch = await self.collect(series, req, now, scheduled=scheduled)
                 except (FlowError, OSError, ValueError) as exc:
                     batch = [
                         {
@@ -191,8 +188,8 @@ class MarketDownload(BaseStep):
         collection.finish(ctx, results)
 
 
-class MarketDownloadSettings(WindowSettings):
-    batch: Batch
+class MarketDownloadSettings(WindowSettings, collection.FixedBatch[Batch]):
+    pass
 
 
 @register("scheduled_market_download")

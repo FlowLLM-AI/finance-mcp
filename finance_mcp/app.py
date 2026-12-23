@@ -1,7 +1,8 @@
 from flowllm import Application, AppSpec, run_cli
 
-from . import components, steps
+from . import components
 from ._version import __version__
+from .steps import market, news, tushare
 
 
 class FinanceMcpApp(Application):
@@ -11,7 +12,7 @@ class FinanceMcpApp(Application):
         "finance_mcp:builtin/config/default.yaml",
         presets={"tushare": "finance_mcp:builtin/config/tushare.yaml"},
     )
-    modules = (components, steps)
+    modules = (components, market, news, tushare)
 
 
 def main():

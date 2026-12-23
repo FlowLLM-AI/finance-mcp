@@ -2,11 +2,25 @@
 
 import json
 from datetime import datetime
+from typing import Generic, TypeVar
 
-from flowllm import FlowError
+from flowllm import FlowError, Request, Settings
 
 from ...utils.dates import SHANGHAI
 from ...utils.files import checked, lock_directory
+
+T = TypeVar("T", bound=Request)
+
+
+class FixedBatch(Settings, Generic[T]):
+    batch: T
+
+
+def resolve_batch(ctx, settings):
+    """A fixed batch also applies at startup and on explicit calls to the internal job."""
+    if isinstance(settings, FixedBatch):
+        return settings.batch, True
+    return ctx.request, False
 
 
 def clock(ctx):
@@ -27,6 +41,10 @@ def observe(root, job, started, result):
         checked(folder, f"{started.date()}.jsonl").open("a", encoding="utf-8") as stream,
     ):
         stream.write(json.dumps(record, ensure_ascii=False) + "\n")
+
+
+def failure(exc):
+    return {"error": getattr(exc, "code", "storage_error"), "retryable": getattr(exc, "retryable", False)}
 
 
 def finish(ctx, results):

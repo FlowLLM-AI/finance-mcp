@@ -4,7 +4,7 @@ import asyncio
 import sqlite3
 from datetime import datetime, time, timedelta
 
-from flowllm import BaseStep, FlowError, Settings, register
+from flowllm import BaseStep, FlowError, register
 from pydantic import Field
 
 from ...components.news import cls, rolling
@@ -55,8 +55,7 @@ class NewsDownload(BaseStep):
         return await cls.download(end=now, recent=await asyncio.to_thread(store.recent))
 
     async def execute(self, ctx):
-        scheduled = isinstance(self.settings, NewsDownloadSettings)
-        req = self.settings.batch if scheduled else ctx.request
+        req, scheduled = collection.resolve_batch(ctx, self.settings)
         now = collection.clock(ctx)
         stores = [archive(ctx, key) for key in dict.fromkeys(req.sources)]
         explicit = bool(req.start or req.days)
@@ -79,19 +78,13 @@ class NewsDownload(BaseStep):
                     batch = await self.download(store, req, now)
                     result.update(await asyncio.to_thread(store.save, batch, manual_range=explicit))
             except (ProviderError, OSError, ValueError, FlowError, sqlite3.Error) as exc:
-                result.update(
-                    error=getattr(exc, "code", "storage_error"), retryable=getattr(exc, "retryable", False)
-                )
+                result.update(collection.failure(exc))
             results.append(result)
             await asyncio.to_thread(collection.observe, store.root, ctx.execution["job"], now, result)
         collection.finish(ctx, results)
 
 
-class NewsDownloadSettings(Settings):
-    batch: NewsBatch
-
-
 @register("scheduled_news_download")
 class ScheduledNewsDownload(NewsDownload):
     input_model = None
-    settings_model = NewsDownloadSettings
+    settings_model = collection.FixedBatch[NewsBatch]

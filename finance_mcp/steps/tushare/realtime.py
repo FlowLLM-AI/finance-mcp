@@ -10,6 +10,7 @@ from ...components.tushare.api import API_REGISTRY
 from ...components.tushare.store import SHANGHAI
 from ...utils.files import atomic, read
 from ...utils.http import ProviderError
+from ..shared import collection
 from .base import Batch, MarketStep, partition
 from .minutes import slots, valid_prices
 from .schedule import calendar
@@ -68,7 +69,7 @@ class Realtime(MarketStep):
     input_model = Batch
 
     async def execute(self, ctx):
-        now = self.clock(ctx)
+        now = collection.clock(ctx)
         req = ctx.request
         self.validate(ctx, req, live=True)
         day = now.strftime("%Y%m%d")
@@ -205,7 +206,7 @@ class ScheduledRealtime(MarketStep):
         return results
 
     async def execute(self, ctx):
-        now = self.clock(ctx)
+        now = collection.clock(ctx)
         if self.skip_unconfigured_schedule(ctx):
             return
         etf = self.settings.market == "a_etf"

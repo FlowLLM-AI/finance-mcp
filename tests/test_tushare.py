@@ -20,7 +20,8 @@ from finance_mcp.components.tushare.aliases import historical_codes
 from finance_mcp.components.tushare.api import API_REGISTRY, CATALOG
 from finance_mcp.components.tushare.fields import DAILY_FIELDS
 from finance_mcp.components.tushare.store import SHANGHAI
-from finance_mcp.steps.tushare import base, download, minutes, schedule
+from finance_mcp.steps.shared import collection
+from finance_mcp.steps.tushare import download, minutes, schedule
 from finance_mcp.steps.tushare.download import validate
 from finance_mcp.steps.tushare.minutes import grid, minute_gaps
 from finance_mcp.steps.tushare.realtime import LiveSettings, ScheduledRealtime
@@ -1270,7 +1271,7 @@ async def test_us_financial_schedule(tmp_path, monkeypatch):
     monkeypatch.setenv("TUSHARE_TOKEN", "synthetic")
     job = "tushare_us_financial_cron"
     now = datetime(2026, 12, 19, 15, 15, tzinfo=SHANGHAI)
-    monkeypatch.setattr(base, "datetime", SimpleNamespace(now=lambda tz: now))
+    monkeypatch.setattr(collection, "clock", lambda ctx: now)
     async with FinanceMcpApp(
         workspace={"root": str(tmp_path)}, schedules={job: {"enabled": True}}
     ) as service:
@@ -1634,7 +1635,7 @@ async def test_scheduled_live_open_only_collects_minutes(tmp_path, monkeypatch, 
     monkeypatch.setenv("TUSHARE_TOKEN", "synthetic")
     now = datetime(2024, 1, 3, 9, 30, 6, tzinfo=SHANGHAI)
     clock = SimpleNamespace(now=lambda tz: now)
-    monkeypatch.setattr(base, "datetime", clock)
+    monkeypatch.setattr(collection, "clock", lambda ctx: now)
     monkeypatch.setattr("finance_mcp.steps.tushare.realtime.datetime", clock)
     job = "tushare_etf_cron" if etf else "tushare_live_cron"
     api = "rt_etf_min" if etf else "rt_min"
@@ -1744,7 +1745,7 @@ async def test_final_gap_fails_job_and_can_recover(app, client, monkeypatch):
     store = client.store
     now = datetime(2024, 1, 3, 15, 5, 1, tzinfo=SHANGHAI)
     clock = SimpleNamespace(now=lambda tz: now)
-    monkeypatch.setattr(base, "datetime", clock)
+    monkeypatch.setattr(collection, "clock", lambda ctx: now)
     monkeypatch.setattr("finance_mcp.steps.tushare.realtime.datetime", clock)
     store.publish("trade_cal", "static", pd.DataFrame({"cal_date": [DAY], "is_open": [1]}))
     atomic(store.state("rt_min", DAY) / "universe.json", [CODE])

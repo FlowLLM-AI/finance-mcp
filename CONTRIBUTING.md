@@ -61,7 +61,7 @@ pip check
 | [Bundled Skill](finance_mcp/builtin/skills/finance-mcp/SKILL.md) | CLI workflows, operational cautions and an MCP example |
 
 1. Follow the [application architecture](docs/en/architecture.md). Define a request model, a stable record key and time boundaries. Keep the network fetch separate from writing files.
-2. Reuse the domain’s existing Steps where possible. For a new operation, register the Step with `@register`, export it through [steps](finance_mcp/steps/__init__.py) and add its job to the defaults. Check the caller’s target before fetching or writing. Decide whether to expose the job on the local service. Enable built-in collection schedules by default. Skip credentialed sources when their keys are missing.
+2. Reuse the domain’s existing Steps where possible. For a new operation, register the Step with `@register`, export it in the domain package’s `__all__` (see [news](finance_mcp/steps/news/__init__.py)) and add its job to the defaults. Check the caller’s target before fetching or writing. Decide whether to expose the job on the local service. Enable built-in collection schedules by default. Skip credentialed sources when their keys are missing.
 3. Cover missing pages, repeated downloads, revisions, invalid ranges and unauthorized targets. Update the [job reference](docs/en/tools.md), source guide and skill together.
 
 ## Run checks

@@ -33,7 +33,7 @@ async def main():
 asyncio.run(main())
 ```
 
-1. [default.yaml](../../finance_mcp/builtin/config/default.yaml) 把 `news_read` 绑定到 `NewsRead`。应用从 [steps](../../finance_mcp/steps/__init__.py) 和 [components](../../finance_mcp/components/__init__.py) 加载导出的实现类。
+1. [default.yaml](../../finance_mcp/builtin/config/default.yaml) 把 `news_read` 绑定到 `NewsRead`。[FinanceMcpApp](../../finance_mcp/app.py) 注册组件和行情、新闻、Tushare 三个模块。FlowLLM 从各模块的 `__all__` 加载 Step。
 2. [NewsRead](../../finance_mcp/steps/news/query.py) 用 `NewsQuery` 校验参数，检查调用者对 `cls` 的权限。读取本地 JSONL 时会锁定目录，只有传入读者名才更新 `cursors.json`。
 3. Step 把包含 `items` 的字典写入 `response.answer`，FlowLLM 再将结果和 `success`、`metadata` 一起返回。
 

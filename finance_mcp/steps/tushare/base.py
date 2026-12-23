@@ -2,7 +2,6 @@
 
 import json
 import os
-from datetime import datetime
 from hashlib import sha256
 from typing import Literal
 
@@ -11,7 +10,7 @@ from pydantic import AwareDatetime, Field
 
 from ...components import Tushare
 from ...components.tushare.api import API_REGISTRY, CATALOG
-from ...components.tushare.store import SHANGHAI, partition_key
+from ...components.tushare.store import partition_key
 
 
 def partition(name, day, params):
@@ -70,10 +69,6 @@ class MarketStep(BaseStep):
                 raise FlowError("invalid_request", f"Unexpected parameters for {name}")
             if CATALOG[name]["live"] != live:
                 raise FlowError("invalid_request", "Wrong collection mode")
-
-    def clock(self, ctx):
-        due = ctx.execution.get("scheduled_at")
-        return datetime.fromisoformat(due).astimezone(SHANGHAI) if due else datetime.now(SHANGHAI)
 
     def finish(self, ctx, results):
         response = ctx.response

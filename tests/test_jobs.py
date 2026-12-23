@@ -126,6 +126,16 @@ async def test_request_language_overrides_config_without_changing_it(tmp_path):
             assert "127.0.0.1" not in guide.answer
 
 
+@pytest.mark.parametrize(
+    "name", ["news_poll_cron", "market_minutes_cron", "market_spot_cron", "tushare_daily_cron"]
+)
+def test_fixed_batches_require_valid_settings(name):
+    job = FinanceMcpApp.plan({}).config.jobs[name].model_dump()
+    job["steps"][0]["settings"]["batch"] = {}
+    with pytest.raises(ValueError, match=rf"jobs\.{name}\.steps\.0\.settings\.batch\."):
+        FinanceMcpApp.plan({"jobs": {name: job}})
+
+
 async def test_default_collection_jobs(app):
     for name in (
         "news_poll_cron",

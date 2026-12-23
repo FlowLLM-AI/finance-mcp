@@ -33,7 +33,7 @@ async def main():
 asyncio.run(main())
 ```
 
-1. [default.yaml](../../finance_mcp/builtin/config/default.yaml) maps `news_read` to `NewsRead`. The application loads classes exported by [steps](../../finance_mcp/steps/__init__.py) and [components](../../finance_mcp/components/__init__.py).
+1. [default.yaml](../../finance_mcp/builtin/config/default.yaml) maps `news_read` to `NewsRead`. [FinanceMcpApp](../../finance_mcp/app.py) registers the components and the market, news and Tushare step packages. FlowLLM discovers each step through its domain’s `__all__`.
 2. [NewsRead](../../finance_mcp/steps/news/query.py) validates `NewsQuery` and checks the caller’s access to `cls`. It reads local JSONL under a directory lock. Only a named consumer updates `cursors.json`.
 3. The Step sets `response.answer` to a dictionary with `items`. FlowLLM returns the result with `success` and `metadata`.
 

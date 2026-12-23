@@ -12,6 +12,7 @@ from ...components.tushare.api import API_REGISTRY, CATALOG
 from ...components.tushare.component import concat_frames
 from ...utils.files import atomic
 from ...utils.http import ProviderError
+from ..shared import collection
 from .base import Batch, MarketStep, partition
 from .minutes import complete_rows, grid, minute_requirements, read_batch, save_batch
 from .schedule import calendar, guard, month_end, scheduled_days
@@ -116,8 +117,9 @@ class Download(MarketStep):
 
     def plan(self, req, now):
         store = self.tushare.store
+        window = self.settings.window
         end = datetime.strptime(req.day, "%Y%m%d") if req.day else now
-        if self.settings.window == "open":
+        if window == "open":
             for day in scheduled_days(store, "open", now, req.days):
                 for name in req.datasets:
                     if name != "margin_detail":
@@ -126,15 +128,11 @@ class Download(MarketStep):
                 for day in scheduled_days(store, "margin", now, 1):
                     yield "margin_detail", day, req.params
             return
-        if self.settings.window:
-            days = scheduled_days(store, self.settings.window, now, req.days)
+        if window:
+            days = scheduled_days(store, window, now, req.days)
         else:
             days = [(end - timedelta(days=i)).strftime("%Y%m%d") for i in range(req.days)]
-        if (
-            days
-            and self.settings.window == "close"
-            and all(API_REGISTRY[n].mode == "mins" for n in req.datasets)
-        ):
+        if days and window == "close" and all(API_REGISTRY[n].mode == "mins" for n in req.datasets):
             # Retain failed dates even when they age out of the two-day refresh.
             for path in sorted(store.checked(".pending").glob("????????")):
                 if path.name.isdigit() and path.name not in days:
@@ -142,20 +140,16 @@ class Download(MarketStep):
         for i, day in enumerate(days):
             for name in req.datasets:
                 spec = API_REGISTRY.get(name)
-                if (
-                    self.settings.window == "close"
-                    and i >= req.days
-                    and not store.checked(".pending", day, name).exists()
-                ):
+                if window == "close" and i >= req.days and not store.checked(".pending", day, name).exists():
                     continue
                 if not spec:
                     yield name, day, req.params
                     continue
                 if i and spec.mode in ("static", "financial"):
                     continue
-                if self.settings.window == "reference" and name == "index_weight":
+                if window == "reference" and name == "index_weight":
                     yield name, month_end(calendar(store), end), {}
-                elif self.settings.window == "reference" and name in ("sw_daily", "fina_indicator_vip"):
+                elif window == "reference" and name in ("sw_daily", "fina_indicator_vip"):
                     for j in range(7):
                         yield name, (end - timedelta(days=j)).strftime("%Y%m%d"), {}
                 elif spec.mode == "financial" and not req.params:
@@ -315,11 +309,10 @@ class Download(MarketStep):
         return await asyncio.to_thread(publish)
 
     async def execute(self, ctx):
-        scheduled = isinstance(self.settings, DownloadSettings)
+        req, scheduled = collection.resolve_batch(ctx, self.settings)
         if scheduled and self.skip_unconfigured_schedule(ctx):
             return
-        now = self.clock(ctx)
-        req = self.settings.batch if scheduled else ctx.request
+        now = collection.clock(ctx)
         self.validate(ctx, req, live=False)
         self.started = now.isoformat()
         self.admit = partial(guard, self.tushare.store) if scheduled else None
@@ -357,8 +350,8 @@ class Download(MarketStep):
         self.finish(ctx, results)
 
 
-class DownloadSettings(WindowSettings):
-    batch: Batch
+class DownloadSettings(WindowSettings, collection.FixedBatch[Batch]):
+    pass
 
 
 @register("scheduled_tushare_download")
