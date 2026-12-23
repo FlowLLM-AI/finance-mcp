@@ -69,6 +69,8 @@ A roster change leaves the old checksum intact. The ETF file for 2020-02-25 was 
 
 On 2009-01-05, the 49 five-minute bars of `600849.SH` total 4,245,300 shares. The corresponding `601607.SH` daily record has 42,452.76 lots, or 4,245,276 shares. The difference is 24 shares. For `184801.SZ` on 2020-02-25, the difference is 1,100 units.
 
+**Testing for rounding** On 2009-10-19, `600849.SH` traded at a single price of CNY 14.74. Divide cumulative turnover in yuan by 14.74, round to the nearest share, then round to the nearest hundred shares. This reproduces the cumulative volumes at all 241, 49 and 17 timestamps in the original 1, 5 and 15 minute series. The daily record shows 864,176 shares and the bars total 864,200. The last one-minute bar has zero volume and turnover. Subtracting 24 shares would make its volume negative. On 2009-10-16 the same stock retained the exact daily total of 857,542 shares at the close. Use this check only for sessions with a single trade price. Keep estimates separate from reported volumes.
+
 **Action** For mappings with volume checks, compare the daily lots multiplied by 100 with the sum in shares or units. Precision could explain some small differences, but the cause remains uncertain. Avoid a blanket tolerance, changing the last bar or synthesizing another frequency.
 
 ### T07 Daily data without usable minutes
@@ -76,6 +78,8 @@ On 2009-01-05, the 49 five-minute bars of `600849.SH` total 4,245,300 shares. Th
 `fund_daily` · `etf_mins_1min` · `stk_mins_1min`
 
 On 2015-01-05, `159001.SZ` had a daily quote and an empty one-minute response for the full session. On 2014-12-22, `600062.SH` returned 241 bars, yet the 09:34 close was below that bar's low.
+
+On 2015-06-02, both `502000.SH` and `502048.SH` had daily quotes with positive volume. Requests for 1, 5 and 15 minute bars returned no rows. The variant `5020001.SH` also returned no daily quote or minute bars that day. An empty response alone cannot establish a suspension or justify removing either fund from the expected roster.
 
 **Action** Query one symbol and verify timezone, frequency, pagination and bounds. Track empty responses, slot errors and invalid prices separately. Publish only after the original bars pass validation.
 
@@ -117,6 +121,32 @@ finance-mcp tushare_coverage dataset=etf_mins_15min 'partition="20240614"'
 On 2015-03-05, `000001.SZ` had all 241 one-minute bars but zero volume after 14:30. The archived 15-minute bars totaled 82,860,485 shares, matching the daily quote. New 1-minute, 5-minute and 15-minute queries on 2026-12-22 each returned just 70,922,503 shares.
 
 **Action** Compare timestamps, last positive volume, session totals and the previous revision. Several frequencies may share a gap. Retain the version supported by the daily total and flag finer gaps separately. Never allocate a 15-minute bar across 15 minutes.
+
+**Check how the close was defined.** On 2015-06-16 the last native bar for `600007.SH` closed at 19.88 at all three frequencies. The daily close and the older 15-minute archive both showed 19.89. [SSE trading rule 4.1.3 in effect at the time](https://www.sse.com.cn/aboutus/mediacenter/hotandd/c/c_20150912_3988782.shtml) used a volume-weighted price over the minute ending at the last trade. A fixed clock interval may cover different trades. Preserve both observations and avoid overwriting the last bar with the daily close. See the [historical minute replay procedure](storage.md).
+
+### T25 Turnover can agree across minute frequencies and still differ from the daily quote
+
+`stk_mins` · `etf_mins` · `daily` · `fund_daily`
+
+On 2010-05-06 the daily turnover of `002399.SZ` was CNY 3,979,548,110.20 after conversion from thousands of yuan. The fresh native 15-minute bars totaled CNY 3,979,548,160, exactly matching the separate 1-minute and 5-minute totals. Converting the daily value in yuan to single precision and reading it back reproduces the CNY 49.80 difference. This is consistent with a precision effect. The provider's internal representation remains unknown.
+
+**Action** The 2026-12-23 review checked price, volume and turnover in each interval before comparing daily totals in decimal arithmetic. Multiply daily turnover by 1,000 and check its precision in yuan, whole units for Shanghai and tenths for Shenzhen in this sample. When every 1-minute amount was a whole yuan value, the minute total had to equal the single-precision conversion exactly or differ from the original daily amount by at most CNY 0.50. For fractional minute amounts the limits were CNY 0.50 in Shanghai and CNY 0.05 in Shenzhen. Another 182 symbol-days fell outside these checks and kept their old values. Preserve native amounts and log the actual differences. These checks only support [replay of this batch](storage.md). Routine downloads have no such tolerance.
+
+### T26 Daily totals can hide inconsistent prices, volumes and turnover within a bar
+
+`stk_mins_1min` · `etf_mins_1min` · `daily` · `fund_daily`
+
+On 2009-01-06, all three minute series for `600849.SH` matched daily turnover. At 14:22 the one-minute low was CNY 7.69 and volume was 98,700 shares. Even at the low, turnover would be at least CNY 759,003. The API returned CNY 757,140, a shortfall of CNY 1,863. A cumulative volume error of 50 shares at each end of the minute cannot explain the gap.
+
+**Check** units first, then test `low × vol ≤ amount ≤ high × vol` for each bar with trades. Record positive turnover at zero volume, amount precision and the size of any discrepancy separately. On 2014-09-16, converting daily volume and turnover to single precision reproduced both minute totals for `184699.SZ` and `184701.SZ`. Individual bars still raised questions. Preserve reported values and avoid assigning a daily discrepancy to a particular bar.
+
+### T27 Check securities already in staging when filling gaps
+
+`etf_mins` · `etf_mins_1min` · `fund_daily`
+
+Across 577 unpublished partitions, 627 existing symbol, date and frequency combinations in 17 partitions differed from daily volume by both more than 50 shares or units and more than 1%. A fresh query returned 606 unchanged results, 4 empty responses and 17 native 15-minute series matching daily volume. Seven passed comparisons across intervals and frequencies. Six of these still showed the issue in T26 at shorter intervals.
+
+**Local trial** For `159939.SZ` on 2015-06-02, a copy received only the volume and turnover from fresh 15-minute bars at 09:30, 09:45, 13:15 and 13:30. Prices stayed unchanged. Volume rose from 5,453,400 to 7,948,300 units and turnover reached CNY 19,695,887.40. Both matched the daily record. The rollback check passed. Even after adding `160123.SZ`, the two funds in T07 were missing, so the partition remained unpublished. Follow the [replay procedure](storage.md) to track edits and additions separately, then check the entire roster again.
 
 ## Fields and versions
 
