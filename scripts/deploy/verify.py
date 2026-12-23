@@ -39,7 +39,7 @@ def check_storage():
 
 
 async def verify(supervisor=None):
-    _, settings, _ = FinanceMcpApp.plan(read_config(Path("config.yaml")), managed=True)
+    settings = FinanceMcpApp.plan(read_config(Path("config.yaml")), managed=True).config
     service = settings.service
     token = os.environ[service.token_env]
     url = service.client_url
@@ -49,11 +49,13 @@ async def verify(supervisor=None):
             if supervisor and not psutil.pid_exists(supervisor):
                 raise RuntimeError("Supervisor exited. Check service.log")
             try:
-                response = await client.post("/health_check", json={})
+                response = await client.post("/jobs/health_check", json={})
                 if response.status_code != 401:
                     raise RuntimeError("Expected unauthenticated health check to return 401")
                 client.headers["Authorization"] = f"Bearer {token}"
-                health = (await client.post("/health_check", json={})).raise_for_status().json()["answer"]
+                health = (
+                    (await client.post("/jobs/health_check", json={})).raise_for_status().json()["answer"]
+                )
                 if health["ready"]:
                     break
             except httpx.TransportError:
@@ -62,11 +64,11 @@ async def verify(supervisor=None):
             if time.monotonic() > deadline:
                 raise RuntimeError("Service is not ready. Check service.log")
             await asyncio.sleep(0.5)
-        version = (await client.post("/version", json={})).raise_for_status().json()["answer"]
+        version = (await client.post("/jobs/version", json={})).raise_for_status().json()["answer"]
         status = json.loads(
             await asyncio.to_thread(
                 subprocess.check_output,
-                [sys.executable, "-m", "finance_mcp", "daemon", "status", "config=config.yaml"],
+                [sys.executable, "-m", "finance_mcp", "daemon", "status", "--config", "config.yaml"],
                 timeout=15,
             )
         )

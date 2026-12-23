@@ -50,6 +50,8 @@ Finance MCP 是一个开源金融数据服务。它定时采集财经快讯、�
 python -m pip install .
 ```
 
+从 0.2.4 升级时，旧环境请保留 `flowllm==0.4.5`。按[升级指南](https://flowllm-ai.github.io/finance-mcp/docs/zh/maintenance/)将 Finance MCP 和 FlowLLM 一起升级至 0.2.5 和 0.4.6。
+
 ### 终端 A · 启动服务并保持运行
 
 默认开启 19 个定时任务。启动后会联网采集并写入 `.finance-mcp/resource/`。配置 `TUSHARE_TOKEN` 后会使用对应账号的额度。缺少上游密钥时跳过依赖它的采集。启动前可先[配置权限和调度](https://flowllm-ai.github.io/finance-mcp/docs/zh/configuration/)。
@@ -122,7 +124,7 @@ finance-mcp news_read source=cls limit=5
 
 ```sh
 curl --json '{"source":"cls","limit":5}' \
-  "${FLOWLLM_URL:-http://127.0.0.1:8080}/news_read"
+  "${FLOWLLM_URL:-http://127.0.0.1:8080}/jobs/news_read"
 ```
 
 **MCP**
@@ -198,7 +200,7 @@ finance-mcp market_coverage dataset=binance_1min symbol=BTCUSDT start=2026-12-15
 若 `answer.complete` 为假，先在 `answer.days` 查看缺口。在服务启动目录执行下面的本地命令向币安补采，再运行上面的检查命令。
 
 ```sh
-finance-mcp start job=market_download 'datasets=["binance_1min"]' start=2026-12-15 end=2026-12-16
+finance-mcp run market_download 'datasets=["binance_1min"]' start=2026-12-15 end=2026-12-16
 ```
 
 查看最近 7 天的北京时间日线，直接读取单独下载的 `binance_daily`。
@@ -251,7 +253,7 @@ finance-mcp tushare_read dataset=daily 'partition="20261218"' 'columns=["ts_code
 
 ### 查看状态与停止
 
-如果服务是你启动的，在原启动目录查看状态或停止服务。自定义工作区时带上相同的 `workspace_dir=…`。
+如果服务是你启动的，在原启动目录查看状态或停止服务。自定义工作区时带上相同的 `workspace.root=…`。
 
 ```sh
 finance-mcp daemon status

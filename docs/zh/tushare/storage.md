@@ -4,7 +4,7 @@
 
 想复现一次计算，先记下数据集、分区和 `revision`。再次比较前确认当时的文件版本还在保留范围内。
 
-文件根目录为 `<workspace_dir>/<resource_dir>/tushare/`。默认资源目录为 `resource`。6 个市场目录和每个接口的具体路径见[接口清单](catalog.md)。
+文件根目录为 `<workspace.root>/<workspace.resource_dir>/tushare/`。默认资源目录为 `resource`。6 个市场目录和每个接口的具体路径见[接口清单](catalog.md)。
 
 [工作区目录树](workspace.md) · [实时分钟与补缺](realtime.md)
 

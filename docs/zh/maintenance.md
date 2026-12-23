@@ -62,7 +62,7 @@ bash scripts/deploy/install.sh
 
 | 文件 | 首次检查 |
 | --- | --- |
-| `config.yaml` | 参考[配置模板](../../scripts/deploy/config.example.yaml)。`resource_dir` 相对于 `workspace_dir`。使用 NAS 时先挂载并检查实际文件系统、权限和剩余空间，避免挂载丢失后写入本地盘。 |
+| `config.yaml` | 参考[配置模板](../../scripts/deploy/config.example.yaml)。`workspace.resource_dir` 相对于 `workspace.root`。使用 NAS 时先挂载并检查实际文件系统、权限和剩余空间，避免挂载丢失后写入本地盘。 |
 | `.env` | 参考[凭据模板](../../scripts/deploy/.env.example)。自动生成 `FLOWLLM_TOKEN`。金银日线需要 `GOLD_API_KEY`。Tushare 在远端配置 `TUSHARE_TOKEN`、可信的 `TUSHARE_BASE_URL` 和匹配额度的 `TUSHARE_RPM`。优先使用 HTTPS。 |
 
 本机的 Tushare 凭据不会自动复制。远端也使用每行一个 `KEY=value` 的格式。脚本不挂载 NAS，不迁移旧数据。先验证一个小分区的下载、覆盖和读取，并按[下载指南](tushare/overview.md)检查定时任务。
@@ -87,6 +87,16 @@ ssh -N -L 127.0.0.1:18080:127.0.0.1:8080 deploy@finance-node
 
 ## 4. 日常维护
 
+### 从 0.2.4 升级到 0.2.5
+
+Finance MCP 0.2.5 使用 FlowLLM 0.4.6 的配置和命令。重建旧环境时请同时指定 `finance-mcp==0.2.4` 和 `flowllm==0.4.5`。FlowLLM 0.4.6 无法加载 0.2.4 的配置。旧版服务仍在运行时，请保留原来的环境和配置，先在独立的 `DEPLOY_ROOT` 安装新版。首次切换不要用新版脚本直接重启旧服务。
+
+1. 参考[配置模板](../../scripts/deploy/config.example.yaml)，将顶层 `workspace_dir` 和 `resource_dir` 移到 `workspace.root` 和 `workspace.resource_dir`。换了启动目录，原来的相对路径就会指向别处。复用数据时请核对实际路径和挂载点。
+2. 将定时任务的开关和时间放到 `schedules.<名称>` 下，按[配置指南](configuration.md)核对角色、令牌和端口。在新版私有目录运行 `current/bin/finance-mcp config check --config config.yaml`。检查不会启动采集。
+3. 等旧服务任务结束，用旧版脚本停服，再用新版脚本执行 `start` 和 `verify`。同一份数据只运行一套采集服务。需要回退时先停新版，再用旧环境和旧配置启动。
+
+### 同版本配置下的维护
+
 在本机执行 `bash scripts/deploy/manage.sh <操作>`。每次只运行一个维护操作。
 
 | 操作 | 何时使用 |
@@ -97,7 +107,7 @@ ssh -N -L 127.0.0.1:18080:127.0.0.1:8080 deploy@finance-node
 | `update` | 在服务运行且任务空闲时升级到最新 `origin/main` |
 | `stop` / `start` | 维护存储前停止，确认挂载恢复后启动 |
 
-升级先构建并检查新环境，再停旧服务。新进程验收通过后才快进代码并切换 `current`。新进程启动失败时会尝试重启旧环境。此操作不回滚数据和配置。遇到失败先检查 `status`、`service.log` 和 `logs/`，核对端口、令牌和挂载。恢复可用配置后重新验收。代码目录有本地改动或分支分叉时，先保留并处理差异。
+升级和重启都会先校验当前配置，校验失败时原服务继续运行。新进程验收通过后才快进代码并切换 `current`。新进程启动失败时会尝试重启旧环境。此操作不回滚数据和配置。遇到失败先检查 `status`、`service.log` 和 `logs/`，核对端口、令牌和挂载。恢复可用配置后重新验收。代码目录有本地改动或分支分叉时，先保留并处理差异。
 
 脚本后台启动进程，不注册开机自启。机器重启后先确认挂载，再运行 `start` 和 `verify`。
 

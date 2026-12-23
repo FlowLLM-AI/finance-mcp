@@ -40,8 +40,9 @@ class Query(Selection):
 
 @register("market_catalog")
 class MarketCatalog(BaseStep):
-    async def execute(self):
-        ctx = self.context
+    supports_targets = True
+
+    async def execute(self, ctx):
         result = {}
         for name, spec in CATALOG.items():
             symbols = [s for s in spec.symbols if allowed(ctx, name, s)]
@@ -51,8 +52,9 @@ class MarketCatalog(BaseStep):
 
 
 class LocalMarket(BaseStep):
-    async def execute(self):
-        ctx = self.context
+    supports_targets = True
+
+    async def execute(self, ctx):
         req = ctx.request
         (series,) = targets(ctx, [req.dataset], [req.symbol])
         latest = None if req.start or req.days else await asyncio.to_thread(series.latest)

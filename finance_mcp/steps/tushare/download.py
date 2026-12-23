@@ -4,8 +4,9 @@ import asyncio
 from datetime import datetime, timedelta
 from functools import partial
 from hashlib import sha256
+from typing import Literal
 
-from flowllm import register
+from flowllm import Settings, register
 
 from ...components.tushare.api import API_REGISTRY, CATALOG
 from ...components.tushare.component import concat_frames
@@ -90,16 +91,33 @@ def _previously_published(store, name, part, column, empty):
     return bool(set(empty).intersection(old[column]))
 
 
+class WindowSettings(Settings):
+    window: (
+        Literal[
+            "reference",
+            "open",
+            "close",
+            "hk_open",
+            "hk_close",
+            "hk_financial",
+            "us_open",
+            "us_close",
+            "us_financial",
+            "global",
+        ]
+        | None
+    ) = None
+
+
 @register("tushare_download")
 class Download(MarketStep):
     input_model = Batch
-    window = None
-    batch = None
+    settings_model = WindowSettings
 
     def plan(self, req, now):
         store = self.tushare.store
         end = datetime.strptime(req.day, "%Y%m%d") if req.day else now
-        if self.window == "open":
+        if self.settings.window == "open":
             for day in scheduled_days(store, "open", now, req.days):
                 for name in req.datasets:
                     if name != "margin_detail":
@@ -108,11 +126,15 @@ class Download(MarketStep):
                 for day in scheduled_days(store, "margin", now, 1):
                     yield "margin_detail", day, req.params
             return
-        if self.window:
-            days = scheduled_days(store, self.window, now, req.days)
+        if self.settings.window:
+            days = scheduled_days(store, self.settings.window, now, req.days)
         else:
             days = [(end - timedelta(days=i)).strftime("%Y%m%d") for i in range(req.days)]
-        if days and self.window == "close" and all(API_REGISTRY[n].mode == "mins" for n in req.datasets):
+        if (
+            days
+            and self.settings.window == "close"
+            and all(API_REGISTRY[n].mode == "mins" for n in req.datasets)
+        ):
             # Retain failed dates even when they age out of the two-day refresh.
             for path in sorted(store.checked(".pending").glob("????????")):
                 if path.name.isdigit() and path.name not in days:
@@ -121,7 +143,7 @@ class Download(MarketStep):
             for name in req.datasets:
                 spec = API_REGISTRY.get(name)
                 if (
-                    self.window == "close"
+                    self.settings.window == "close"
                     and i >= req.days
                     and not store.checked(".pending", day, name).exists()
                 ):
@@ -131,9 +153,9 @@ class Download(MarketStep):
                     continue
                 if i and spec.mode in ("static", "financial"):
                     continue
-                if self.window == "reference" and name == "index_weight":
+                if self.settings.window == "reference" and name == "index_weight":
                     yield name, month_end(calendar(store), end), {}
-                elif self.window == "reference" and name in ("sw_daily", "fina_indicator_vip"):
+                elif self.settings.window == "reference" and name in ("sw_daily", "fina_indicator_vip"):
                     for j in range(7):
                         yield name, (end - timedelta(days=j)).strftime("%Y%m%d"), {}
                 elif spec.mode == "financial" and not req.params:
@@ -292,14 +314,15 @@ class Download(MarketStep):
 
         return await asyncio.to_thread(publish)
 
-    async def execute(self):
-        if self.batch and self.skip_unconfigured_schedule():
+    async def execute(self, ctx):
+        scheduled = isinstance(self.settings, DownloadSettings)
+        if scheduled and self.skip_unconfigured_schedule(ctx):
             return
-        now = self.clock()
-        req = Batch.model_validate(self.batch) if self.batch else self.context.request
-        self.validate(req, live=False)
+        now = self.clock(ctx)
+        req = self.settings.batch if scheduled else ctx.request
+        self.validate(ctx, req, live=False)
         self.started = now.isoformat()
-        self.admit = partial(guard, self.tushare.store) if self.batch else None
+        self.admit = partial(guard, self.tushare.store) if scheduled else None
         results = []
         store = self.tushare.store
         # Planning reads calendars and snapshots lazily, including data from earlier steps.
@@ -311,7 +334,9 @@ class Download(MarketStep):
             if spec and spec.mode == "mins" and not params:
                 freqs = ["1min"] if name.endswith("_1min") else ["5min", "15min"]
             pending = (
-                store.checked(".pending", day, name) if self.window and spec and spec.mode == "mins" else None
+                store.checked(".pending", day, name)
+                if self.settings.window and spec and spec.mode == "mins"
+                else None
             )
             if pending:
                 await asyncio.to_thread(atomic, pending, {"started": self.started})
@@ -329,4 +354,14 @@ class Download(MarketStep):
                 pending.unlink(missing_ok=True)
                 if not any(pending.parent.iterdir()):
                     pending.parent.rmdir()
-        self.finish(results)
+        self.finish(ctx, results)
+
+
+class DownloadSettings(WindowSettings):
+    batch: Batch
+
+
+@register("scheduled_tushare_download")
+class ScheduledDownload(Download):
+    input_model = None
+    settings_model = DownloadSettings

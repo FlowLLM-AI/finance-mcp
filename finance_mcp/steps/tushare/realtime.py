@@ -2,8 +2,9 @@
 
 import asyncio
 from datetime import datetime
+from typing import Literal
 
-from flowllm import FlowError, register
+from flowllm import FlowError, Settings, register
 
 from ...components.tushare.api import API_REGISTRY
 from ...components.tushare.store import SHANGHAI
@@ -65,14 +66,11 @@ def valid(frame, now, codes):
 @register("tushare_realtime")
 class Realtime(MarketStep):
     input_model = Batch
-    market = None
 
-    async def download(self, name, args):
-        return await self.tushare.query(name, args, API_REGISTRY[name].request_fields)
-
-    async def direct(self, now):
-        req = self.context.request
-        self.validate(req, live=True)
+    async def execute(self, ctx):
+        now = self.clock(ctx)
+        req = ctx.request
+        self.validate(ctx, req, live=True)
         day = now.strftime("%Y%m%d")
         if req.days != 1 or req.day not in (None, day):
             raise FlowError("invalid_request", "Live requests must use today")
@@ -90,7 +88,19 @@ class Realtime(MarketStep):
                     )
             except (ValueError, ProviderError, KeyError) as exc:
                 results.append({"dataset": name, "error": str(exc)})
-        self.finish(results)
+        self.finish(ctx, results)
+
+
+class LiveSettings(Settings):
+    market: Literal["a_stock", "a_etf"]
+
+
+@register("scheduled_tushare_realtime")
+class ScheduledRealtime(MarketStep):
+    settings_model = LiveSettings
+
+    async def download(self, name, args):
+        return await self.tushare.query(name, args, API_REGISTRY[name].request_fields)
 
     async def bars(self, api, symbols, deadline):
         remaining = (deadline - datetime.now(SHANGHAI)).total_seconds()
@@ -188,23 +198,20 @@ class Realtime(MarketStep):
                     "remaining": remaining,
                     "missing": sorted(set().union(*gaps.values())),
                     **({"error": f"{remaining} minute records still missing"} if remaining else {}),
-                    "halted": sorted(suspended(store, self.day)) if self.market == "a_stock" else [],
+                    "halted": sorted(suspended(store, self.day)) if self.settings.market == "a_stock" else [],
                 }
             )
         await asyncio.to_thread(atomic, path, {k: sorted(v) for k, v in gaps.items()})
         return results
 
-    async def execute(self):
-        now = self.clock()
-        if not self.market:
-            await self.direct(now)
+    async def execute(self, ctx):
+        now = self.clock(ctx)
+        if self.skip_unconfigured_schedule(ctx):
             return
-        if self.skip_unconfigured_schedule():
-            return
-        etf = self.market == "a_etf"
+        etf = self.settings.market == "a_etf"
         prefix = "rt_etf" if etf else "rt"
         for suffix in ("_min", "_min_daily"):
-            self.check(prefix + suffix)
+            self.check(ctx, prefix + suffix)
         self.day = now.strftime("%Y%m%d")
         slot = now.strftime("%H%M")
         store = self.tushare.store
@@ -220,7 +227,7 @@ class Realtime(MarketStep):
         if not codes:
             raise ValueError("Empty live universe")
         if slot == "0900":
-            self.finish([{"market": self.market, "day": self.day, "expected": len(codes)}])
+            self.finish(ctx, [{"market": self.settings.market, "day": self.day, "expected": len(codes)}])
             return
         if not roster.exists():
             atomic(roster, codes)
@@ -241,4 +248,4 @@ class Realtime(MarketStep):
                 results.extend(batch)
         for result in results:
             await asyncio.to_thread(store.observe, now.isoformat(), result)
-        self.finish(results)
+        self.finish(ctx, results)

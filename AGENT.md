@@ -37,7 +37,7 @@ Share the [market catalog](finance_mcp/components/market/catalog.json) and [news
 
 ## Preserve download and read semantics
 
-- Use explicit request models. Validate targets and caller permissions before I/O. Reuse the same download Step for direct Jobs, `init_steps` and `cron_steps`. Keep built-in schedules enabled and skip credential-dependent collection when credentials are missing. Test access with and without tokens.
+- Use explicit request models. Validate targets and caller permissions before I/O. Share download logic across direct Jobs and scheduled Steps. Declare timing and optional `init_job` in `schedules` and validate fixed batches with Step settings. Keep built-in schedules enabled and skip credential-dependent collection when credentials are missing. Test access with and without tokens.
 - In a download Step, let `execute()` coordinate the operation and `download()` call provider code. Use [file helpers](finance_mcp/utils/files.py) for locking and atomic replacement. Count overlapping records separately from new records.
 - Preserve CLS IDs and row positions across edits. Only named consumers advance a stored daily cursor. Keep open Binance bars out of history. Partition minutes by UTC day and use Beijing time for official daily bars.
 - Publish validated Tushare partitions before updating the current revision. Keep [snapshot reads](docs/en/data.md) independent of FlowLLM startup and HTTP clients.

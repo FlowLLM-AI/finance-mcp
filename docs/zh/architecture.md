@@ -4,7 +4,7 @@
 
 从上游响应追到本地读取，先确定谁负责调度和存储。服务模式和嵌入模式复用取数函数，数据归各自的应用管理。
 
-[FinanceMcpApp](../../finance_mcp/app.py) 负责组装 FlowLLM 应用。运行 `finance-mcp start` 后，远程 CLI、HTTP 和 MCP 共用服务端工作区。Python SDK 和 `start job=…` 在当前进程执行。四种入口都由 Job 定义工作内容，再由 Step 校验参数并读写数据。
+[FinanceMcpApp](../../finance_mcp/app.py) 负责组装 FlowLLM 应用。运行 `finance-mcp start` 后，远程 CLI、HTTP 和 MCP 共用服务端工作区。Python SDK 和 `run …` 在当前进程执行。四种入口都由 Job 定义工作内容，再由 Step 校验参数并读写数据。
 
 ## 谁负责存储？
 
@@ -44,7 +44,7 @@ asyncio.run(main())
 | `news_download`、`news_poll_cron` | [NewsDownload](../../finance_mcp/steps/news/download.py) | 按北京时间收到日期追加版本 |
 | `market_download`、`market_minutes_cron` | [MarketDownload](../../finance_mcp/steps/market/download.py) | 日线按年、分钟线按 UTC 日保存 Parquet |
 
-定时任务在启动时和每次触发时复用下载 Step。`download()` 通过 [HTTP 工具](../../finance_mcp/utils/http.py)把数据取到内存。`execute()` 检查目标权限、决定时间范围，调用[文件工具](../../finance_mcp/utils/files.py)加目录锁并原子替换文件。
+`schedules` 声明时间、触发的 `job` 和可选的启动任务 `init_job`。内部任务从 `steps[].settings.batch` 校验固定批次，远程任务校验调用参数，两者共用采集逻辑。`download()` 通过 [HTTP 工具](../../finance_mcp/utils/http.py)把数据取到内存。`execute()` 检查目标权限、决定时间范围，调用[文件工具](../../finance_mcp/utils/files.py)加目录锁并原子替换文件。
 
 每次原子替换只涉及一个文件。长区间 K 线按每批最多 7 天保存。中途打断后，可再次下载同一固定区间，写入时会和已有记录合并。
 

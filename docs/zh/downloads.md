@@ -26,7 +26,7 @@ finance-mcp market_coverage dataset=binance_1min symbol=BTCUSDT start=2026-12-15
 查看 `answer.days` 和 `answer.complete`。完整一天应有 1,440 个不同的已收盘分钟。确有缺口时，在服务启动目录使用同一个工作区执行以下命令。这一步会请求币安。
 
 ```sh
-finance-mcp start job=market_download 'datasets=["binance_1min"]' start=2026-12-15 end=2026-12-16
+finance-mcp run market_download 'datasets=["binance_1min"]' start=2026-12-15 end=2026-12-16
 ```
 
 再次运行第一条检查命令。`rows` 包含重叠的记录，`inserted` 才是新增行数。北京时间 08:10 还会按北京时间的昨日范围核对官方日线。

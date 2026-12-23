@@ -55,7 +55,7 @@ def test_private_settings_are_preserved_and_permissions_checked(remote, tmp_path
     monkeypatch.setenv("TUSHARE_TOKEN", "inherited")
     monkeypatch.setenv("GOLD_API_KEY", "inherited")
     config = tmp_path / "config.yaml"
-    config.write_text("workspace_dir: custom\n")
+    config.write_text("workspace: {root: custom}\n")
     remote.initialize(tmp_path)
     settings = tmp_path / ".env"
     settings.chmod(0o600)
@@ -66,19 +66,28 @@ def test_private_settings_are_preserved_and_permissions_checked(remote, tmp_path
     settings.write_text(settings.read_text() + "GOLD_API_KEY=private\n")
     assert remote.environment()["GOLD_API_KEY"] == "private"
     remote.initialize(tmp_path)
-    assert config.read_text() == "workspace_dir: custom\n"
+    assert config.read_text() == "workspace: {root: custom}\n"
     assert remote.environment()["FLOWLLM_TOKEN"] == token
     settings.chmod(0o644)
     with pytest.raises(ValueError, match="chmod 600"):
         remote.environment()
 
 
-@pytest.mark.parametrize("failure", ["startup", "merge"])
-def test_failed_candidate_restarts_previous_release(remote, tmp_path, monkeypatch, failure):
-    old, new = tmp_path / "old", tmp_path / "new"
+@pytest.mark.parametrize("failure", ["config", "startup", "merge"])
+def test_failed_candidate_preserves_previous_release(remote, tmp_path, monkeypatch, failure):
+    old, new = tmp_path / "old", tmp_path / "releases/new"
+    new.mkdir(parents=True)
+    (new / ".ready").touch()
     current = Path("current")
     current.symlink_to(old)
     calls = []
+
+    def cli(python, *args, **kwargs):
+        assert python == new / "bin/python"
+        assert args == ("config", "check")
+        assert not calls
+        if failure == "config":
+            raise RuntimeError("invalid config")
 
     def start(python):
         calls.append(python)
@@ -99,16 +108,37 @@ def test_failed_candidate_restarts_previous_release(remote, tmp_path, monkeypatc
         return replies.get(args, "")
 
     monkeypatch.setattr(remote, "git", git)
-    monkeypatch.setattr(remote, "build", lambda *_: new)
+    monkeypatch.setattr(remote, "cli", cli)
     monkeypatch.setattr(remote, "environment", dict)
     monkeypatch.setattr(remote, "stop", calls.append)
     monkeypatch.setattr(remote, "start", start)
-    with pytest.raises(RuntimeError, match="unhealthy" if failure == "startup" else "merge failed"):
+    errors = {"config": "invalid config", "startup": "unhealthy", "merge": "merge failed"}
+    with pytest.raises(RuntimeError, match=errors[failure]):
         remote.deploy(tmp_path, update=True)
-    candidate = [new / "bin/python"] * (1 if failure == "startup" else 2)
-    assert calls == [current / "bin/python", *candidate, current / "bin/python"]
+    if failure == "config":
+        assert not calls
+    else:
+        candidate = [new / "bin/python"] * (1 if failure == "startup" else 2)
+        assert calls == [current / "bin/python", *candidate, current / "bin/python"]
     assert current.resolve() == old
     assert not Path("current.next").is_symlink()
+
+
+def test_restart_checks_config_before_stopping(remote, tmp_path, monkeypatch):
+    python = tmp_path / ".finance-mcp/current/bin/python"
+    python.parent.mkdir(parents=True)
+    python.touch()
+
+    def cli(executable, *args, **kwargs):
+        assert executable == python
+        assert args == ("config", "check")
+        raise RuntimeError("invalid config")
+
+    monkeypatch.setattr(remote.os, "umask", lambda _: None)
+    monkeypatch.setattr(remote, "cli", cli)
+    monkeypatch.setattr(remote, "stop", lambda _: pytest.fail("stopped a running service"))
+    with pytest.raises(RuntimeError, match="invalid config"):
+        remote.main("restart", str(tmp_path))
 
 
 def test_deployment_storage_probe(monkeypatch):

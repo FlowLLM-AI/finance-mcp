@@ -4,7 +4,7 @@
 
 To reproduce a calculation, record the dataset, partition and `revision`. Confirm that exact version is still retained before comparing results.
 
-Files live under `<workspace_dir>/<resource_dir>/tushare/`. The default resource directory is `resource`. The [catalog](catalog.md) lists all six markets and paths.
+Files live under `<workspace.root>/<workspace.resource_dir>/tushare/`. The default resource directory is `resource`. The [catalog](catalog.md) lists all six markets and paths.
 
 [Workspace layout](workspace.md) · [Live minutes and repair](realtime.md)
 

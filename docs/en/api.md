@@ -12,7 +12,7 @@ finance-mcp start
 
 In **terminal B**, call `news_read` via CLI, MCP or HTTP to read articles saved on the server. The default address is `http://127.0.0.1:8080` and local calls need no token. For a custom address or authentication, follow the [quickstart](quickstart.md) to set `FLOWLLM_URL` and `FLOWLLM_TOKEN`. The Python SDK can read local files on its own.
 
-In a new workspace, `answer.items` is `[]`. To see article text, run `finance-mcp start job=news_download 'sources=["cls"]'` first. Omit `consumer` to repeat a query without advancing a cursor.
+In a new workspace, `answer.items` is `[]`. To see article text, run `finance-mcp run news_download 'sources=["cls"]'` first. Omit `consumer` to repeat a query without advancing a cursor.
 
 ## CLI
 
@@ -50,23 +50,23 @@ asyncio.run(main())
 
 ## HTTP
 
-POST a JSON object to `/<job>`. Include only job arguments in the body.
+POST a JSON object to `/jobs/<job>`. Include only job arguments in the body.
 
 <!-- example http -->
 
 ```sh
 # Default local service
-curl --json '{"source":"cls","limit":5}' "${FLOWLLM_URL:-http://127.0.0.1:8080}/news_read"
+curl --json '{"source":"cls","limit":5}' "${FLOWLLM_URL:-http://127.0.0.1:8080}/jobs/news_read"
 
 # For authenticated services, use this command instead
-# curl -H "Authorization: Bearer $FLOWLLM_TOKEN" --json '{"source":"cls","limit":5}' "${FLOWLLM_URL:-http://127.0.0.1:8080}/news_read"
+# curl -H "Authorization: Bearer $FLOWLLM_TOKEN" --json '{"source":"cls","limit":5}' "${FLOWLLM_URL:-http://127.0.0.1:8080}/jobs/news_read"
 ```
 
 For authenticated calls, add `-H "Authorization: Bearer $FLOWLLM_TOKEN"` to curl. Check `success` first. Read `answer.items` on success or `metadata.error.code` on failure.
 
 ## Python SDK
 
-The SDK creates the app in the current Python process. It needs no server, port or token. It reads `.finance-mcp/` in the current directory. On the same machine you can point `FinanceMcpApp(workspace_dir="/absolute/path/to/.finance-mcp")` at the same files.
+The SDK creates the app in the current Python process. It needs no server, port or token. It reads `.finance-mcp/` in the current directory. On the same machine you can point `FinanceMcpApp(workspace={"root": "/absolute/path/to/.finance-mcp"})` at the same files.
 
 <!-- example sdk -->
 

@@ -63,14 +63,18 @@ def environment():
 
 
 def cli(python, *args, **kwargs):
-    return run(python, "-m", "finance_mcp", *args, "config=config.yaml", env=environment(), **kwargs)
+    return run(python, "-m", "finance_mcp", *args, "--config", "config.yaml", env=environment(), **kwargs)
+
+
+def check_config(python):
+    cli(python, "config", "check", stdout=subprocess.DEVNULL)
 
 
 def stop(python):
     cli(python, "daemon", "stop", stdout=subprocess.DEVNULL)
     for _ in range(90):
         if subprocess.call(
-            [python, "-m", "finance_mcp", "daemon", "status", "config=config.yaml"],
+            [python, "-m", "finance_mcp", "daemon", "status", "--config", "config.yaml"],
             env=environment(),
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
@@ -87,7 +91,7 @@ def verify(python):
 def start(python):
     with Path("service.log").open("a") as log:
         process = subprocess.Popen(
-            [python, "-m", "finance_mcp", "start", "config=config.yaml"],
+            [python, "-m", "finance_mcp", "start", "--config", "config.yaml"],
             env=environment(),
             stdin=subprocess.DEVNULL,
             stdout=log,
@@ -135,7 +139,6 @@ def build(code, revision):
                     run(python, "-m", "pip", "check")
             finally:
                 git(code, "worktree", "remove", "--force", str(source))
-        cli(python, "start", "job=version", stdout=subprocess.DEVNULL)
         (target / ".ready").touch()
         return target
     except BaseException:
@@ -168,6 +171,8 @@ def deploy(code, update):
         initialize(Path.cwd())
     environment()
     release = build(code, revision)
+    # A cached environment can outlive changes to the private deployment settings.
+    check_config(release / "bin/python")
     if link.resolve() == release:
         verify(release / "bin/python")
         return
@@ -234,6 +239,8 @@ def main(action, root):
         elif action == "verify":
             verify(python)
         elif action in {"start", "restart", "stop"}:
+            if action == "restart":
+                check_config(python)
             if action != "start":
                 stop(python)
             if action != "stop":

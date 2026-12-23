@@ -10,8 +10,9 @@ from .base import NewsQuery, allowed, archive
 
 @register("news_catalog")
 class NewsCatalog(BaseStep):
-    async def execute(self):
-        ctx = self.context
+    supports_targets = True
+
+    async def execute(self, ctx):
         ctx.response.answer = {
             key: {
                 "interval_minutes": spec["interval_minutes"],
@@ -27,8 +28,8 @@ class NewsCatalog(BaseStep):
 
 @register("news_read")
 class NewsRead(BaseStep):
+    supports_targets = True
     input_model = NewsQuery
 
-    async def execute(self):
-        ctx = self.context
+    async def execute(self, ctx):
         ctx.response.answer = await asyncio.to_thread(archive(ctx, ctx.request.source).query, ctx.request)

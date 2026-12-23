@@ -57,7 +57,7 @@ function downloads(page,link) {
         <a class="more" href="${link('klines.md')}">${t('Read the BTC guide','查看 BTC 校验规则')} ${icon('arrow')}</a>
       </div>
       ${codeBlock('finance-mcp market_coverage dataset=binance_1min symbol=BTCUSDT start=2026-12-15 end=2026-12-16','sh',t,t('01 / Check a saved day','01 / 检查本地分区'))}
-      ${codeBlock(`finance-mcp start job=market_download 'datasets=["binance_1min"]' start=2026-12-15 end=2026-12-16`,'sh',t,t('02 / Optional network download','02 / 按需联网补采'))}
+      ${codeBlock(`finance-mcp run market_download 'datasets=["binance_1min"]' start=2026-12-15 end=2026-12-16`,'sh',t,t('02 / Optional network download','02 / 按需联网补采'))}
     </div>
   </div></section>`
 }

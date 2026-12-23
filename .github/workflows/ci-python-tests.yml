@@ -113,9 +113,9 @@ jobs:
         working-directory: ${{ runner.temp }}
         run: |
           python -m pip check
-          finance-mcp start job=version
-          finance-mcp start job=build_skill --output skills/finance-mcp/SKILL.md
-          finance-mcp start job=build_skill language=zh --output skills-zh/finance-mcp/SKILL.md
+          finance-mcp run version
+          finance-mcp run build_skill --output skills/finance-mcp/SKILL.md
+          finance-mcp run build_skill language=zh --output skills-zh/finance-mcp/SKILL.md
           test -s skills/finance-mcp/SKILL.md
           test -s skills-zh/finance-mcp/SKILL.md
           python -I "$GITHUB_WORKSPACE/.github/scripts/check_installation.py"

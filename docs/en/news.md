@@ -8,7 +8,7 @@ Run in the same workspace. The catalog lists authorized sources, precision, last
 
 ```sh
 finance-mcp news_catalog
-finance-mcp start job=news_download 'sources=["cls","fed","nbs","nbs_calendar"]'
+finance-mcp run news_download 'sources=["cls","fed","nbs","nbs_calendar"]'
 finance-mcp news_read source=cls limit=5
 finance-mcp news_read source=nbs_calendar scheduled_day=2026-12-15
 ```

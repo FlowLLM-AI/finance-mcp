@@ -9,11 +9,11 @@ const catalog = yaml(read('finance_mcp/components/tushare/catalog.yaml'))
 const preset = yaml(read('finance_mcp/builtin/config/tushare.yaml'), {merge: true})
 const rows = parse(read('docs/data/tushare.csv'), {from_line: 2})
 export const groups = schedule()
-const jobs = Object.values(preset.jobs).filter(job => job.backend === 'cron' && job.enabled)
-const steps = jobs.flatMap(job => job.cron_steps)
+const jobs = Object.values(preset.schedules).filter(timer => timer.enabled !== false)
+const steps = jobs.flatMap(timer => preset.jobs[timer.job].steps.map(step => step.settings))
 const scheduled = new Set(steps.flatMap(step => step.batch?.datasets ?? []))
-const realtime = new Set(steps.filter(step => step.backend === 'tushare_realtime').map(step => step.market))
-if (jobs.length !== 13) throw Error('Check Tushare default schedules')
+const realtime = new Set(steps.filter(step => step.market).map(step => step.market))
+if (jobs.length !== 13 || jobs.some(timer => timer.timezone !== "Asia/Shanghai")) throw Error('Check Tushare default schedules')
 export const entries = rows.map(row => {
   const [id, name, , , , , group, , market, path, purpose, endpoint, live, , , params, , category] = row
   const api = catalog[name]

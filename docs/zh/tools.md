@@ -4,7 +4,7 @@
 
 先按操作选任务。查目录看定义，读取用本地数据，下载会访问上游。失败后先看[下载管理](downloads.md)，再决定是否重试。
 
-用 `finance-mcp help` 查看当前身份的[可用任务](api.md)。远程下载、实时请求和 Tushare 分区查询需鉴权。本地单次执行使用 `finance-mcp start job=…`。
+用 `finance-mcp help` 查看当前身份的[可用任务](api.md)。远程下载、实时请求和 Tushare 分区查询需鉴权。本地单次执行使用 `finance-mcp run …`。
 
 ## 按操作选任务
 
@@ -46,7 +46,7 @@
 | `provider_busy` 或 `provider_unreachable` | 检查能否连接数据源，稍后用较短的固定日期范围重试 |
 | `incomplete_cls_page` 或 `incomplete_klines` | 快讯页或分钟序列不完整，核对数据源是否覆盖所选时段，再重试该区间 |
 | HTTP 401 | 服务已启用鉴权，检查 CLI 的 `FLOWLLM_TOKEN` 或 HTTP、MCP 的 Bearer Token |
-| HTTP 404 或 MCP 缺少工具 | 确认服务地址、任务名、`enable_serve`、MCP 名单与角色权限 |
+| HTTP 404 或 MCP 缺少工具 | 确认服务地址、任务名、`exposure`与角色权限 |
 
 查看 `finance-mcp help name=news_read` 和[定时配置](configuration.md)。
 
@@ -58,7 +58,7 @@
 
 ```sh
 python -m pip install .
-finance-mcp start workspace_dir="$HOME/market/finance"
+finance-mcp start workspace.root="$HOME/market/finance"
 ```
 
 在另一个终端设置同一服务令牌后调用。示例会实际消耗额度，先看目录再选接口。

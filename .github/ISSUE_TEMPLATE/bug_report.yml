@@ -29,7 +29,7 @@ body:
     attributes:
       label: Steps to reproduce
       description: Include a minimal command or request. For data issues, include the source, date range and time zone.
-      placeholder: finance-mcp start job=version
+      placeholder: finance-mcp run version
     validations:
       required: true
   - type: textarea

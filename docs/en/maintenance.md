@@ -62,7 +62,7 @@ Maintain two private files on the server. Use mode `600`. Installation creates m
 
 | File | Initial checks |
 | --- | --- |
-| `config.yaml` | See the [configuration template](../../scripts/deploy/config.example.yaml). The service resolves `resource_dir` relative to `workspace_dir`. For NAS storage, mount it first and verify the backing filesystem, permissions and free space to avoid writing to local disk after a mount failure. |
+| `config.yaml` | See the [configuration template](../../scripts/deploy/config.example.yaml). The service resolves `workspace.resource_dir` relative to `workspace.root`. For NAS storage, mount it first and verify the backing filesystem, permissions and free space to avoid writing to local disk after a mount failure. |
 | `.env` | See the [credentials template](../../scripts/deploy/.env.example). Installation generates `FLOWLLM_TOKEN`. Before downloading, set `TUSHARE_TOKEN`, a trusted `TUSHARE_BASE_URL` and a `TUSHARE_RPM` within your quota on the server. Prefer HTTPS. |
 
 Daily metals require `GOLD_API_KEY` on the server. Local Tushare credentials stay local. Use one literal `KEY=value` per line on the server too. Manage mounts and data migration separately. Test a small partition with download, coverage and read jobs and review schedules in the [download guide](tushare/overview.md).
@@ -87,6 +87,16 @@ Use `http://127.0.0.1:18080` and MCP path `/mcp`. Configure the client with the 
 
 ## 4. Routine maintenance
 
+### Upgrade from 0.2.4 to 0.2.5
+
+Finance MCP 0.2.5 uses the FlowLLM 0.4.6 configuration and CLI. If you need to rebuild an old environment, install `finance-mcp==0.2.4` and `flowllm==0.4.5` together. FlowLLM 0.4.6 rejects the 0.2.4 configuration. Keep the old environment and settings intact while you install the new version under a separate `DEPLOY_ROOT`. Use the old scripts to manage the running 0.2.4 service during this transition.
+
+1. Follow the [configuration template](../../scripts/deploy/config.example.yaml) to move the top-level `workspace_dir` and `resource_dir` to `workspace.root` and `workspace.resource_dir`. Relative paths resolve from the new launch directory. Check the actual paths and mount points before reusing data.
+2. Move timer switches and times to `schedules.<name>`. Check roles, tokens and ports against the [configuration guide](configuration.md). Run `current/bin/finance-mcp config check --config config.yaml` from the new private directory. This check leaves collection off.
+3. Wait for running jobs to finish. Stop the old service with its original scripts, then run `start` and `verify` with the new scripts. Keep one collector per dataset. To roll back, stop the new service before starting the old environment with its original settings.
+
+### Maintain an existing installation
+
 Run `bash scripts/deploy/manage.sh <action>` locally. Run one maintenance operation at a time.
 
 | Action | When to use it |
@@ -97,7 +107,7 @@ Run `bash scripts/deploy/manage.sh <action>` locally. Run one maintenance operat
 | `update` | Upgrade a running service to the latest `origin/main` when jobs are idle |
 | `stop` / `start` | Stop before storage maintenance and start after verifying mounts |
 
-Updates build and check the new environment before stopping the old service. The checkout fast-forwards and `current` switches after successful startup verification. If candidate startup fails, the script attempts to restart the previous environment. Configuration and data remain unchanged by this rollback. Check `status`, `service.log` and `logs/`, then inspect ports, credentials and mounts. Restore working settings and verify again. Preserve and resolve any checkout changes or branch divergence before retrying.
+Updates and restarts validate the current configuration before stopping the service. A failed check leaves the running service in place. The checkout fast-forwards and `current` switches after successful startup verification. If candidate startup fails, the script attempts to restart the previous environment. Configuration and data remain unchanged by this rollback. Check `status`, `service.log` and `logs/`, then inspect ports, credentials and mounts. Restore working settings and verify again. Preserve and resolve any checkout changes or branch divergence before retrying.
 
 The scripts start a background process without registering a boot service. After reboot, check mounts before running `start` and `verify`.
 

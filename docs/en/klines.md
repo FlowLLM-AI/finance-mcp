@@ -8,10 +8,10 @@ Run local downloads in the server launch directory. Remote downloads and live pr
 
 ```sh
 finance-mcp market_catalog
-finance-mcp start job=market_download 'datasets=["binance_1min","binance_daily","wti_daily"]'
+finance-mcp run market_download 'datasets=["binance_1min","binance_daily","wti_daily"]'
 finance-mcp market_read dataset=binance_daily symbol=BTCUSDT days=7 'columns=["open_time","close"]'
 finance-mcp market_coverage dataset=binance_1min symbol=BTCUSDT days=1
-finance-mcp start job=market_realtime dataset=binance_daily 'symbols=["BTCUSDT"]'
+finance-mcp run market_realtime dataset=binance_daily 'symbols=["BTCUSDT"]'
 ```
 
 A full UTC day has 1,440 distinct minutes. Comparing two closing prices exactly 24 hours apart takes 1,441 consecutive bars. See [commodities](commodities.md) for other units.
@@ -43,7 +43,7 @@ At 08:05 and 20:05 update `wti_daily` in USD per barrel. Use actual EIA Cushing 
 
 Metal snapshots are enabled by default. Set `FINANCE_METALS_ENABLED=0` to disable both snapshots and daily bars. `metals_spot` stores XAU and XAG snapshots by quote time. `metals_daily` also requires `GOLD_API_KEY` for UTC daily OHLC. The workspace allows ten history requests per hour including retries.
 
-[Create a free Gold API account](https://gold-api.com/signup), generate a key under Dashboard → API Keys, set `GOLD_API_KEY` in the service environment and restart. FlowLLM 0.4.5+ supports [automatic `.env` loading](configuration.md). Check `metals_daily.enabled` with `finance-mcp market_catalog`. It indicates configuration only. Verify the actual download separately. [Free history and OHLC share ten requests per hour](https://gold-api.com/faqs).
+[Create a free Gold API account](https://gold-api.com/signup), generate a key under Dashboard → API Keys, set `GOLD_API_KEY` in the service environment and restart. FlowLLM 0.4.6+ supports [automatic `.env` loading](configuration.md). Check `metals_daily.enabled` with `finance-mcp market_catalog`. It indicates configuration only. Verify the actual download separately. [Free history and OHLC share ten requests per hour](https://gold-api.com/faqs).
 
 Gold and silver share one rolling 60-minute budget per workspace. Each history attempt reserves a slot before network access, including failed requests and retries. Startup requests up to five days per symbol. Attempt eleven stops locally with `gold_hourly_limit` and leaves missing days pending. Spot quotes use a separate quota. Account for other workspaces or apps sharing the key separately. The local counter lives in `resource/market/.state/metals_daily/requests.json`.
 

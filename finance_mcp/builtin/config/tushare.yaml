@@ -2,153 +2,238 @@ components:
   tushare:
     default:
       backend: pro
-      index_codes:
-        # Shared by index_daily, index_dailybasic and index_weight.
-        # Keep polling 000906.SH even when index_dailybasic returns no rows.
-        # Each download reports codes without data in empty_codes.
-        a_index: [399300.SZ, 000905.SH, 000852.SH, 000001.SH, 399006.SZ, 000300.SH, 000906.SH]
-        # Used by index_global.
-        global: [XIN9, HKTECH, DJI, SPX, IXIC, N225, KS11]
+      settings:
+        index_codes:
+          # Shared by index_daily, index_dailybasic and index_weight.
+          # Keep polling 000906.SH even when index_dailybasic returns no rows.
+          # Each download reports codes without data in empty_codes.
+          a_index: [399300.SZ, 000905.SH, 000852.SH, 000001.SH, 399006.SZ, 000300.SH, 000906.SH]
+          # Used by index_global.
+          global: [XIN9, HKTECH, DJI, SPX, IXIC, N225, KS11]
+
+access:
+  anonymous: public_tushare
+  roles:
+    public_tushare:
+      jobs:
+        version: {}
+        help: {}
+        health_check: {}
+        build_skill: {}
+        news_catalog: {}
+        news_read: {}
+        market_catalog: {}
+        market_read: {}
+        market_coverage: {}
+        tushare_catalog: {}
 
 jobs:
   tushare_catalog:
     description: List Tushare datasets and accepted parameters.
     description_zh: 查看 Tushare 数据集和允许的请求参数。
-    enable_serve: true
+    exposure: tool
+    effect: read
     steps: [{backend: tushare_catalog}]
   tushare_download:
     description: Collect historical partitions into the local workspace.
     description_zh: 将 Tushare 历史数据下载到本地工作区。
-    enable_serve: true
-    requires_auth: true
-    steps: [{backend: tushare_download, tushare: default}]
+    exposure: tool
+    effect: write
+    steps: [{backend: tushare_download, refs: {tushare: default}}]
   tushare_realtime:
     description: Collect a live market snapshot.
     description_zh: 获取 Tushare 实时行情快照。
-    enable_serve: true
-    requires_auth: true
-    steps: [{backend: tushare_realtime, tushare: default}]
+    exposure: tool
+    effect: write
+    steps: [{backend: tushare_realtime, refs: {tushare: default}}]
   tushare_read:
     description: Read a published Tushare partition.
     description_zh: 读取已发布的 Tushare 分区。
-    enable_serve: true
-    requires_auth: true
-    steps: [{backend: tushare_read, tushare: default}]
+    exposure: tool
+    effect: read
+    steps: [{backend: tushare_read, refs: {tushare: default}}]
   tushare_coverage:
     description: Verify a local partition and report its revision.
     description_zh: 校验本地 Tushare 分区并返回版本号。
-    enable_serve: true
-    requires_auth: true
-    steps: [{backend: tushare_coverage, tushare: default}]
-  # Times are Shanghai local. Steps filter candidate times using market calendars.
+    exposure: tool
+    effect: read
+    steps: [{backend: tushare_coverage, refs: {tushare: default}}]
+
   tushare_reference_cron:
-    enabled: true
-    backend: cron
-    cron: "0,10,26 8,9,16-22 * * *"
-    cron_steps:
-      - &history
-        backend: tushare_download
-        tushare: default
-        window: reference
-        batch:
-          datasets: [trade_cal, stock_basic, namechange, etf_basic, index_daily, index_dailybasic, etf_index, index_classify, index_member_all, index_weight, sw_daily, fina_indicator_vip]
+    effect: write
+    steps:
+      - backend: scheduled_tushare_download
+        refs: {tushare: default}
+        settings:
+          window: reference
+          batch: {datasets: [trade_cal, stock_basic, namechange, etf_basic, index_daily, index_dailybasic, etf_index,
+                index_classify, index_member_all, index_weight, sw_daily, fina_indicator_vip]}
+
   tushare_open_cron:
-    enabled: true
-    backend: cron
-    # Plan both windows in one batch so the 09:05 refresh survives partial failures.
-    cron: "0-25/5,35 8,9 * * 1-5"
-    cron_steps:
-      - <<: *history
-        window: open
-        batch: {datasets: [adj_factor, stk_limit, stk_premarket, stock_st, suspend_d, margin_detail]}
+    effect: write
+    steps:
+      - backend: scheduled_tushare_download
+        refs: {tushare: default}
+        settings:
+          window: open
+          batch: {datasets: [adj_factor, stk_limit, stk_premarket, stock_st, suspend_d, margin_detail]}
+
   tushare_auction_cron:
-    enabled: true
-    backend: cron
-    cron: "26-29 9 * * 1-5"
-    cron_steps:
-      - <<: *history
-        window: open
-        batch: {datasets: [stk_auction, etf_auction]}
+    effect: write
+    steps:
+      - backend: scheduled_tushare_download
+        refs: {tushare: default}
+        settings:
+          window: open
+          batch: {datasets: [stk_auction, etf_auction]}
+
   tushare_daily_cron:
-    enabled: true
-    backend: cron
-    cron: "0 16-22 * * 1-5"
-    cron_steps:
-      - <<: *history
-        window: close
-        batch:
-          datasets: [daily, daily_basic, bak_basic, bak_daily, stk_factor, margin_detail, moneyflow, cyq_perf,
-                     adj_factor, stk_limit, stk_premarket, stock_st, suspend_d, stk_auction,
-                     fund_daily, fund_adj, etf_share_size, etf_auction]
-          days: 7
+    effect: write
+    steps:
+      - backend: scheduled_tushare_download
+        refs: {tushare: default}
+        settings:
+          window: close
+          batch: {datasets: [daily, daily_basic, bak_basic, bak_daily, stk_factor, margin_detail, moneyflow,
+                cyq_perf, adj_factor, stk_limit, stk_premarket, stock_st, suspend_d, stk_auction, fund_daily,
+                fund_adj, etf_share_size, etf_auction], days: 7}
+
   tushare_minutes_cron:
-    enabled: true
-    backend: cron
-    cron: "30 20 * * 1-5"
-    cron_steps:
-      - <<: *history
-        window: close
-        batch: {datasets: [stk_mins_1min, etf_mins_1min, stk_mins, etf_mins], days: 2}
+    effect: write
+    steps:
+      - backend: scheduled_tushare_download
+        refs: {tushare: default}
+        settings:
+          window: close
+          batch: {datasets: [stk_mins_1min, etf_mins_1min, stk_mins, etf_mins], days: 2}
+
   tushare_hk_reference_cron:
-    enabled: true
-    backend: cron
-    cron: "15,25 6-9 * * *"
-    cron_steps:
-      - <<: *history
-        window: hk_open
-        batch: {datasets: [hk_tradecal, hk_basic]}
+    effect: write
+    steps:
+      - backend: scheduled_tushare_download
+        refs: {tushare: default}
+        settings:
+          window: hk_open
+          batch: {datasets: [hk_tradecal, hk_basic]}
+
   tushare_hk_daily_cron:
-    enabled: true
-    backend: cron
-    cron: "0 17-22 * * *"
-    cron_steps:
-      - <<: *history
-        window: hk_close
-        batch: {datasets: [hk_daily, hk_daily_adj, hk_adjfactor], days: 7}
-      - <<: *history
-        window: hk_financial
-        batch: {datasets: [hk_fina_indicator]}
+    effect: write
+    steps:
+      - backend: scheduled_tushare_download
+        refs: {tushare: default}
+        settings:
+          window: hk_close
+          batch: {datasets: [hk_daily, hk_daily_adj, hk_adjfactor], days: 7}
+      - backend: scheduled_tushare_download
+        refs: {tushare: default}
+        settings:
+          window: hk_financial
+          batch: {datasets: [hk_fina_indicator]}
+
   tushare_us_reference_cron:
-    enabled: true
-    backend: cron
-    cron: "25 18-22 * * *"
-    cron_steps:
-      - <<: *history
-        window: us_open
-        batch: {datasets: [us_tradecal, us_basic, us_etf_basic]}
+    effect: write
+    steps:
+      - backend: scheduled_tushare_download
+        refs: {tushare: default}
+        settings:
+          window: us_open
+          batch: {datasets: [us_tradecal, us_basic, us_etf_basic]}
+
   tushare_us_daily_cron:
-    enabled: true
-    backend: cron
-    cron: "0,10 1-11,15 * * *"
-    cron_steps:
-      - <<: *history
-        window: us_close
-        batch: {datasets: [us_etf_daily, us_daily, us_daily_adj, us_adjfactor], days: 7}
+    effect: write
+    steps:
+      - backend: scheduled_tushare_download
+        refs: {tushare: default}
+        settings:
+          window: us_close
+          batch: {datasets: [us_etf_daily, us_daily, us_daily_adj, us_adjfactor], days: 7}
+
   tushare_us_financial_cron:
-    enabled: true
-    backend: cron
-    cron: "15 15 * * *"
-    cron_steps:
-      - <<: *history
-        window: us_financial
-        batch: {datasets: [us_fina_indicator]}
+    effect: write
+    steps:
+      - backend: scheduled_tushare_download
+        refs: {tushare: default}
+        settings:
+          window: us_financial
+          batch: {datasets: [us_fina_indicator]}
+
   tushare_global_cron:
-    enabled: true
-    backend: cron
-    cron: "0 */2 * * *"
-    cron_steps:
-      - <<: *history
-        window: global
-        batch: {datasets: [index_global]}
+    effect: write
+    steps:
+      - backend: scheduled_tushare_download
+        refs: {tushare: default}
+        settings:
+          window: global
+          batch: {datasets: [index_global]}
+
   tushare_live_cron:
-    enabled: true
-    backend: cron
-    cron: "* 9-15 * * 1-5"
-    cron_steps:
-      - {backend: tushare_realtime, tushare: default, market: a_stock}
+    effect: write
+    steps:
+      - backend: scheduled_tushare_realtime
+        refs: {tushare: default}
+        settings:
+          market: a_stock
+
   tushare_etf_cron:
-    enabled: true
-    backend: cron
+    effect: write
+    steps:
+      - backend: scheduled_tushare_realtime
+        refs: {tushare: default}
+        settings:
+          market: a_etf
+
+# Candidate times are filtered against the appropriate market calendar.
+schedules:
+  tushare_reference_cron:
+    job: tushare_reference_cron
+    cron: "0,10,26 8,9,16-22 * * *"
+    timezone: Asia/Shanghai
+  # Keep the 09:05 refresh even when an earlier window failed.
+  tushare_open_cron:
+    job: tushare_open_cron
+    cron: "0-25/5,35 8,9 * * 1-5"
+    timezone: Asia/Shanghai
+  tushare_auction_cron:
+    job: tushare_auction_cron
+    cron: "26-29 9 * * 1-5"
+    timezone: Asia/Shanghai
+  tushare_daily_cron:
+    job: tushare_daily_cron
+    cron: "0 16-22 * * 1-5"
+    timezone: Asia/Shanghai
+  tushare_minutes_cron:
+    job: tushare_minutes_cron
+    cron: "30 20 * * 1-5"
+    timezone: Asia/Shanghai
+  tushare_hk_reference_cron:
+    job: tushare_hk_reference_cron
+    cron: "15,25 6-9 * * *"
+    timezone: Asia/Shanghai
+  tushare_hk_daily_cron:
+    job: tushare_hk_daily_cron
+    cron: "0 17-22 * * *"
+    timezone: Asia/Shanghai
+  tushare_us_reference_cron:
+    job: tushare_us_reference_cron
+    cron: "25 18-22 * * *"
+    timezone: Asia/Shanghai
+  tushare_us_daily_cron:
+    job: tushare_us_daily_cron
+    cron: "0,10 1-11,15 * * *"
+    timezone: Asia/Shanghai
+  tushare_us_financial_cron:
+    job: tushare_us_financial_cron
+    cron: "15 15 * * *"
+    timezone: Asia/Shanghai
+  tushare_global_cron:
+    job: tushare_global_cron
+    cron: "0 */2 * * *"
+    timezone: Asia/Shanghai
+  tushare_live_cron:
+    job: tushare_live_cron
     cron: "* 9-15 * * 1-5"
-    cron_steps:
-      - {backend: tushare_realtime, tushare: default, market: a_etf}
+    timezone: Asia/Shanghai
+  tushare_etf_cron:
+    job: tushare_etf_cron
+    cron: "* 9-15 * * 1-5"
+    timezone: Asia/Shanghai

@@ -18,6 +18,8 @@ from finance_mcp.steps.shared import collection
 from finance_mcp.utils.dates import SHANGHAI
 from finance_mcp.utils.http import ProviderError
 
+from .scheduling import tick
+
 NOW = datetime(2025, 1, 3, 8, 10, tzinfo=SHANGHAI)
 PAIR = {"dataset": "binance_daily", "symbol": "BTCUSDT"}
 MINUTES = {**PAIR, "dataset": "binance_1min"}
@@ -29,7 +31,7 @@ async def app(tmp_path, monkeypatch):
     monkeypatch.setattr(collection, "clock", lambda ctx: NOW)
     monkeypatch.delenv("GOLD_API_KEY", raising=False)
     monkeypatch.delenv("FINANCE_METALS_ENABLED", raising=False)
-    async with FinanceMcpApp(workspace_dir=str(tmp_path)) as application:
+    async with FinanceMcpApp(workspace={"root": str(tmp_path)}) as application:
         yield application
 
 
@@ -130,12 +132,14 @@ async def test_startup_before_check_time_uses_last_due_day(tmp_path, monkeypatch
     job = "market_check_cron"
     monkeypatch.setattr(collection, "clock", lambda ctx: NOW.replace(hour=6))
     monkeypatch.setattr(binance, "request", candles)
-    async with FinanceMcpApp(workspace_dir=str(tmp_path), jobs={job: {"enabled": True}}) as service:
+    async with FinanceMcpApp(
+        workspace={"root": str(tmp_path)}, schedules={job: {"enabled": True}}
+    ) as service:
         manager = service.job_manager
-        result = await manager.scheduled(manager.jobs[job], "init")
+        result = await tick(manager, job, "init")
         assert result.answer[0]["start"] == "2025-01-01T00:00:00+00:00"
         monkeypatch.setattr(collection, "clock", lambda ctx: NOW)
-        result = await manager.scheduled(manager.jobs[job], "scheduled", NOW.isoformat())
+        result = await tick(manager, job, "scheduled", NOW.isoformat())
         assert result.answer[0]["start"] == "2025-01-02T00:00:00+00:00"
 
 
@@ -161,7 +165,9 @@ async def test_validation_and_grants_precede_all_downloads(app, monkeypatch, tmp
 
 async def test_check_replaces_bad_utc_file_and_compares_two_partitions(tmp_path, monkeypatch):
     job = "market_check_cron"
-    async with FinanceMcpApp(workspace_dir=str(tmp_path), jobs={job: {"enabled": True}}) as service:
+    async with FinanceMcpApp(
+        workspace={"root": str(tmp_path)}, schedules={job: {"enabled": True}}
+    ) as service:
         monkeypatch.setattr(binance, "request", candles)
         period = {"start": "2025-01-01", "end": "2025-01-03"}
         assert (
@@ -173,10 +179,10 @@ async def test_check_replaces_bad_utc_file_and_compares_two_partitions(tmp_path,
         assert report.answer["days"][1]["status"] == "damaged"
         assert not (await service.call("market_read", **MINUTES, **period)).success
         manager = service.job_manager
-        checked = await manager.scheduled(manager.jobs[job], "scheduled", NOW.isoformat())
+        checked = await tick(manager, job, "scheduled", NOW.isoformat())
         assert checked.answer[-1]["daily_check"] == "match"
         assert (await service.call("market_coverage", **MINUTES, **period)).answer["complete"]
-        assert (await manager.scheduled(manager.jobs[job], "scheduled", NOW.isoformat())).answer == []
+        assert (await tick(manager, job, "scheduled", NOW.isoformat())).answer == []
 
 
 async def test_collect_failed_symbol_and_repair_pending(app, monkeypatch, tmp_path):
@@ -223,7 +229,7 @@ async def test_metal_schedule_defaults_and_opt_out(app, monkeypatch):
     assert not catalog["metals_spot"]["enabled"]
     assert not catalog["metals_daily"]["enabled"]
     manager = app.job_manager
-    result = await manager.scheduled(manager.jobs["market_spot_cron"], "init")
+    result = await tick(manager, "market_spot_cron", "init")
     assert result.success
     assert result.answer == []
 
@@ -282,18 +288,22 @@ async def test_daily_schedule_runs_only_due_datasets(tmp_path, monkeypatch):
     monkeypatch.delenv("GOLD_API_KEY", raising=False)
     monkeypatch.setattr(binance, "request", candles)
     monkeypatch.setattr(commodities, "request", AsyncMock(return_value=b"Date,Price\n2025-01-01,70.21"))
-    async with FinanceMcpApp(workspace_dir=str(tmp_path), jobs={job: {"enabled": True}}) as service:
+    async with FinanceMcpApp(
+        workspace={"root": str(tmp_path)}, schedules={job: {"enabled": True}}
+    ) as service:
         manager = service.job_manager
         for hour, expected in [(0, ["binance_daily"]), (8, ["binance_daily", "wti_daily"])]:
             due = NOW.replace(hour=hour, minute=5).isoformat()
-            result = await manager.scheduled(manager.jobs[job], "scheduled", due)
+            result = await tick(manager, job, "scheduled", due)
             assert [row["dataset"] for row in result.answer] == expected
-            assert (await manager.scheduled(manager.jobs[job], "scheduled", due)).answer == []
+            assert (await tick(manager, job, "scheduled", due)).answer == []
 
 
 async def test_check_repairs_exact_missing_minute(tmp_path, monkeypatch):
     job = "market_check_cron"
-    async with FinanceMcpApp(workspace_dir=str(tmp_path), jobs={job: {"enabled": True}}) as service:
+    async with FinanceMcpApp(
+        workspace={"root": str(tmp_path)}, schedules={job: {"enabled": True}}
+    ) as service:
         request = AsyncMock(side_effect=candles)
         monkeypatch.setattr(binance, "request", request)
         start = datetime(2025, 1, 2, tzinfo=UTC)
@@ -306,7 +316,7 @@ async def test_check_repairs_exact_missing_minute(tmp_path, monkeypatch):
         assert report["missing"] == [["2025-01-02T01:33:00+00:00", "2025-01-02T01:34:00+00:00"]]
         request.reset_mock()
         manager = service.job_manager
-        result = await manager.scheduled(manager.jobs[job], "scheduled", NOW.isoformat())
+        result = await tick(manager, job, "scheduled", NOW.isoformat())
         assert result.answer[0]["inserted"] == 1
         request.assert_awaited_once()
         assert request.await_args is not None

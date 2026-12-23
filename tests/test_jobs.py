@@ -26,7 +26,7 @@ from finance_mcp.utils import http
 
 @pytest.fixture
 async def app(tmp_path):
-    async with FinanceMcpApp(workspace_dir=str(tmp_path)) as application:
+    async with FinanceMcpApp(workspace={"root": str(tmp_path)}) as application:
         yield application
 
 
@@ -88,7 +88,7 @@ async def test_skill_language_and_localized_job_examples(app):
     published = {
         name
         for name, job in app.config.jobs.items()
-        if name.startswith(("news_", "market_", "tushare_")) and job.enable_serve
+        if name.startswith(("news_", "market_", "tushare_")) and job.exposure == "tool"
     }
     assert published
     for name in published:
@@ -110,7 +110,7 @@ async def test_skill_language_and_localized_job_examples(app):
 
 
 async def test_request_language_overrides_config_without_changing_it(tmp_path):
-    async with FinanceMcpApp(workspace_dir=str(tmp_path), skill={"language": "zh"}) as app:
+    async with FinanceMcpApp(workspace={"root": str(tmp_path)}, skill={"language": "zh"}) as app:
         caller = Caller(protocol="http", rules={"build_skill": {}, "news_read": {}})
         for args, expected in [({}, "zh"), ({"language": "en"}, "en"), ({}, "zh")]:
             guide = await app.job_manager.call("build_skill", args, caller)
@@ -135,10 +135,11 @@ async def test_default_collection_jobs(app):
         "market_check_cron",
         "market_spot_cron",
     ):
-        config = app.config.jobs[name]
+        config = app.config.schedules[name]
         assert config.enabled
-        assert config.init_steps
-        assert config.cron_steps
+        assert config.init_job in app.config.jobs
+        assert app.config.jobs[config.job].exposure == "internal"
+        assert config.timezone == "Asia/Shanghai"
         assert name in app.job_manager.jobs
 
 
@@ -365,3 +366,22 @@ async def test_live_daily_candle_uses_one_shanghai_day(monkeypatch):
         fetch.return_value = [invalid]
         with pytest.raises(http.ProviderError):
             await download()
+
+
+async def test_reader_token_filters_sources_and_tools(tmp_path, monkeypatch):
+    monkeypatch.setenv("NEWS_TOKEN", "test-reader")
+    reader = {"targets": ["cls"]}
+    access = {
+        "tokens": {"NEWS_TOKEN": "reader"},
+        "roles": {"reader": {"jobs": {"news_catalog": reader, "news_read": reader}}},
+    }
+    async with FinanceMcpApp(workspace={"root": str(tmp_path)}, access=access) as service:
+        caller = Access(service).authenticate({"authorization": "Bearer test-reader"}, "mcp")
+        manager = service.job_manager
+        assert set(manager.public(caller)) == {"news_catalog", "news_read"}
+        catalog = await manager.call("news_catalog", {}, caller)
+        assert catalog.success
+        assert set(catalog.answer) == {"cls"}
+        denied = await manager.call("news_read", {"source": "fed"}, caller)
+        assert not denied.success
+        assert denied.metadata["error"]["code"] == "not_found"

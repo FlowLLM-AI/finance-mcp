@@ -23,8 +23,10 @@ from finance_mcp.components.tushare.store import SHANGHAI
 from finance_mcp.steps.tushare import base, download, minutes, schedule
 from finance_mcp.steps.tushare.download import validate
 from finance_mcp.steps.tushare.minutes import grid, minute_gaps
-from finance_mcp.steps.tushare.realtime import Realtime
+from finance_mcp.steps.tushare.realtime import LiveSettings, ScheduledRealtime
 from finance_mcp.utils.files import atomic
+
+from .scheduling import tick
 
 DAY = "20240103"
 CODE = "600000.SH"
@@ -35,7 +37,7 @@ async def app(tmp_path, monkeypatch):
     monkeypatch.delenv("FLOWLLM_TOKEN", raising=False)
     monkeypatch.setenv("TUSHARE_TOKEN", "synthetic")
     monkeypatch.setenv("TUSHARE_RPM", "60000")
-    async with FinanceMcpApp(workspace_dir=str(tmp_path)) as instance:
+    async with FinanceMcpApp(workspace={"root": str(tmp_path)}) as instance:
         yield instance
 
 
@@ -52,7 +54,7 @@ async def test_component_isolation(client, tmp_path, monkeypatch):
     monkeypatch.setattr(tushare, "time", SimpleNamespace(time=lambda: 100.0))
     monkeypatch.setattr(tushare, "request", AsyncMock(return_value=page(["ts_code"], [CODE])))
     monkeypatch.setenv("TUSHARE_RPM", "60")
-    async with FinanceMcpApp(workspace_dir=str(tmp_path / "other")) as other:
+    async with FinanceMcpApp(workspace={"root": str(tmp_path / "other")}) as other:
         second = await other.graph.get("tushare", "default")
         assert second.store.root != client.store.root
         await client.query("daily", {})
@@ -383,8 +385,8 @@ async def test_index_codes_from_preset_and_workspace(client, tmp_path, monkeypat
     original_codes = client.index_codes.copy()
     assert original_codes.keys() == {"a_index", "global"}
     codes = {"a_index": ["000016.SH", "000688.SH", "000016.SH"], "global": ["HSI"]}
-    components = {"tushare": {"default": {"index_codes": codes}}}
-    async with FinanceMcpApp(workspace_dir=str(tmp_path / "custom"), components=components) as service:
+    components = {"tushare": {"default": {"settings": {"index_codes": codes}}}}
+    async with FinanceMcpApp(workspace={"root": str(tmp_path / "custom")}, components=components) as service:
         custom = await service.graph.get("tushare", "default")
         assert custom.index_codes["a_index"] == ("000016.SH", "000688.SH")
         assert custom.index_codes["global"] == ("HSI",)
@@ -432,7 +434,7 @@ async def test_index_empty_codes_and_explicit_override(app, client, monkeypatch)
 )
 def test_invalid_index_codes(groups):
     with pytest.raises(ValueError, match="index_codes"):
-        Tushare(index_codes=groups)
+        Tushare(settings={"index_codes": groups})
 
 
 @pytest.mark.parametrize(("freq", "size"), [("1min", 241), ("5min", 49), ("15min", 17)])
@@ -527,7 +529,9 @@ async def test_live_window(app, client, monkeypatch):
     row.update(open=11, high=11, low=11)
     provider = AsyncMock(return_value=pd.DataFrame([row]))
     monkeypatch.setattr(client, "query", provider)
-    step = Realtime(None, tushare=client, market="a_stock")
+    step = ScheduledRealtime()
+    step.settings = LiveSettings(market="a_stock")
+    vars(step)["tushare"] = client
     step.day = DAY
     deadline = datetime(2024, 1, 3, 9, 45, 57, tzinfo=SHANGHAI)
     monkeypatch.setattr(
@@ -556,20 +560,20 @@ async def test_scheduled_step(tmp_path, monkeypatch):
     config = {
         "tushare_open_cron": {
             "enabled": True,
-            "cron_steps": [
+            "steps": [
                 {
-                    "backend": "tushare_download",
-                    "tushare": "default",
-                    "batch": {"datasets": ["stk_limit"], "day": DAY},
+                    "backend": "scheduled_tushare_download",
+                    "refs": {"tushare": "default"},
+                    "settings": {"batch": {"datasets": ["stk_limit"], "day": DAY}},
                 }
             ],
         }
     }
-    async with FinanceMcpApp(workspace_dir=str(tmp_path), jobs=config) as service:
+    async with FinanceMcpApp(workspace={"root": str(tmp_path)}, jobs=config) as service:
         client = await service.graph.get("tushare", "default")
         monkeypatch.setattr(client, "query", provider)
         manager = service.job_manager
-        result = await manager.scheduled(manager.jobs["tushare_open_cron"], "scheduled")
+        result = await tick(manager, "tushare_open_cron", "scheduled")
         assert result.success, result
         assert Market(tmp_path / "resource/tushare").info("stk_limit", DAY)
         manual = await service.call("tushare_download", datasets=["stk_limit"], day=DAY)
@@ -997,16 +1001,15 @@ async def test_minute_retry_reuses_only_complete_batches(
     dataset = "etf_mins_1min" if etf else "stk_mins_1min"
     # A different cron timestamp must reuse the completed first batch.
     now = datetime(2024, 1, 3, 20, 30, tzinfo=SHANGHAI)
-    monkeypatch.setattr(download.Download, "clock", lambda self: now)
     monkeypatch.setattr(download.Download, "plan", lambda self, req, now: iter([(dataset, DAY, {})]))
     manager = app.job_manager
     job = manager.jobs["tushare_minutes_cron"]
-    assert not (await manager.scheduled(job, "scheduled")).success
+    assert not (await tick(manager, job.name, due=now.isoformat())).success
     assert store.info(dataset, DAY) is None
     stale = store.state(dataset, DAY) / "partial" / "older.parquet"
     stale.touch()
     now += timedelta(days=1)
-    result = await manager.scheduled(job, "scheduled")
+    result = await tick(manager, job.name, due=now.isoformat())
     assert not stale.exists()
     assert result.success, result
     assert list(map(len, calls)) == [24, 1, 1]
@@ -1021,7 +1024,7 @@ async def test_tushare_schedules_without_credentials(app, client, tmp_path, monk
     jobs = [j for name, j in manager.jobs.items() if name.startswith("tushare_") and name.endswith("_cron")]
     assert len(jobs) == 13
     for job in jobs:
-        result = await manager.scheduled(job, "scheduled")
+        result = await tick(manager, job.name, "scheduled")
         assert result.success
         assert result.answer == []
         assert result.metadata["skipped"] == "missing_tushare_token"
@@ -1030,22 +1033,23 @@ async def test_tushare_schedules_without_credentials(app, client, tmp_path, monk
 
 
 def test_tushare_preset_with_operations():
-    _, settings, _ = FinanceMcpApp.plan(
-        {"presets": ["tushare", "operations"], "jobs": {"tushare_live_cron": {"enabled": False}}},
+    settings = FinanceMcpApp.plan(
+        {"presets": ["tushare", "operations"], "schedules": {"tushare_live_cron": {"enabled": False}}},
         managed=True,
-    )
+    ).config
     assert {"tushare_download", "machine_status", "news_read"} <= settings.jobs.keys()
-    assert settings.jobs["tushare_download"].requires_auth
+    assert settings.access.anonymous
+    assert "tushare_download" not in settings.access.roles[settings.access.anonymous].jobs
     assert settings.jobs["tushare_daily_cron"].enabled
-    assert settings.jobs["tushare_daily_cron"].cron_steps
-    assert not settings.jobs["tushare_live_cron"].enabled
+    assert settings.jobs["tushare_daily_cron"].steps
+    assert not settings.schedules["tushare_live_cron"].enabled
 
 
 async def test_custom_resource_dir(tmp_path, monkeypatch):
     provider = AsyncMock(
         return_value=pd.DataFrame({"ts_code": [CODE], "trade_date": [DAY], "adj_factor": [1.1]})
     )
-    async with FinanceMcpApp(workspace_dir=str(tmp_path), resource_dir="data/feeds") as service:
+    async with FinanceMcpApp(workspace={"root": str(tmp_path), "resource_dir": "data/feeds"}) as service:
         client = await service.graph.get("tushare", "default")
         monkeypatch.setattr(client, "query", provider)
         result = await service.call("tushare_download", datasets=["adj_factor"], day=DAY)
@@ -1267,13 +1271,15 @@ async def test_us_financial_schedule(tmp_path, monkeypatch):
     job = "tushare_us_financial_cron"
     now = datetime(2026, 12, 19, 15, 15, tzinfo=SHANGHAI)
     monkeypatch.setattr(base, "datetime", SimpleNamespace(now=lambda tz: now))
-    async with FinanceMcpApp(workspace_dir=str(tmp_path), jobs={job: {"enabled": True}}) as service:
+    async with FinanceMcpApp(
+        workspace={"root": str(tmp_path)}, schedules={job: {"enabled": True}}
+    ) as service:
         client = await service.graph.get("tushare", "default")
         client.store.publish("us_basic", "static", pd.DataFrame({"ts_code": ["AAPL", "AAPL"]}))
         provider = AsyncMock(return_value=pd.DataFrame())
         monkeypatch.setattr(client, "query", provider)
         manager = service.job_manager
-        result = await manager.scheduled(manager.jobs[job], "scheduled")
+        result = await tick(manager, job, "scheduled")
         assert result.success, result
         provider.assert_awaited_once_with(
             "us_fina_indicator",
@@ -1378,7 +1384,9 @@ async def test_cold_start_repairs_missing_including_halted(app, client, monkeypa
     store.publish(
         "suspend_d", DAY, pd.DataFrame({"ts_code": [halted], "suspend_type": ["S"], "suspend_timing": [None]})
     )
-    step = Realtime(None, tushare=client, market="a_stock")
+    step = ScheduledRealtime()
+    step.settings = LiveSettings(market="a_stock")
+    vars(step)["tushare"] = client
     step.day = DAY
     now = datetime(2024, 1, 3, 9, 33, 2, tzinfo=SHANGHAI)
     monkeypatch.setattr("finance_mcp.steps.tushare.realtime.datetime", SimpleNamespace(now=lambda tz: now))
@@ -1430,7 +1438,9 @@ async def test_cold_start_repairs_missing_including_halted(app, client, monkeypa
 
 
 async def test_partial_etf_minute_keeps_zero_volume_and_rejects_duplicates(app, client, monkeypatch):
-    step = Realtime(None, tushare=client, market="a_etf")
+    step = ScheduledRealtime()
+    step.settings = LiveSettings(market="a_etf")
+    vars(step)["tushare"] = client
     step.day = DAY
     codes = ["589610.SH", "589910.SH", "510300.SH"]
     atomic(client.store.state("rt_etf_min", DAY) / "universe.json", codes)
@@ -1470,7 +1480,9 @@ async def test_partial_etf_minute_keeps_zero_volume_and_rejects_duplicates(app, 
 
 
 async def test_repeated_repair_keeps_previous_symbols(client, monkeypatch):
-    step = Realtime(None, tushare=client, market="a_stock")
+    step = ScheduledRealtime()
+    step.settings = LiveSettings(market="a_stock")
+    vars(step)["tushare"] = client
     step.day = DAY
     now = datetime(2024, 1, 3, 9, 31, 2, tzinfo=SHANGHAI)
     monkeypatch.setattr("finance_mcp.steps.tushare.realtime.datetime", SimpleNamespace(now=lambda tz: now))
@@ -1489,7 +1501,9 @@ async def test_repeated_repair_keeps_previous_symbols(client, monkeypatch):
 async def test_realtime_complete_day_has_no_repairs(client, monkeypatch):
     from finance_mcp.steps.tushare.realtime import SLOTS
 
-    step = Realtime(None, tushare=client, market="a_stock")
+    step = ScheduledRealtime()
+    step.settings = LiveSettings(market="a_stock")
+    vars(step)["tushare"] = client
     step.day = DAY
     provider = AsyncMock()
     monkeypatch.setattr(client, "query", provider)
@@ -1554,10 +1568,10 @@ async def test_margin_schedule_uses_previous_open_day(app, client, monkeypatch):
     monkeypatch.setattr(client, "query", provider)
     for offset in range(121):
         now = monday + timedelta(minutes=offset)
-        if not croniter.match(job.config.cron, now):
+        if not croniter.match(app.config.schedules[job.name].cron, now):
             continue
         provider.reset_mock()
-        result = await manager.scheduled(job, "scheduled", now.isoformat())
+        result = await tick(manager, job.name, "scheduled", now.isoformat())
         assert result.success, result.metadata
         requests = {call.args[0]: call.args[1]["trade_date"] for call in provider.await_args_list}
         expected = {}
@@ -1567,12 +1581,14 @@ async def test_margin_schedule_uses_previous_open_day(app, client, monkeypatch):
             expected["margin_detail"] = "20261218"
         assert requests == expected
         assert {item["dataset"]: item["day"] for item in result.answer} == expected
-    assert all(croniter.match(job.config.cron, monday + timedelta(minutes=m)) for m in (35, 65))
+    assert all(
+        croniter.match(app.config.schedules[job.name].cron, monday + timedelta(minutes=m)) for m in (35, 65)
+    )
     # A missing premarket table must not suppress the previous session's refresh.
     provider.reset_mock()
     provider.side_effect = None
     provider.return_value = pd.DataFrame()
-    failed = await manager.scheduled(job, "scheduled", monday.replace(hour=9, minute=5).isoformat())
+    failed = await tick(manager, job.name, "scheduled", monday.replace(hour=9, minute=5).isoformat())
     assert not failed.success
     assert any(call.args[0] == "margin_detail" for call in provider.await_args_list)
     holiday = monday.replace(day=22, minute=35)
@@ -1623,7 +1639,9 @@ async def test_scheduled_live_open_only_collects_minutes(tmp_path, monkeypatch, 
     job = "tushare_etf_cron" if etf else "tushare_live_cron"
     api = "rt_etf_min" if etf else "rt_min"
     code = "589610.SH" if etf else CODE
-    async with FinanceMcpApp(workspace_dir=str(tmp_path), jobs={job: {"enabled": True}}) as service:
+    async with FinanceMcpApp(
+        workspace={"root": str(tmp_path)}, schedules={job: {"enabled": True}}
+    ) as service:
         client = await service.graph.get("tushare", "default")
         store = client.store
         store.publish("trade_cal", "static", pd.DataFrame({"cal_date": [DAY], "is_open": [1]}))
@@ -1660,7 +1678,7 @@ async def test_scheduled_live_open_only_collects_minutes(tmp_path, monkeypatch, 
 
         monkeypatch.setattr(client, "query", quote)
         manager = service.job_manager
-        result = await manager.scheduled(manager.jobs[job], "scheduled")
+        result = await tick(manager, job, "scheduled")
         assert result.success, result
         assert [r["dataset"] for r in result.answer] == [api + "_0930"]
         assert result.answer[0]["missing"] == []
@@ -1738,7 +1756,7 @@ async def test_final_gap_fails_job_and_can_recover(app, client, monkeypatch):
     monkeypatch.setattr(client, "query", provider)
     manager = app.job_manager
     job = manager.jobs["tushare_live_cron"]
-    failed = await manager.scheduled(job, "scheduled")
+    failed = await tick(manager, job.name, "scheduled")
     assert not failed.success
     report = failed.metadata["failures"][0]
     assert report["status"] == "incomplete"
@@ -1758,7 +1776,7 @@ async def test_final_gap_fails_job_and_can_recover(app, client, monkeypatch):
             }
         ]
     )
-    fixed = await manager.scheduled(job, "scheduled")
+    fixed = await tick(manager, job.name, "scheduled")
     assert fixed.success
     assert fixed.answer[-1]["remaining"] == 0
     assert (await app.call("tushare_coverage", dataset="rt_min_1500", partition=DAY, view="combined")).answer[

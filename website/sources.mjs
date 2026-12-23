@@ -8,20 +8,20 @@ import { escape, icon } from './ui.mjs'
 const read = name => readFileSync(new URL('../finance_mcp/' + name, import.meta.url), 'utf8')
 const news = JSON.parse(read('components/news/catalog.json'))
 const market = JSON.parse(read('components/market/catalog.json'))
-const { jobs, timezone } = parse(read('builtin/config/default.yaml'), { merge: true })
-const scheduled = Object.entries(jobs).filter(([,job]) => job.backend === 'cron' && job.enabled)
+const { jobs, schedules } = parse(read('builtin/config/default.yaml'), { merge: true })
+const scheduled = Object.entries(schedules).filter(([,timer]) => timer.enabled !== false)
   .map(([id,job]) => ({
-    id, cron:job.cron,
-    targets:job.cron_steps.flatMap(step=>step.sources ?? step.batch?.datasets ?? [step.batch.dataset])
+    id, cron:job.cron, timezone:job.timezone,
+    targets:jobs[job.job].steps.flatMap(({settings: {batch}}) => batch.sources ?? batch.datasets ?? [batch.dataset])
   }))
 const coverage = new Set(scheduled.flatMap(job=>job.targets))
 const names = [...Object.keys(news), ...Object.keys(market)]
 for (const [id,spec] of Object.entries(news)) {
-  const poll = jobs.news_poll_cron.cron_steps.some(step => step.sources.includes(id))
-  const calendar = jobs.news_calendar_cron.cron_steps.some(step => step.sources.includes(id))
+  const poll = scheduled.find(job => job.id === 'news_poll_cron')?.targets.includes(id)
+  const calendar = scheduled.find(job => job.id === 'news_calendar_cron')?.targets.includes(id)
   if (poll === calendar || poll !== (spec.interval_minutes !== null)) throw Error('Check polling mode for '+id)
 }
-if (timezone !== 'Asia/Shanghai' || scheduled.length !== 6 || coverage.size !== names.length || names.some(name => !coverage.has(name))) {
+if (scheduled.some(job => job.timezone !== 'Asia/Shanghai') || scheduled.length !== 6 || coverage.size !== names.length || names.some(name => !coverage.has(name))) {
   throw Error('News and market schedules disagree with the public catalog')
 }
 

@@ -26,7 +26,7 @@ finance-mcp market_coverage dataset=binance_1min symbol=BTCUSDT start=2026-12-15
 Inspect `answer.days` and `answer.complete`. A full day has 1,440 unique closed minutes. If there are gaps, run the following command from the service launch directory using the same workspace. It requests data from Binance.
 
 ```sh
-finance-mcp start job=market_download 'datasets=["binance_1min"]' start=2026-12-15 end=2026-12-16
+finance-mcp run market_download 'datasets=["binance_1min"]' start=2026-12-15 end=2026-12-16
 ```
 
 Repeat the coverage check. `rows` includes overlapping records and `inserted` counts newly inserted ones. The 08:10 Shanghai check also compares the previous Shanghai day with its official daily bar.

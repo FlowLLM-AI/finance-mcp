@@ -189,7 +189,7 @@ test('each getting-started page has four copyable calls for the same job', () =>
     assert.ok(examples[2].includes('FLOWLLM_URL') && examples[2].includes('FLOWLLM_TOKEN'))
     for (const code of examples.slice(1, 3)) assert.match(code, /"limit":\s*5/)
     assert.ok(examples[3].includes('limit=5'))
-    assert.ok(examples[1].startsWith('curl --json') && examples[1].includes('/news_read'))
+    assert.ok(examples[1].startsWith('curl --json') && examples[1].includes('/jobs/news_read'))
     assert.ok(examples[2].includes('client.call_tool("news_read"'))
     assert.ok(examples[3].includes('async with FinanceMcpApp()') && examples[3].includes('app.call("news_read"'))
     const quickstart = pages.get(`docs/${lang}/quickstart/`).blocks
@@ -454,7 +454,7 @@ test('README diagrams reflect the public catalog, recovery commands and Skill', 
       ['tushare/overview', 'tushare_coverage '],
       ['tushare/overview', 'tushare_read '],
       ['downloads', 'market_coverage '],
-      ['downloads', 'start job=market_download '],
+      ['downloads', 'run market_download '],
       ['klines', 'market_read dataset=binance_daily '],
       ['field-notes', 'news_read source=cls start='],
     ]) {

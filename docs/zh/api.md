@@ -12,7 +12,7 @@ finance-mcp start
 
 **终端 B** 通过 CLI、MCP 或 HTTP 调用 `news_read`，读取服务端已保存的快讯。默认地址为 `http://127.0.0.1:8080`，本机无需令牌。自定义地址或开启鉴权时，按[快速开始](quickstart.md)设置 `FLOWLLM_URL` 和 `FLOWLLM_TOKEN`。Python SDK 可以直接读取本地文件。
 
-新工作区的 `answer.items` 为 `[]`。要查看正文，先运行 `finance-mcp start job=news_download 'sources=["cls"]'`。省略 `consumer` 时，重复查询不会推进阅读进度。
+新工作区的 `answer.items` 为 `[]`。要查看正文，先运行 `finance-mcp run news_download 'sources=["cls"]'`。省略 `consumer` 时，重复查询不会推进阅读进度。
 
 ## CLI
 
@@ -50,23 +50,23 @@ asyncio.run(main())
 
 ## HTTP
 
-向 `POST /任务名` 发送 JSON 对象。正文只包含任务参数。
+向 `POST /jobs/任务名` 发送 JSON 对象。正文只包含任务参数。
 
 <!-- example http -->
 
 ```sh
 # 本机默认免鉴权
-curl --json '{"source":"cls","limit":5}' "${FLOWLLM_URL:-http://127.0.0.1:8080}/news_read"
+curl --json '{"source":"cls","limit":5}' "${FLOWLLM_URL:-http://127.0.0.1:8080}/jobs/news_read"
 
 # 可选：开启鉴权时，改用下面这条命令
-# curl -H "Authorization: Bearer $FLOWLLM_TOKEN" --json '{"source":"cls","limit":5}' "${FLOWLLM_URL:-http://127.0.0.1:8080}/news_read"
+# curl -H "Authorization: Bearer $FLOWLLM_TOKEN" --json '{"source":"cls","limit":5}' "${FLOWLLM_URL:-http://127.0.0.1:8080}/jobs/news_read"
 ```
 
 启用鉴权时给 curl 加上 `-H "Authorization: Bearer $FLOWLLM_TOKEN"`。先检查 `success`，成功后读取 `answer.items`，失败时查看 `metadata.error.code`。
 
 ## Python SDK
 
-SDK 在当前 Python 进程中创建应用，无需后台服务、端口或令牌。默认读取当前目录下的 `.finance-mcp/`。在同一台机器上，可以传入 `FinanceMcpApp(workspace_dir="/absolute/path/to/.finance-mcp")` 读取同一份文件。
+SDK 在当前 Python 进程中创建应用，无需后台服务、端口或令牌。默认读取当前目录下的 `.finance-mcp/`。在同一台机器上，可以传入 `FinanceMcpApp(workspace={"root": "/absolute/path/to/.finance-mcp"})` 读取同一份文件。
 
 <!-- example sdk -->
 

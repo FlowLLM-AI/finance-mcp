@@ -86,10 +86,10 @@ finance-mcp build_skill language=zh --output .finance-mcp/generated-skills/finan
 
 ## 在本地生成指南
 
-要包含部署地址和非敏感参数的默认值，用启动时的配置在本地生成。令牌单独放在 Agent 的环境变量中。可按需添加 `config=app.yaml`。此命令不需要服务，也不访问数据源。标题、表头和 Finance MCP 的任务说明都随语言切换。本地指南还会包含经过参数校验的调用示例，生成时不会执行示例。
+要包含部署地址和非敏感参数的默认值，用启动时的配置在本地生成。令牌单独放在 Agent 的环境变量中。可按需添加 `--config app.yaml`。此命令不需要服务，也不访问数据源。标题、表头和 Finance MCP 的任务说明都随语言切换。本地指南还会包含经过参数校验的调用示例，生成时不会执行示例。
 
 ```sh
-finance-mcp start job=build_skill language=zh --output .finance-mcp/local-skills/finance-mcp/SKILL.md
+finance-mcp run build_skill language=zh --output .finance-mcp/local-skills/finance-mcp/SKILL.md
 ```
 
 仓库根目录的 `skills/` 指向两种语言的内置文件。将生成结果保存在独立目录中，避免覆盖源文件。服务在每次调用时检查权限。

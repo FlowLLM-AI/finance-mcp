@@ -17,18 +17,19 @@ from .realtime import SLOTS
 
 @register("tushare_catalog")
 class Catalog(BaseStep):
-    async def execute(self):
-        ctx = self.context
+    supports_targets = True
+
+    async def execute(self, ctx):
         ctx.response.answer = {
             k: v for k, v in CATALOG.items() if ctx.caller.allows(ctx.execution["job"], target=k)
         }
 
 
 class PartitionStep(MarketStep):
-    async def partition(self, *, coverage=False):
-        req = self.context.request
+    async def partition(self, ctx, *, coverage=False):
+        req = ctx.request
         api = source(req.dataset)
-        self.check(api)
+        self.check(ctx, api)
         store = self.tushare.store
         supported = supports_quality(req.dataset, req.partition)
         if req.reference_as_of is not None and (req.view != "quality" or api != "stk_premarket"):
@@ -39,8 +40,7 @@ class PartitionStep(MarketStep):
             inspect = supported and (coverage or req.view == "quality")
             allowed = set()
             if inspect and api == "stk_premarket":
-                self.check("stock_basic")
-                ctx = self.context
+                self.check(ctx, "stock_basic")
                 allowed = {n for n in PREMARKET_INPUTS if ctx.caller.allows(ctx.execution["job"], target=n)}
             if req.view == "raw":
                 info = await asyncio.to_thread(store.info, req.dataset, req.partition)
@@ -71,12 +71,12 @@ class PartitionStep(MarketStep):
             if api not in AUCTIONS:
                 raise FlowError("invalid_request", "Use stk_auction or etf_auction")
             for name in (*AUCTIONS, *AUCTIONS.values()):
-                self.check(name)
+                self.check(ctx, name)
             return await asyncio.to_thread(classified, store, api, req.partition)
         slot = req.dataset.rsplit("_", 1)[-1]
         if api not in {"rt_min", "rt_etf_min"} or slot not in SLOTS:
             raise FlowError("invalid_request", "Use a scheduled minute such as rt_min_0930")
-        self.check(api + "_daily")
+        self.check(ctx, api + "_daily")
         traded = req.view == "traded"
         slots = SLOTS[: SLOTS.index(slot) + 1] if traded else [slot]
         return await asyncio.to_thread(live_view, store, api, req.partition, slots, traded=traded)
@@ -86,21 +86,21 @@ class PartitionStep(MarketStep):
 class Coverage(PartitionStep):
     input_model = Selection
 
-    async def execute(self):
-        req = self.context.request
+    async def execute(self, ctx):
+        req = ctx.request
         store = self.tushare.store
         ok = False
         info = None
         try:
-            info, rows = await self.partition(coverage=True)
+            info, rows = await self.partition(ctx, coverage=True)
             if info and rows is None:
                 spec = API_REGISTRY.get(source(req.dataset))
                 # Parameterized single-symbol queries have a hashed partition
                 # and must not be compared with the full market.
                 if spec and spec.mode == "mins" and len(req.partition) == 8 and req.partition.isdigit():
-                    self.check("daily" if spec.market == "a_stock" else "fund_daily")
+                    self.check(ctx, "daily" if spec.market == "a_stock" else "fund_daily")
                     if spec.market == "a_etf":
-                        self.check("etf_basic")
+                        self.check(ctx, "etf_basic")
                     info = await asyncio.to_thread(
                         minute_coverage, store, spec.market, req.dataset, req.partition, info
                     )
@@ -109,7 +109,7 @@ class Coverage(PartitionStep):
             ok = _complete(info)
         except (ValueError, FileNotFoundError):
             pass
-        self.context.response.answer = {"complete": ok, "partition": info}
+        ctx.response.answer = {"complete": ok, "partition": info}
 
 
 def _complete(info):
@@ -128,10 +128,10 @@ def _complete(info):
 class Read(PartitionStep):
     input_model = Query
 
-    async def execute(self):
-        req = self.context.request
+    async def execute(self, ctx):
+        req = ctx.request
         store = self.tushare.store
-        info, rows = await self.partition()
+        info, rows = await self.partition(ctx)
         if not info:
             raise FlowError("not_found")
 
@@ -152,4 +152,4 @@ class Read(PartitionStep):
             with store.pinned_path(req.dataset, req.partition, info["revision"]) as path:
                 return page(pl.scan_parquet(path))
 
-        self.context.response.answer = {"partition": info, "rows": await asyncio.to_thread(load)}
+        ctx.response.answer = {"partition": info, "rows": await asyncio.to_thread(load)}

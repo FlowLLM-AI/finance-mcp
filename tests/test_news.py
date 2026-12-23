@@ -12,10 +12,12 @@ from finance_mcp.components.news import cls, rolling
 from finance_mcp.utils.dates import SHANGHAI
 from finance_mcp.utils.http import ProviderError
 
+from .scheduling import tick
+
 
 @pytest.fixture
 async def app(tmp_path):
-    async with FinanceMcpApp(workspace_dir=str(tmp_path)) as service:
+    async with FinanceMcpApp(workspace={"root": str(tmp_path)}) as service:
         yield service
 
 
@@ -81,16 +83,19 @@ async def test_cls_backfill_does_not_move_the_poll_cursor_or_skip_startup(tmp_pa
     fetch = AsyncMock(return_value=[{"news_id": "old", "published_at": stamp, "modified_at": stamp}])
     monkeypatch.setattr(cls, "download", fetch)
     job = "news_poll_cron"
-    config = {"enabled": True, "init_steps": [{"backend": "news_download", "sources": ["cls"]}]}
-    async with FinanceMcpApp(workspace_dir=str(tmp_path), jobs={job: config}) as service:
+    config = {
+        "enabled": True,
+        "steps": [{"backend": "scheduled_news_download", "settings": {"batch": {"sources": ["cls"]}}}],
+    }
+    async with FinanceMcpApp(workspace={"root": str(tmp_path)}, jobs={job: config}) as service:
         backfill = await service.call("news_download", sources=["cls"], start="2024-01-01", end="2024-01-02")
         assert backfill.success
         manager = service.job_manager
-        assert (await manager.scheduled(manager.jobs[job], "init")).success
+        assert (await tick(manager, job, "init")).success
         assert fetch.await_count == 2
         assert fetch.await_args is not None
         assert fetch.await_args.kwargs["recent"] == {}
-        assert (await manager.scheduled(manager.jobs[job], "init")).answer == []
+        assert (await tick(manager, job, "init")).answer == []
 
 
 async def test_rollover_partial_failure_and_date_precision(app, monkeypatch):
@@ -131,14 +136,16 @@ async def test_rescheduled_calendar_and_cross_month_meeting(app, monkeypatch):
 
 async def test_poll_schedule_selects_sources_and_isolates_init_errors(tmp_path, monkeypatch):
     job = "news_poll_cron"
-    async with FinanceMcpApp(workspace_dir=str(tmp_path), jobs={job: {"enabled": True}}) as service:
+    async with FinanceMcpApp(
+        workspace={"root": str(tmp_path)}, schedules={job: {"enabled": True}}
+    ) as service:
         monkeypatch.setattr(rolling, "request", AsyncMock(return_value=calendar(7)))
         assert (await service.call("news_download", sources=["nbs_calendar"])).success
         poll = AsyncMock(side_effect=ProviderError("provider_busy"))
         monkeypatch.setattr(rolling, "download", poll)
         monkeypatch.setattr(cls, "download", poll)
         manager = service.job_manager
-        init = await manager.scheduled(manager.jobs[job], "init")
+        init = await tick(manager, job, "init")
         assert init.success
         assert len(init.metadata["failures"]) == 7
         for minute, expected in [
@@ -147,7 +154,7 @@ async def test_poll_schedule_selects_sources_and_isolates_init_errors(tmp_path, 
             (30, ["cls", "fed", "ecb", "hkma", "chinanews", "coindesk"]),
         ]:
             due = datetime(2025, 1, 7, 10, minute, tzinfo=SHANGHAI).isoformat()
-            result = await manager.scheduled(manager.jobs[job], "scheduled", due)
+            result = await tick(manager, job, "scheduled", due)
             assert [item["source"] for item in result.metadata["failures"]] == expected
 
 

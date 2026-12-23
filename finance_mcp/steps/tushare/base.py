@@ -49,34 +49,34 @@ class Batch(Request):
 
 
 class MarketStep(BaseStep):
+    supports_targets = True
     tushare = Ref(Tushare)
 
-    def skip_unconfigured_schedule(self):
+    def skip_unconfigured_schedule(self, ctx):
         if os.getenv("TUSHARE_TOKEN"):
             return False
-        self.context.response.metadata["skipped"] = "missing_tushare_token"
-        self.context.response.answer = []
+        ctx.response.metadata["skipped"] = "missing_tushare_token"
+        ctx.response.answer = []
         return True
 
-    def check(self, name):
-        ctx = self.context
+    def check(self, ctx, name):
         if name not in CATALOG or not ctx.caller.allows(ctx.execution["job"], target=name):
             raise FlowError("not_found")
 
-    def validate(self, req, *, live):
+    def validate(self, ctx, req, *, live):
         for name in req.datasets:
-            self.check(name)
+            self.check(ctx, name)
             if set(req.params) - set(CATALOG[name]["params"]):
                 raise FlowError("invalid_request", f"Unexpected parameters for {name}")
             if CATALOG[name]["live"] != live:
                 raise FlowError("invalid_request", "Wrong collection mode")
 
-    def clock(self):
-        due = self.context.execution.get("scheduled_at")
+    def clock(self, ctx):
+        due = ctx.execution.get("scheduled_at")
         return datetime.fromisoformat(due).astimezone(SHANGHAI) if due else datetime.now(SHANGHAI)
 
-    def finish(self, results):
-        response = self.context.response
+    def finish(self, ctx, results):
+        response = ctx.response
         response.answer = results
         failures = [item for item in results if "error" in item]
         if failures:

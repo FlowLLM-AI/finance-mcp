@@ -1,5 +1,4 @@
 presets: [tushare]
-timezone: Asia/Shanghai
 
 skill:
   templates:
@@ -28,93 +27,152 @@ skill:
     tushare_download: {datasets: [daily], day: "20261218"}
     tushare_realtime: {datasets: [rt_k], params: {ts_code: 600000.SH}}
 
+access:
+  roles:
+    public:
+      jobs:
+        version: {}
+        help: {}
+        health_check: {}
+        build_skill: {}
+        news_catalog: {}
+        news_read: {}
+        market_catalog: {}
+        market_read: {}
+        market_coverage: {}
+
 jobs:
   market_catalog:
     description: Discover free market datasets, symbols, units and time zones.
     description_zh: 查看行情数据集、默认标的、单位和时区。
-    enable_serve: true
+    exposure: tool
+    effect: read
     steps: [{backend: market_catalog}]
   market_download:
     description: Download closed bars or daily observations, optionally for a date range.
     description_zh: 下载已收盘的 K 线或每日报价，可指定日期范围。
-    enable_serve: true
-    requires_auth: true
+    exposure: tool
+    effect: write
     cancellable: true
     steps: [{backend: market_download}]
   market_realtime:
     description: Fetch a live daily candle or store a timestamped metal quote.
     description_zh: 获取未收盘的日线，或保存带时间戳的金银报价。
-    enable_serve: true
-    requires_auth: true
+    exposure: tool
+    effect: write
     steps: [{backend: market_realtime}]
   market_read:
     description: Read archived market rows in ascending time order.
     description_zh: 按时间升序读取本地行情。
-    enable_serve: true
+    exposure: tool
+    effect: read
     steps: [{backend: market_read}]
   market_coverage:
     description: Verify local market files and report missing intervals.
     description_zh: 校验本地行情文件并列出缺失时段。
-    enable_serve: true
+    exposure: tool
+    effect: read
     steps: [{backend: market_coverage}]
   news_catalog:
     description: List authorized news sources, schedules and last successful downloads.
     description_zh: 列出有权访问的新闻源、更新计划和最近成功采集时间。
-    enable_serve: true
+    exposure: tool
+    effect: read
     steps: [{backend: news_catalog}]
   news_download:
     description: Refresh news or release calendars. Only CLS supports historical downloads.
     description_zh: 更新新闻或发布日历。仅财联社支持按日期补采历史快讯。
-    enable_serve: true
-    requires_auth: true
+    exposure: tool
+    effect: write
     cancellable: true
     steps: [{backend: news_download}]
   news_read:
     description: Read news as of a cutoff or follow new versions by consumer or cursor.
     description_zh: 按截止时间读取快讯，也可通过具名读者或游标订阅后续修订。
-    enable_serve: true
+    exposure: tool
+    effect: write
     steps: [{backend: news_read}]
 
   market_minutes_cron:
-    enabled: true
-    backend: cron
-    cron: "* * * * *"
-    init_steps: &minutes
-      - {backend: market_download, batch: {datasets: [binance_1min], symbols: &pairs [BTCUSDT]}}
-    cron_steps: *minutes
+    effect: write
+    steps:
+      - backend: scheduled_market_download
+        settings:
+          batch: {datasets: [binance_1min], symbols: [BTCUSDT]}
+
   market_daily_cron:
-    enabled: true
-    backend: cron
-    cron: "5 0,8,20 * * *"
-    init_steps:
-      - {backend: market_download, batch: &daily {datasets: [binance_daily, wti_daily, metals_daily]}}
-    cron_steps:
-      - {backend: market_download, window: daily, batch: *daily}
+    effect: write
+    steps:
+      - backend: scheduled_market_download
+        settings:
+          window: daily
+          batch: {datasets: [binance_daily, wti_daily, metals_daily]}
+
+  market_daily_init:
+    effect: write
+    steps:
+      - backend: scheduled_market_download
+        settings:
+          batch: {datasets: [binance_daily, wti_daily, metals_daily]}
+
   market_check_cron:
-    enabled: true
-    backend: cron
-    cron: "10 8 * * *"
-    init_steps: &check
-      - {backend: market_download, window: check, batch: {datasets: [binance_1min], symbols: *pairs}}
-    cron_steps: *check
+    effect: write
+    steps:
+      - backend: scheduled_market_download
+        settings:
+          window: check
+          batch: {datasets: [binance_1min], symbols: [BTCUSDT]}
+
   market_spot_cron:
-    enabled: true
-    backend: cron
-    cron: "*/5 * * * *"
-    init_steps: &spot
-      - {backend: market_realtime, batch: {dataset: metals_spot}}
-    cron_steps: *spot
+    effect: write
+    steps:
+      - backend: scheduled_market_realtime
+        settings:
+          batch: {dataset: metals_spot}
+
   news_calendar_cron:
-    enabled: true
-    backend: cron
-    cron: "5 6 * * *"
-    init_steps: &calendar
-      - {backend: news_download, sources: [nbs_calendar, fomc_calendar]}
-    cron_steps: *calendar
+    effect: write
+    steps:
+      - backend: scheduled_news_download
+        settings:
+          batch: {sources: [nbs_calendar, fomc_calendar]}
+
   news_poll_cron:
-    enabled: true
-    backend: cron
+    effect: write
+    steps:
+      - backend: scheduled_news_download
+        settings:
+          batch: {sources: [cls, fed, ecb, hkma, chinanews, coindesk, nbs]}
+
+# Candidate times are filtered against the appropriate market calendar.
+schedules:
+  market_minutes_cron:
+    job: market_minutes_cron
+    cron: "* * * * *"
+    timezone: Asia/Shanghai
+    init_job: market_minutes_cron
+  market_daily_cron:
+    job: market_daily_cron
+    cron: "5 0,8,20 * * *"
+    timezone: Asia/Shanghai
+    init_job: market_daily_init
+  market_check_cron:
+    job: market_check_cron
+    cron: "10 8 * * *"
+    timezone: Asia/Shanghai
+    init_job: market_check_cron
+  market_spot_cron:
+    job: market_spot_cron
     cron: "*/5 * * * *"
-    init_steps: &poll
-      - {backend: news_download, sources: [cls, fed, ecb, hkma, chinanews, coindesk, nbs]}
-    cron_steps: *poll
+    timezone: Asia/Shanghai
+    init_job: market_spot_cron
+  news_calendar_cron:
+    job: news_calendar_cron
+    cron: "5 6 * * *"
+    timezone: Asia/Shanghai
+    init_job: news_calendar_cron
+  news_poll_cron:
+    job: news_poll_cron
+    cron: "*/5 * * * *"
+    timezone: Asia/Shanghai
+    init_job: news_poll_cron

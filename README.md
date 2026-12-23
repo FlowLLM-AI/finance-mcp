@@ -50,6 +50,8 @@ Use Linux or macOS with Python 3.11+. For the latest published release, run `pyt
 python -m pip install .
 ```
 
+Upgrading from 0.2.4? Keep `flowllm==0.4.5` in the old environment. Follow the [upgrade guide](https://flowllm-ai.github.io/finance-mcp/docs/en/maintenance/) to switch to Finance MCP 0.2.5 and FlowLLM 0.4.6 together.
+
 ### Terminal A · Start the service and leave it running
 
 All 19 schedules are enabled by default. Startup contacts providers and writes to `.finance-mcp/resource/`. Tushare uses the quota of the configured `TUSHARE_TOKEN`. Jobs that need a missing provider key skip the affected collection. [Configure access and schedules](https://flowllm-ai.github.io/finance-mcp/docs/en/configuration/) before starting.
@@ -122,7 +124,7 @@ If authentication is enabled, add `-H "Authorization: Bearer $FLOWLLM_TOKEN"` to
 
 ```sh
 curl --json '{"source":"cls","limit":5}' \
-  "${FLOWLLM_URL:-http://127.0.0.1:8080}/news_read"
+  "${FLOWLLM_URL:-http://127.0.0.1:8080}/jobs/news_read"
 ```
 
 **MCP**
@@ -198,7 +200,7 @@ finance-mcp market_coverage dataset=binance_1min symbol=BTCUSDT start=2026-12-15
 If `answer.complete` is false, inspect `answer.days`. Run this local download in the service launch directory, then repeat the coverage check. It contacts Binance.
 
 ```sh
-finance-mcp start job=market_download 'datasets=["binance_1min"]' start=2026-12-15 end=2026-12-16
+finance-mcp run market_download 'datasets=["binance_1min"]' start=2026-12-15 end=2026-12-16
 ```
 
 For the last seven days of Beijing-time bars, read the separately downloaded `binance_daily` dataset.
@@ -251,7 +253,7 @@ A true `complete` means the file passed its checksum check and has no flagged ke
 
 ### Check status and stop the service
 
-If you started this service, check or stop it from the same launch directory. Repeat `workspace_dir=…` if you changed it.
+If you started this service, check or stop it from the same launch directory. Repeat `workspace.root=…` if you changed it.
 
 ```sh
 finance-mcp daemon status

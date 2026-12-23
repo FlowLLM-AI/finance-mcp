@@ -7,8 +7,10 @@ from datetime import datetime
 from functools import cached_property
 from hashlib import sha256
 from importlib import import_module
+from typing import Annotated, Literal
 
-from flowllm import BaseComponent, FlowError, register
+from flowllm import BaseComponent, FlowError, Settings, register
+from pydantic import Field, StringConstraints
 
 from ...utils.files import atomic, lock_directory, read
 from ...utils.http import ProviderError, request
@@ -29,24 +31,23 @@ def _dataframe(rows, columns):
     return pd.DataFrame(rows, columns=columns)
 
 
+Code = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+Codes = Annotated[list[Code], Field(min_length=1)]
+
+
+class TushareSettings(Settings):
+    index_codes: dict[Literal["a_index", "global"], Codes] = Field(default_factory=dict)
+
+
 @register("pro")
 class Tushare(BaseComponent):
     component_type = "tushare"
 
-    def __init__(self, **settings):
-        super().__init__(**settings)
-        self.index_codes: dict[str, tuple[str, ...]] = {}
-        groups = settings.get("index_codes", {})
-        if not isinstance(groups, dict) or groups.keys() - {"a_index", "global"}:
-            raise ValueError("index_codes must map a_index or global to a list of codes")
-        for market, codes in groups.items():
-            if (
-                not isinstance(codes, list)
-                or not codes
-                or any(not isinstance(code, str) or not code.strip() for code in codes)
-            ):
-                raise ValueError(f"index_codes.{market} must be a non-empty list of codes")
-            self.index_codes[market] = tuple(dict.fromkeys(code.strip() for code in codes))
+    settings_model = TushareSettings
+
+    @cached_property
+    def index_codes(self) -> dict[str, tuple[str, ...]]:
+        return {market: tuple(dict.fromkeys(codes)) for market, codes in self.settings.index_codes.items()}
 
     @cached_property
     def store(self) -> Market:

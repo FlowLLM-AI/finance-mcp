@@ -33,15 +33,21 @@ def main() -> None:
         if installed.joinpath(*relative.parts).read_bytes() != path.read_bytes():
             raise ValueError(f"Installed resource differs from source: {relative}")
 
-    _, settings, _ = FinanceMcpApp.plan({}, managed=True)
+    settings = FinanceMcpApp.plan({}, managed=True).config
     jobs = {name: job for path in configs for name, job in read_config(path)["jobs"].items()}
     if not jobs:
         raise ValueError("Expected application jobs in the default configuration")
     for name, job in jobs.items():
         if settings.jobs[name].enabled != job.get("enabled", True):
             raise ValueError(f"Unexpected default state for job: {name}")
-        if job.get("backend") == "cron" and not settings.jobs[name].enabled:
-            raise ValueError(f"Scheduled job must be enabled by default: {name}")
+    schedules = {name for path in configs for name in read_config(path)["schedules"]}
+    if not schedules or schedules != settings.schedules.keys():
+        raise ValueError("Unexpected collection schedules in the installed configuration")
+    for name, timer in settings.schedules.items():
+        if not timer.enabled or not settings.jobs[timer.job].enabled:
+            raise ValueError(f"Schedule must be enabled by default: {name}")
+        if timer.init_job and not settings.jobs[timer.init_job].enabled:
+            raise ValueError(f"Startup job must be enabled by default: {name}")
 
 
 if __name__ == "__main__":

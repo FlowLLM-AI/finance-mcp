@@ -42,12 +42,12 @@ finance-mcp start
 | --- | --- | --- |
 | 显式指定默认地址 | `finance-mcp start service.host=127.0.0.1 service.port=8080` | `finance-mcp news_read source=cls limit=5` |
 | 8080 已被占用 | `finance-mcp start service.port=8090` | `FLOWLLM_URL=http://127.0.0.1:8090 finance-mcp news_read source=cls limit=5` |
-| 同时运行第二个实例 | `finance-mcp start workspace_dir=.news2 service.port=8091` | `FLOWLLM_URL=http://127.0.0.1:8091 finance-mcp news_read source=cls limit=5` |
+| 同时运行第二个实例 | `finance-mcp start workspace.root=.news2 service.port=8091` | `FLOWLLM_URL=http://127.0.0.1:8091 finance-mcp news_read source=cls limit=5` |
 | 用 JSON 一次设置多个字段 | `finance-mcp start 'service={"host":"127.0.0.1","port":8090}'` | `FLOWLLM_URL=http://127.0.0.1:8090 finance-mcp news_read source=cls limit=5` |
 | 启用令牌鉴权 | `FLOWLLM_TOKEN='<token>' finance-mcp start` | `FLOWLLM_TOKEN='<token>' finance-mcp news_read source=cls limit=5` |
 | 自定义服务端令牌变量 | `NEWS_TOKEN='<token>' finance-mcp start service.token_env=NEWS_TOKEN` | `FLOWLLM_TOKEN='<token>' finance-mcp news_read source=cls limit=5` |
 
-`FLOWLLM_URL` 填服务根地址，省略 `/news_read` 和 `/mcp`。命令前的变量只对这一次调用生效。想让后续命令都使用 8090，在终端 B 运行 `export FLOWLLM_URL=http://127.0.0.1:8090`，恢复默认时运行 `unset FLOWLLM_URL`。
+`FLOWLLM_URL` 填服务根地址，省略 `/jobs/news_read` 和 `/mcp`。命令前的变量只对这一次调用生效。想让后续命令都使用 8090，在终端 B 运行 `export FLOWLLM_URL=http://127.0.0.1:8090`，恢复默认时运行 `unset FLOWLLM_URL`。
 
 鉴权示例中，用 `openssl rand -hex 32` 生成一次随机值，把两边的 `<token>` 都换成这个值。最后一行只改了服务端的变量名，客户端仍读取 `FLOWLLM_TOKEN`。跨机器访问需要鉴权，见[部署与鉴权](configuration.md)。
 
@@ -57,7 +57,7 @@ finance-mcp start
 终端 A 在独立工作区启动服务。
 
 ```sh
-FLOWLLM_TOKEN='<token>' finance-mcp start service.host=127.0.0.1 service.port=8090 workspace_dir=.news2
+FLOWLLM_TOKEN='<token>' finance-mcp start service.host=127.0.0.1 service.port=8090 workspace.root=.news2
 ```
 
 终端 B 使用同一个令牌。下面的 CLI 和 HTTP 调用都从 `.news2` 读取最多 5 条快讯。
@@ -66,12 +66,12 @@ FLOWLLM_TOKEN='<token>' finance-mcp start service.host=127.0.0.1 service.port=80
 export FLOWLLM_URL=http://127.0.0.1:8090
 export FLOWLLM_TOKEN='<token>'
 finance-mcp news_read source=cls limit=5
-curl -H "Authorization: Bearer $FLOWLLM_TOKEN" --json '{"source":"cls","limit":5}' "$FLOWLLM_URL/news_read"
+curl -H "Authorization: Bearer $FLOWLLM_TOKEN" --json '{"source":"cls","limit":5}' "$FLOWLLM_URL/jobs/news_read"
 ```
 
 MCP 客户端连接 `http://127.0.0.1:8090/mcp`，用同一个 Bearer 令牌调用 `news_read`，传入 `{"source":"cls","limit":5}`。第 3 步的 Python MCP 示例会直接读取上面的环境变量。
 
-用完后，在启动目录执行 `finance-mcp daemon stop workspace_dir=.news2`，再在终端 B 执行 `unset FLOWLLM_URL FLOWLLM_TOKEN`。
+用完后，在启动目录执行 `finance-mcp daemon stop workspace.root=.news2`，再在终端 B 执行 `unset FLOWLLM_URL FLOWLLM_TOKEN`。
 
 </details>
 
@@ -79,8 +79,8 @@ MCP 客户端连接 `http://127.0.0.1:8090/mcp`，用同一个 Bearer 令牌调�
 
 | 场景 | 终端 A 启动 | 效果 |
 | --- | --- | --- |
-| 所有远程入口只开放 `news_read` | `finance-mcp start 'service.jobs=["news_read"]'` | CLI、HTTP 和 MCP 都只能调用 `news_read` |
-| 只限制 MCP 的工具列表 | `finance-mcp start 'service.mcp.jobs=["news_read"]'` | MCP 只列出 `news_read`，CLI 和 HTTP 仍可调用 `market_read` |
+| 隐藏下载接口 | `finance-mcp start jobs.market_download.exposure=internal` | 定时采集继续运行 |
+| 只向 CLI 和 HTTP 提供行情查询 | `finance-mcp start jobs.market_read.exposure=http` | MCP 看不到 `market_read` |
 | 更换 MCP 路径 | `finance-mcp start service.mcp.path=/tools` | MCP 客户端连接 `http://127.0.0.1:8080/tools` |
 | 给 MCP 工具加前缀 | `finance-mcp start service.mcp.prefix=demo_` | MCP 调用 `demo_news_read`，CLI 和 HTTP 仍用 `news_read` |
 | 关闭 MCP | `finance-mcp start service.mcp.enabled=false` | 仍可用 CLI 和 HTTP 调用 `news_read` |
@@ -91,20 +91,19 @@ MCP 客户端连接 `http://127.0.0.1:8090/mcp`，用同一个 Bearer 令牌调�
 把下面的内容保存为 `app.yaml`。两个终端都从文件所在目录执行命令。
 
 ```yaml
-workspace_dir: .news2
+workspace: {root: .news2}
 service:
   port: 8090
   mcp:
     prefix: demo_
-    jobs: [news_read]
 ```
 
 | 场景 | 终端 A 启动 | 终端 B 调用 |
 | --- | --- | --- |
-| 共用配置文件 | `finance-mcp start config=app.yaml` | `finance-mcp news_read source=cls config=app.yaml limit=5` |
-| 临时覆盖文件中的端口 | `finance-mcp start config=app.yaml service.port=8091` | `FLOWLLM_URL=http://127.0.0.1:8091 finance-mcp news_read source=cls config=app.yaml limit=5` |
+| 共用配置文件 | `finance-mcp start --config app.yaml` | `finance-mcp news_read source=cls --config app.yaml limit=5` |
+| 临时覆盖文件中的端口 | `finance-mcp start --config app.yaml service.port=8091` | `FLOWLLM_URL=http://127.0.0.1:8091 finance-mcp news_read source=cls --config app.yaml limit=5` |
 
-启动时，命令行参数优先于 YAML。调用时，`FLOWLLM_URL` 优先于文件中的地址。用 `finance-mcp daemon stop config=app.yaml` 停止这个工作区的服务。[更多配置项](configuration.md)
+启动时，命令行参数优先于 YAML。调用时，`FLOWLLM_URL` 优先于文件中的地址。用 `finance-mcp daemon stop --config app.yaml` 停止这个工作区的服务。[更多配置项](configuration.md)
 
 </details>
 
@@ -113,7 +112,7 @@ service:
 
 [19 个定时任务](configuration.md)默认开启。启动时会先采集新闻、日历、BTC、WTI 和金银快照，并检查 BTC 缺口。金银日线需要 `GOLD_API_KEY`。Tushare 在计划时点使用 `TUSHARE_TOKEN` 对应账号的额度。缺少密钥时跳过相应采集。
 
-用 `finance-mcp start jobs.market_spot_cron.enabled=false` 单独关闭快照。若只想执行一次本地读取，可用 `finance-mcp start job=news_read source=cls limit=5`。
+用 `finance-mcp start schedules.market_spot_cron.enabled=false` 单独关闭快照。若只想执行一次本地读取，可用 `finance-mcp run news_read source=cls limit=5`。
 
 </details>
 
@@ -136,9 +135,9 @@ finance-mcp news_read source=cls limit=5
 只想查看定义时，可以在仓库根目录单独执行以下任一条命令。不会启动常驻服务或触发定时下载。
 
 ```sh
-finance-mcp start job=news_catalog
-finance-mcp start job=market_catalog
-finance-mcp start job=tushare_catalog
+finance-mcp run news_catalog
+finance-mcp run market_catalog
+finance-mcp run tushare_catalog
 ```
 
 | 场景 | 命令 | 结果 |
@@ -150,8 +149,8 @@ finance-mcp start job=tushare_catalog
 | 自行保存进度 | `finance-mcp news_read source=cls 'cursor=""' limit=5` | 处理成功后保存 `next_cursor` |
 | 换一个读者查询 | `finance-mcp news_read source=cls 'consumer=News Team' limit=5` | 名字带空格时加引号，各读者的进度独立 |
 | 保存查询结果 | `finance-mcp news_read source=cls limit=5 --output news.json` | 客户端把包含 `items` 的对象写入文件，`answer` 返回 `news.json` |
-| 不启动服务，直接读取一次 | `finance-mcp start job=news_read source=cls limit=5` | 读取当前目录的默认工作区后退出 |
-| 指定本地工作区并导出 | `finance-mcp start job=news_read source=cls workspace_dir=.news2 limit=5 --output news.json` | 从 `.news2` 读取，写入 `news.json` |
+| 不启动服务，直接读取一次 | `finance-mcp run news_read source=cls limit=5` | 读取当前目录的默认工作区后退出 |
+| 指定本地工作区并导出 | `finance-mcp run news_read --config app.yaml source=cls limit=5 --output news.json` | 从 `.news2` 读取，写入 `news.json` |
 
 `limit` 是正整数。`days` 可取 1 到 3660，包含今天。`start` 和 `end` 必须成对提供，包含起始日、排除结束日，不能与 `days` 混用。`consumer` 长度为 1 到 128 个字符。详见[快讯排序与阅读进度](news.md)和[参数参考](tools.md)。
 
@@ -188,7 +187,7 @@ finance-mcp news_read source=cls limit=5
 
 ```sh
 curl --json '{"source":"cls","limit":5}' \
-  "${FLOWLLM_URL:-http://127.0.0.1:8080}/news_read"
+  "${FLOWLLM_URL:-http://127.0.0.1:8080}/jobs/news_read"
 ```
 
 #### MCP
@@ -230,17 +229,17 @@ asyncio.run(main())
 
 ### 下载新闻和行情
 
-在服务启动目录执行以下本地命令。远程下载需开启鉴权，并将命令中的 `start job=` 去掉。
+在服务启动目录执行以下本地命令。远程下载需开启鉴权，并将命令中的 `run` 去掉。
 
 | 场景 | 命令 | 范围 |
 | --- | --- | --- |
-| 更新快讯 | `finance-mcp start job=news_download 'sources=["cls"]'` | 首次下载最近 24 小时，以后增量更新 |
-| 刷新最近几天的快讯 | `finance-mcp start job=news_download 'sources=["cls"]' days=2` | 北京时间昨天和今天 |
-| 按日期刷新快讯 | `finance-mcp start job=news_download 'sources=["cls"]' start=2026-01-01 end=2026-01-02` | 北京时间 1 月 1 日 |
-| 更新默认交易对 | `finance-mcp start job=market_download 'datasets=["binance_1min"]'` | BTCUSDT 首次下载最近 24 小时，以后增量更新 |
-| 指定交易对和天数 | `finance-mcp start job=market_download 'datasets=["binance_1min"]' 'symbols=["BTCUSDT"]' days=1` | 最近 24 小时已收盘的 1 分钟 K 线 |
-| 按 UTC 日期下载 | `finance-mcp start job=market_download 'datasets=["binance_1min"]' 'symbols=["ETHUSDT"]' start=2026-01-01 end=2026-01-02` | UTC 1 月 1 日的 ETHUSDT 分钟线 |
-| 下载日线 | `finance-mcp start job=market_download 'datasets=["binance_daily"]' days=7` | 最近 7 个完整的北京时间自然日 |
+| 更新快讯 | `finance-mcp run news_download 'sources=["cls"]'` | 首次下载最近 24 小时，以后增量更新 |
+| 刷新最近几天的快讯 | `finance-mcp run news_download 'sources=["cls"]' days=2` | 北京时间昨天和今天 |
+| 按日期刷新快讯 | `finance-mcp run news_download 'sources=["cls"]' start=2026-01-01 end=2026-01-02` | 北京时间 1 月 1 日 |
+| 更新默认交易对 | `finance-mcp run market_download 'datasets=["binance_1min"]'` | BTCUSDT 首次下载最近 24 小时，以后增量更新 |
+| 指定交易对和天数 | `finance-mcp run market_download 'datasets=["binance_1min"]' 'symbols=["BTCUSDT"]' days=1` | 最近 24 小时已收盘的 1 分钟 K 线 |
+| 按 UTC 日期下载 | `finance-mcp run market_download 'datasets=["binance_1min"]' 'symbols=["ETHUSDT"]' start=2026-01-01 end=2026-01-02` | UTC 1 月 1 日的 ETHUSDT 分钟线 |
+| 下载日线 | `finance-mcp run market_download 'datasets=["binance_daily"]' days=7` | 最近 7 个完整的北京时间自然日 |
 
 快讯下载返回新增、更新和未变化的条数。K 线下载返回行数和改写的文件路径。下面以 `BTCUSDT`、`days=1` 和默认工作区为例。
 
@@ -269,7 +268,7 @@ finance-mcp build_skill language=zh --output .finance-mcp/generated-skills/finan
 
 ### 查看状态与停止
 
-在服务启动目录执行。自定义工作区时加上相同的 `workspace_dir=…`。
+在服务启动目录执行。自定义工作区时加上相同的 `workspace.root=…`。
 
 ```sh
 finance-mcp daemon status

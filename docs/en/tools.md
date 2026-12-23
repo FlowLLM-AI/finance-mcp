@@ -4,7 +4,7 @@
 
 Choose the operation before its parameters. A catalog lists definitions, a read uses local data and a download contacts a provider. See [download management](downloads.md) for recovery.
 
-Use `finance-mcp help` for the caller’s [available jobs](api.md). Remote downloads, real-time requests and Tushare partition queries need authentication. Local jobs use `finance-mcp start job=…`.
+Use `finance-mcp help` for the caller’s [available jobs](api.md). Remote downloads, real-time requests and Tushare partition queries need authentication. Local jobs use `finance-mcp run …`.
 
 ## Choose an operation
 
@@ -46,7 +46,7 @@ Check `success` before using `answer`. For a failed job, inspect `metadata.error
 | `provider_busy` or `provider_unreachable` | Check source connectivity. Retry later with a small, fixed range |
 | `incomplete_cls_page` or `incomplete_klines` | The provider returned an incomplete page or minute sequence. Verify the requested period and retry it |
 | HTTP 401 | Authentication is enabled. Check `FLOWLLM_TOKEN` for the CLI or the Bearer token for HTTP and MCP |
-| HTTP 404 or missing MCP tool | Check the address, job name, `enable_serve`, MCP allowlist and role grants |
+| HTTP 404 or missing MCP tool | Check the address, job name, `exposure` and role grants |
 
 Check `finance-mcp help name=news_read` and [schedule settings](configuration.md).
 
@@ -58,7 +58,7 @@ Install the development build from the repository root. Set `TUSHARE_TOKEN` and 
 
 ```sh
 python -m pip install .
-finance-mcp start workspace_dir="$HOME/market/finance"
+finance-mcp start workspace.root="$HOME/market/finance"
 ```
 
 Use the same service token in a second terminal. Review the catalog first. Downloads consume quota.

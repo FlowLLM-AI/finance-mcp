@@ -86,10 +86,10 @@ Copy the generated `.finance-mcp/generated-skills/finance-mcp/` folder to the ag
 
 ## Generate a local guide
 
-To include the deployment address and non-sensitive parameter defaults, generate locally using the server configuration. Keep tokens in the agent’s environment. Add `config=app.yaml` if needed. This requires no service or provider access. Headings, table labels and Finance MCP job descriptions follow the selected language. FlowLLM validates the local CLI examples without running them.
+To include the deployment address and non-sensitive parameter defaults, generate locally using the server configuration. Keep tokens in the agent’s environment. Add `--config app.yaml` if needed. This requires no service or provider access. Headings, table labels and Finance MCP job descriptions follow the selected language. FlowLLM validates the local CLI examples without running them.
 
 ```sh
-finance-mcp start job=build_skill language=en --output .finance-mcp/local-skills/finance-mcp/SKILL.md
+finance-mcp run build_skill language=en --output .finance-mcp/local-skills/finance-mcp/SKILL.md
 ```
 
 The repository’s `skills/` symlink exposes both editions. Save generated guides outside that directory to avoid overwriting the source files. The service checks permissions on each call.

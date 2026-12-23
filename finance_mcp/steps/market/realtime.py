@@ -3,7 +3,7 @@
 import asyncio
 from datetime import datetime
 
-from flowllm import BaseStep, FlowError, Request, register
+from flowllm import BaseStep, FlowError, Request, Settings, register
 from pydantic import Field
 
 from ...components.market import binance, commodities
@@ -22,19 +22,19 @@ class Live(Request):
 
 @register("market_realtime")
 class MarketRealtime(BaseStep):
+    supports_targets = True
     input_model = Live
-    batch = None
 
     async def download(self, series):
         if series.dataset == "binance_daily":
             return await binance.current_day(series.symbol)
         return await commodities.spot(series.symbol)
 
-    async def execute(self):
-        ctx = self.context
-        req = Live(**self.batch) if self.batch else ctx.request
+    async def execute(self, ctx):
+        scheduled = isinstance(self.settings, MarketRealtimeSettings)
+        req = self.settings.batch if scheduled else ctx.request
         results = []
-        if self.batch and not enabled(req.dataset):
+        if scheduled and not enabled(req.dataset):
             ctx.response.answer = []
             return
         for series in targets(ctx, [req.dataset], req.symbols, mode="live"):
@@ -43,7 +43,7 @@ class MarketRealtime(BaseStep):
             try:
                 async with collecting(series.state):
                     checkpoint = checked(series.state, "quote.json")
-                    if self.batch:
+                    if scheduled:
                         cached = await asyncio.to_thread(read, checkpoint, {}) or {}
                         if cached.get("slot") == started.replace(second=0, microsecond=0).isoformat():
                             continue
@@ -51,7 +51,7 @@ class MarketRealtime(BaseStep):
                     if series.spec.frequency == "spot":
                         item.update(await asyncio.to_thread(series.publish, [quote]))
                     item.update(serialize(quote), received_at=datetime.now(SHANGHAI).isoformat())
-                    if self.batch:
+                    if scheduled:
                         await asyncio.to_thread(
                             atomic, checkpoint, {"slot": started.replace(second=0, microsecond=0).isoformat()}
                         )
@@ -62,3 +62,13 @@ class MarketRealtime(BaseStep):
             await asyncio.to_thread(collection.observe, series.root, ctx.execution["job"], started, item)
             results.append(item)
         collection.finish(ctx, results)
+
+
+class MarketRealtimeSettings(Settings):
+    batch: Live
+
+
+@register("scheduled_market_realtime")
+class ScheduledMarketRealtime(MarketRealtime):
+    input_model = None
+    settings_model = MarketRealtimeSettings

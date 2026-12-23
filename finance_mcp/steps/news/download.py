@@ -4,7 +4,7 @@ import asyncio
 import sqlite3
 from datetime import datetime, time, timedelta
 
-from flowllm import BaseStep, FlowError, register
+from flowllm import BaseStep, FlowError, Settings, register
 from pydantic import Field
 
 from ...components.news import cls, rolling
@@ -23,16 +23,16 @@ class NewsBatch(DateRange):
 
 @register("news_download")
 class NewsDownload(BaseStep):
+    supports_targets = True
     input_model = NewsBatch
-    sources = None
 
-    async def due(self, key, now):
+    async def due(self, ctx, key, now):
         minutes = SOURCES[key]["interval_minutes"]
         if not minutes or now.minute % minutes == 0:
             return True
         if key != "nbs":
             return False
-        calendar = archive(self.context, "nbs_calendar")
+        calendar = archive(ctx, "nbs_calendar")
         events = await asyncio.to_thread(
             calendar.query, NewsQuery.model_validate({"source": "nbs_calendar", "scheduled_day": now.date()})
         )
@@ -54,9 +54,9 @@ class NewsDownload(BaseStep):
             return await cls.download(datetime.combine(start, time.min, SHANGHAI), now)
         return await cls.download(end=now, recent=await asyncio.to_thread(store.recent))
 
-    async def execute(self):
-        ctx = self.context
-        req = NewsBatch(sources=self.sources) if self.sources else ctx.request
+    async def execute(self, ctx):
+        scheduled = isinstance(self.settings, NewsDownloadSettings)
+        req = self.settings.batch if scheduled else ctx.request
         now = collection.clock(ctx)
         stores = [archive(ctx, key) for key in dict.fromkeys(req.sources)]
         explicit = bool(req.start or req.days)
@@ -66,12 +66,12 @@ class NewsDownload(BaseStep):
         for store in stores:
             result = {"source": store.source}
             try:
-                if ctx.execution["phase"] == "scheduled" and not await self.due(store.source, now):
+                if ctx.execution["phase"] == "scheduled" and not await self.due(ctx, store.source, now):
                     continue
                 async with collecting(store.state):
-                    last = await asyncio.to_thread(store.last_poll) if self.sources else None
+                    last = await asyncio.to_thread(store.last_poll) if scheduled else None
                     if (
-                        self.sources
+                        scheduled
                         and last
                         and datetime.fromisoformat(last) >= now.replace(second=0, microsecond=0)
                     ):
@@ -85,3 +85,13 @@ class NewsDownload(BaseStep):
             results.append(result)
             await asyncio.to_thread(collection.observe, store.root, ctx.execution["job"], now, result)
         collection.finish(ctx, results)
+
+
+class NewsDownloadSettings(Settings):
+    batch: NewsBatch
+
+
+@register("scheduled_news_download")
+class ScheduledNewsDownload(NewsDownload):
+    input_model = None
+    settings_model = NewsDownloadSettings

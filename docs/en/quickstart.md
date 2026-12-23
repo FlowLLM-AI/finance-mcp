@@ -42,12 +42,12 @@ Pick one row. Start the service in terminal A, then run the matching command in 
 | --- | --- | --- |
 | Set the default address explicitly | `finance-mcp start service.host=127.0.0.1 service.port=8080` | `finance-mcp news_read source=cls limit=5` |
 | Use another port if 8080 is busy | `finance-mcp start service.port=8090` | `FLOWLLM_URL=http://127.0.0.1:8090 finance-mcp news_read source=cls limit=5` |
-| Run a second instance alongside the first | `finance-mcp start workspace_dir=.news2 service.port=8091` | `FLOWLLM_URL=http://127.0.0.1:8091 finance-mcp news_read source=cls limit=5` |
+| Run a second instance alongside the first | `finance-mcp start workspace.root=.news2 service.port=8091` | `FLOWLLM_URL=http://127.0.0.1:8091 finance-mcp news_read source=cls limit=5` |
 | Set several fields with a JSON object | `finance-mcp start 'service={"host":"127.0.0.1","port":8090}'` | `FLOWLLM_URL=http://127.0.0.1:8090 finance-mcp news_read source=cls limit=5` |
 | Require a token | `FLOWLLM_TOKEN='<token>' finance-mcp start` | `FLOWLLM_TOKEN='<token>' finance-mcp news_read source=cls limit=5` |
 | Choose a different server token variable | `NEWS_TOKEN='<token>' finance-mcp start service.token_env=NEWS_TOKEN` | `FLOWLLM_TOKEN='<token>' finance-mcp news_read source=cls limit=5` |
 
-Set `FLOWLLM_URL` to the service root without `/news_read` or `/mcp`. A variable before a command applies only to that call. To keep using port 8090, run `export FLOWLLM_URL=http://127.0.0.1:8090` in terminal B. Run `unset FLOWLLM_URL` to restore the default.
+Set `FLOWLLM_URL` to the service root without `/jobs/news_read` or `/mcp`. A variable before a command applies only to that call. To keep using port 8090, run `export FLOWLLM_URL=http://127.0.0.1:8090` in terminal B. Run `unset FLOWLLM_URL` to restore the default.
 
 For the token examples, run `openssl rand -hex 32` once and replace both `<token>` placeholders with the same value. The last row changes the variable name on the server only. The client still reads `FLOWLLM_TOKEN`. Access from another machine requires authentication. See [deployment and authentication](configuration.md).
 
@@ -57,7 +57,7 @@ For the token examples, run `openssl rand -hex 32` once and replace both `<token
 Start the service in its own workspace in terminal A.
 
 ```sh
-FLOWLLM_TOKEN='<token>' finance-mcp start service.host=127.0.0.1 service.port=8090 workspace_dir=.news2
+FLOWLLM_TOKEN='<token>' finance-mcp start service.host=127.0.0.1 service.port=8090 workspace.root=.news2
 ```
 
 Use the same token in terminal B. Both the CLI and HTTP calls read up to five articles from `.news2`.
@@ -66,12 +66,12 @@ Use the same token in terminal B. Both the CLI and HTTP calls read up to five ar
 export FLOWLLM_URL=http://127.0.0.1:8090
 export FLOWLLM_TOKEN='<token>'
 finance-mcp news_read source=cls limit=5
-curl -H "Authorization: Bearer $FLOWLLM_TOKEN" --json '{"source":"cls","limit":5}' "$FLOWLLM_URL/news_read"
+curl -H "Authorization: Bearer $FLOWLLM_TOKEN" --json '{"source":"cls","limit":5}' "$FLOWLLM_URL/jobs/news_read"
 ```
 
 For MCP, connect to `http://127.0.0.1:8090/mcp` with the same Bearer token and call `news_read` with `{"source":"cls","limit":5}`. The Python MCP example in step 3 reads the environment variables above.
 
-When finished, run `finance-mcp daemon stop workspace_dir=.news2` in the launch directory and `unset FLOWLLM_URL FLOWLLM_TOKEN` in terminal B.
+When finished, run `finance-mcp daemon stop workspace.root=.news2` in the launch directory and `unset FLOWLLM_URL FLOWLLM_TOKEN` in terminal B.
 
 </details>
 
@@ -79,8 +79,8 @@ When finished, run `finance-mcp daemon stop workspace_dir=.news2` in the launch 
 
 | Goal | Terminal A · Start | Result |
 | --- | --- | --- |
-| Publish only `news_read` across all remote interfaces | `finance-mcp start 'service.jobs=["news_read"]'` | CLI, HTTP and MCP can only call `news_read` |
-| Limit the MCP tool list | `finance-mcp start 'service.mcp.jobs=["news_read"]'` | MCP lists only `news_read`. CLI and HTTP can still call `market_read` |
+| Hide market downloads | `finance-mcp start jobs.market_download.exposure=internal` | Scheduled collection continues |
+| Hide market reads from MCP | `finance-mcp start jobs.market_read.exposure=http` | CLI and HTTP can still call `market_read` |
 | Change the MCP path | `finance-mcp start service.mcp.path=/tools` | Connect your MCP client to `http://127.0.0.1:8080/tools` |
 | Prefix MCP tool names | `finance-mcp start service.mcp.prefix=demo_` | Call `demo_news_read` in MCP and `news_read` in CLI and HTTP |
 | Disable MCP | `finance-mcp start service.mcp.enabled=false` | CLI and HTTP can still call `news_read` |
@@ -91,20 +91,19 @@ When finished, run `finance-mcp daemon stop workspace_dir=.news2` in the launch 
 Save the following as `app.yaml`. Run both terminals from the directory containing that file.
 
 ```yaml
-workspace_dir: .news2
+workspace: {root: .news2}
 service:
   port: 8090
   mcp:
     prefix: demo_
-    jobs: [news_read]
 ```
 
 | Goal | Terminal A · Start | Terminal B · Call |
 | --- | --- | --- |
-| Share one configuration file | `finance-mcp start config=app.yaml` | `finance-mcp news_read source=cls config=app.yaml limit=5` |
-| Override the port for one run | `finance-mcp start config=app.yaml service.port=8091` | `FLOWLLM_URL=http://127.0.0.1:8091 finance-mcp news_read source=cls config=app.yaml limit=5` |
+| Share one configuration file | `finance-mcp start --config app.yaml` | `finance-mcp news_read source=cls --config app.yaml limit=5` |
+| Override the port for one run | `finance-mcp start --config app.yaml service.port=8091` | `FLOWLLM_URL=http://127.0.0.1:8091 finance-mcp news_read source=cls --config app.yaml limit=5` |
 
-At startup, command-line options override YAML settings. For client calls, `FLOWLLM_URL` overrides the address in the file. Run `finance-mcp daemon stop config=app.yaml` to stop the service in this workspace. [More configuration options](configuration.md)
+At startup, command-line options override YAML settings. For client calls, `FLOWLLM_URL` overrides the address in the file. Run `finance-mcp daemon stop --config app.yaml` to stop the service in this workspace. [More configuration options](configuration.md)
 
 </details>
 
@@ -113,7 +112,7 @@ At startup, command-line options override YAML settings. For client calls, `FLOW
 
 [All 19 schedules](configuration.md) are on by default. Startup collects news, calendars, BTC, WTI and metal snapshots and checks BTC gaps. Daily metals require `GOLD_API_KEY`. Scheduled Tushare calls use the account quota for `TUSHARE_TOKEN`. Missing credentials skip the corresponding collection.
 
-Use `finance-mcp start jobs.market_spot_cron.enabled=false` to disable only metal snapshots. For a local read without running schedules, use `finance-mcp start job=news_read source=cls limit=5`.
+Use `finance-mcp start schedules.market_spot_cron.enabled=false` to disable only metal snapshots. For a local read without running schedules, use `finance-mcp run news_read source=cls limit=5`.
 
 </details>
 
@@ -136,9 +135,9 @@ This reads up to five saved articles. Before the first batch is saved, `answer.i
 If you only want to inspect definitions without starting the service or downloading anything, run one of these local commands from the repository root.
 
 ```sh
-finance-mcp start job=news_catalog
-finance-mcp start job=market_catalog
-finance-mcp start job=tushare_catalog
+finance-mcp run news_catalog
+finance-mcp run market_catalog
+finance-mcp run tushare_catalog
 ```
 
 | Goal | Command | Result |
@@ -150,8 +149,8 @@ finance-mcp start job=tushare_catalog
 | Keep the cursor in your app | `finance-mcp news_read source=cls 'cursor=""' limit=5` | Save `next_cursor` after processing |
 | Use another reader | `finance-mcp news_read source=cls 'consumer=News Team' limit=5` | Quote names with spaces. Each reader has independent positions |
 | Export a query | `finance-mcp news_read source=cls limit=5 --output news.json` | The client saves the object containing `items` to disk. The `answer` field contains `news.json` |
-| Run once without a service | `finance-mcp start job=news_read source=cls limit=5` | Reads the default workspace in the current directory and exits |
-| Export from a local workspace | `finance-mcp start job=news_read source=cls workspace_dir=.news2 limit=5 --output news.json` | Reads from `.news2` and writes `news.json` |
+| Run once without a service | `finance-mcp run news_read source=cls limit=5` | Reads the default workspace in the current directory and exits |
+| Export from a local workspace | `finance-mcp run news_read --config app.yaml source=cls limit=5 --output news.json` | Reads from `.news2` and writes `news.json` |
 
 Use a positive integer for `limit`. Choose `days` from 1 to 3660 including today, or provide both `start` and `end`. The range includes the start date and excludes the end date. The two forms are mutually exclusive. A `consumer` name can have 1 to 128 characters. See [reading order and cursors](news.md) and the [job reference](tools.md).
 
@@ -188,7 +187,7 @@ If authentication is enabled, add `-H "Authorization: Bearer $FLOWLLM_TOKEN"` to
 
 ```sh
 curl --json '{"source":"cls","limit":5}' \
-  "${FLOWLLM_URL:-http://127.0.0.1:8080}/news_read"
+  "${FLOWLLM_URL:-http://127.0.0.1:8080}/jobs/news_read"
 ```
 
 #### MCP
@@ -230,17 +229,17 @@ asyncio.run(main())
 
 ### Download news and market data
 
-Run these local commands in the server launch directory. For remote downloads use an authenticated service and remove `start job=` from the commands.
+Run these local commands in the server launch directory. For remote downloads use an authenticated service and remove `run` from the commands.
 
 | Goal | Command | Range |
 | --- | --- | --- |
-| Update news | `finance-mcp start job=news_download 'sources=["cls"]'` | The last 24 hours on the first run, then incremental updates |
-| Refresh recent days | `finance-mcp start job=news_download 'sources=["cls"]' days=2` | Yesterday and today in Shanghai time |
-| Refresh news for a specific date | `finance-mcp start job=news_download 'sources=["cls"]' start=2026-01-01 end=2026-01-02` | January 1 in Shanghai time |
-| Update the default pair | `finance-mcp start job=market_download 'datasets=["binance_1min"]'` | The last 24 hours for BTCUSDT on the first run, then incremental updates |
-| Specify the pair and day count | `finance-mcp start job=market_download 'datasets=["binance_1min"]' 'symbols=["BTCUSDT"]' days=1` | Closed one-minute candles from the last 24 hours |
-| Download by UTC date | `finance-mcp start job=market_download 'datasets=["binance_1min"]' 'symbols=["ETHUSDT"]' start=2026-01-01 end=2026-01-02` | ETHUSDT one-minute candles for January 1 UTC |
-| Download daily candles | `finance-mcp start job=market_download 'datasets=["binance_daily"]' days=7` | Last 7 complete Shanghai days |
+| Update news | `finance-mcp run news_download 'sources=["cls"]'` | The last 24 hours on the first run, then incremental updates |
+| Refresh recent days | `finance-mcp run news_download 'sources=["cls"]' days=2` | Yesterday and today in Shanghai time |
+| Refresh news for a specific date | `finance-mcp run news_download 'sources=["cls"]' start=2026-01-01 end=2026-01-02` | January 1 in Shanghai time |
+| Update the default pair | `finance-mcp run market_download 'datasets=["binance_1min"]'` | The last 24 hours for BTCUSDT on the first run, then incremental updates |
+| Specify the pair and day count | `finance-mcp run market_download 'datasets=["binance_1min"]' 'symbols=["BTCUSDT"]' days=1` | Closed one-minute candles from the last 24 hours |
+| Download by UTC date | `finance-mcp run market_download 'datasets=["binance_1min"]' 'symbols=["ETHUSDT"]' start=2026-01-01 end=2026-01-02` | ETHUSDT one-minute candles for January 1 UTC |
+| Download daily candles | `finance-mcp run market_download 'datasets=["binance_daily"]' days=7` | Last 7 complete Shanghai days |
 
 News downloads report how many articles were inserted, updated or unchanged. Candle downloads return a row count and paths to changed files. The checks below use `BTCUSDT`, `days=1` and the default workspace.
 
@@ -269,7 +268,7 @@ The guide lists CLI commands and MCP tools visible to the caller. See the [field
 
 ### Check status and stop
 
-Run these from the service launch directory. Repeat `workspace_dir=…` if you changed the workspace.
+Run these from the service launch directory. Repeat `workspace.root=…` if you changed the workspace.
 
 ```sh
 finance-mcp daemon status

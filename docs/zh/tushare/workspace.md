@@ -4,14 +4,14 @@
 
 从返回结果定位文件时，按市场、数据集、实际返回的分区键查找。带参数请求的分区键可能与定时任务不同。
 
-Tushare 默认把数据写入启动目录下的 `.finance-mcp/resource/tushare/`。修改 [workspace_dir 和 resource_dir](../configuration.md) 后，以服务端配置为准。目录在首次写入时创建。
+Tushare 默认把数据写入启动目录下的 `.finance-mcp/resource/tushare/`。修改 [workspace.root 和 workspace.resource_dir](../configuration.md) 后，以服务端配置为准。目录在首次写入时创建。
 
 [接口清单](catalog.md) · [执行时间线](schedule.md) · [版本与恢复](storage.md)
 
 ## 根目录
 
 ```text
-<workspace_dir>/<resource_dir>/tushare/
+<workspace.root>/<workspace.resource_dir>/tushare/
 ├── a_stock/
 ├── a_etf/
 ├── a_index/

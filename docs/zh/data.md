@@ -8,7 +8,7 @@
 
 ## 绑定组件
 
-下面是历史下载任务的配置节选。自定义 `steps` 或 `cron_steps` 时，给需要访问行情的 Step 指定 `tushare: default`。
+下面是历史下载任务的配置节选。自定义 `steps` 时，给需要访问行情的 Step 指定 `refs: {tushare: default}`。
 
 ```yaml
 components:
@@ -17,23 +17,24 @@ components:
 
 jobs:
   tushare_download:
-    enable_serve: true
-    requires_auth: true
-    steps: [{backend: tushare_download, tushare: default}]
+    exposure: tool
+    effect: write
+    steps: [{backend: tushare_download, refs: {tushare: default}}]
 ```
 
 ## 配置指数代码
 
-在 [Tushare 预设](../../finance_mcp/builtin/config/tushare.yaml) 的 `components.tushare.default.index_codes` 下修改代码，也可以在应用配置中覆盖对应列表。整组替换，修改后重启服务。
+在 [Tushare 预设](../../finance_mcp/builtin/config/tushare.yaml) 的 `components.tushare.default.settings.index_codes` 下修改代码，也可以在应用配置中覆盖对应列表。整组替换，修改后重启服务。
 
 ```yaml
 components:
   tushare:
     default:
       backend: pro
-      index_codes:
-        a_index: [000300.SH, 000905.SH]
-        global: [SPX, HSI]
+      settings:
+        index_codes:
+          a_index: [000300.SH, 000905.SH]
+          global: [SPX, HSI]
 ```
 
 `index_daily`、`index_dailybasic` 和 `index_weight` 共用 `a_index`，`index_global` 使用 `global`。调用时可用 `params.ts_code` 临时指定代码，权重接口用 `params.index_code`。下载结果的 `empty_codes` 列出未返回数据的代码，任务成功时也应检查该字段。
@@ -42,7 +43,7 @@ components:
 
 1. [Step](../../finance_mcp/steps/tushare/download.py) 用 `Ref(Tushare)` 获取组件，检查当前调用者对每个数据集的权限，并校验请求参数。
 2. [历史采集](../../finance_mcp/steps/tushare/download.py)和[盘中采集](../../finance_mcp/steps/tushare/realtime.py)通过组件的 `query()` 请求数据。每次翻页和 `pro_bar` 的底层查询都使用同一个限流计时器。
-3. [Market](../../finance_mcp/components/tushare/store.py) 在 `<workspace_dir>/<resource_dir>/tushare/` 下按版本保存 Parquet，将分区摘要和缺口保存在 `.state/`，详见[存储规则](tushare/storage.md)。读取和校验已有分区无需供应商令牌。
+3. [Market](../../finance_mcp/components/tushare/store.py) 在 `<workspace.root>/<workspace.resource_dir>/tushare/` 下按版本保存 Parquet，将分区摘要和缺口保存在 `.state/`，详见[存储规则](tushare/storage.md)。读取和校验已有分区无需供应商令牌。
 
 只在采集时需要 `TUSHARE_TOKEN`。`TUSHARE_RPM` 默认每分钟 300 次。同一资源目录下使用相同令牌的进程共享额度。不同工作区需分别分配额度。
 

@@ -24,13 +24,13 @@ async def test_reader_continues_over_mcp_after_http_worker_restart(tmp_path, unu
         "presets": ["operations"],
         "daemon": {"drain_timeout": 1},
         "service": {"port": unused_tcp_port},
-        "jobs": {name: {"enable_serve": True} for name in ("manage_service", "manage_task")},
+        "jobs": {"manage_service": {"exposure": "http"}, "manage_task": {"exposure": "tool"}},
     }
     # Keep this worker offline and preserve the two synthetic articles across restarts.
     defaults = Path(finance_mcp.__file__).parent / "builtin/config/default.yaml"
-    for name, job in yaml.safe_load(defaults.read_text())["jobs"].items():
-        if job.get("backend") == "cron":
-            config["jobs"][name] = {"enabled": False}
+    config["schedules"] = {
+        name: {"enabled": False} for name in yaml.safe_load(defaults.read_text())["schedules"]
+    }
     (tmp_path / "test.yaml").write_text(yaml.safe_dump(config))
     paths = [str(Path(finance_mcp.__file__).parents[1]), str(Path(flowllm.__file__).parents[1])]
     env = dict(os.environ, FLOWLLM_TOKEN="test-only", PYTHONPATH=os.pathsep.join(paths))
@@ -38,11 +38,11 @@ async def test_reader_continues_over_mcp_after_http_worker_restart(tmp_path, unu
     headers = {"Authorization": "Bearer test-only"}
     async with httpx.AsyncClient(base_url=url, headers=headers, trust_env=False) as http:
         process = await asyncio.create_subprocess_exec(
-            sys.executable, "-m", "finance_mcp", "start", "config=test.yaml", env=env, cwd=tmp_path
+            sys.executable, "-m", "finance_mcp", "start", "--config", "test.yaml", env=env, cwd=tmp_path
         )
 
         async def call(job, **args):
-            reply = (await http.post("/" + job, json=args)).json()
+            reply = (await http.post("/jobs/" + job, json=args)).json()
             assert reply["success"], reply["metadata"]
             return reply["answer"]
 
@@ -60,7 +60,7 @@ async def test_reader_continues_over_mcp_after_http_worker_restart(tmp_path, unu
 
         try:
             worker = await wait_for_worker()
-            for route in ("/health_check", "/news_read", "/mcp"):
+            for route in ("/jobs/health_check", "/jobs/news_read", "/mcp"):
                 request = http.build_request("POST", route, json={})
                 del request.headers["authorization"]
                 assert (await http.send(request)).status_code == 401

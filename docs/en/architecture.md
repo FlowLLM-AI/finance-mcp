@@ -4,7 +4,7 @@
 
 Follow the data from an upstream response to a reproducible read. Decide first whether the service or an embedding application owns scheduling and persistence.
 
-[FinanceMcpApp](../../finance_mcp/app.py) assembles the FlowLLM application. After `finance-mcp start`, the remote CLI, HTTP and MCP share the server workspace. The SDK and `start job=…` run in process. All four interfaces use the same jobs and steps for input validation and data access.
+[FinanceMcpApp](../../finance_mcp/app.py) assembles the FlowLLM application. After `finance-mcp start`, the remote CLI, HTTP and MCP share the server workspace. The SDK and `run …` run in process. All four interfaces use the same jobs and steps for input validation and data access.
 
 ## Who stores the data?
 
@@ -44,7 +44,7 @@ asyncio.run(main())
 | `news_download`, `news_poll_cron` | [NewsDownload](../../finance_mcp/steps/news/download.py) | Append versions by Shanghai receipt day |
 | `market_download`, `market_minutes_cron` | [MarketDownload](../../finance_mcp/steps/market/download.py) | Daily Parquet by year, minutes by UTC day, keyed by `open_time` |
 
-Each schedule reuses the download Step at startup and on each tick. The Step’s `download()` fetches data into memory via the [HTTP helper](../../finance_mcp/utils/http.py). Its `execute()` checks the target, selects dates and writes through [directory locks and atomic replacement](../../finance_mcp/utils/files.py).
+The `schedules` section sets the time, the target `job` and an optional `init_job` for startup. Internal jobs validate fixed batches in `steps[].settings.batch`. Remote jobs validate request arguments. Both use the same collection logic. The Step’s `download()` fetches data into memory via the [HTTP helper](../../finance_mcp/utils/http.py). Its `execute()` checks the target, selects dates and writes through [directory locks and atomic replacement](../../finance_mcp/utils/files.py).
 
 A write replaces one file at a time. A long candle download saves batches of up to seven days. After an interruption, repeat the fixed range and let the writer merge it with saved rows.
 

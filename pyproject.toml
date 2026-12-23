@@ -30,7 +30,7 @@ classifiers = [
 ]
 
 dependencies = [
-    "flowllm>=0.4.5,<0.5",
+    "flowllm>=0.4.6,<0.5",
     "httpx>=0.29.0",
     "lxml>=5.3,<7",
     "polars>=1.40,<2",

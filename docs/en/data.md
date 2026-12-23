@@ -8,7 +8,7 @@ The [preset](../../finance_mcp/builtin/config/tushare.yaml) registers one [Tusha
 
 ## Bind the component
 
-This excerpt shows the historical download job. When supplying custom `steps` or `cron_steps`, set `tushare: default` on each Step that accesses market data.
+This excerpt shows the historical download job. When supplying custom `steps`, set `refs: {tushare: default}` on each Step that accesses market data.
 
 ```yaml
 components:
@@ -17,23 +17,24 @@ components:
 
 jobs:
   tushare_download:
-    enable_serve: true
-    requires_auth: true
-    steps: [{backend: tushare_download, tushare: default}]
+    exposure: tool
+    effect: write
+    steps: [{backend: tushare_download, refs: {tushare: default}}]
 ```
 
 ## Choose index codes
 
-Edit `components.tushare.default.index_codes` in the [Tushare preset](../../finance_mcp/builtin/config/tushare.yaml) or override it in your application configuration. Replace a list to change the default codes for that group. Restart the service after editing.
+Edit `components.tushare.default.settings.index_codes` in the [Tushare preset](../../finance_mcp/builtin/config/tushare.yaml) or override it in your application configuration. Replace a list to change the default codes for that group. Restart the service after editing.
 
 ```yaml
 components:
   tushare:
     default:
       backend: pro
-      index_codes:
-        a_index: [000300.SH, 000905.SH]
-        global: [SPX, HSI]
+      settings:
+        index_codes:
+          a_index: [000300.SH, 000905.SH]
+          global: [SPX, HSI]
 ```
 
 `index_daily`, `index_dailybasic` and `index_weight` share `a_index`. Only `index_global` uses `global`. An explicit `params.ts_code` or `params.index_code` for weights overrides the list for one call. If a code returns no rows, the download result lists it in `empty_codes`. Check that list even when the job succeeds.
@@ -42,7 +43,7 @@ components:
 
 1. The [Step](../../finance_mcp/steps/tushare/download.py) uses `Ref(Tushare)` to access the component. It checks the current caller’s permissions for every dataset and validates the request.
 2. [Historical collection](../../finance_mcp/steps/tushare/download.py) and [live capture](../../finance_mcp/steps/tushare/realtime.py) use the component’s `query()` method. Each page and each underlying `pro_bar` query uses the same rate limiter.
-3. [Market](../../finance_mcp/components/tushare/store.py) writes a versioned Parquet file under `<workspace_dir>/<resource_dir>/tushare/` and stores hashes under `.state/`. See [retention rules](tushare/storage.md). Reading and verifying saved partitions requires no provider token.
+3. [Market](../../finance_mcp/components/tushare/store.py) writes a versioned Parquet file under `<workspace.root>/<workspace.resource_dir>/tushare/` and stores hashes under `.state/`. See [retention rules](tushare/storage.md). Reading and verifying saved partitions requires no provider token.
 
 Only collection needs `TUSHARE_TOKEN`. The default `TUSHARE_RPM` is 300 requests per minute. Processes using the same token and resource directory share the quota. Divide it separately across workspaces.
 

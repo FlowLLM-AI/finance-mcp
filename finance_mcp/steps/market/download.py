@@ -2,8 +2,9 @@
 
 import asyncio
 from datetime import datetime, time
+from typing import Literal
 
-from flowllm import BaseStep, FlowError, register
+from flowllm import BaseStep, FlowError, Settings, register
 from pydantic import Field
 
 from ...components.market import binance, commodities
@@ -22,11 +23,15 @@ class Batch(DateRange):
     symbols: list[str] | None = Field(None, min_length=1)
 
 
+class WindowSettings(Settings):
+    window: Literal["daily", "check"] | None = None
+
+
 @register("market_download")
 class MarketDownload(BaseStep):
+    supports_targets = True
     input_model = Batch
-    batch = None
-    window = None
+    settings_model = WindowSettings
 
     async def download(self, series, start, end, implicit):
         if series.dataset == "wti_daily":
@@ -47,8 +52,8 @@ class MarketDownload(BaseStep):
     async def windows(self, series, req, now):
         implicit = not req.start and not req.days
         pending = await asyncio.to_thread(series.windows) if implicit else []
-        repair = self.window == "check" or (
-            self.window == "daily" and series.dataset == "binance_daily" and now.hour != 0
+        repair = self.settings.window == "check" or (
+            self.settings.window == "daily" and series.dataset == "binance_daily" and now.hour != 0
         )
         if repair:
             budget = 2 * DAY
@@ -94,18 +99,21 @@ class MarketDownload(BaseStep):
             yield start, end
 
     async def collect(self, series, req, now):
+        scheduled = isinstance(self.settings, MarketDownloadSettings)
         base = {"dataset": series.dataset, "symbol": series.symbol}
         results = []
         async with collecting(series.state):
-            checkpoint = checked(series.state, "check.json" if self.window == "check" else "download.json")
+            checkpoint = checked(
+                series.state, "check.json" if self.settings.window == "check" else "download.json"
+            )
             slot = now.replace(second=0, microsecond=0).isoformat()
             # Before the 08:10 check, startup can only catch up the preceding run.
             check_day = now.date() - (2 if now.time() < time(8, 10) else 1) * DAY
-            if self.batch:
+            if scheduled:
                 previous = await asyncio.to_thread(read, checkpoint, {}) or {}
                 if previous.get("slot") == slot:
                     return []
-                if self.window == "check":
+                if self.settings.window == "check":
                     if (
                         previous.get("day") == check_day.isoformat()
                         and previous.get("daily_check") == "match"
@@ -140,9 +148,9 @@ class MarketDownload(BaseStep):
                 ]
             if not results:
                 results.append({**base, "status": "not_closed" if req.start else "up_to_date", "rows": 0})
-            if self.batch:
+            if scheduled:
                 state = {"slot": slot}
-                if self.window == "check":
+                if self.settings.window == "check":
                     status = await asyncio.to_thread(reconcile, series, check_day)
                     state.update(day=check_day.isoformat(), daily_check=status)
                     results[-1]["daily_check"] = status
@@ -154,14 +162,14 @@ class MarketDownload(BaseStep):
                 await asyncio.to_thread(atomic, checkpoint, state)
         return results
 
-    async def execute(self):
-        ctx = self.context
+    async def execute(self, ctx):
+        scheduled = isinstance(self.settings, MarketDownloadSettings)
         now = collection.clock(ctx)
-        req = Batch(**self.batch) if self.batch else ctx.request
+        req = self.settings.batch if scheduled else ctx.request
         names = req.datasets
-        if self.batch:
+        if scheduled:
             names = [n for n in names if enabled(n)]
-            if self.window == "daily" and now.hour == 0:
+            if self.settings.window == "daily" and now.hour == 0:
                 names = [n for n in names if n == "binance_daily"]
         results = []
         if names:
@@ -181,3 +189,13 @@ class MarketDownload(BaseStep):
                     await asyncio.to_thread(collection.observe, series.root, ctx.execution["job"], now, item)
                 results.extend(batch)
         collection.finish(ctx, results)
+
+
+class MarketDownloadSettings(WindowSettings):
+    batch: Batch
+
+
+@register("scheduled_market_download")
+class ScheduledMarketDownload(MarketDownload):
+    input_model = None
+    settings_model = MarketDownloadSettings

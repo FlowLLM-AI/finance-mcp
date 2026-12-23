@@ -4,7 +4,7 @@
 
 If a read returns no rows, check the service workspace, then the dataset and partition date. Use download records to decide whether to retry.
 
-By default the service writes below `.finance-mcp/resource/` in the launch directory. Set `workspace_dir` consistently for the service and local commands.
+By default the service writes below `.finance-mcp/resource/` in the launch directory. Set `workspace.root` consistently for the service and local commands.
 
 ![Three independent storage trees](../figure/workspace.svg)
 
@@ -31,7 +31,7 @@ Markets store daily series by year and minutes or snapshots by UTC date. Check `
 
 ```sh
 finance-mcp market_coverage dataset=binance_1min symbol=BTCUSDT start=2026-12-15 end=2026-12-16
-finance-mcp start job=market_download 'datasets=["binance_1min"]' start=2026-12-15 end=2026-12-16
+finance-mcp run market_download 'datasets=["binance_1min"]' start=2026-12-15 end=2026-12-16
 ```
 
 Recheck coverage after the download. The end date is exclusive. Verify 1,440 unique minute timestamps per full UTC day. The following stock example shows why a row count alone can hide gaps.
