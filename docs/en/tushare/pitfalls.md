@@ -191,6 +191,25 @@ The enclosing native 5-minute and 15-minute bars matched the sums of volume and 
 
 **Action** Retain original values, bounds, deviations and both observation times. Isolate flagged records when deriving average prices or simulating fills, report exclusions and carry the flags into aggregates. A repeat response confirms reproducibility without identifying which field is wrong. Avoid clipping turnover or replacing a short bar with a longer one. See [reconciliation steps](realtime.md#comparing-live-and-historical-bars).
 
+### T30 A full grid can hide volume shifted to the afternoon
+
+`stk_mins` · `stk_mins_1min` · `daily`
+
+On 2017-03-30, all 1,773 Shenzhen stocks in the old archive had complete 15-minute grids but zero volume at 10:45, 11:00, 11:15 and 11:30. Both shorter frequencies showed trades in that window for 1,771 stocks (99.89%). Including the shortfall at 10:30, the five bars were short by 5,656,025,328 shares in total. The 13:15 bar had 5,656,025,335 excess shares. The two sides differed by only seven shares, masking a false afternoon surge.
+
+**Action** Keep 09:30 separate and group by end time within each session. Check consecutive zeros followed by a spike against native 15-minute responses, shorter bars and daily data. For 26 stocks, 95 zero bars regained volume, including 90 in those four intervals. Seven turnover sums matched exactly. The other 19 exceeded daily turnover by less than one yuan each. Preserve native cents. Retain the old records for 1,699 stocks with shorter-bar turnover flags inside proposed changes and 46 with other price or turnover questions. In samples from 2016-01-25 and 2016-06-20, refreshing all five frequencies would have erased previously recorded trades. Avoid full-day replacement.
+
+### T31 Check missing closing volume separately from excess closing turnover
+
+`stk_mins` · `etf_mins` · `daily` · `fund_daily`
+
+| Example | Old 15:00 bar | Native check and correction |
+| --- | --- | --- |
+| 2009-07-02, `000409.SZ` | 50,600 shares and CNY 389,620, exactly the sum from 14:46 through 14:59 | Change only closing volume and turnover to 141,000 shares and CNY 1,085,700. Never add the last minute mechanically across symbols. |
+| 2013-11-07, `600152.SH` | Daily volume matched, closing turnover was CNY 538,319,600 | Change only closing turnover to CNY 1,350,029. Preserve prices and volume. |
+
+**Action** Check both intervals and daily totals. In the second batch, eight stocks and one ETF had unchanged closing OHLC and volume. Replacing only closing turnover reconciled each daily total exactly. Retain price discrepancies elsewhere and shorter-bar turnover flags. Agreement across five frequencies from one provider cannot independently verify individual trades. See [field-level replay](storage.md).
+
 ### T27 Check securities already in staging when filling gaps
 
 `etf_mins` · `etf_mins_1min` · `fund_daily`

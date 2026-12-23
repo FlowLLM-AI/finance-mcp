@@ -43,3 +43,18 @@ All 13 schedules are enabled by default. One job can run several groups, and an 
 | `tushare_global_cron` | Global indices |
 | `tushare_live_cron` | Stock minutes and repairs |
 | `tushare_etf_cron` | ETF minutes and repairs |
+
+## Read-only post-close audit
+
+Use a separate system cron entry on the server. This example assumes Beijing time and runs at 22:40 on weekdays, after the 20:30 minute download and 22:00 daily refresh. Substitute absolute paths for the installed Python, quote root and report directory. Check the data mount first. Keep the reports outside the quote root and restrict access to operators.
+
+```cron
+40 22 * * 1-5 /srv/finance/.finance-mcp/current/bin/python -m finance_mcp.steps.tushare.audit --root /srv/finance/.finance-mcp/workspace/resource/tushare --output /srv/finance/.finance-mcp/workspace/minute-audit
+```
+
+The [audit](../../../finance_mcp/steps/tushare/audit.py) uses the local calendar. On open days it checks the current and previous sessions. Holidays record `closed`. Append `--day 20170330` to recheck just that date and update only its report. The audit makes no provider requests, consumes no download quota, changes no quotes and starts no repairs.
+
+- Check the run time and session statuses in `latest.json`. Read `issues`, row counts, roster mappings and input revisions in `YYYYMMDD.json`. Each date retains its most recent report. Only a completed check without flags returns `ok`.
+- `incomplete` exits with code 2. Investigate calendar and reference failures, pending downloads, changing revisions, missing symbols, duplicate or missing timestamps, invalid prices and strict volume checks. Historical roster rules apply to Shanghai and Shenzhen stocks and ETFs. Each symbol needs 241, 49 and 17 unique slots. Gaps and turnover warnings can coexist.
+- `review` indicates numerical warnings. Multiply daily lots by 100. Ordinary volume differences must exceed both 50 shares or units and 1% of daily volume. Compare 1 vs 5, 1 vs 15 and 5 vs 15 minutes by interval. Flag one-sided zeros and differences exceeding both 50 and 1% of the larger total. Separately flag non-opening 15-minute intervals with at least 90% zero volume among at least 20 active securities of the same instrument type and exchange.
+- For turnover, use [T29](pitfalls.md). Flag a zero in only one of volume and turnover, deviations above both CNY 100 and 1% of the bar's turnover, or deviations above CNY 10,000. Tag deviations above CNY 1 million separately. Reasons may overlap. Each affected bar contributes one turnover warning. Investigate these warnings without inferring replacement values from other frequencies.

@@ -101,3 +101,17 @@ For example, on 2015-06-17 the one- and five-minute records for `000001.SZ` both
 - Keep 09:30 separate. For each later interval, check the first open, maximum high, minimum low and last close across positive-volume subintervals. Use all subintervals if none traded. The 1-minute and 5-minute inputs must each reproduce native 15-minute prices, volume and turnover. Check daily OHLC, the 15:00 close, daily volume and [the T25 turnover criteria](pitfalls.md). Hold any case that loses a previously recorded trade.
 - Update only approved existing keys. Take `open, high, low, close, vol, amount` from the same native 15-minute response. Preserve row order, types and all other values. Use precision checks only for selection. Store the actual native amounts without rounding or balancing.
 - For this batch, compute `reconciliation.native_sha256` per partition. Include all 17 bars for each approved symbol as arrays of the literal code, timestamp string and six floating-point values in the order above. Sort by code and time and hash the bytes from Python's `json.dumps(rows, separators=(",", ":")).encode()` with SHA-256. Check `batch_sha256`, field counts and the output revision separately. Rerun coverage and report literal daily symbol differences separately.
+
+### Replaying the 15:45 interval and closing corrections
+
+The full six-field comparison above applies to the earlier batches that day. For the 36 symbol-days in [T30 and T31](pitfalls.md), check each partition's `reconciliation.scope` and replay the saved cell list.
+
+| scope | Date | Permitted changes |
+| --- | --- | --- |
+| `closing_volume_amount` | 2009-07-02 | One stock, `vol` and `amount` at 15:00 |
+| `closing_amount_only` | 2013-11-07 | Eight stocks and one ETF, `amount` at 15:00 |
+| `confirmed_intervals` | 2017-03-30 | 26 stocks, 562 changed values in 241 bars, excluding intervals with shorter-bar turnover flags |
+
+1. Start with the original backed-up partition and metadata. Check daily records and native 1-, 5-, 15-, 30- and 60-minute responses by symbol. Reconcile volume and turnover from 1 to 5, 1 to 15, 5 to 15, 15 to 30 and 15 to 60 minutes. The 2009 one-minute evidence came from a separate query. The 2013 one- and five-minute stock bars also had staging copies. Neither check published new shorter intervals.
+2. Check each old value before taking the same field from the native 15-minute bar for that symbol and end time. For 2013, require unchanged closing volume and OHLC, unchanged volume and turnover elsewhere and exact daily totals after the edit. For 2017, also check aggregated prices, daily OHLC, volume and whole-yuan turnover. Comparing whole yuan is specific to this sample. Retain the original cents.
+3. Use the array encoding above to compute `native_sha256` over the provider's 15-minute rows and `selected_sha256` over the rows actually retained for those symbols. The hashes can differ for 2013 because other intervals kept their old prices. The full comparison should find 573 changed values across 251 bars. The writer used pandas 3.0.6 and PyArrow 25.0.1. A different writer version can change file hashes.
