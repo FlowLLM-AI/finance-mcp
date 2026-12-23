@@ -103,6 +103,20 @@ Match the original symbol and minute. Count a symbol once per session if any bar
 | --- | ---: | ---: | ---: |
 | 2026-12-21 | 761 / 5,215 | 318 / 2,079 | 0 |
 | 2026-12-22 | 752 / 5,215 | 318 / 2,090 | 0 |
+| Both sessions (symbol-days) | 1,513 / 10,430 (14.51%) | 636 / 4,169 (15.26%) | 0 |
+
+**How large is the difference?** Aggregate each one-minute series into the same intervals, keeping 09:30 separate. For each symbol-day with equal daily totals, halve the sum of absolute bar volume differences. This gives the minimum volume that would need to change intervals to align the two distributions. A decrease in one interval and an increase in another count once. The denominators cover all matched symbols in each asset class across both days, including exact matches.
+
+| Series | Bars with volume differences / all bars | Minimum volume to reallocate | Share of total volume |
+| --- | ---: | ---: | ---: |
+| Stocks, 1 min | 250,683 / 2,513,630 (9.97%) | 996,874,742 shares | 0.5235% |
+| Stocks, 5 min | 51,732 / 511,070 (10.12%) | 246,653,589 shares | 0.1295% |
+| Stocks, 15 min | 17,139 / 177,310 (9.67%) | 106,919,346 shares | 0.0561% |
+| Funds, 1 min | 34,452 / 1,004,729 (3.43%) | 2,599,536,517 units | 0.6114% |
+| Funds, 5 min | 7,616 / 204,281 (3.73%) | 533,999,818 units | 0.1256% |
+| Funds, 15 min | 2,680 / 70,873 (3.78%) | 197,148,350 units | 0.0464% |
+
+These lower bounds describe differences in timing. They do not measure missing trades. Among affected symbol-days, the median one-minute difference as a share of each symbol's daily volume was 3.49% for stocks and 4.15% for funds.
 
 Across the 2,149 affected symbol-days, cumulative historical volume never fell below cumulative live volume. The totals matched at both 11:30 and 15:00. This pattern is consistent with some trades falling on opposite sides of a minute boundary. The provider's grouping method remains unconfirmed. Only 331 symbols appeared on both days, so a fixed list would miss cases.
 
@@ -171,7 +185,9 @@ By 14:19 Beijing time on 2026-12-23, three live bars met the screening criteria 
 
 **Check one-minute bars first.** Use shares or units and yuan. For positive volume and turnover, calculate `max(low × vol − amount, amount − high × vol, 0)`. This review prioritized deviations exceeding both CNY 100 and 1% of the bar's turnover. These thresholds guide triage only. Download validation is unchanged. Track missing values and cases with only one of volume and turnover equal to zero separately.
 
-Across 16 sessions from December 1 through 22, 2026, the screen flagged 90 historical one-minute bars across 69 symbols, including 67 stock bars and 23 fund bars. Fresh queries by original symbol and date reproduced all six fields for all 90. The enclosing native 5-minute and 15-minute bars matched the sums of volume and turnover. Only 16 of the 90 still triggered the screen at five minutes and four at fifteen minutes. Longer windows can widen the price range or dilute the relative deviation. Both exchanges had cases, so the Shanghai pattern in T28 cannot explain them all.
+Across 16 sessions from December 1 through 22, 2026, the screen flagged 90 of 23,540,762 historical one-minute bars with positive volume and turnover (about 3.82 per million). The 67 stock bars and 23 fund bars spanned 69 symbols. Two additional fund bars with one unit traded and zero turnover were tracked separately. Fresh queries by original symbol and date reproduced all six fields for all 90.
+
+The enclosing native 5-minute and 15-minute bars matched the sums of volume and turnover. Of the 90 flagged bars, 16 (17.78%) still triggered the screen at five minutes and four (4.44%) at fifteen minutes. Longer windows can widen the price range or dilute the relative deviation. Both exchanges had cases, so the Shanghai pattern in T28 cannot explain them all.
 
 **Action** Retain original values, bounds, deviations and both observation times. Isolate flagged records when deriving average prices or simulating fills, report exclusions and carry the flags into aggregates. A repeat response confirms reproducibility without identifying which field is wrong. Avoid clipping turnover or replacing a short bar with a longer one. See [reconciliation steps](realtime.md#comparing-live-and-historical-bars).
 
