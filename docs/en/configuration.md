@@ -44,7 +44,7 @@ MCP now connects to `http://127.0.0.1:8090/mcp`. Send HTTP requests to `http://1
 
 The default listener is `http://127.0.0.1:8080` on this machine. Without authentication, the service exposes only jobs that allow anonymous access. Set `FLOWLLM_TOKEN` on the server or configure role tokens. Then every remote request, including health checks, needs a valid token. The CLI reads it from the environment. HTTP and MCP use Bearer authentication. Binding to a non-loopback address requires authentication.
 
-For a local test, generate one value with `openssl rand -hex 32` and use that same value in both terminals. Replace the placeholders below. FlowLLM 0.4.6+ automatically reads the nearest `.env` in the current directory or up to five parents. Keep tokens out of YAML, skills and Git.
+For a local test, generate one value with `openssl rand -hex 32` and use that same value in both terminals. Replace the placeholders below. FlowLLM automatically reads the nearest `.env` in the current directory or up to five parents. Keep tokens out of YAML, skills and Git.
 
 **Terminal A starts the service**
 
@@ -72,7 +72,7 @@ The default is `.finance-mcp/` under the launch directory. To share local files 
 
 ## Configure provider keys
 
-With FlowLLM 0.4.6+, you can put `GOLD_API_KEY` and `TUSHARE_TOKEN` in a private `.env` in the trusted launch directory. Exported values take priority. After editing the file, run `finance-mcp daemon restart request_key=rotate-1` with a new key per restart. Check `finance-mcp market_catalog` for `metals_daily.enabled`. A configured key still needs upstream authorization.
+You can put `GOLD_API_KEY` and `TUSHARE_TOKEN` in a private `.env` in the trusted launch directory. Exported values take priority. After editing the file, run `finance-mcp daemon restart request_key=rotate-1` with a new key per restart. Check `finance-mcp market_catalog` for `metals_daily.enabled`. A configured key still needs upstream authorization.
 
 ## Schedule downloads
 

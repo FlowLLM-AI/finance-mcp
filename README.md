@@ -44,13 +44,11 @@ To replay the market at 10:05, start with the headlines received by then and che
 
 ### Install
 
-Use Linux or macOS with Python 3.11+. For the latest published release, run `python -m pip install finance-mcp`. To try this checkout, run the following from the repository root.
+Finance MCP uses FlowLLM 0.4.6 and runs on Linux or macOS with Python 3.11+. For the latest published release, run `python -m pip install finance-mcp`. To try this checkout, run the following from the repository root.
 
 ```sh
 python -m pip install .
 ```
-
-Upgrading from 0.2.4? Keep `flowllm==0.4.5` in the old environment. Follow the [upgrade guide](https://flowllm-ai.github.io/finance-mcp/docs/en/maintenance/) to switch to Finance MCP 0.2.5 and FlowLLM 0.4.6 together.
 
 ### Terminal A · Start the service and leave it running
 

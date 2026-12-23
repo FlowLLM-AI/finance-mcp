@@ -44,13 +44,11 @@ Finance MCP 是一个开源金融数据服务。它定时采集财经快讯、�
 
 ### 安装
 
-需要 Linux 或 macOS 和 Python 3.11+。安装已发布的稳定版可用 `python -m pip install finance-mcp`。要试用当前源码，请在仓库根目录执行以下命令。
+Finance MCP 基于 FlowLLM 0.4.6，支持 Linux 和 macOS，需要 Python 3.11 及以上版本。安装已发布的稳定版可用 `python -m pip install finance-mcp`。要试用当前源码，请在仓库根目录执行以下命令。
 
 ```sh
 python -m pip install .
 ```
-
-从 0.2.4 升级时，旧环境请保留 `flowllm==0.4.5`。按[升级指南](https://flowllm-ai.github.io/finance-mcp/docs/zh/maintenance/)将 Finance MCP 和 FlowLLM 一起升级至 0.2.5 和 0.4.6。
 
 ### 终端 A · 启动服务并保持运行
 

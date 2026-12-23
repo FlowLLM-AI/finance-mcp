@@ -87,16 +87,6 @@ Use `http://127.0.0.1:18080` and MCP path `/mcp`. Configure the client with the 
 
 ## 4. Routine maintenance
 
-### Upgrade from 0.2.4 to 0.2.5
-
-Finance MCP 0.2.5 uses the FlowLLM 0.4.6 configuration and CLI. If you need to rebuild an old environment, install `finance-mcp==0.2.4` and `flowllm==0.4.5` together. FlowLLM 0.4.6 rejects the 0.2.4 configuration. Keep the old environment and settings intact while you install the new version under a separate `DEPLOY_ROOT`. Use the old scripts to manage the running 0.2.4 service during this transition.
-
-1. Follow the [configuration template](../../scripts/deploy/config.example.yaml) to move the top-level `workspace_dir` and `resource_dir` to `workspace.root` and `workspace.resource_dir`. Relative paths resolve from the new launch directory. Check the actual paths and mount points before reusing data.
-2. Move timer switches and times to `schedules.<name>`. Check roles, tokens and ports against the [configuration guide](configuration.md). Run `current/bin/finance-mcp config check --config config.yaml` from the new private directory. This check leaves collection off.
-3. Wait for running jobs to finish. Stop the old service with its original scripts, then run `start` and `verify` with the new scripts. Keep one collector per dataset. To roll back, stop the new service before starting the old environment with its original settings.
-
-### Maintain an existing installation
-
 Run `bash scripts/deploy/manage.sh <action>` locally. Run one maintenance operation at a time.
 
 | Action | When to use it |
@@ -104,7 +94,7 @@ Run `bash scripts/deploy/manage.sh <action>` locally. Run one maintenance operat
 | `check` | Confirm the connection and paths before installation or during troubleshooting |
 | `status` / `verify` | Inspect running jobs or repeat verification |
 | `restart` | Reload private settings on a running service |
-| `update` | Upgrade a running service to the latest `origin/main` when jobs are idle |
+| `update` | Deploy the latest `origin/main` when the service is running and jobs are idle |
 | `stop` / `start` | Stop before storage maintenance and start after verifying mounts |
 
 Updates and restarts validate the current configuration before stopping the service. A failed check leaves the running service in place. The checkout fast-forwards and `current` switches after successful startup verification. If candidate startup fails, the script attempts to restart the previous environment. Configuration and data remain unchanged by this rollback. Check `status`, `service.log` and `logs/`, then inspect ports, credentials and mounts. Restore working settings and verify again. Preserve and resolve any checkout changes or branch divergence before retrying.

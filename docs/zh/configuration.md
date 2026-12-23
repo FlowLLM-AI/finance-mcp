@@ -72,7 +72,7 @@ MCP 客户端选择 Streamable HTTP，连接 `http://127.0.0.1:8080/mcp`，把�
 
 ## 配置上游密钥
 
-使用 FlowLLM 0.4.6 及以上版本时，可将 `GOLD_API_KEY` 和 `TUSHARE_TOKEN` 写入可信启动目录下的私有 `.env`。终端已导出的值优先。修改文件后执行 `finance-mcp daemon restart request_key=rotate-1`，每次新的重启换一个请求键。通过 `finance-mcp market_catalog` 检查 `metals_daily.enabled`。是否有权限仍以上游实际响应为准。
+可将 `GOLD_API_KEY` 和 `TUSHARE_TOKEN` 写入可信启动目录下的私有 `.env`。终端已导出的值优先。修改文件后执行 `finance-mcp daemon restart request_key=rotate-1`，每次新的重启换一个请求键。通过 `finance-mcp market_catalog` 检查 `metals_daily.enabled`。是否有权限仍以上游实际响应为准。
 
 ## 定时下载
 

@@ -43,7 +43,7 @@ finance-mcp run market_realtime dataset=binance_daily 'symbols=["BTCUSDT"]'
 
 金银快照默认开启。设置 `FINANCE_METALS_ENABLED=0` 可同时停用快照和日线。`metals_spot` 按报价时间存 XAU、XAG 快照。`metals_daily` 还需要 `GOLD_API_KEY`，按 UTC 自然日取 OHLC，工作区每小时最多 10 次历史请求，重试也计数。
 
-[免费注册 Gold API](https://gold-api.com/signup)，登录后在 Dashboard → API Keys 创建密钥，设置到服务进程的 `GOLD_API_KEY` 环境变量后重新启动。FlowLLM 0.4.6 起可直接使用 [`.env` 配置](configuration.md)。用 `finance-mcp market_catalog` 查看 `metals_daily.enabled`，再查看实际下载结果。开启状态只能说明配置齐全。[免费历史和 OHLC 共用每小时 10 次请求](https://gold-api.com/faqs)。
+[免费注册 Gold API](https://gold-api.com/signup)，登录后在 Dashboard → API Keys 创建密钥，设置到服务进程的 `GOLD_API_KEY` 环境变量后重新启动。也可以通过 [`.env` 文件](configuration.md) 配置密钥。用 `finance-mcp market_catalog` 查看 `metals_daily.enabled`，再查看实际下载结果。开启状态只能说明配置齐全。[免费历史和 OHLC 共用每小时 10 次请求](https://gold-api.com/faqs)。
 
 黄金和白银在同一个工作区共享滚动 60 分钟上限。每次发出历史请求前先预留一次，网络失败和重试也会计数。启动补采时每个标的最多取 5 天。第 11 次会在本机返回 `gold_hourly_limit`，缺口留待后续补采。快照不占历史额度。其他工作区或应用共用同一个密钥时，请合并计算。计数保存在 `resource/market/.state/metals_daily/requests.json`。
 
