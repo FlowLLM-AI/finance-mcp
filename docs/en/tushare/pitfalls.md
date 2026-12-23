@@ -91,6 +91,23 @@ A retry of a live snapshot can return a later minute. Fetching a full day for ev
 
 **Action** Pin the session roster, save each snapshot and group gaps by instrument. Use `view=combined` for recovered bars. Zero volume counts as received. Use `view=traded` for symbols with trades through that time. Check historical bars separately after the close. See [live recovery](realtime.md).
 
+### T28 Live and historical bars can allocate the same daily volume to different minutes
+
+`rt_min` · `rt_etf_min` · `stk_mins_1min` · `etf_mins_1min` · `stk_mins` · `etf_mins`
+
+On 2026-12-22, both series for `600567.SH` totaled 505,614,474 shares. At 09:45 the live bar showed 25,464,600 shares and the historical bar showed 36,348,800. Replaying a volume signal with the later historical series could change the result.
+
+Match the original symbol and minute. Count a symbol once per session if any bar differs in volume. All volume differences on these two days involved Shanghai symbols. Some Shenzhen symbols differed in other fields.
+
+| Session | Stocks with differences / matched | Funds with differences / matched | Different daily totals |
+| --- | ---: | ---: | ---: |
+| 2026-12-21 | 761 / 5,215 | 318 / 2,079 | 0 |
+| 2026-12-22 | 752 / 5,215 | 318 / 2,090 | 0 |
+
+Across the 2,149 affected symbol-days, cumulative historical volume never fell below cumulative live volume. The totals matched at both 11:30 and 15:00. This pattern is consistent with some trades falling on opposite sides of a minute boundary. The provider's grouping method remains unconfirmed. Only 331 symbols appeared on both days, so a fixed list would miss cases.
+
+**Action** Replay intraday decisions with the live version available at the time. Use native historical bars at the requested frequency for end-of-day research. Keep each source, availability time and revision separate. Compare cumulative differences. Avoid shifting the entire series, adjusting the last bar or overwriting either source. See [minute-by-minute reconciliation](realtime.md#comparing-live-and-historical-bars).
+
 ### T09 Missing auction quotes
 
 `stk_auction` · `etf_auction` · `suspend_d` · `stock_basic` · `etf_basic`
@@ -139,6 +156,24 @@ On 2010-05-06 the daily turnover of `002399.SZ` was CNY 3,979,548,110.20 after c
 On 2009-01-06, all three minute series for `600849.SH` matched daily turnover. At 14:22 the one-minute low was CNY 7.69 and volume was 98,700 shares. Even at the low, turnover would be at least CNY 759,003. The API returned CNY 757,140, a shortfall of CNY 1,863. A cumulative volume error of 50 shares at each end of the minute cannot explain the gap.
 
 **Check** units first, then test `low × vol ≤ amount ≤ high × vol` for each bar with trades. Record positive turnover at zero volume, amount precision and the size of any discrepancy separately. On 2014-09-16, converting daily volume and turnover to single precision reproduced both minute totals for `184699.SZ` and `184701.SZ`. Individual bars still raised questions. Preserve reported values and avoid assigning a daily discrepancy to a particular bar.
+
+### T29 Aggregation can hide turnover outside the price range
+
+`rt_min` · `rt_min_daily` · `rt_etf_min` · `rt_etf_min_daily` · `stk_mins_1min` · `etf_mins_1min` · `stk_mins` · `etf_mins`
+
+By 14:19 Beijing time on 2026-12-23, three live bars met the screening criteria below. The same-day minute endpoints returned identical OHLC, volume and turnover for all three. At 11:02, `600107.SH` traded at a single reported price of CNY 4.10. Multiplying by 96,600 shares gives CNY 396,060, which exceeds reported turnover by CNY 4,722.
+
+| Symbol | Minute | Amount implied by low, high and volume (CNY) | Reported amount (CNY) |
+| --- | --- | ---: | ---: |
+| 600107.SH | 11:02 | 396,060.00 | 391,338.00 |
+| 688066.SH | 11:26 | 9,286.20 | 9,181.00 |
+| 159383.SZ | 13:01 | 3,169,003.50 to 3,175,022.50 | 3,211,008.00 |
+
+**Check one-minute bars first.** Use shares or units and yuan. For positive volume and turnover, calculate `max(low × vol − amount, amount − high × vol, 0)`. This review prioritized deviations exceeding both CNY 100 and 1% of the bar's turnover. These thresholds guide triage only. Download validation is unchanged. Track missing values and cases with only one of volume and turnover equal to zero separately.
+
+Across 16 sessions from December 1 through 22, 2026, the screen flagged 90 historical one-minute bars across 69 symbols, including 67 stock bars and 23 fund bars. Fresh queries by original symbol and date reproduced all six fields for all 90. The enclosing native 5-minute and 15-minute bars matched the sums of volume and turnover. Only 16 of the 90 still triggered the screen at five minutes and four at fifteen minutes. Longer windows can widen the price range or dilute the relative deviation. Both exchanges had cases, so the Shanghai pattern in T28 cannot explain them all.
+
+**Action** Retain original values, bounds, deviations and both observation times. Isolate flagged records when deriving average prices or simulating fills, report exclusions and carry the flags into aggregates. A repeat response confirms reproducibility without identifying which field is wrong. Avoid clipping turnover or replacing a short bar with a longer one. See [reconciliation steps](realtime.md#comparing-live-and-historical-bars).
 
 ### T27 Check securities already in staging when filling gaps
 

@@ -26,6 +26,31 @@ The last two views require permission to read both the feed and repairs. They co
 
 **Backtests**　Both `combined` and `traded` can include morning bars repaired after a 10:05 cutoff. The `first_slot` field indicates bar time. It cannot establish when the record arrived.
 
+## Comparing live and historical bars
+
+[T28 and T29](pitfalls.md) cover differences in the minute assigned to a trade and the consistency of price, volume and turnover within a bar. A result of `complete=true` means the applicable coverage checks passed. Run the comparisons below separately.
+
+| Purpose | Inputs to retain |
+| --- | --- |
+| Replay an intraday signal | Live windows and repairs received by the decision time. Flag cases where missing arrival times prevent reconstruction |
+| Research historical data after the close | Native historical bars at the required frequencies, with pinned revisions and query times |
+| Investigate discrepancies | Both original series, repair sources, observation times and file hashes. Store comparisons separately |
+
+First check the original live window, the window including repairs and the full historical session. These commands are read-only. For funds, replace `rt_min` and `stk_mins_1min` with `rt_etf_min` and `etf_mins_1min`.
+
+```bash
+finance-mcp tushare_coverage dataset=rt_min_0945 'partition="20261222"' view=raw
+finance-mcp tushare_coverage dataset=rt_min_0945 'partition="20261222"' view=combined
+finance-mcp tushare_coverage dataset=stk_mins_1min 'partition="20261222"'
+```
+
+1. **Align timestamps.** Page through `tushare_read` at a fixed revision. Read live data one slot at a time and historical data by session. Join on the literal `ts_code` and Beijing `trade_time`. Report symbols present on only one side, duplicate keys and missing slots separately. Compare full days only for symbols with all 241 timestamps on both sides. Keep 09:30 separate and start the afternoon at 13:01.
+2. **Track cumulative differences.** Let H and R denote historical and live bar volume. For each symbol, accumulate `D(t) = Σ(H − R)` from the open. Record each bar difference and cumulative differences at 11:30 and 15:00. Repeat for turnover. If a difference remains at the close, check missing rows, repairs, units, symbol identity and revisions against the daily record.
+3. **Test the adjacent-minute explanation.** If history assigns some trades one bar earlier, the excess at t must fit both the current historical bar and the next live bar. Check `0 ≤ D(t) ≤ min(H(t), R(t+1))` within each trading session, stopping at lunch and the close. All 218,251 observations with unequal cumulative volumes on December 21 and 22 met this volume constraint. Yet treating the cumulative turnover difference as the value of those trades put nine observations outside the amount range implied by the two bars' overlapping prices by more than CNY 100 and 1% of the turnover difference. Volume alone cannot reconstruct the trades.
+4. **Choose the response.** When only the intraday allocation differs, preserve both series and calculate affected signals separately. Keep prices and volumes from the same source. Flag turnover exceptions as in T29 before rechecking the original feed and native 5-minute and 15-minute bars. Carry the flag forward even if the longer window passes. When a reliable revision arrives for the same symbol, frequency and timestamp, follow the [replay procedure](storage.md) on a copy, verify it and retain rollback evidence.
+
+**Worked example from T28.** On 2026-12-22, the cumulative difference for `600567.SH` was already 68,000 shares at 09:44. At 09:45 the bar difference was 36,348,800 − 25,464,600 = 10,884,200 shares, bringing the cumulative difference to 10,952,200. It fell to 141,300 at 09:46 and reached zero at 11:30. Counting each bar difference as lost volume would double-count trades.
+
 ## Collection order
 
 1. Check the roster at 09:00. On the first run after opening, freeze the Shanghai and Shenzhen listings from `stock_basic` and `etf_basic` separately, including suspended securities. Request `rt_k` and `rt_etf_k` manually.
