@@ -54,6 +54,8 @@ Remote checks and reads require authentication. Quote eight-digit dates as strin
 
 Use the same `view` for coverage and reads. The default is `raw`. For live minutes, `combined` fills gaps in one window and `traded` lists symbols traded through that minute. Both can include later repairs. For stock and ETF auctions, use `classified` and check `missing` and `unclassified`. To exclude conflicting keys from keyed daily tables, use `unambiguous` and report `excluded_rows`.
 
+Use `view=quality` for premarket data, Hong Kong and US daily quotes, US ETF daily quotes and global indices. Check `partition.quality` and row-level `quality_flags`. Report excluded conflicts. Check `reference_observed_at` before using a premarket reference and keep it separate from the original. See `partition.refresh` for revisions.
+
 ## Download and verify
 
 Request updates or live quotes only when needed and authorized. Keep provider keys such as `TUSHARE_TOKEN` and `GOLD_API_KEY` on the server.

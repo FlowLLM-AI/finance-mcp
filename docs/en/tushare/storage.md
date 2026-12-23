@@ -53,6 +53,22 @@ finance-mcp tushare_read dataset=us_daily 'partition="20261217"' view=unambiguou
 
 Use the same `dataset`, `partition` and `view` for `tushare_coverage` and omit `limit`. The `classified` check covers only the target roster. Symbols in both rosters are excluded from `expected`. Inspect `unclassified` even when `complete=true`.
 
+## Premarket and price checks
+
+`tushare_coverage` checks the full archives below and returns `partition.quality`. Missing expected rows, flagged fields or excluded conflicts give `complete=false`. Parameterized symbol queries are outside this check. Raw `tushare_read` keeps its original columns. Use `view=quality` to exclude conflicting keys before pagination and append `quality_flags` to the remaining rows. Flagged rows retain their original values. Use `flagged` for the distinct row count because one row can have several flags.
+
+- `stk_premarket` requires access to `stock_basic`. Listing intervals determine `expected`, `missing` and `unexpected`. Evidence comes only from published, authorized suspension, auction, 09:30 minute and daily feeds. Missing rows with a full suspension and no resumption or trade evidence appear in `quality.suspended`. Check `resumed_missing`, `listing_day_missing` and `traded_missing` for resumptions, new listings and trades. Missing rows remain absent. A missing, nonfinite or nonpositive previous close or price limit flags the corresponding field.
+- When the previous close is null, `reference_pre_close` requires equal positive values for the previous trading session's close and the current auction's previous close. Resumptions and first listings are excluded. This requires authorized data from `trade_cal`, `daily` and `stk_auction`. See `quality.sources` for the revisions. The latest observation time among these three inputs determines reference availability. Pass a timezone-aware `reference_as_of` to hide later reference values. This cutoff applies only to the reference. Rosters and other fields still use the current archive, so the result cannot reconstruct a historical snapshot.
+- `hk_daily`, `hk_daily_adj`, `us_daily`, `us_daily_adj`, `us_etf_daily` and static `index_global` distinguish missing or nonfinite OHLC values (`incomplete_ohlc`), range violations (`outside_range`), positive volume with a zero close (`zero_close`) and missing keys (`missing_key`). Leave a return missing when either price is unusable. Keep intervening rows to avoid bridging sessions.
+
+```sh
+finance-mcp tushare_coverage dataset=stk_premarket 'partition="20261223"'
+finance-mcp tushare_read dataset=stk_premarket 'partition="20261223"' view=quality reference_as_of=2026-12-23T09:25:00+08:00 limit=5
+finance-mcp tushare_read dataset=us_daily 'partition="20261221"' view=quality 'columns=["ts_code","close","quality_flags"]' limit=5
+```
+
+When the full partition changes for these datasets or `us_adjfactor`, `partition.refresh` records the previous revision, keys added and removed, new and resolved conflicts, revisions to unique keys and counts by field. Each category lists up to 20 sample keys. A disappearing conflict counts as removed, never resolved. Identical refreshes retain the last change summary. Check the download's `changed` flag to identify a new change. Initial publications and older archives without comparisons have no summary.
+
 ## Publication and recovery
 
 Validated files are replaced atomically. Unchanged data creates no revision. Empty results leave good data intact. Use the returned partition for custom queries. Import snapshots with `from finance_mcp import Market, Snapshot`. Pins expire with retained files. Archive copies for long-term reproduction.

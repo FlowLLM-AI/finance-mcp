@@ -16,6 +16,12 @@ finance-mcp market_read dataset=metals_spot symbol=XAG limit=5
 
 DataHub 提供 EIA 的报价，单位为美元/桶。每天北京时间 08:05 和 20:05 更新。按 `rows` 中的实际报价日分析。`no_observation` 表示当天缺报价，保留空值，遇到真实负油价也要保留。非连续报价没有逐分钟的完整性标准，`complete=null`。
 
+**判断是否漏采**　依次比较 [EIA 库欣现货](https://www.eia.gov/dnav/pet/hist/RWTCD.htm)、[DataHub 日表](https://datahub.io/core/oil-prices/_r/-/data/wti-daily.csv) 和本地库的最新有效报价日与价格。可以用 [FRED 同序列](https://fred.stlouisfed.org/series/DCOILWTICO) 交叉核对。报价日、发布日和本地抓取时间应分别记录。
+
+- 三者一致时，展示实际报价日，按发布日历等待更新。不要用旧价填满后续日期。
+- EIA 已更新而 DataHub 未更新时，标记中转延迟。不要混入期货结算价。
+- DataHub 有新报价而下一次成功采集后本地仍落后时，检查请求、日期解析和归档，再补抓对应日期。同日价格不一致时保留版本，单独核对修订。
+
 ## 快照和日线
 
 XAU 与 XAG 的单位都是美元/金衡盎司。每 5 分钟取一次免密钥快照，按上游报价时间去重。错过的盘中报价无法用日线还原。

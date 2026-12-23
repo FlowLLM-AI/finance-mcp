@@ -107,7 +107,7 @@ class Market:
         finally:
             os.close(fd)
 
-    def publish(self, dataset, day, frame, *, started=None, **details):
+    def publish(self, dataset, day, frame, *, started=None, **details) -> dict:
         if frame.empty:
             raise ValueError("Empty partition")
         path = self.file(dataset, day)
@@ -121,6 +121,19 @@ class Market:
                 raise ValueError("Superseded batch")
             old = digest(path)
             changed = old != revision
+            if previous and self.track_revisions(dataset, str(day)):
+                if old != previous["revision"]:
+                    raise ValueError("Previous quote revision is missing or corrupt")
+                if changed:
+                    from .api import API_REGISTRY
+                    from .revisions import compare_quotes
+
+                    # The publication lock pins the actual predecessor until both
+                    # files are replaced. Re-entering pinned_path would deadlock.
+                    keys = list(API_REGISTRY[dataset].sort_fields)
+                    details["refresh"] = compare_quotes(path, frame, keys, old)
+                elif "refresh" in previous:
+                    details["refresh"] = previous["refresh"]
             info = dict(
                 dataset=dataset,
                 day=str(day),
@@ -155,6 +168,14 @@ class Market:
                 else:
                     rollback.unlink()
             return dict(info, changed=changed)
+
+    @staticmethod
+    def track_revisions(dataset, day):
+        from .quality import supports_quality
+
+        return supports_quality(dataset, day) or (
+            dataset == "us_adjfactor" and len(day) == 8 and day.isdigit()
+        )
 
     @staticmethod
     def keep_history(dataset):

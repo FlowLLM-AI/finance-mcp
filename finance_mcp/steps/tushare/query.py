@@ -7,6 +7,7 @@ from flowllm import BaseStep, FlowError, register
 
 from ...components.tushare.api import API_REGISTRY, CATALOG
 from ...components.tushare.live import live_view
+from ...components.tushare.quality import PREMARKET_INPUTS, inspect_partition, supports_quality
 from ...components.tushare.store import source
 from ...components.tushare.views import AUCTIONS, classified, unambiguous
 from .base import MarketStep, Query, Selection
@@ -24,20 +25,46 @@ class Catalog(BaseStep):
 
 
 class PartitionStep(MarketStep):
-    async def partition(self):
+    async def partition(self, *, coverage=False):
         req = self.context.request
         api = source(req.dataset)
         self.check(api)
         store = self.tushare.store
-        if req.view == "raw":
-            return store.info(req.dataset, req.partition), None
-        if req.view == "unambiguous":
-            spec = API_REGISTRY.get(api)
-            if not spec or spec.mode != "daily" or not spec.sort_fields:
-                raise FlowError("invalid_request", "Use a daily dataset with declared keys")
-            return await asyncio.to_thread(
-                unambiguous, store, req.dataset, req.partition, list(spec.sort_fields)
+        supported = supports_quality(req.dataset, req.partition)
+        if req.reference_as_of is not None and (req.view != "quality" or api != "stk_premarket"):
+            raise FlowError("invalid_request", "Use reference_as_of with the premarket quality view")
+        if req.view == "quality" and not supported:
+            raise FlowError("invalid_request", "No quality view for this partition")
+        if req.view in {"raw", "quality", "unambiguous"}:
+            inspect = supported and (coverage or req.view == "quality")
+            allowed = set()
+            if inspect and api == "stk_premarket":
+                self.check("stock_basic")
+                ctx = self.context
+                allowed = {n for n in PREMARKET_INPUTS if ctx.caller.allows(ctx.execution["job"], target=n)}
+            if req.view == "raw":
+                info = await asyncio.to_thread(store.info, req.dataset, req.partition)
+                frame = None
+            else:
+                spec = API_REGISTRY.get(api)
+                if not spec or not spec.sort_fields or (req.view == "unambiguous" and spec.mode != "daily"):
+                    raise FlowError("invalid_request", "Use a daily dataset with declared keys")
+                info, frame = await asyncio.to_thread(
+                    unambiguous, store, req.dataset, req.partition, list(spec.sort_fields)
+                )
+            if not inspect or not info:
+                return info, frame
+            report, rows = await asyncio.to_thread(
+                inspect_partition,
+                store,
+                req.dataset,
+                req.partition,
+                info,
+                frame,
+                allowed,
+                req.reference_as_of,
             )
+            return dict(report, view=req.view), rows
         if len(req.partition) != 8 or not req.partition.isdigit():
             raise FlowError("invalid_request", "Expected a YYYYMMDD partition")
         if req.view == "classified":
@@ -65,7 +92,7 @@ class Coverage(PartitionStep):
         ok = False
         info = None
         try:
-            info, rows = await self.partition()
+            info, rows = await self.partition(coverage=True)
             if info and rows is None:
                 spec = API_REGISTRY.get(source(req.dataset))
                 # Parameterized single-symbol queries have a hashed partition
@@ -79,17 +106,22 @@ class Coverage(PartitionStep):
                     )
                 else:
                     await asyncio.to_thread(store.resolve, req.dataset, req.partition, info["revision"])
-            ok = bool(
-                info
-                and info.get("status") != "conflicted"
-                and not info.get("excluded_rows")
-                and info.get("expected") != 0
-                and info.get("missing", []) == []
-                and not info.get("unexpected")
-            )
+            ok = _complete(info)
         except (ValueError, FileNotFoundError):
             pass
         self.context.response.answer = {"complete": ok, "partition": info}
+
+
+def _complete(info):
+    return bool(
+        info
+        and info.get("status") != "conflicted"
+        and not info.get("excluded_rows")
+        and not info.get("quality", {}).get("flagged")
+        and info.get("expected") != 0
+        and info.get("missing", []) == []
+        and not info.get("unexpected")
+    )
 
 
 @register("tushare_read")

@@ -7,7 +7,7 @@ from hashlib import sha256
 from typing import Literal
 
 from flowllm import BaseStep, FlowError, Ref, Request
-from pydantic import Field
+from pydantic import AwareDatetime, Field
 
 from ...components import Tushare
 from ...components.tushare.api import API_REGISTRY, CATALOG
@@ -30,7 +30,8 @@ def partition(name, day, params):
 class Selection(Request):
     dataset: str
     partition: str = "static"
-    view: Literal["raw", "combined", "traded", "classified", "unambiguous"] = "raw"
+    view: Literal["raw", "combined", "traded", "classified", "unambiguous", "quality"] = "raw"
+    reference_as_of: AwareDatetime | None = None
 
 
 class Query(Selection):

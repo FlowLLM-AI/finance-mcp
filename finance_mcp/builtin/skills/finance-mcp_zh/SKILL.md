@@ -54,6 +54,8 @@ finance-mcp tushare_read dataset=daily 'partition="20261218"' limit=5
 
 校验和读取时使用相同的 `view`，默认 `raw`。实时分钟用 `combined` 查看补采后的单个窗口，`traded` 查看截至该分钟有过成交的证券。两者都可能包含后来补到的数据。竞价用 `classified` 核对股票与 ETF 归属，检查 `missing` 和 `unclassified`。需要排除冲突键时，有记录键的日表可用 `unambiguous`，报告 `excluded_rows`。
 
+盘前表、港美股日线、美股 ETF 日线和全球指数可用 `view=quality`。检查 `partition.quality` 和行级 `quality_flags`，报告冲突排除量。盘前参考前收要核对 `reference_observed_at`，不能当作原值。修订摘要见 `partition.refresh`。
+
 ## 下载和补缺
 
 仅在需要更新且有权限时下载或获取实时行情。`TUSHARE_TOKEN` 和 `GOLD_API_KEY` 等上游密钥由服务端配置。

@@ -2,7 +2,7 @@
 
 [中文](../../zh/tushare/pitfalls.md)
 
-Check the session and instrument first, then missing rows and fields, then values. These cases were checked against archived data and provider responses on December 21–22, 2026 with Finance MCP 0.2.3. Sessions use the local exchange date. Schedules use Beijing time. Entitlements, request time and archive versions can change the results.
+Check the session and instrument first, then missing rows and fields, then values. These cases were checked against archived data and provider responses on December 21–23, 2026 with Finance MCP 0.2.3. Sessions use the local exchange date. Schedules use Beijing time. Entitlements, request time and archive versions can change the results.
 
 | Symptom | Start here | Decision |
 | --- | --- | --- |
@@ -120,21 +120,41 @@ On 2015-03-05, `000001.SZ` had all 241 one-minute bars but zero volume after 14:
 
 ## Fields and versions
 
+### T23 A premarket check can pass while resumed and newly listed stocks are missing
+
+`stk_premarket` · `stock_basic` · `suspend_d` · `stk_auction` · `rt_min`
+
+On 2026-12-23, `tushare_coverage` returned `complete=true` for `stk_premarket`. Two stocks resuming trading, `301073.SZ` and `603360.SH`, and a new listing, `301639.SZ`, traded at auction and at 09:30. Both full-day and individual premarket requests missed all three rows. The raw partition check does not check every expected stock and field.
+
+**Action** Build the listed roster for that session. Distinguish suspensions, resumptions and first listings. Keep the missing-row flag and check time. Use auction and first trades to confirm trading activity. Never reconstruct an entire premarket row from them. Keep reference values in separate columns with sources and availability times. See [T10](#t10-appending-rows-leaves-old-nulls-in-place).
+
 ### T10 Appending rows leaves old nulls in place
 
-`stk_premarket` · `daily` · `stk_limit`
+`stk_premarket` · `daily` · `stk_limit` · `stk_auction`
 
 On 2024-05-10, 21 premarket rows lacked the previous close and both price limits. Adding missing symbols left those fields empty.
+
+On 2026-12-23, 13 other rows lacked only the previous close. Both individual and full-day requests still returned nulls. The prior session's close matched the auction's previous close on all 13 rows, but the auction table arrived after the premarket snapshot. Backtests must respect the latest availability time of the inputs used. Check the price basis separately on ex-dates.
 
 **Action** Require a value from the premarket endpoint and exact agreement with `daily.pre_close` or the corresponding `stk_limit` price on the same key. Fill only nulls. A later repair cannot establish what was visible before the open.
 
 ### T11 Out-of-range closing prices depend on the market
 
-`daily` · `hk_daily` · `hk_daily_adj`
+`daily` · `hk_daily` · `hk_daily_adj` · `index_global`
 
 Archived lows exceeded the close for `920489.BJ` on 2014-06-18 and 2014-07-28. Both date and symbol queries changed only the low. For `00022.HK` on 2026-12-21, the provider still returned a close above the high.
 
 **Action** Keep the old revision and compare fields on both requests. Flag the Hong Kong case for review without applying mainland minute rules to it. Never infer highs or lows from opening and closing prices.
+
+Global indices can also open outside the reported range. On 2026-07-17, `XIN9` opened at 15,099.69 above a high of 14,970.87. On 2026-11-20, `SPX` closed at 6,910.393 below a low of 6,942.43. Both observations recurred on individual requests. Check each symbol and session, exclude unresolved rows from range calculations and count missing fields separately.
+
+### T24 Positive volume with a zero close
+
+`us_daily` · `us_daily_adj`
+
+The raw daily bar for `AACTF` on 2026-12-21 reported volume of 7,727. The adjusted bar for `ANGHW` on 2026-12-22 reported 10,731. Both closes were still zero on individual requests.
+
+**Action** Screen each series separately for `vol > 0` and `close == 0`. Preserve the row and flag its symbol and session. Check both prices in each return. Leave the return missing when either price is suspect. Dropping an intervening row can turn a multi-session return into an apparent daily return. Never infer the close from amount divided by volume.
 
 ### T12 Historical values change on a later request
 
@@ -149,6 +169,10 @@ For 2026-12-02 the historical price range, holding costs and profit ratios chang
 `us_daily` · `us_daily_adj` · `us_adjfactor` · `us_etf_daily`
 
 A fresh request for 2026-12-17 still showed a conflict for `NVVE`. Different values can remain after removing exact duplicates and rows fully subsumed by a more complete original record.
+
+On 2026-12-22, two ETF rows for `SEPQ` agreed on the close but gave previous closes of 24.66 and 24.92. These matched the prior session's zero-volume record and the close one session earlier. Both date and symbol queries returned both rows. Choosing the last session with trades would introduce an unverified assumption.
+
+Refreshing a partition can introduce a new conflict. The US daily archive held one row for `CRIS` on 2026-12-21. Subsequent date and symbol requests both returned two. One had `adj_factor=0` and a null `pb`, the other a null `adj_factor` and `pb=0.11`. Neither row contains all the other's known fields. Keep both originals without synthesizing a third row.
 
 **Action** Default reads reject flagged conflicts. Use `view=unambiguous` to exclude every row under each conflicting key. Coverage remains incomplete. Use `allow_conflicts=true` only for investigation. Never select the first row arbitrarily. See [duplicate handling](storage.md).
 
