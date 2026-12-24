@@ -15,10 +15,12 @@ The stock and ETF live rows show 241 bar times and the 15:05 final check. The [l
 Schedules use provider quota when `TUSHARE_TOKEN` is set and skip otherwise. Check calendars and listings first. Merge this override into your workspace configuration and restart to disable only live stock collection.
 
 ```yaml
-jobs:
+schedules:
   tushare_live_cron:
     enabled: false
 ```
+
+For example, to investigate missing historical minutes, find the 20:30 group. Check `tushare_minutes_cron` below and the daily roster it uses. The live stock switch above only controls intraday collection.
 
 ## Read the schedule
 
@@ -73,5 +75,5 @@ Append `--day 20170330` to recheck that session. With `--full` this includes the
 
 - `incomplete` exits with code 2. Investigate calendar and reference failures, pending downloads, changing revisions, missing symbols, duplicate or missing timestamps, invalid prices and strict volume checks. Historical roster rules apply to Shanghai and Shenzhen stocks and ETFs. Each symbol needs 241, 49 and 17 unique slots. Gaps and turnover warnings can coexist.
 - `review` indicates numerical warnings. Multiply daily lots by 100. Ordinary volume differences must exceed both 50 shares or units and 1% of daily volume. Compare 1 vs 5, 1 vs 15 and 5 vs 15 minutes by interval. Flag one-sided zeros and differences exceeding both 50 and 1% of the larger total. Separately flag non-opening 15-minute intervals with at least 90% zero volume among at least 20 active securities of the same instrument type and exchange.
-- For turnover, use [T29](pitfalls.md). Flag a zero in only one of volume and turnover, deviations above both CNY 100 and 1% of the bar's turnover, or deviations above CNY 10,000. Tag deviations above CNY 1 million separately. Reasons may overlap. Each affected bar contributes one turnover warning. Investigate these warnings without inferring replacement values from other frequencies.
+- For turnover, use [T29](pitfalls.md#t29-aggregation-can-hide-turnover-outside-the-price-range). Flag a zero in only one of volume and turnover, deviations above both CNY 100 and 1% of the bar's turnover, or deviations above CNY 10,000. Tag deviations above CNY 1 million separately. Reasons may overlap. Each affected bar contributes one turnover warning. Investigate these warnings without inferring replacement values from other frequencies.
 - `turnover_summary` lists counts, percentage, symbols and direction. `implied_price` is turnover divided by volume, null at zero volume. When the daily symbol matches, `session_volume_delta` and `session_amount_delta` give minute totals minus reported daily values in shares or units and CNY. Full audits compare one-minute warnings by market, symbol and timestamp in `turnover_overlap`. The `same_values` count requires equal high, low, volume and turnover. An incomplete check on either side disables the comparison.

@@ -109,7 +109,7 @@ export function landing(page, peers, link) {
     return `<details><summary><b>${when}</b> ${job.label}</summary>
       <code>${job.id}</code>
       <p>${targets.map(dataLink).join(' · ')}</p>
-      ${codeBlock('finance-mcp start jobs.'+job.id+'.enabled=false','sh',t,t('Disable at startup','启动时关闭此项'))}
+      ${codeBlock('finance-mcp start schedules.'+job.id+'.enabled=false','sh',t,t('Disable at startup','启动时关闭此项'))}
       ${more('configuration.md',get('configuration.md').title)}</details>`
   }
   const count = key => catalog.filter(row=>row.group===key).length

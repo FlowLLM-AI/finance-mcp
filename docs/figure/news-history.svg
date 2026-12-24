@@ -1,21 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="412" viewBox="0 0 960 412" fill="none" stroke-linejoin="round" stroke-linecap="round" role="img" aria-labelledby="title desc">
   <title id="title">Which version could the agent have seen?</title>
-  <desc id="desc">The first version arrived before the cutoff. The correction is visible in the latest view.</desc>
+  <desc id="desc">At 10:05, only version 1 had arrived. The correction came four minutes later.</desc>
   <style>
     :root {
       --text:#202933; --dim:#536578; --icon:#344453; --string:#445e87;
-      --accent:#096f66; --blue:#315faf; --amber:#aa5e10; --panel:#cbd6df; --conn:#90a1b1;
+      --accent:#096f66; --blue:#315faf; --amber:#aa5e10; --panel:#c4d3df; --conn:#72879c; --wash:.055;
     }
     @media (prefers-color-scheme:dark) {
       :root {
         --text:#e1e7ee; --dim:#afc2d5; --icon:#ccd6e0; --string:#b0c6e6;
-        --accent:#7ddaca; --blue:#96bfff; --amber:#ffc279; --panel:#44576c; --conn:#73879a;
+        --accent:#7ddaca; --blue:#96bfff; --amber:#ffc279; --panel:#465c73; --conn:#8ea6bb; --wash:.085;
       }
     }
     text { fill:var(--text); font:600 23px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif }
     .heading { font-size:27px; font-weight:700; letter-spacing:-.55px }
     .title { font-size:34px; font-weight:700; letter-spacing:-1px }
-    .note { font-size:19px; font-weight:500; fill:var(--dim) }
+    .note { font-size:20px; font-weight:500; fill:var(--dim) }
     .code { font:19px ui-monospace,"SFMono-Regular",Menlo,Consolas,"Liberation Mono",monospace }
     .strong { font-weight:700 }
     .accent { fill:var(--accent) }
@@ -23,6 +23,7 @@
     .blue { fill:var(--blue) }
     .amber { fill:var(--amber) }
     .panel,.rule { stroke:var(--panel); stroke-width:1.7 }
+    .panel { fill:var(--highlight,var(--string)); fill-opacity:var(--wash) }
     .wire { stroke:var(--conn); stroke-width:2.2 }
     .symbol { stroke:var(--icon); stroke-width:1.8 }
     .flow { stroke:var(--highlight,var(--accent)); stroke-width:3.2; stroke-dasharray:6 11; opacity:0 }
@@ -43,5 +44,5 @@
   <g transform="translate(130.5 78)"><text x="0" y="24" class="code strong icon" text-anchor="middle" style="font-size:22px">10:00</text><rect x="-32" y="44" width="64" height="64" rx="14" class="panel stage" style="--at:-16s;--highlight:var(--icon)"/><g transform="translate(-19 57) scale(1.5833)" class="symbol" style="stroke:var(--icon)"><path d="M18 9h4v10a2 2 0 0 1-4 0V4H2v15a2 2 0 0 0 2 2h16M6 9h8m-8 4h8m-8 4h4"/></g><text x="0" y="145" class="heading" text-anchor="middle" style="font-size:23px">Published</text><text x="0" y="177" class="note" text-anchor="middle" style="font-size:18px">Source time</text><g transform="translate(34 76)"><g transform="rotate(0)"><path d="M0 0H157" class="wire"/><path d="M0 0H157" class="flow" style="--at:-16s;--highlight:var(--icon)"/><path d="M150 -7l7 7-7 7" class="wire"/></g></g></g>
   <g transform="translate(363.5 78)"><text x="0" y="24" class="code strong accent" text-anchor="middle" style="font-size:22px">10:03</text><rect x="-32" y="44" width="64" height="64" rx="14" class="panel stage" style="--at:-12s;--highlight:var(--accent)"/><g transform="translate(-19 57) scale(1.5833)" class="symbol" style="stroke:var(--accent)"><path d="M5 2h9l5 5v15H5zM14 2v5h5M9 12h6m-6 4h4"/></g><text x="0" y="145" class="heading" text-anchor="middle" style="font-size:23px">Version 1</text><text x="0" y="177" class="note" text-anchor="middle" style="font-size:18px">First received</text><g transform="translate(34 76)"><g transform="rotate(0)"><path d="M0 0H157" class="wire"/><path d="M0 0H157" class="flow" style="--at:-12s;--highlight:var(--accent)"/><path d="M150 -7l7 7-7 7" class="wire"/></g></g></g>
   <g transform="translate(596.5 78)"><text x="0" y="24" class="code strong blue" text-anchor="middle" style="font-size:22px">10:05</text><rect x="-32" y="44" width="64" height="64" rx="14" class="panel stage" style="--at:-8s;--highlight:var(--blue)"/><g transform="translate(-19 57) scale(1.5833)" class="symbol" style="stroke:var(--blue)"><path d="M17 10a7 7 0 1 1-14 0a7 7 0 1 1 14 0m-2 5 7 7"/></g><text x="0" y="145" class="heading" text-anchor="middle" style="font-size:23px">Query cutoff</text><text x="0" y="177" class="code blue" text-anchor="middle" style="font-size:18px">as_of</text><g transform="translate(34 76)"><g transform="rotate(0)"><path d="M0 0H157" class="wire"/><path d="M0 0H157" class="flow" style="--at:-8s;--highlight:var(--blue)"/><path d="M150 -7l7 7-7 7" class="wire"/></g></g></g>
-  <g transform="translate(829.5 78)"><text x="0" y="24" class="code strong amber" text-anchor="middle" style="font-size:22px">10:09</text><rect x="-32" y="44" width="64" height="64" rx="14" class="panel stage" style="--at:-4s;--highlight:var(--amber)"/><g transform="translate(-19 57) scale(1.5833)" class="symbol" style="stroke:var(--amber)"><path d="M13 5H4q-2 0-2 2v12q0 2 2 2h12q2 0 2-2v-5M8 16l1-4L19 2l3 3-10 10z"/></g><text x="0" y="145" class="heading" text-anchor="middle" style="font-size:23px">Version 2</text><text x="0" y="177" class="note" text-anchor="middle" style="font-size:18px">Correction received</text></g><text x="36" y="316" class="code blue strong" text-anchor="start" style="font-size:22px">as_of = 10:05</text><g transform="translate(234 308)"><g transform="rotate(0)"><path d="M0 0H48" class="wire"/><path d="M0 0H48" class="flow" style="--at:-8s;--highlight:var(--blue)"/><path d="M41 -7l7 7-7 7" class="wire"/></g></g><text x="302" y="316" class="accent" text-anchor="start">Version 1</text><text x="533" y="316" class="code" text-anchor="start" style="font-size:22px">Latest view</text><g transform="translate(708 308)"><g transform="rotate(0)"><path d="M0 0H48" class="wire"/><path d="M0 0H48" class="flow" style="--at:-4s;--highlight:var(--amber)"/><path d="M41 -7l7 7-7 7" class="wire"/></g></g><text x="778" y="316" class="amber" text-anchor="start">Version 2</text><path d="M20 352H940" class="rule"/><text x="480" y="391" class="note" text-anchor="middle">The first version arrived before the cutoff. The correction is visible in the latest view.</text>
+  <g transform="translate(829.5 78)"><text x="0" y="24" class="code strong amber" text-anchor="middle" style="font-size:22px">10:09</text><rect x="-32" y="44" width="64" height="64" rx="14" class="panel stage" style="--at:-4s;--highlight:var(--amber)"/><g transform="translate(-19 57) scale(1.5833)" class="symbol" style="stroke:var(--amber)"><path d="M13 5H4q-2 0-2 2v12q0 2 2 2h12q2 0 2-2v-5M8 16l1-4L19 2l3 3-10 10z"/></g><text x="0" y="145" class="heading" text-anchor="middle" style="font-size:23px">Version 2</text><text x="0" y="177" class="note" text-anchor="middle" style="font-size:18px">Correction received</text></g><text x="36" y="316" class="code blue strong" text-anchor="start" style="font-size:22px">as_of = 10:05</text><g transform="translate(234 308)"><g transform="rotate(0)"><path d="M0 0H48" class="wire"/><path d="M0 0H48" class="flow" style="--at:-8s;--highlight:var(--blue)"/><path d="M41 -7l7 7-7 7" class="wire"/></g></g><text x="302" y="316" class="accent" text-anchor="start">Version 1</text><text x="533" y="316" class="code" text-anchor="start" style="font-size:22px">Latest view</text><g transform="translate(708 308)"><g transform="rotate(0)"><path d="M0 0H48" class="wire"/><path d="M0 0H48" class="flow" style="--at:-4s;--highlight:var(--amber)"/><path d="M41 -7l7 7-7 7" class="wire"/></g></g><text x="778" y="316" class="amber" text-anchor="start">Version 2</text><path d="M20 352H940" class="rule"/><text x="480" y="391" class="note" text-anchor="middle">At 10:05, only version 1 had arrived. The correction came four minutes later.</text>
 </svg>

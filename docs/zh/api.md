@@ -1,4 +1,4 @@
-# 在客户端读取快讯
+# CLI、MCP、HTTP 与 Python SDK
 
 [English](../en/api.md)
 
@@ -13,6 +13,13 @@ finance-mcp start
 **终端 B** 通过 CLI、MCP 或 HTTP 调用 `news_read`，读取服务端已保存的快讯。默认地址为 `http://127.0.0.1:8080`，本机无需令牌。自定义地址或开启鉴权时，按[快速开始](quickstart.md)设置 `FLOWLLM_URL` 和 `FLOWLLM_TOKEN`。Python SDK 可以直接读取本地文件。
 
 新工作区的 `answer.items` 为 `[]`。要查看正文，先运行 `finance-mcp run news_download 'sources=["cls"]'`。省略 `consumer` 时，重复查询不会推进阅读进度。
+
+| 客户端 | 调用入口 | 成功后在哪里取快讯 |
+| --- | --- | --- |
+| CLI | `finance-mcp news_read` | `answer.items` |
+| MCP | `/mcp` 下的 `news_read` 工具 | `result.structured_content["answer"]["items"]` |
+| HTTP | `POST /jobs/news_read` | 响应中的 `answer.items` |
+| Python SDK | `app.call("news_read", …)` | 本地进程中的 `result.answer["items"]` |
 
 ## CLI
 
@@ -93,7 +100,7 @@ finance-mcp market_download 'datasets=["binance_daily"]' days=1
 ```
 
 ```sh
-curl -H "Authorization: Bearer $FLOWLLM_TOKEN" --json '{"datasets":["binance_daily"],"days":1}' "${FLOWLLM_URL:-http://127.0.0.1:8080}/market_download"
+curl -H "Authorization: Bearer $FLOWLLM_TOKEN" --json '{"datasets":["binance_daily"],"days":1}' "${FLOWLLM_URL:-http://127.0.0.1:8080}/jobs/market_download"
 ```
 
 在上面的 MCP 或 SDK 示例中，只需替换调用和打印结果的两行。

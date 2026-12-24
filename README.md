@@ -266,13 +266,14 @@ Found an unexpected value or a late correction? [Contribute a field note](https:
 
 ## 📚 Documentation
 
-| Task | Guides |
+| Tab | Guides |
 | --- | --- |
-| Get started | [Documentation](https://flowllm-ai.github.io/finance-mcp/docs/en/) · [Quickstart](https://flowllm-ai.github.io/finance-mcp/docs/en/quickstart/) · [Configuration](https://flowllm-ai.github.io/finance-mcp/docs/en/configuration/) |
-| Explore data | [Catalog](https://flowllm-ai.github.io/finance-mcp/docs/en/sources/) · [Field notes](https://flowllm-ai.github.io/finance-mcp/docs/en/field-notes/) · [Agent setup](https://flowllm-ai.github.io/finance-mcp/docs/en/agents/) |
-| Check Tushare data | [Schedule](https://flowllm-ai.github.io/finance-mcp/docs/en/tushare/schedule/) · [Live minutes](https://flowllm-ai.github.io/finance-mcp/docs/en/tushare/realtime/) · [Revisions and conflicts](https://flowllm-ai.github.io/finance-mcp/docs/en/tushare/storage/) |
-| Operate the service | [Downloads](https://flowllm-ai.github.io/finance-mcp/docs/en/downloads/) · [Workspace](https://flowllm-ai.github.io/finance-mcp/docs/en/workspace/) · [SSH deployment](https://flowllm-ai.github.io/finance-mcp/docs/en/maintenance/) |
-| Develop and extend | [Jobs and parameters](https://flowllm-ai.github.io/finance-mcp/docs/en/tools/) · [Architecture](https://flowllm-ai.github.io/finance-mcp/docs/en/architecture/) · [Tushare component](https://flowllm-ai.github.io/finance-mcp/docs/en/data/) |
+| Get started | [Overview](https://flowllm-ai.github.io/finance-mcp/docs/en/) · [Quickstart](https://flowllm-ai.github.io/finance-mcp/docs/en/quickstart/) · [Agent Skill](https://flowllm-ai.github.io/finance-mcp/docs/en/agents/) |
+| Data guides | [Catalog](https://flowllm-ai.github.io/finance-mcp/docs/en/sources/) · [Field notes](https://flowllm-ai.github.io/finance-mcp/docs/en/field-notes/) · [News](https://flowllm-ai.github.io/finance-mcp/docs/en/news/) · [BTC](https://flowllm-ai.github.io/finance-mcp/docs/en/klines/) |
+| Tushare | [First query](https://flowllm-ai.github.io/finance-mcp/docs/en/tushare/overview/) · [Schedule](https://flowllm-ai.github.io/finance-mcp/docs/en/tushare/schedule/) · [Live minutes](https://flowllm-ai.github.io/finance-mcp/docs/en/tushare/realtime/) · [Revisions](https://flowllm-ai.github.io/finance-mcp/docs/en/tushare/storage/) |
+| Downloads | [Recovery](https://flowllm-ai.github.io/finance-mcp/docs/en/downloads/) · [Configuration](https://flowllm-ai.github.io/finance-mcp/docs/en/configuration/) · [Workspace](https://flowllm-ai.github.io/finance-mcp/docs/en/workspace/) · [SSH deployment](https://flowllm-ai.github.io/finance-mcp/docs/en/maintenance/) |
+| API reference | [Clients](https://flowllm-ai.github.io/finance-mcp/docs/en/api/) · [Jobs and parameters](https://flowllm-ai.github.io/finance-mcp/docs/en/tools/) |
+| Developers | [Architecture](https://flowllm-ai.github.io/finance-mcp/docs/en/architecture/) · [Tushare component](https://flowllm-ai.github.io/finance-mcp/docs/en/data/) · [Contributing](https://flowllm-ai.github.io/finance-mcp/contributing/) |
 
 ## ⚖️ License
 

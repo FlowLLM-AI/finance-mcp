@@ -266,13 +266,14 @@ finance-mcp daemon stop
 
 ## 📚 文档
 
-| 任务 | 指南 |
+| 标签 | 文档 |
 | --- | --- |
-| 开始使用 | [文档首页](https://flowllm-ai.github.io/finance-mcp/docs/zh/) · [快速开始](https://flowllm-ai.github.io/finance-mcp/docs/zh/quickstart/) · [服务配置](https://flowllm-ai.github.io/finance-mcp/docs/zh/configuration/) |
-| 查询数据 | [数据目录](https://flowllm-ai.github.io/finance-mcp/docs/zh/sources/) · [数据使用经验](https://flowllm-ai.github.io/finance-mcp/docs/zh/field-notes/) · [Agent 接入](https://flowllm-ai.github.io/finance-mcp/docs/zh/agents/) |
-| 核对 Tushare | [执行时间线](https://flowllm-ai.github.io/finance-mcp/docs/zh/tushare/schedule/) · [实时分钟](https://flowllm-ai.github.io/finance-mcp/docs/zh/tushare/realtime/) · [版本与冲突](https://flowllm-ai.github.io/finance-mcp/docs/zh/tushare/storage/) |
-| 部署与维护 | [下载管理](https://flowllm-ai.github.io/finance-mcp/docs/zh/downloads/) · [工作区](https://flowllm-ai.github.io/finance-mcp/docs/zh/workspace/) · [SSH 部署](https://flowllm-ai.github.io/finance-mcp/docs/zh/maintenance/) |
-| 开发与扩展 | [任务与参数](https://flowllm-ai.github.io/finance-mcp/docs/zh/tools/) · [应用架构](https://flowllm-ai.github.io/finance-mcp/docs/zh/architecture/) · [Tushare 组件](https://flowllm-ai.github.io/finance-mcp/docs/zh/data/) |
+| 快速开始 | [文档导览](https://flowllm-ai.github.io/finance-mcp/docs/zh/) · [安装与启动](https://flowllm-ai.github.io/finance-mcp/docs/zh/quickstart/) · [Agent Skill](https://flowllm-ai.github.io/finance-mcp/docs/zh/agents/) |
+| 数据指南 | [数据目录](https://flowllm-ai.github.io/finance-mcp/docs/zh/sources/) · [数据使用经验](https://flowllm-ai.github.io/finance-mcp/docs/zh/field-notes/) · [新闻](https://flowllm-ai.github.io/finance-mcp/docs/zh/news/) · [BTC](https://flowllm-ai.github.io/finance-mcp/docs/zh/klines/) |
+| Tushare | [首次查询](https://flowllm-ai.github.io/finance-mcp/docs/zh/tushare/overview/) · [时间线](https://flowllm-ai.github.io/finance-mcp/docs/zh/tushare/schedule/) · [实时分钟](https://flowllm-ai.github.io/finance-mcp/docs/zh/tushare/realtime/) · [版本与冲突](https://flowllm-ai.github.io/finance-mcp/docs/zh/tushare/storage/) |
+| 下载管理 | [补采](https://flowllm-ai.github.io/finance-mcp/docs/zh/downloads/) · [服务配置](https://flowllm-ai.github.io/finance-mcp/docs/zh/configuration/) · [工作区](https://flowllm-ai.github.io/finance-mcp/docs/zh/workspace/) · [SSH 部署](https://flowllm-ai.github.io/finance-mcp/docs/zh/maintenance/) |
+| 接口参考 | [调用方式](https://flowllm-ai.github.io/finance-mcp/docs/zh/api/) · [任务与参数](https://flowllm-ai.github.io/finance-mcp/docs/zh/tools/) |
+| 开发者 | [应用架构](https://flowllm-ai.github.io/finance-mcp/docs/zh/architecture/) · [Tushare 组件](https://flowllm-ai.github.io/finance-mcp/docs/zh/data/) · [参与贡献](https://flowllm-ai.github.io/finance-mcp/zh/contributing/) |
 
 ## ⚖️ 许可证
 

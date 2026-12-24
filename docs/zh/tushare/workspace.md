@@ -8,6 +8,8 @@ Tushare 默认把数据写入启动目录下的 `.finance-mcp/resource/tushare/`
 
 [接口清单](catalog.md) · [执行时间线](schedule.md) · [版本与恢复](storage.md)
 
+例如，标准日线下载的 `dataset=daily` 和 `partition="20261218"` 对应 `a_stock/2026/20261218/daily.parquet`。直接读文件前，先从[分区信息](storage.md)确认版本。
+
 ## 根目录
 
 ```text

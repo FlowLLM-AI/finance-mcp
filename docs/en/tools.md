@@ -16,6 +16,8 @@ Use `finance-mcp help` for the caller’s [available jobs](api.md). Remote downl
 | Live | — | `market_realtime` | `tushare_realtime` |
 | Verify | — | `market_coverage` | `tushare_coverage` |
 
+For news and market data, `start=2026-12-15 end=2026-12-16` selects December 15. For a standard Tushare daily download, use `day="20261215"` and `days=1`. Read the saved result with `partition="20261215"`. Preserve the quotes around numeric strings in the shell examples below.
+
 ![Service and provider permissions](../figure/permissions.svg)
 
 ## Jobs
@@ -32,25 +34,6 @@ Use `finance-mcp help` for the caller’s [available jobs](api.md). Remote downl
 | `news_read` | `source` | `days`, `start`, `end`, `limit`, `as_of`, `scheduled_day`, `consumer`, `cursor` | `items`, `next_cursor` |
 
 Use `days` (1–3660) or `start` inclusive and `end` exclusive in `YYYY-MM-DD` format. For partially failed batches, inspect `metadata.completed` and `metadata.failures`. See [news](news.md) and [market data](klines.md) for time zones, pagination and examples.
-
-## When a call fails
-
-Check `success` before using `answer`. For a failed job, inspect `metadata.error.code` and check `metadata.error.retryable` before retrying. A transport failure can occur before any job runs.
-
-| Symptom | What to check |
-| --- | --- |
-| `invalid_request` | Check the field names, both date boundaries and whether `days` was mixed with dates |
-| `provider_http_400` | The provider rejected the request. Check the trading pair and date range before trying again |
-| `invalid_kline` | A candle has invalid prices, volumes or trade count. Retry the affected range after the source corrects it |
-| `invalid_cls_news` | The source returned an invalid article or timestamp. The download did not write this batch |
-| `provider_busy` or `provider_unreachable` | Check source connectivity. Retry later with a small, fixed range |
-| `incomplete_cls_page` or `incomplete_klines` | The provider returned an incomplete page or minute sequence. Verify the requested period and retry it |
-| HTTP 401 | Authentication is enabled. Check `FLOWLLM_TOKEN` for the CLI or the Bearer token for HTTP and MCP |
-| HTTP 404 or missing MCP tool | Check the address, job name, `exposure` and role grants |
-
-Check `finance-mcp help name=news_read` and [schedule settings](configuration.md).
-
-[Configuration](configuration.md) · [Documentation](index.md)
 
 ## Historical and real-time Tushare data
 
@@ -91,3 +74,22 @@ For full sessions, omit `params` and use the names below. The 20:30 schedule req
 | Stocks | `stk_mins` | `stk_mins_5min` · `stk_mins_15min` |
 | ETF | `etf_mins_1min` | `etf_mins_1min` |
 | ETF | `etf_mins` | `etf_mins_5min` · `etf_mins_15min` |
+
+## When a call fails
+
+Check `success` before using `answer`. For a failed job, inspect `metadata.error.code` and check `metadata.error.retryable` before retrying. A transport failure can occur before any job runs.
+
+| Symptom | What to check |
+| --- | --- |
+| `invalid_request` | Check the field names, both date boundaries and whether `days` was mixed with dates |
+| `provider_http_400` | The provider rejected the request. Check the trading pair and date range before trying again |
+| `invalid_kline` | A candle has invalid prices, volumes or trade count. Retry the affected range after the source corrects it |
+| `invalid_cls_news` | The source returned an invalid article or timestamp. The download did not write this batch |
+| `provider_busy` or `provider_unreachable` | Check source connectivity. Retry later with a small, fixed range |
+| `incomplete_cls_page` or `incomplete_klines` | The provider returned an incomplete page or minute sequence. Verify the requested period and retry it |
+| HTTP 401 | Authentication is enabled. Check `FLOWLLM_TOKEN` for the CLI or the Bearer token for HTTP and MCP |
+| HTTP 404 or missing MCP tool | Check `/jobs/<job>`, the job name, `exposure`, authentication and role grants |
+
+Check `finance-mcp help name=news_read` and [schedule settings](configuration.md).
+
+[Configuration](configuration.md) · [Documentation](index.md)

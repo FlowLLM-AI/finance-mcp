@@ -13,11 +13,15 @@ finance-mcp news_read source=cls limit=5
 finance-mcp news_read source=nbs_calendar scheduled_day=2026-12-15
 ```
 
-![A 10:05 query sees the 10:03 version](../figure/news-history.svg)
-
-An item published at 10:00 arrived at 10:03 and was corrected at 10:09. A 10:05 cutoff returns the first version. See [calendars](calendars.md) for future releases.
+| Goal | Parameter | What happens to the reader position? |
+| --- | --- | --- |
+| Preview or replay | Omit both cursor options. Set `as_of` for a cutoff | Unchanged |
+| Follow revisions automatically | `consumer=desk` | The service advances this reader after each read |
+| Confirm processing in another application | Start with `cursor=""` | Save `next_cursor` only after processing succeeds |
 
 ## Checking corrections and late arrivals
+
+![A 10:05 query sees the 10:03 version](../figure/news-history.svg)
 
 One observation of [CLS item 2563592](https://www.cls.cn/detail/2563592) showed publication at 14:18:26 and an edit at 14:19:12, 46 seconds later. The provider’s edit time cannot tell you when the local archive received that version. For backtests, supply a timezone-aware `as_of` and check the returned `received_at`.
 

@@ -142,7 +142,7 @@ document.addEventListener('keydown', event => {
     }
     setMenu(false)
   }
-  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k' && !select('.figure-viewer[open]')) {
     event.preventDefault()
     openSearch()
   }
@@ -164,7 +164,12 @@ if (toc.length) {
   highlight()
 }
 const side = select('main .sidebar a[aria-current]')
-if (side) side.parentElement.scrollTop = side.offsetTop - side.parentElement.clientHeight / 2
+if (side) {
+  const sidebar = side.closest('.sidebar')
+  if (side.offsetTop + side.offsetHeight > sidebar.clientHeight) {
+    sidebar.scrollTop = side.offsetTop - sidebar.clientHeight / 2
+  }
+}
 
 // Keep long parameter tables readable on narrow screens.
 for (const table of all('article table')) {
@@ -174,4 +179,41 @@ for (const table of all('article table')) {
     for (const cell of row.cells) cell.dataset.label = headings[cell.cellIndex].textContent
   }
   table.classList.add('stackable')
+}
+
+// Keep the Markdown image usable on its own, including on GitHub.
+const diagrams = all('article p > img:only-child')
+if (diagrams.length) {
+  const viewer = document.createElement('dialog')
+  viewer.className = 'figure-viewer'
+  viewer.innerHTML = '<header><span></span><button class="fit" type="button"></button><button type="button">×</button></header><div tabindex="0"><img alt=""></div>'
+  const [fit, close] = viewer.querySelectorAll('button')
+  const preview = viewer.querySelector('img')
+  const viewport = viewer.querySelector('div')
+  close.setAttribute('aria-label', translate('Close', '关闭'))
+  function fitWidth(enabled) {
+    preview.classList.toggle('fit-width', enabled)
+    fit.textContent = enabled ? translate('Actual size', '原始大小') : translate('Fit width', '适应宽度')
+    viewport.scrollTo(0, 0)
+  }
+  fit.onclick = () => fitWidth(!preview.classList.contains('fit-width'))
+  close.onclick = () => viewer.close()
+  viewer.onclick = event => { if (event.target === viewer) viewer.close() }
+  document.body.append(viewer)
+  for (const image of diagrams) {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.className = 'diagram'
+    button.setAttribute('aria-haspopup', 'dialog')
+    image.replaceWith(button)
+    button.append(image, translate('Enlarge diagram', '放大查看'))
+    button.onclick = () => {
+      viewer.querySelector('span').textContent = image.alt
+      viewer.setAttribute('aria-label', image.alt)
+      preview.src = image.src
+      preview.alt = image.alt
+      fitWidth(false)
+      viewer.showModal()
+    }
+  }
 }

@@ -6,6 +6,8 @@ A manual request and a scheduled run may ask for the same partition. Follow how 
 
 The [preset](../../finance_mcp/builtin/config/tushare.yaml) registers one [Tushare component](../../finance_mcp/components/tushare/pro.py) per application instance. Manual and scheduled downloads share a rate limit. Reads and coverage checks use the same local market store. The catalog reads bundled metadata only.
 
+To follow `daily` through the code, find its parameters in the [API catalog](../../finance_mcp/components/tushare/catalog.yaml), then locate `tushare_download` and `tushare_daily_cron` in the preset. Compare the two entry points with the [same partition read](tushare/overview.md) after publication.
+
 ## Bind the component
 
 This excerpt shows the historical download job. When supplying custom `steps`, set `refs: {tushare: default}` on each Step that accesses market data.

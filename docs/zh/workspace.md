@@ -8,6 +8,12 @@
 
 ![三个目录分别管理自己的数据和状态](../figure/workspace.svg)
 
+| 要找的数据 | 按什么找文件 | 先核对什么 |
+| --- | --- | --- |
+| [快讯修订](news.md) | 北京时间收到日期 | `received_at` 可能已经是发布日的次日 |
+| [BTC 分钟线](klines.md) | UTC 开盘时刻 | 一个北京时间自然日跨两个 UTC 文件 |
+| [Tushare 分区](tushare/workspace.md) | 市场、数据集、返回的分区键 | 读取时使用的版本 |
+
 ```text
 <workspace>/resource/
 ├── news/

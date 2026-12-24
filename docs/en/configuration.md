@@ -10,6 +10,12 @@ For a remote server, see [SSH deployment and maintenance](maintenance.md).
 
 Set `workspace.root` to the workspace root and `workspace.resource_dir` to a relative path under it (default `resource`). For example, `finance-mcp start workspace.root=/data/finance workspace.resource_dir=feeds` puts `market/`, `news/` and `tushare/` under `/data/finance/feeds/`.
 
+| Setting | Where it belongs | What it controls |
+| --- | --- | --- |
+| `FLOWLLM_URL` | CLI client | Service root, without `/jobs` or `/mcp` |
+| `FLOWLLM_TOKEN` | Service and authorized client | Access to the service and its jobs |
+| `TUSHARE_TOKEN`, `GOLD_API_KEY` | Process collecting data | Requests to the respective upstream provider |
+
 ## Startup options and client addresses
 
 | Startup option | Default | Purpose |

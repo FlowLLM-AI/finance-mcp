@@ -6,6 +6,8 @@
 
 [配置文件](../../finance_mcp/builtin/config/tushare.yaml)在每个应用实例中注册一个 [Tushare 组件](../../finance_mcp/components/tushare/pro.py)。手动下载和定时采集共享请求额度，读取和校验使用同一份本地行情。查询目录只读取内置元数据。
 
+以 `daily` 为例，先从[接口目录](../../finance_mcp/components/tushare/catalog.yaml)查请求参数，再在配置中找到手动入口 `tushare_download` 和定时入口 `tushare_daily_cron`。两种入口发布日线后，都可以用[相同的分区键读取](tushare/overview.md)。
+
 ## 绑定组件
 
 下面是历史下载任务的配置节选。自定义 `steps` 时，给需要访问行情的 Step 指定 `refs: {tushare: default}`。

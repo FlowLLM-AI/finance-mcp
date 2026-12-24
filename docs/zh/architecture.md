@@ -6,6 +6,12 @@
 
 [FinanceMcpApp](../../finance_mcp/app.py) 负责组装 FlowLLM 应用。运行 `finance-mcp start` 后，远程 CLI、HTTP 和 MCP 共用服务端工作区。Python SDK 和 `run …` 在当前进程执行。四种入口都由 Job 定义工作内容，再由 Step 校验参数并读写数据。
 
+| 想改变什么 | 从哪里开始 |
+| --- | --- |
+| 哪些任务可见、何时运行 | [预设配置](../../finance_mcp/builtin/config/default.yaml) |
+| 谁能查询某个来源、允许传什么日期 | 对应任务的 [Step](../../finance_mcp/steps/) |
+| 如何解析上游结果、如何发布分区 | 对应领域的[组件](../../finance_mcp/components/) |
+
 ## 谁负责存储？
 
 ![服务模式和嵌入模式的数据归属](../figure/embedded.svg)

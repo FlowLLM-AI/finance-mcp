@@ -13,7 +13,7 @@ A catalog entry tells you an API exists. Check the local workspace and the accou
 | [Commodities](commodities.md) | Save observations and five-minute snapshots | Respect the quote date. Missed spot samples cannot be reconstructed |
 | [Tushare](tushare/overview.md) | 53 scheduled datasets across 13 jobs | Check trading dates, prerequisite tables, account limits and failed batches |
 
-[Check all 19 default jobs](configuration.md). Starting the service can consume provider quotas. Tushare’s other 231 API names take parameters on demand.
+[Check all 19 default jobs](configuration.md). Starting the service can consume provider quotas. Two dedicated Tushare APIs, `rt_k` and `rt_etf_k`, run only on demand. Another 231 general APIs accept provider parameters.
 
 ## Walk through a BTC gap
 
@@ -30,6 +30,10 @@ finance-mcp run market_download 'datasets=["binance_1min"]' start=2026-12-15 end
 ```
 
 Repeat the coverage check. `rows` includes overlapping records and `inserted` counts newly inserted ones. The 08:10 Shanghai check also compares the previous Shanghai day with its official daily bar.
+
+![Check the missing 12:03 minute, retry the UTC day and verify 1,440 distinct timestamps](../figure/readme-repair.svg)
+
+If the second check still reports a gap, compare the request dates, symbol and [workspace](workspace.md) before retrying. A local `run` command writes to the machine where you execute it. A remote read checks the server’s files.
 
 ## Diagnose a failed batch
 

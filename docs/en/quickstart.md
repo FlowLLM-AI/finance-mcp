@@ -2,7 +2,7 @@
 
 [中文](../zh/quickstart.md)
 
-Start with a source you can see. List the catalog first, then check for local rows. An empty workspace can answer the first query.
+Install from the repository, start a local service and ask it for the news catalog. This first query works even in an empty workspace.
 
 Open two terminals on Linux or macOS and use the same Python 3.11+ environment in both. **For your first run, copy just the first code block in each step.** Starting the service contacts providers, writes to the workspace and uses configured provider quotas.
 
@@ -14,6 +14,9 @@ Open two terminals on Linux or macOS and use the same Python 3.11+ environment i
 python -m pip install .
 ```
 
+<details>
+<summary>Other ways to install, including cloning the repository</summary>
+
 Choose one of these alternatives if needed.
 
 | Goal | Install command | What changes |
@@ -24,6 +27,8 @@ Choose one of these alternatives if needed.
 | Install a copy from the repository root | `pip install .` | Reinstall after changing the source |
 | Develop and test from the repository root | `pip install -e '.[dev]'` | Includes testing, type checking and formatting tools |
 
+</details>
+
 ## 2. Start the service in terminal A and leave it running
 
 <!-- example start -->
@@ -33,6 +38,9 @@ finance-mcp start
 ```
 
 The default address is `http://127.0.0.1:8080`. The catalog and news examples below work without a token by default. Through the service, downloads, live quotes and Tushare partition reads and checks require [service authentication](configuration.md). Finance MCP stores data under `.finance-mcp/resource/` in the launch directory. The first collection runs in the background. Skip to [step 3](#3-list-sources-in-terminal-b) to try a local read.
+
+<details>
+<summary>Optional settings for ports, authentication and schedules</summary>
 
 ### Change the address, workspace or token
 
@@ -116,6 +124,8 @@ Use `finance-mcp start schedules.market_spot_cron.enabled=false` to disable only
 
 </details>
 
+</details>
+
 ## 3. List sources in terminal B
 
 <!-- example run -->
@@ -124,13 +134,18 @@ Use `finance-mcp start schedules.market_spot_cron.enabled=false` to disable only
 finance-mcp news_catalog
 ```
 
-Look for `answer.cls.history`. You can list sources before the first download finishes. Then read saved articles.
+With the default permissions, look for `success: true` and `answer.cls.history: true`. The second value means CLS supports historical downloads. To see what the service has saved, run the following command.
 
 ```sh
 finance-mcp news_read source=cls limit=5
 ```
 
 This reads up to five saved articles. Before the first batch is saved, `answer.items` is `[]`. Omit `consumer` to preview articles newest first without changing your position. With `consumer`, the reader starts with the oldest day that has unread articles, reads in file order and saves a single position per source.
+
+If the connection fails, check terminal A for the listening port and [point the client to that address](configuration.md). If the call succeeds with no rows, [check the last successful collection](news.md).
+
+<details>
+<summary>Read by date, save a cursor or export JSON</summary>
 
 If you only want to inspect definitions without starting the service or downloading anything, run one of these local commands from the repository root.
 
@@ -154,6 +169,8 @@ finance-mcp run tushare_catalog
 
 Use a positive integer for `limit`. Choose `days` from 1 to 3660 including today, or provide both `start` and `end`. The range includes the start date and excludes the end date. The two forms are mutually exclusive. A `consumer` name can have 1 to 128 characters. See [reading order and cursors](news.md) and the [job reference](tools.md).
 
+</details>
+
 <details>
 <summary>See the abbreviated response for an empty workspace</summary>
 
@@ -168,6 +185,9 @@ Use a positive integer for `limit`. Choose `days` from 1 to 3660 including today
 ```
 
 </details>
+
+<details>
+<summary>Try the query in CLI, HTTP, MCP or Python</summary>
 
 ### Four ways to call the app
 
@@ -227,6 +247,11 @@ asyncio.run(main())
 
 [API details and more examples](api.md) · [Startup options and authentication](configuration.md)
 
+</details>
+
+<details>
+<summary>Download data and check for gaps (uses the network)</summary>
+
 ### Download news and market data
 
 Run these local commands in the server launch directory. For remote downloads use an authenticated service and remove `run` from the commands.
@@ -252,6 +277,11 @@ finance-mcp market_read dataset=binance_daily symbol=BTCUSDT days=7
 finance-mcp market_coverage dataset=binance_1min symbol=BTCUSDT days=1
 ```
 
+</details>
+
+<details>
+<summary>Connect an agent with a generated Skill</summary>
+
 ### Generate an agent skill
 
 With the service running, use terminal B to save a guide. Copy the `.finance-mcp/generated-skills/finance-mcp/` folder to your agent’s skills directory and give it CLI or MCP access.
@@ -265,6 +295,8 @@ finance-mcp build_skill language=en --output .finance-mcp/generated-skills/finan
 > Download the latest CLS news. Summarize five articles with timestamps and source links. Keep my reading position unchanged.
 
 The guide lists CLI commands and MCP tools visible to the caller. See the [field notes](field-notes.md) for revisions, cursors and day boundaries. Omit `consumer` to preserve the reading position.
+
+</details>
 
 ### Check status and stop
 

@@ -8,6 +8,12 @@ By default the service writes below `.finance-mcp/resource/` in the launch direc
 
 ![Three independent storage trees](../figure/workspace.svg)
 
+| Looking for | Choose the file by | Check first |
+| --- | --- | --- |
+| A [news revision](news.md) | Shanghai receipt date | `received_at` can fall on the day after publication |
+| A [BTC minute](klines.md) | UTC open time | A Shanghai day spans two UTC files |
+| A [Tushare partition](tushare/workspace.md) | Market, dataset and returned key | Confirm the revision used for the read |
+
 ```text
 <workspace>/resource/
 ├── news/

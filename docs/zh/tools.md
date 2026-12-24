@@ -16,6 +16,8 @@
 | 实时 | — | `market_realtime` | `tushare_realtime` |
 | 查覆盖 | — | `market_coverage` | `tushare_coverage` |
 
+新闻与行情用 `start=2026-12-15 end=2026-12-16` 选 12 月 15 日。Tushare 标准日线下载用 `day="20261215"` 和 `days=1`，读取时用 `partition="20261215"`。复制下方命令时保留数字字符串周围的引号。
+
 ![服务权限与数据源权限](../figure/permissions.svg)
 
 ## 数据任务
@@ -32,25 +34,6 @@
 | `news_read` | `source` | `days`, `start`, `end`, `limit`, `as_of`, `scheduled_day`, `consumer`, `cursor` | `items`, `next_cursor` |
 
 使用 `days`（1–3660）或一组 `YYYY-MM-DD` 日期，包含 `start`，排除 `end`。批次部分失败时查看 `metadata.completed` 和 `metadata.failures`。时区、分页及示例见[新闻](news.md)和[行情](klines.md)。
-
-## 调用失败时
-
-先看 `success`，成功后再读 `answer`。任务失败时查看 `metadata.error.code`，重试前先检查 `metadata.error.retryable`。连接失败时请求可能还没到达任务。
-
-| 现象 | 检查方法 |
-| --- | --- |
-| `invalid_request` | 核对字段名、两个日期是否齐全、是否混用了 `days` 和日期 |
-| `provider_http_400` | 数据源拒绝了请求，先核对交易对和日期范围再试 |
-| `invalid_kline` | 分钟线的价格、成交量或成交笔数异常，等数据源修正后再补该区间 |
-| `invalid_cls_news` | 数据源返回了无效的快讯或时间戳，本批快讯未写入 |
-| `provider_busy` 或 `provider_unreachable` | 检查能否连接数据源，稍后用较短的固定日期范围重试 |
-| `incomplete_cls_page` 或 `incomplete_klines` | 快讯页或分钟序列不完整，核对数据源是否覆盖所选时段，再重试该区间 |
-| HTTP 401 | 服务已启用鉴权，检查 CLI 的 `FLOWLLM_TOKEN` 或 HTTP、MCP 的 Bearer Token |
-| HTTP 404 或 MCP 缺少工具 | 确认服务地址、任务名、`exposure`与角色权限 |
-
-查看 `finance-mcp help name=news_read` 和[定时配置](configuration.md)。
-
-[配置与调度](configuration.md) · [文档首页](index.md)
 
 ## Tushare 历史与实时行情
 
@@ -91,3 +74,22 @@ finance-mcp tushare_realtime 'datasets=["rt_k"]' 'params={"ts_code":"600000.SH"}
 | 股票 | `stk_mins` | `stk_mins_5min` · `stk_mins_15min` |
 | ETF | `etf_mins_1min` | `etf_mins_1min` |
 | ETF | `etf_mins` | `etf_mins_5min` · `etf_mins_15min` |
+
+## 调用失败时
+
+先看 `success`，成功后再读 `answer`。任务失败时查看 `metadata.error.code`，重试前先检查 `metadata.error.retryable`。连接失败时请求可能还没到达任务。
+
+| 现象 | 检查方法 |
+| --- | --- |
+| `invalid_request` | 核对字段名、两个日期是否齐全、是否混用了 `days` 和日期 |
+| `provider_http_400` | 数据源拒绝了请求，先核对交易对和日期范围再试 |
+| `invalid_kline` | 分钟线的价格、成交量或成交笔数异常，等数据源修正后再补该区间 |
+| `invalid_cls_news` | 数据源返回了无效的快讯或时间戳，本批快讯未写入 |
+| `provider_busy` 或 `provider_unreachable` | 检查能否连接数据源，稍后用较短的固定日期范围重试 |
+| `incomplete_cls_page` 或 `incomplete_klines` | 快讯页或分钟序列不完整，核对数据源是否覆盖所选时段，再重试该区间 |
+| HTTP 401 | 服务已启用鉴权，检查 CLI 的 `FLOWLLM_TOKEN` 或 HTTP、MCP 的 Bearer Token |
+| HTTP 404 或 MCP 缺少工具 | 核对 `/jobs/<任务名>` 路径、任务名、`exposure`、鉴权和角色权限 |
+
+查看 `finance-mcp help name=news_read` 和[定时配置](configuration.md)。
+
+[配置与调度](configuration.md) · [文档首页](index.md)

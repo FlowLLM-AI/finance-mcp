@@ -4,18 +4,18 @@
   <style>
     :root {
       --text:#202933; --dim:#536578; --icon:#344453; --string:#445e87;
-      --accent:#096f66; --blue:#315faf; --amber:#aa5e10; --panel:#cbd6df; --conn:#90a1b1;
+      --accent:#096f66; --blue:#315faf; --amber:#aa5e10; --panel:#c4d3df; --conn:#72879c; --wash:.055;
     }
     @media (prefers-color-scheme:dark) {
       :root {
         --text:#e1e7ee; --dim:#afc2d5; --icon:#ccd6e0; --string:#b0c6e6;
-        --accent:#7ddaca; --blue:#96bfff; --amber:#ffc279; --panel:#44576c; --conn:#73879a;
+        --accent:#7ddaca; --blue:#96bfff; --amber:#ffc279; --panel:#465c73; --conn:#8ea6bb; --wash:.085;
       }
     }
     text { fill:var(--text); font:600 23px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif }
     .heading { font-size:27px; font-weight:700; letter-spacing:-.55px }
     .title { font-size:34px; font-weight:700; letter-spacing:-1px }
-    .note { font-size:19px; font-weight:500; fill:var(--dim) }
+    .note { font-size:20px; font-weight:500; fill:var(--dim) }
     .code { font:19px ui-monospace,"SFMono-Regular",Menlo,Consolas,"Liberation Mono",monospace }
     .strong { font-weight:700 }
     .accent { fill:var(--accent) }
@@ -23,6 +23,7 @@
     .blue { fill:var(--blue) }
     .amber { fill:var(--amber) }
     .panel,.rule { stroke:var(--panel); stroke-width:1.7 }
+    .panel { fill:var(--highlight,var(--string)); fill-opacity:var(--wash) }
     .wire { stroke:var(--conn); stroke-width:2.2 }
     .symbol { stroke:var(--icon); stroke-width:1.8 }
     .flow { stroke:var(--highlight,var(--accent)); stroke-width:3.2; stroke-dasharray:6 11; opacity:0 }
@@ -41,8 +42,8 @@
   </style>
   <g transform="translate(19 10) scale(1.6667)" class="symbol" style="stroke:var(--accent)"><path d="M22 12a10 10 0 1 1-20 0a10 10 0 1 1 20 0M12 6v6l4 2"/></g><text x="75" y="43" class="title" text-anchor="start">When does it run?</text>
   <g transform="translate(15 81)"><rect x="0" y="0" width="296" height="105" rx="14" class="panel stage" style="--at:-16s;--highlight:var(--accent)"/><g transform="translate(17 18) scale(1.25)" class="symbol" style="stroke:var(--accent)"><path d="M6 5h8a3.5 3.5 0 0 1 0 7H9m0-7v14m-3 0h9a3.5 3.5 0 0 0 0-7h-2M10 2v3m4-3v3m-4 14v3m4-3v3"/></g><text x="59" y="42" class="" text-anchor="start" style="font-size:21px">Every minute</text><text x="20" y="80" class="note" text-anchor="start">BTC minutes</text></g>
-  <g transform="translate(331 81)"><rect x="0" y="0" width="296" height="105" rx="14" class="panel stage" style="--at:-12s;--highlight:var(--accent)"/><g transform="translate(17 18) scale(1.25)" class="symbol" style="stroke:var(--accent)"><path d="M18 9h4v10a2 2 0 0 1-4 0V4H2v15a2 2 0 0 0 2 2h16M6 9h8m-8 4h8m-8 4h4"/></g><text x="59" y="42" class="" text-anchor="start" style="font-size:21px">Every 5 minutes</text><text x="20" y="80" class="note" text-anchor="start">News checks and metals</text></g>
-  <g transform="translate(647 81)"><rect x="0" y="0" width="296" height="105" rx="14" class="panel stage" style="--at:-8s;--highlight:var(--accent)"/><g transform="translate(17 18) scale(1.25)" class="symbol" style="stroke:var(--accent)"><path d="M4 4v3m0 9v4M2 7h4v9H2zM12 2v3m0 7v5M10 5h4v7h-4zM20 7v4m0 8v3m-2-11h4v8h-4z"/></g><text x="59" y="42" class="" text-anchor="start" style="font-size:21px">Market hours</text><text x="20" y="80" class="note" text-anchor="start">13 Tushare jobs</text></g><text x="20" y="237" class="heading" text-anchor="start">Daily checks</text><path d="M23 288H934" class="wire"/><path d="M23 288H934" class="flow" style="--at:-4s;--highlight:var(--blue)"/><path d="M927 281l7 7-7 7" class="wire"/><g transform="translate(90 288)"><text x="0" y="-17" class="code accent strong" text-anchor="middle" style="font-size:22px">00:05</text><path d="M0 -6V6" class="wire"/><text x="0" y="42" class="" text-anchor="middle" style="font-size:21px">BTC daily</text></g>
+  <g transform="translate(331 81)"><rect x="0" y="0" width="296" height="105" rx="14" class="panel stage" style="--at:-12s;--highlight:var(--accent)"/><g transform="translate(17 18) scale(1.25)" class="symbol" style="stroke:var(--accent)"><path d="M18 9h4v10a2 2 0 0 1-4 0V4H2v15a2 2 0 0 0 2 2h16M6 9h8m-8 4h8m-8 4h4"/></g><text x="59" y="42" class="" text-anchor="start" style="font-size:21px">Every 5 minutes</text><text x="20" y="80" class="note" text-anchor="start">News and metal quotes</text></g>
+  <g transform="translate(647 81)"><rect x="0" y="0" width="296" height="105" rx="14" class="panel stage" style="--at:-8s;--highlight:var(--accent)"/><g transform="translate(17 18) scale(1.25)" class="symbol" style="stroke:var(--accent)"><path d="M4 4v3m0 9v4M2 7h4v9H2zM12 2v3m0 7v5M10 5h4v7h-4zM20 7v4m0 8v3m-2-11h4v8h-4z"/></g><text x="59" y="42" class="" text-anchor="start" style="font-size:21px">Market schedules</text><text x="20" y="80" class="note" text-anchor="start">13 Tushare jobs</text></g><text x="20" y="237" class="heading" text-anchor="start">Daily checks</text><path d="M23 288H934" class="wire"/><path d="M23 288H934" class="flow" style="--at:-4s;--highlight:var(--blue)"/><path d="M927 281l7 7-7 7" class="wire"/><g transform="translate(90 288)"><text x="0" y="-17" class="code accent strong" text-anchor="middle" style="font-size:22px">00:05</text><path d="M0 -6V6" class="wire"/><text x="0" y="42" class="" text-anchor="middle" style="font-size:21px">BTC daily</text></g>
   <g transform="translate(283 288)"><text x="0" y="-17" class="code accent strong" text-anchor="middle" style="font-size:22px">06:05</text><path d="M0 -6V6" class="wire"/><text x="0" y="42" class="" text-anchor="middle" style="font-size:21px">Calendars</text></g>
   <g transform="translate(476 288)"><text x="0" y="-17" class="code accent strong" text-anchor="middle" style="font-size:22px">08:05</text><path d="M0 -6V6" class="wire"/><text x="0" y="42" class="" text-anchor="middle" style="font-size:21px">Daily update</text></g>
   <g transform="translate(669 288)"><text x="0" y="-17" class="code accent strong" text-anchor="middle" style="font-size:22px">08:10</text><path d="M0 -6V6" class="wire"/><text x="0" y="42" class="" text-anchor="middle" style="font-size:21px">BTC check</text></g>

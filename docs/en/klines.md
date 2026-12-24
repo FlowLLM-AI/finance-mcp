@@ -24,6 +24,8 @@ A full UTC day has 1,440 distinct minutes. Comparing two closing prices exactly 
 
 ![A Shanghai day spans two UTC files](../figure/utc-day.svg)
 
+For December 19 in Shanghai, take the December 18 UTC file from 16:00 onward and the December 19 file before 16:00. Check for 480 and 960 distinct open times respectively. [Repair each affected UTC day](downloads.md) if either part has gaps.
+
 ## Why does the latest minute look old?
 
 [Binance bars](https://developers.binance.com/docs/binance-spot-api-docs/rest-api/market-data-endpoints) use `open_time` to label the start of the interval. At 15:57:30 Shanghai time, the 15:57 bar is still open. The last closed bar is labeled 15:56. Measure the write delay from `open_time + 1 minute` to the first local write.
@@ -39,13 +41,7 @@ Repeated writes to the daily file make its modification time unsuitable for meas
 
 ## Oil and metals
 
-At 08:05 and 20:05 update `wti_daily` in USD per barrel. Use actual EIA Cushing spot observation dates from DataHub. A day with no quote yields `no_observation`, never a zero price.
-
-Metal snapshots are enabled by default. Set `FINANCE_METALS_ENABLED=0` to disable both snapshots and daily bars. `metals_spot` stores XAU and XAG snapshots by quote time. `metals_daily` also requires `GOLD_API_KEY` for UTC daily OHLC. The workspace allows ten history requests per hour including retries.
-
-[Create a free Gold API account](https://gold-api.com/signup), generate a key under Dashboard → API Keys, set `GOLD_API_KEY` in the service environment and restart. FlowLLM supports [automatic `.env` loading](configuration.md). Check `metals_daily.enabled` with `finance-mcp market_catalog`. It indicates configuration only. Verify the actual download separately. [Free history and OHLC share ten requests per hour](https://gold-api.com/faqs).
-
-Gold and silver share one rolling 60-minute budget per workspace. Each history attempt reserves a slot before network access, including failed requests and retries. Startup requests up to five days per symbol. Attempt eleven stops locally with `gold_hourly_limit` and leaves missing days pending. Spot quotes use a separate quota. Account for other workspaces or apps sharing the key separately. The local counter lives in `resource/market/.state/metals_daily/requests.json`.
+WTI uses the observation date. Metal snapshots use the quote time and daily bars use UTC. See [oil, gold and silver](commodities.md) for units, keys and retry limits.
 
 ## Storage and queries
 

@@ -20,7 +20,7 @@ function chain(y,steps) {
 
 function calendar() {
   return guide('When is a release available?','calendar',
-    'Use scheduled_day for the calendar and as_of for the content received by a cutoff.',
+    'Use scheduled_day for a planned event and as_of for a past release.',
     chain(78,[['calendar','NBS calendar','Planned time','blue'],['edit','Schedule update','Revised time','blue'],
       ['news','NBS release','Content received']])+
     chain(207,[['calendar','FOMC calendar','US meeting dates','blue'],['clock','Final day','Date precision','blue'],
@@ -72,23 +72,35 @@ function schedules() {
   const daily = [['00:05','BTC daily'],['06:05','Calendars'],['08:05','Daily update'],['08:10','BTC check'],['20:05','Daily retry']]
   return guide('When does it run?','clock',
     'All times use Asia/Shanghai. A scheduled check may return no new data.',
-    row([['btc','Every minute','BTC minutes'],['news','Every 5 minutes','News checks and metals'],
-      ['stocks','Market hours','13 Tushare jobs']],([symbol,name,info],i)=>step(15+i*316,81,296,symbol,name,info,i))+
+    row([['btc','Every minute','BTC minutes'],['news','Every 5 minutes','News and metal quotes'],
+      ['stocks','Market schedules','13 Tushare jobs']],([symbol,name,info],i)=>step(15+i*316,81,296,symbol,name,info,i))+
     text(20,237,'Daily checks','heading')+flow('M23 288H934',3,'blue')+wire('M927 281l7 7-7 7')+
     row(daily,([time,title],i)=>group(90+i*193,288,
       mid(0,-17,time,'code accent strong',22)+wire('M0 -6V6')+mid(0,42,title,'',21))),424)
 }
 
 function repair() {
-  const steps = [['search','Check coverage','1,439 minutes','12:03 is missing','amber'],
+  const steps = [
+    ['search','Check coverage','1,439 minutes','12:03 is missing','amber'],
     ['retry','Retry the UTC day','market_download','Merge by open time','blue'],
-    ['check','Verify the result','1,440 minutes','Each minute exactly once','accent']]
-  return svg(1120,245,'Repair one missing BTC minute',
+    ['check','Verify the result','1,440 minutes','Each minute exactly once','accent']
+  ]
+  // The five marks are a close-up of 12:01–12:05, centered on the missing bar.
+  return svg(1120,310,'Repair one missing BTC minute',
     'Retry the UTC day containing 12:03 and verify all 1,440 distinct closed minutes.',
-    row(steps,([shape,label,value,detail,tone],i)=>group(12+390*i,18,
-      panel(0,0,316,204,i,tone)+icon(shape,21,20,36,tone)+text(73,49,label,'heading','start',24)+
-      rule('M20 75H296')+mid(158,125,value,'code strong '+tone,25)+mid(158,169,detail,'note',21)+
-      (i<2 ? arrow(319,102,62,i,tone) : ''))))
+    row(steps,([shape,label,value,detail,tone],i)=>group(12+390*i,16,
+      panel(0,0,316,278,i,tone)+icon(shape,21,20,36,tone)+text(73,49,label,'heading','start',24)+
+      rule('M20 75H296')+mid(158,116,value,'code strong '+tone,25)+
+      row([1,2,3,4,5],minute=>{
+        const x = 158 + (minute-3)*54
+        const target = minute===3
+        const gap = target && i===0
+        const shape = gap ? 'fill="none" stroke-dasharray="4 5"' : 'fill="currentColor"'
+        return `<path d="M${x-17} 147h34v22h-34z" color="var(--${target?tone:'string'})"
+          stroke="currentColor" stroke-width="2" ${shape} opacity="${target?1:.45}"/>`+
+          mid(x,202,':0'+minute,target?'code strong '+tone:'code',20)
+      })+
+      mid(158,250,detail,'note',21)+(i<2 ? arrow(319,139,62,i,tone) : ''))))
 }
 
 function history(short) {
@@ -114,7 +126,7 @@ function history(short) {
       mid(560,270,'Use version 1','blue')+mid(924,270,'After the cutoff','amber'))
   }
   return guide('Which version could the agent have seen?','news',
-    'The first version arrived before the cutoff. The correction is visible in the latest view.',
+    'At 10:05, only version 1 had arrived. The correction came four minutes later.',
     timeline+text(36,316,'as_of = 10:05','code blue strong', 'start',22)+arrow(234,308,48,2,'blue')+
     text(302,316,'Version 1','accent')+text(533,316,'Latest view','code','start',22)+
     arrow(708,308,48,3,'amber')+text(778,316,'Version 2','amber'),412)
@@ -122,16 +134,16 @@ function history(short) {
 
 function cursors() {
   return guide('One stream, two readers','news',
-    'Save each cursor with its processed items. A revision is another change.',
+    'Each consumer has a position. A correction adds another change.',
     text(25,103,'Consumer','heading')+mid(483,103,'Received changes','heading')+mid(838,103,'Next read','heading')+
-    row(['A','B'],(name,i)=>{
+    row(['desk','alerts'],(name,i)=>{
       const y = 171+i*108
       const tone = i?'blue':'accent'
-      return icon('agent',29,y-20,40,tone)+text(86,y+8,'Reader '+name)+
+      return icon('agent',29,y-20,40,tone)+text(86,y+8,name,'code strong '+tone,24)+
         row(['A','B','C'],(label,j)=>{
           const x = 291+j*158
           const seen = j<2-i
-          return (j?flow(`M${x-96} ${y}h96`,i*2+j-1,tone):'')+
+          return (j?flow(`M${x-90} ${y}h90`,i*2+j-1,tone):'')+
             panel(x,y-33,68,66,seen?j+i*2:null,tone)+mid(x+34,y+9,label,'code strong',26)+
             (seen?icon('check',x+49,y-26,15,tone):'')
         })+arrow(675,y,55,i+1,tone)+mid(838,y+8,'Next  →  '+(i?'B':'C'),'code strong '+tone,23)
@@ -140,7 +152,7 @@ function cursors() {
 
 function coverage() {
   return guide('Is this day complete?','stocks',
-    'Check each symbol and timestamp exactly once. Equal row counts can hide gaps.',
+    'Stock B repeats 09:32 and skips 09:33. Both rows still total five.',
     row([1,2,3,4,5],(n,i)=>mid(238+i*128,110,'09:3'+n,'code string',21))+
     row(['Stock A','Stock B'],(name,i)=>{
       const y = 173+102*i
@@ -150,21 +162,21 @@ function coverage() {
         return panel(x-55,y-36,110,72,issue?j:null,'amber')+
           mid(x,y+(issue?-3:8),issue?(j===1?2:0):1,issue?'code amber strong':'code accent',25)+
           (issue?mid(x,y+22,j===1?'repeat':'gap','note amber',17):'')
-      })+text(832,y+8,'5 rows','', 'start',22)
+      })+mid(867,y-3,'5 rows','',22)+mid(867,y+24,i?'4 times':'5 times',i?'note amber':'note accent',20)
     }),400)
 }
 
 function utcDay() {
   return guide('One Shanghai day spans two UTC files','btc',
-    'Compare the 1,440 closed minutes with the official daily bar downloaded separately.',
+    'Check both UTC files against the separately downloaded daily bar.',
     text(18,128,'UTC','heading')+text(18,300,'Shanghai','heading','start',23)+
     row([['Dec 18','480 minutes','blue',160,244],['Dec 19','960 minutes','accent',416,488]],
     ([day,count,tone,x,w],i)=>panel(x,81,w,96,i,tone)+mid(x+w/2,119,day,'heading '+tone,24)+
-      mid(x+w/2,154,count,'code',21)+flow(`M${x} 236h${w}`,i+2,tone))+
+      mid(x+w/2,154,count,'code',21)+`<path d="M${x} 236h${w}" stroke="var(--${tone})" stroke-width="8"/>`)+
     row([['16:00','00:00',160],['00:00','08:00',410],['16:00','24:00',904]],
       ([utc,local,x])=>mid(x,215,utc,'code string',21)+wire(`M${x} 224v25`)+mid(x,272,local,'code',21))+
     wire('M160 292v2q0 14 14 14h344q14 0 14 14q0-14 14-14h344q14 0 14-14v-2')+
-    mid(532,359,'1 Shanghai daily bar','accent'),449)
+    mid(532,359,'Dec 19 in Shanghai  ·  1,440 minutes','accent'),449)
 }
 
 export function guides() {

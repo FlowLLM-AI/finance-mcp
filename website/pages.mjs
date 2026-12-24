@@ -3,8 +3,8 @@ import { landing } from './landing.mjs'
 
 function navigation(page, peers, alternate, link) {
   const { t, root } = page
-  const tabs = peers.filter((p, i) => p.tab !== peers[i - 1]?.tab).map(p =>
-    `<a href="${link(p.key)}" ${p.tab === page.tab ? 'aria-current="page"' : ''}>${p.group}</a>`).join('')
+  const tabs = peers.filter((p, i) => p.file && p.tab !== peers[i - 1]?.tab).map(p =>
+    `<a href="${link(p.key)}" ${p.tab === page.tab ? 'aria-current="true"' : ''}>${escape(p.tabTitle)}</a>`).join('')
   const search = t('Search', '搜索数据和文档')
   const scope = t('Search data and docs','搜索数据和文档')
   const language = t('Switch to Simplified Chinese', '切换到英文')
@@ -13,7 +13,7 @@ function navigation(page, peers, alternate, link) {
       <a class="brand" href="${link('home')}"><img width="31" height="31" alt="" src="${root}${page.brand.mark}">Finance MCP</a>
       <button class="search-btn" type="button" aria-label="${scope}" aria-haspopup="dialog">
         ${icon('search')}<span>${search}</span><kbd>⌘ K</kbd></button>
-      <nav class="tabs">${tabs}</nav>
+      <nav class="tabs" aria-label="${t('Documentation', '文档导航')}">${tabs}</nav>
       <div class="tools">
         <a class="locale" ${alternate} aria-label="${language}" title="${language}">${icon('language')}</a>
         <button class="theme" type="button" role="switch" aria-checked="false" aria-label="${t('Dark mode', '深色模式')}"><span>${icon('sun')}${icon('moon')}</span></button>
@@ -23,7 +23,7 @@ function navigation(page, peers, alternate, link) {
       </div></div>
     </header>
     <div id="drawer" hidden>
-      <nav>${tabs}<a href="${repo}">GitHub ${icon('external')}</a></nav>
+      <nav aria-label="${t('Documentation', '文档导航')}">${tabs}<a href="${link('home')}">${t('Home', '首页')}</a><a href="${repo}">GitHub ${icon('external')}</a></nav>
       ${page.file ? sidebar(page, peers.filter(p => p.tab === page.tab)) : ''}
     </div>
     <dialog aria-label="${scope}">
@@ -35,16 +35,15 @@ function navigation(page, peers, alternate, link) {
 }
 
 function sidebar(page, peers) {
-  const sections = {
-    'news.md': page.t('News and calendars','新闻与日历'),
-    'klines.md': page.t('Markets','行情'),
-    'tushare/overview.md': 'Tushare'
+  const groups = Object.groupBy(peers, p => p.group)
+  const section = ([label, entries]) => {
+    const links = entries.map(p => {
+      const title = p.key === 'index.md' ? page.t('Documentation overview', '文档导览') : p.title
+      return `<a href="${page.root}${p.url}"${p === page ? ' aria-current="page"' : ''}>${escape(title)}</a>`
+    })
+    return `<details open><summary>${escape(label)}${icon('next')}</summary>${links.join('')}</details>`
   }
-  return `<nav class="sidebar" aria-label="${page.group}"><strong>${page.group}</strong>${peers.map(p => {
-    const label = p.key === 'index.md' ? page.t('Documentation index', '文档总览') : p.title
-    const group = sections[p.key]
-    return `${group ? `<strong>${group}</strong>` : ''}<a href="${page.root}${p.url}" ${p === page ? 'aria-current="page"' : ''}>${escape(label)}</a>`
-  }).join('')}</nav>`
+  return `<nav class="sidebar" aria-label="${escape(page.tabTitle)}">${Object.entries(groups).map(section).join('')}</nav>`
 }
 
 // Guide shortcuts use the same IDs and access metadata as the searchable catalog.
@@ -81,7 +80,7 @@ function reader(page, peers) {
   return `<main id="main" class="docs">
     ${sidebar(page, peers)}
     <article data-page="${page.key}">
-      <div class="doc-title"><a class="eyebrow" href="${root}${peers[0].url}">${page.group}</a><h1>${heading}</h1></div>
+      <div class="doc-title"><a class="eyebrow" href="${root}${peers[0].url}">${escape(page.tabTitle)}</a><h1>${heading}</h1></div>
       ${guideLinks(page)}${source}
       <nav class="pager">${adjacent(peers[i - 1], t('Previous', '上一篇'))}${adjacent(peers[i + 1], t('Next', '下一篇'))}</nav>
     </article>

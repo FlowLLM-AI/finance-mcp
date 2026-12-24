@@ -26,6 +26,10 @@ DataHub publishes the EIA Cushing spot series in USD per barrel. Updates run at 
 
 XAU and XAG use USD per troy ounce. Snapshots run every five minutes without a provider key. The quote time identifies a sample. You cannot recover a missed intraday quote from a daily bar.
 
-For UTC daily OHLC, [register for Gold API](https://gold-api.com/signup) and create a key in Dashboard → API Keys. Set `GOLD_API_KEY` in the service environment and restart. The workspace counts both metals and retries against a shared ten historical requests per hour. Other workspaces using the same key have separate counters. To stop both collectors set `FINANCE_METALS_ENABLED=0`. Check `answer.metals_daily.enabled` in `market_catalog` before retrying.
+For UTC daily OHLC, [register for Gold API](https://gold-api.com/signup) and create a key in Dashboard → API Keys. Set `GOLD_API_KEY` in the service environment and restart. Check `answer.metals_daily.enabled` in `market_catalog`, then confirm the download succeeded. Set `FINANCE_METALS_ENABLED=0` to stop both collectors.
+
+## When a history request hits the limit
+
+Gold and silver share one rolling 60-minute budget per workspace. Each history attempt reserves a slot before network access, including failed requests and retries. Startup requests up to five days per symbol. Attempt eleven stops locally with `gold_hourly_limit` and leaves missing days pending. Spot quotes use a separate quota. Account for other workspaces or apps sharing the key separately. The local counter lives in `resource/market/.state/metals_daily/requests.json`.
 
 [Coverage and dates](klines.md) · [Credentials](configuration.md)

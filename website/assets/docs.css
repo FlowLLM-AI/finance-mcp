@@ -2,8 +2,16 @@ body { --offset:calc(var(--bar) + 40px) }
 .docs { max-width:1470px; display:grid; grid-template-columns:235px minmax(0,1fr) 200px; gap:clamp(32px,4vw,64px); margin:auto; padding:44px 4% 80px; align-items:start }
 .sidebar,aside { font-size:14px; color:var(--muted); line-height:1.45; overflow-wrap:anywhere }
 .docs .sidebar,aside { position:sticky; top:var(--offset); max-height:calc(100vh - var(--offset) - 24px); overflow-y:auto; scrollbar-width:thin; scrollbar-color:var(--border) transparent; overscroll-behavior:contain }
-.sidebar strong,aside strong { display:block; font-size:13px; font-weight:600; color:var(--ink); padding:20px 12px 7px }
-.docs strong:first-child { padding-top:0 }
+aside strong { display:block; font-size:13px; font-weight:600; color:var(--ink); padding:20px 12px 7px }
+aside strong:first-child { padding-top:0 }
+.sidebar details+details { margin-top:15px; padding-top:15px; border-top:1px solid var(--border) }
+.sidebar summary { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:4px 12px 8px; list-style:none; color:var(--ink); cursor:pointer; font-weight:620 }
+.sidebar summary::-webkit-details-marker { display:none }
+.sidebar summary:hover { color:var(--link) }
+.sidebar summary svg { width:15px; height:15px; color:var(--muted) }
+.sidebar details[open] summary svg { transform:rotate(90deg) }
+#drawer .sidebar { margin-top:18px }
+#drawer .sidebar a { padding-block:10px }
 .sidebar a,aside a { display:block; padding:6px 12px; border-radius:7px }
 .sidebar a:hover { background:var(--hover) }
 .sidebar a[aria-current] { background:color-mix(in srgb,var(--link) 11%,transparent); color:var(--link) }
@@ -101,3 +109,17 @@ article[data-page="index.md"]>ul:first-of-type li:hover { border-color:var(--lin
 .guide-links a { padding:4px 10px; font:13px/1.6 var(--mono); border:1px solid var(--border); background:var(--surface); border-radius:8px }
 .guide-links a:hover { border-color:var(--link); text-decoration:none }
 .guide-links .icon { width:13px; height:13px }
+.diagram { display:block; width:100%; padding:14px 14px 8px; margin:26px auto; border:1px solid var(--border); border-radius:16px; cursor:zoom-in; text-align:right; font-size:13px; color:var(--muted) }
+.diagram:hover { border-color:var(--link) }
+.diagram img { margin:0 auto 7px; border-radius:0 }
+.figure-viewer { margin:auto; width:max-content; max-width:96vw; max-height:94dvh }
+.figure-viewer[open] { display:flex; flex-direction:column }
+.figure-viewer header { display:flex; justify-content:space-between; align-items:center; padding:8px 12px 8px 20px; gap:14px; border-bottom:1px solid var(--border); font-size:14px }
+.figure-viewer button { font-size:24px; width:40px; height:40px; flex:none }
+.figure-viewer .fit { font-size:13px; width:auto; color:var(--link); margin-left:auto }
+.figure-viewer img.fit-width { max-width:100% }
+.figure-viewer div { overflow:auto; padding:18px; overscroll-behavior:contain }
+.figure-viewer img { display:block; margin:auto }
+@media(max-width:560px) {
+  .diagram { padding:8px; margin-block:15px }
+}

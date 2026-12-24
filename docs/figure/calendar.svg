@@ -1,21 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="396" viewBox="0 0 960 396" fill="none" stroke-linejoin="round" stroke-linecap="round" role="img" aria-labelledby="title desc">
   <title id="title">When is a release available?</title>
-  <desc id="desc">Use scheduled_day for the calendar and as_of for the content received by a cutoff.</desc>
+  <desc id="desc">Use scheduled_day for a planned event and as_of for a past release.</desc>
   <style>
     :root {
       --text:#202933; --dim:#536578; --icon:#344453; --string:#445e87;
-      --accent:#096f66; --blue:#315faf; --amber:#aa5e10; --panel:#cbd6df; --conn:#90a1b1;
+      --accent:#096f66; --blue:#315faf; --amber:#aa5e10; --panel:#c4d3df; --conn:#72879c; --wash:.055;
     }
     @media (prefers-color-scheme:dark) {
       :root {
         --text:#e1e7ee; --dim:#afc2d5; --icon:#ccd6e0; --string:#b0c6e6;
-        --accent:#7ddaca; --blue:#96bfff; --amber:#ffc279; --panel:#44576c; --conn:#73879a;
+        --accent:#7ddaca; --blue:#96bfff; --amber:#ffc279; --panel:#465c73; --conn:#8ea6bb; --wash:.085;
       }
     }
     text { fill:var(--text); font:600 23px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif }
     .heading { font-size:27px; font-weight:700; letter-spacing:-.55px }
     .title { font-size:34px; font-weight:700; letter-spacing:-1px }
-    .note { font-size:19px; font-weight:500; fill:var(--dim) }
+    .note { font-size:20px; font-weight:500; fill:var(--dim) }
     .code { font:19px ui-monospace,"SFMono-Regular",Menlo,Consolas,"Liberation Mono",monospace }
     .strong { font-weight:700 }
     .accent { fill:var(--accent) }
@@ -23,6 +23,7 @@
     .blue { fill:var(--blue) }
     .amber { fill:var(--amber) }
     .panel,.rule { stroke:var(--panel); stroke-width:1.7 }
+    .panel { fill:var(--highlight,var(--string)); fill-opacity:var(--wash) }
     .wire { stroke:var(--conn); stroke-width:2.2 }
     .symbol { stroke:var(--icon); stroke-width:1.8 }
     .flow { stroke:var(--highlight,var(--accent)); stroke-width:3.2; stroke-dasharray:6 11; opacity:0 }
@@ -44,5 +45,5 @@
   <g transform="translate(348 78)"><rect x="0" y="0" width="264" height="105" rx="14" class="panel stage" style="--at:-12s;--highlight:var(--blue)"/><g transform="translate(17 18) scale(1.25)" class="symbol" style="stroke:var(--blue)"><path d="M13 5H4q-2 0-2 2v12q0 2 2 2h12q2 0 2-2v-5M8 16l1-4L19 2l3 3-10 10z"/></g><text x="59" y="42" class="" text-anchor="start" style="font-size:21px">Schedule update</text><text x="20" y="80" class="note" text-anchor="start">Revised time</text></g><g transform="translate(614 131)"><g transform="rotate(0)"><path d="M0 0H55" class="wire"/><path d="M0 0H55" class="flow" style="--at:-12s;--highlight:var(--blue)"/><path d="M48 -7l7 7-7 7" class="wire"/></g></g>
   <g transform="translate(680 78)"><rect x="0" y="0" width="264" height="105" rx="14" class="panel stage" style="--at:-8s;--highlight:var(--accent)"/><g transform="translate(17 18) scale(1.25)" class="symbol" style="stroke:var(--accent)"><path d="M18 9h4v10a2 2 0 0 1-4 0V4H2v15a2 2 0 0 0 2 2h16M6 9h8m-8 4h8m-8 4h4"/></g><text x="59" y="42" class="" text-anchor="start" style="font-size:21px">NBS release</text><text x="20" y="80" class="note" text-anchor="start">Content received</text></g><g transform="translate(16 207)"><rect x="0" y="0" width="264" height="105" rx="14" class="panel stage" style="--at:-16s;--highlight:var(--blue)"/><g transform="translate(17 18) scale(1.25)" class="symbol" style="stroke:var(--blue)"><path d="M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2zM7 3v5m10-5v5M3 11h18M7 16h2m5 0h2"/></g><text x="59" y="42" class="" text-anchor="start" style="font-size:21px">FOMC calendar</text><text x="20" y="80" class="note" text-anchor="start">US meeting dates</text></g><g transform="translate(282 260)"><g transform="rotate(0)"><path d="M0 0H55" class="wire"/><path d="M0 0H55" class="flow" style="--at:-16s;--highlight:var(--blue)"/><path d="M48 -7l7 7-7 7" class="wire"/></g></g>
   <g transform="translate(348 207)"><rect x="0" y="0" width="264" height="105" rx="14" class="panel stage" style="--at:-12s;--highlight:var(--blue)"/><g transform="translate(17 18) scale(1.25)" class="symbol" style="stroke:var(--blue)"><path d="M22 12a10 10 0 1 1-20 0a10 10 0 1 1 20 0M12 6v6l4 2"/></g><text x="59" y="42" class="" text-anchor="start" style="font-size:21px">Final day</text><text x="20" y="80" class="note" text-anchor="start">Date precision</text></g><g transform="translate(614 260)"><g transform="rotate(0)"><path d="M0 0H55" class="wire"/><path d="M0 0H55" class="flow" style="--at:-12s;--highlight:var(--blue)"/><path d="M48 -7l7 7-7 7" class="wire"/></g></g>
-  <g transform="translate(680 207)"><rect x="0" y="0" width="264" height="105" rx="14" class="panel stage" style="--at:-8s;--highlight:var(--amber)"/><g transform="translate(17 18) scale(1.25)" class="symbol" style="stroke:var(--amber)"><path d="M17 10a7 7 0 1 1-14 0a7 7 0 1 1 14 0m-2 5 7 7"/></g><text x="59" y="42" class="" text-anchor="start" style="font-size:21px">Fed statement</text><text x="20" y="80" class="note" text-anchor="start">Check separately</text></g><path d="M20 336H940" class="rule"/><text x="480" y="375" class="note" text-anchor="middle">Use scheduled_day for the calendar and as_of for the content received by a cutoff.</text>
+  <g transform="translate(680 207)"><rect x="0" y="0" width="264" height="105" rx="14" class="panel stage" style="--at:-8s;--highlight:var(--amber)"/><g transform="translate(17 18) scale(1.25)" class="symbol" style="stroke:var(--amber)"><path d="M17 10a7 7 0 1 1-14 0a7 7 0 1 1 14 0m-2 5 7 7"/></g><text x="59" y="42" class="" text-anchor="start" style="font-size:21px">Fed statement</text><text x="20" y="80" class="note" text-anchor="start">Check separately</text></g><path d="M20 336H940" class="rule"/><text x="480" y="375" class="note" text-anchor="middle">Use scheduled_day for a planned event and as_of for a past release.</text>
 </svg>

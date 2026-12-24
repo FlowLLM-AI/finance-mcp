@@ -6,6 +6,12 @@ Start with daily bars for one completed A-share session, then choose a view for 
 
 [Browse 286 APIs](catalog.md) · [Explore the schedule](schedule.md) · [Workspace layout](workspace.md) · [Retention](storage.md) · [Data pitfalls](pitfalls.md)
 
+| Task | Where to start |
+| --- | --- |
+| Query an existing archive | Skip the downloads. Use the saved partition key in the last two commands below. |
+| Collect your first session | Set up both credentials, then run the full example. |
+| Investigate a missing symbol | Check the [market calendar and listings](stocks.md) before running another download. |
+
 ![55 dedicated rules and 231 on-demand APIs](../../figure/tushare-map.svg)
 
 ## Download and verify one session

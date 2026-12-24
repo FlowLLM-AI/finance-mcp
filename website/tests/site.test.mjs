@@ -18,6 +18,8 @@ function textContent(node) {
 // Track links as the browser resolves them, including the project path on GitHub Pages.
 function inspect(path) {
   const page = { path, refs: [], blocks: [], sections: [], ids: new Set(), sidebar: new Set(), pager: new Set(), tabs: new Set() }
+  page.activeTabs = []
+  page.groups = []
   const base = new URL(path, site)
   function visit(node, nav) {
     const attrs = Object.fromEntries((node.attrs ?? []).map(({ name, value }) => [name, value]))
@@ -27,6 +29,7 @@ function inspect(path) {
       assert.equal(attrs['data-theme'], 'light', path)
     }
     if (node.tagName === 'nav') nav = attrs.class
+    if (nav === 'sidebar' && node.tagName === 'summary') page.groups.push(textContent(node))
     if (node.tagName === 'meta' && attrs.name === 'description') page.description = attrs.content
     if (node.tagName === 'meta' && attrs.name === 'keywords') page.keywords = attrs.content
     if (node.tagName === 'h2') page.sections.push({ firstBlock: page.blocks.length, examples: [] })
@@ -58,6 +61,7 @@ function inspect(path) {
           page.switchTo = [to, attrs.hreflang]
         }
         if (node.tagName === 'a' && nav) page[nav].add(to)
+        if (nav === 'tabs' && attrs['aria-current']) page.activeTabs.push(to)
       }
     }
     for (const child of node.childNodes ?? []) visit(child, nav)
@@ -276,6 +280,31 @@ test('the README and both dataset guides render their diagrams in each language'
   assert.match(read('figure/finance-mcp-animated.svg'), /prefers-reduced-motion/)
 })
 
+test('the guide map lists every tab and sidebar group in navigation order', async () => {
+  const { navigation } = await import('../navigation.mjs')
+  const map = readFileSync(new URL('../README.md', import.meta.url), 'utf8')
+  const rows = map.split('\n').filter(line => line.startsWith('| ') && line.includes('`'))
+  const tabs = navigation((en, zh) => [en, zh])
+  assert.equal(rows.length, tabs.length)
+  for (const [i, [tab, title, groups]] of tabs.entries()) {
+    const [, label, sections, files] = rows[i].split('|').map(field => field.trim())
+    assert.equal(label, Array.isArray(title) ? title.join(' · ') : title, tab)
+    assert.deepEqual(sections.split(' / '), groups.map(([name]) => name[0]), tab)
+    const names = files.split(' / ').map(group => [...group.matchAll(/`([^`]+)`/g)].map(m => m[1].toLowerCase()))
+    assert.deepEqual(names, groups.map(([, keys]) => keys.map(key => key.replace(/^tushare\//, '').replace(/\.md$/, ''))), tab)
+  }
+})
+
+test('HTTP download examples post to the authenticated job route', () => {
+  for (const lang of ['en', 'zh']) {
+    const { blocks } = pages.get(`docs/${lang}/api/`)
+    const commands = blocks.filter(code => code.startsWith('curl') && code.includes('market_download'))
+    assert.equal(commands.length, 1)
+    assert.match(commands[0], /Authorization: Bearer \$FLOWLLM_TOKEN/)
+    assert.match(commands[0], /\/jobs\/market_download"$/)
+  }
+})
+
 test('navigation stays within tabs and search spans the entire language', () => {
   const all = [...pages.values()]
   for (const page of all) {
@@ -283,11 +312,23 @@ test('navigation stays within tabs and search spans the entire language', () => 
     const home = page.tab === 'home'
     const targets = peers.filter(p => home ? p.tab !== 'home' : p.tab === page.tab)
     const paths = new Set(targets.map(p => p.path))
-    const tabs = new Set(peers.map(p => p.tab))
+    const tabs = new Set(['start', 'guides', 'tushare', 'downloads', 'reference', 'developers'])
+    const entries = ['', 'sources/', 'tushare/overview/', 'downloads/', 'api/', 'architecture/']
+      .map(slug => 'docs/' + page.lang + '/' + slug)
+    assert.deepEqual([...page.tabs], entries, page.path)
+    assert.deepEqual(page.activeTabs, entries.filter(path => pages.get(path).tab === page.tab), page.path)
     assert.equal(page.tabs.size, tabs.size, page.path)
     assert.deepEqual(new Set([...page.tabs].map(to => pages.get(to).tab)), tabs, page.path)
     if (!home) {
+      const groupCount = { start:2, guides:3, tushare:4, downloads:2, reference:1, developers:2 }
+      // The drawer and desktop sidebar expose identical groups.
+      const count = groupCount[page.tab]
+      assert.equal(page.groups.length, count * 2, page.path)
+      assert.deepEqual(page.groups.slice(0, count), page.groups.slice(count), page.path)
       assert.deepEqual(page.sidebar, paths, page.path)
+      const ordered = [...page.sidebar]
+      const i = ordered.indexOf(page.path)
+      assert.deepEqual([...page.pager], [ordered[i - 1], ordered[i + 1]].filter(Boolean), page.path)
       for (const path of page.pager) assert.ok(paths.has(path), `${page.path} links to another tab via pager`)
     }
     if (!home) continue
@@ -396,7 +437,7 @@ test('scheduled jobs expose clock times and data links', async () => {
   assert.deepEqual(jobs.find(j=>j.id==='market_daily_cron').times,['00:05','08:05','20:05'])
   assert.equal(new Set(jobs.flatMap(j=>j.targets)).size,14)
   for (const home of ['', 'zh/']) {
-    for (const {id} of jobs) assert.ok(pages.get(home).blocks.includes('finance-mcp start jobs.'+id+'.enabled=false'))
+    for (const {id} of jobs) assert.ok(pages.get(home).blocks.includes('finance-mcp start schedules.'+id+'.enabled=false'))
   }
 })
 

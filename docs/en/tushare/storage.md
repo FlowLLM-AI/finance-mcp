@@ -8,6 +8,12 @@ Files live under `<workspace.root>/<workspace.resource_dir>/tushare/`. The defau
 
 [Workspace layout](workspace.md) · [Live minutes and repair](realtime.md)
 
+| What changed? | First check |
+| --- | --- |
+| The same query returns a different result | Compare `partition.revision` and [retained versions](#find-a-file) |
+| A raw read fails with a conflict | Inspect [duplicate keys](#offline-duplicates) and record any excluded rows |
+| A download stopped before publication | Check [recovery](#publication-and-recovery) before retrying the same partition |
+
 ## Find a file
 
 | Dataset | Example | Retention |
@@ -21,7 +27,7 @@ Hong Kong and US financial files keep the original `ts_code`. The delisted `0001
 
 ## Minute turnover types
 
-The writer stores `amount` in CNY as `Float64` for historical, live and repair minutes for stocks and ETFs. It rejects integers with absolute values above `2**53` before publication to avoid precision loss. `Snapshot.table()`, `tushare_read` and direct Parquet reads use the same stored values. See [T32](pitfalls.md).
+The writer stores `amount` in CNY as `Float64` for historical, live and repair minutes for stocks and ETFs. It rejects integers with absolute values above `2**53` before publication to avoid precision loss. `Snapshot.table()`, `tushare_read` and direct Parquet reads use the same stored values. See [T32](pitfalls.md#t32-turnover-in-all-zero-windows).
 
 ## Offline duplicates
 
@@ -78,7 +84,7 @@ When the full partition changes for these datasets or `us_adjfactor`, `partition
 
 ## Fund closing check for 2020-02-25
 
-For [case T34](pitfalls.md), the full `fund_daily` partition supports `view=quality` for the reviewed date only. It requires access to the daily feed, `etf_mins` and `etf_mins_1min`. It checks all three archived frequencies by original symbol and uses the first same-symbol previous close from February 26–28. Raw data and default reads stay unchanged. A flagged quality view retains incomplete coverage. See `quality.sources` for source revisions.
+For [case T34](pitfalls.md#t34-fund-daily-data-can-end-before-the-final-interval), the full `fund_daily` partition supports `view=quality` for the reviewed date only. It requires access to the daily feed, `etf_mins` and `etf_mins_1min`. It checks all three archived frequencies by original symbol and uses the first same-symbol previous close from February 26–28. Raw data and default reads stay unchanged. A flagged quality view retains incomplete coverage. See `quality.sources` for source revisions.
 
 ```sh
 finance-mcp tushare_coverage dataset=fund_daily 'partition="20200225"' view=quality
@@ -99,7 +105,7 @@ Validated files are replaced atomically. Unchanged data creates no revision. Emp
 Manual and scheduled full refreshes use the same publication checks. The collector compares the result with the published partition under its lock.
 
 - Mainland stock and fund daily quotes and stock and ETF rosters must retain all published symbols. US listings are identified by symbol and listing date, so names and delisting dates can change. Overseas financial histories must retain every report key.
-- Check each mainland, fund, Hong Kong and US adjustment factor table against its own previous version for the session. Include the exchange for US factors. Factor and price tables can cover different symbols, as shown in [T17](pitfalls.md).
+- Check each mainland, fund, Hong Kong and US adjustment factor table against its own previous version for the session. Include the exchange for US factors. Factor and price tables can cover different symbols, as shown in [T17](pitfalls.md#t17-more-adjustment-factors-than-quotes).
 - Mainland stock and fund daily prices require a finite value in each of the open, high, low and close columns. Each factor table requires a finite factor. Individual nulls are allowed. Missing or entirely unusable columns block publication and fail coverage checks on older files.
 - Historical minutes check the published symbols independently for each session and frequency. Only code substitutions verified against that session are allowed. A shortened daily roster cannot shrink an existing minute partition.
 - First publications require independent coverage checks. For overseas financials, passing only `ts_code` refreshes the entire history of that security. Other parameterized queries write to separate partitions.
@@ -116,7 +122,7 @@ Historical minute retries reuse checkpoints across runs for the same date, frequ
 
 For full-day stock and ETF minutes, `tushare_coverage` rebuilds the roster from the daily data and historical listing rules. It verifies each expected timestamp, prices, sizes and applicable volume totals. Missing roster inputs prevent a complete result even when the checksum matches. `missing` includes absent or invalid symbols and `unexpected` lists symbols outside the roster. This read-only check excludes custom queries for individual symbols.
 
-For the seven sessions in [case T21](pitfalls.md), 15-minute partitions also report `shanghai_volume_check`. Its `symbols` counts checked symbols. The `source` and `revision` identify the daily reference. Coverage is read-only. Save a copy of any historical minute revision you need before downloading again.
+For the seven sessions in [case T21](pitfalls.md#t21-some-shanghai-15-minute-volumes-are-about-100-times-too-high), 15-minute partitions also report `shanghai_volume_check`. Its `symbols` counts checked symbols. The `source` and `revision` identify the daily reference. Coverage is read-only. Save a copy of any historical minute revision you need before downloading again.
 
 ## Downloading and reproducing historical minutes
 
@@ -127,7 +133,7 @@ The downloader requests `stk_mins` for stocks and `etf_mins` for ETFs, using the
 1. **Keep the inputs.** Identify each bar by market, trading date, frequency, original symbol and interval end. Save the endpoint, parameters, fields, observation time, response and SHA-256. Retain the original Parquet and `info.json`, daily and ETF roster revisions, code commit and writer versions. Record the earliest verifiable source. A digest alone cannot recover the values.
 2. **Rebuild the roster.** Report literal daily symbols separately from the [historical rules](../../../finance_mcp/components/tushare/quality/aliases.py). Start with Shanghai and Shenzhen stocks or the intersection of fund daily rows and the ETF list. Check effective dates, share classes and suffix variants. Request the symbol that actually traded. Preserve existing rows and list added and removed keys separately. A documented exception replaced displaced `601607.SH` rows with native `600849.SH` rows in specific partitions before 2010-03-05. Limit this to verified cases and avoid global renaming.
 3. **Compare intervals.** Require exactly 241, 49 and 17 unique timestamps per symbol. Keep 09:30 separate. Group by interval end starting at 09:31 and 13:01. Multiply daily lots by 100 for shares or units. Check daily totals, each five- and fifteen-minute interval, prices and turnover separately. A difference above both 50 units and 1% of daily volume is a screening signal only. Use shorter intervals as corroboration and retain native observations.
-4. **Replay field changes.** On a copy, restore roster additions before applying field corrections. [T21](pitfalls.md) changed only verified fifteen-minute `vol` values. Sort by `ts_code, trade_time` and export those columns plus Float64 `vol` with the Polars CSV defaults, including the header. Compare the SHA-256 of the UTF-8 bytes with the same projection of the original native fifteen-minute response. Both finer frequencies must agree interval by interval and match the daily total. Keep prices, turnover, zero-volume bars and other symbols unchanged. Never divide the whole series by 100.
+4. **Replay field changes.** On a copy, restore roster additions before applying field corrections. [T21](pitfalls.md#t21-some-shanghai-15-minute-volumes-are-about-100-times-too-high) changed only verified fifteen-minute `vol` values. Sort by `ts_code, trade_time` and export those columns plus Float64 `vol` with the Polars CSV defaults, including the header. Compare the SHA-256 of the UTF-8 bytes with the same projection of the original native fifteen-minute response. Both finer frequencies must agree interval by interval and match the daily total. Keep prices, turnover, zero-volume bars and other symbols unchanged. Never divide the whole series by 100.
 5. **Verify the result.** Log input and output revisions, added and removed keys, old and new values by field, evidence and backup locations at every step. Chain each input to the previous output. Check unaffected values, the grid and coverage. Compare revised downloads separately. To reproduce an earlier result, use the archived inputs and verified changes. Identify missing inputs that prevent exact reconstruction.
 
 For example, on 2015-06-17 the one- and five-minute records for `000001.SZ` both totaled 171,594,225 shares. They disagreed in 44 five-minute intervals. A daily total check alone would miss this. Regular downloads do not automatically replay historical repairs.
@@ -135,13 +141,13 @@ For example, on 2015-06-17 the one- and five-minute records for `000001.SZ` both
 ### Replaying the native 15-minute revision of 2026-12-23
 
 - Find the backed-up file matching `repair.previous_revision`. Repeat the original query and compare each value with the saved response by literal symbol and time. Report any upstream revisions separately and use the saved input for replay.
-- Keep 09:30 separate. For each later interval, check the first open, maximum high, minimum low and last close across positive-volume subintervals. Use all subintervals if none traded. The 1-minute and 5-minute inputs must each reproduce native 15-minute prices, volume and turnover. Check daily OHLC, the 15:00 close, daily volume and [the T25 turnover criteria](pitfalls.md). Hold any case that loses a previously recorded trade.
+- Keep 09:30 separate. For each later interval, check the first open, maximum high, minimum low and last close across positive-volume subintervals. Use all subintervals if none traded. The 1-minute and 5-minute inputs must each reproduce native 15-minute prices, volume and turnover. Check daily OHLC, the 15:00 close, daily volume and [the T25 turnover criteria](pitfalls.md#t25-turnover-can-agree-across-minute-frequencies-and-still-differ-from-the-daily-quote). Hold any case that loses a previously recorded trade.
 - Update only approved existing keys. Take `open, high, low, close, vol, amount` from the same native 15-minute response. Preserve row order, types and all other values. Use precision checks only for selection. Store the actual native amounts without rounding or balancing.
 - For this batch, compute `repair.reconciliation.native_sha256` per partition. Include all 17 bars for each approved symbol as arrays of the literal code, timestamp string and six floating-point values in the order above. Sort by code and time and hash the bytes from Python's `json.dumps(rows, separators=(",", ":")).encode()` with SHA-256. Check `batch_sha256`, field counts and the output revision separately. Rerun coverage and report literal daily symbol differences separately.
 
 ### Replaying the 15:45 interval and closing corrections
 
-The full six-field comparison above applies to the earlier batches that day. For the 36 symbol-days in [T30 and T31](pitfalls.md), check each partition's `repair.reconciliation.scope` and replay the saved cell list.
+The full six-field comparison above applies to the earlier batches that day. For the 36 symbol-days in [T30](pitfalls.md#t30-a-full-grid-can-hide-volume-shifted-to-the-afternoon) and [T31](pitfalls.md#t31-check-missing-closing-volume-separately-from-excess-closing-turnover), check each partition's `repair.reconciliation.scope` and replay the saved cell list.
 
 | scope | Date | Permitted changes |
 | --- | --- | --- |

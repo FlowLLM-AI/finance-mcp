@@ -6,6 +6,8 @@
 
 ## Inspect a session
 
+Use an [authenticated service](../configuration.md) and replace the date with a session in your archive. The first two commands check and read the same 09:30 minute. The third returns up to five symbols that traded at least once through 10:30.
+
 ```bash
 finance-mcp tushare_coverage dataset=rt_min_0930 'partition="20261221"' view=combined
 finance-mcp tushare_read dataset=rt_min_0930 'partition="20261221"' view=combined limit=5
@@ -28,7 +30,7 @@ The last two views require permission to read both the feed and repairs. They co
 
 ## Comparing live and historical bars
 
-[T28 and T29](pitfalls.md) cover differences in the minute assigned to a trade and the consistency of price, volume and turnover within a bar. A result of `complete=true` means the applicable coverage checks passed. Run the comparisons below separately.
+[T28](pitfalls.md#t28-live-and-historical-bars-can-allocate-the-same-daily-volume-to-different-minutes) and [T29](pitfalls.md#t29-aggregation-can-hide-turnover-outside-the-price-range) cover differences in the minute assigned to a trade and the consistency of price, volume and turnover within a bar. A result of `complete=true` means the applicable coverage checks passed. Run the comparisons below separately.
 
 | Purpose | Inputs to retain |
 | --- | --- |

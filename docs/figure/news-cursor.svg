@@ -1,21 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="402" viewBox="0 0 960 402" fill="none" stroke-linejoin="round" stroke-linecap="round" role="img" aria-labelledby="title desc">
   <title id="title">One stream, two readers</title>
-  <desc id="desc">Save each cursor with its processed items. A revision is another change.</desc>
+  <desc id="desc">Each consumer has a position. A correction adds another change.</desc>
   <style>
     :root {
       --text:#202933; --dim:#536578; --icon:#344453; --string:#445e87;
-      --accent:#096f66; --blue:#315faf; --amber:#aa5e10; --panel:#cbd6df; --conn:#90a1b1;
+      --accent:#096f66; --blue:#315faf; --amber:#aa5e10; --panel:#c4d3df; --conn:#72879c; --wash:.055;
     }
     @media (prefers-color-scheme:dark) {
       :root {
         --text:#e1e7ee; --dim:#afc2d5; --icon:#ccd6e0; --string:#b0c6e6;
-        --accent:#7ddaca; --blue:#96bfff; --amber:#ffc279; --panel:#44576c; --conn:#73879a;
+        --accent:#7ddaca; --blue:#96bfff; --amber:#ffc279; --panel:#465c73; --conn:#8ea6bb; --wash:.085;
       }
     }
     text { fill:var(--text); font:600 23px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif }
     .heading { font-size:27px; font-weight:700; letter-spacing:-.55px }
     .title { font-size:34px; font-weight:700; letter-spacing:-1px }
-    .note { font-size:19px; font-weight:500; fill:var(--dim) }
+    .note { font-size:20px; font-weight:500; fill:var(--dim) }
     .code { font:19px ui-monospace,"SFMono-Regular",Menlo,Consolas,"Liberation Mono",monospace }
     .strong { font-weight:700 }
     .accent { fill:var(--accent) }
@@ -23,6 +23,7 @@
     .blue { fill:var(--blue) }
     .amber { fill:var(--amber) }
     .panel,.rule { stroke:var(--panel); stroke-width:1.7 }
+    .panel { fill:var(--highlight,var(--string)); fill-opacity:var(--wash) }
     .wire { stroke:var(--conn); stroke-width:2.2 }
     .symbol { stroke:var(--icon); stroke-width:1.8 }
     .flow { stroke:var(--highlight,var(--accent)); stroke-width:3.2; stroke-dasharray:6 11; opacity:0 }
@@ -40,10 +41,10 @@
     @keyframes blink { 0%,46%,50%,100% { opacity:1 } 48% { opacity:0 } }
   </style>
   <g transform="translate(19 10) scale(1.6667)" class="symbol" style="stroke:var(--accent)"><path d="M18 9h4v10a2 2 0 0 1-4 0V4H2v15a2 2 0 0 0 2 2h16M6 9h8m-8 4h8m-8 4h4"/></g><text x="75" y="43" class="title" text-anchor="start">One stream, two readers</text>
-  <text x="25" y="103" class="heading" text-anchor="start">Consumer</text><text x="483" y="103" class="heading" text-anchor="middle">Received changes</text><text x="838" y="103" class="heading" text-anchor="middle">Next read</text><g transform="translate(29 151) scale(1.6667)" class="symbol" style="stroke:var(--accent)"><path d="M6 6h12q4 0 4 4v7q0 4-4 4H6q-4 0-4-4v-7q0-4 4-4zM12 6V2H9M0 12v3m24-3v3"/><path d="M8 12v3m8-3v3" class="eyes"/></g><text x="86" y="179" class="" text-anchor="start">Reader A</text><rect x="291" y="138" width="68" height="66" rx="14" class="panel stage" style="--at:-16s;--highlight:var(--accent)"/><text x="325" y="180" class="code strong" text-anchor="middle" style="font-size:26px">A</text><g transform="translate(340 145) scale(0.625)" class="symbol" style="stroke:var(--accent)"><path d="M22 12a10 10 0 1 1-20 0a10 10 0 1 1 20 0M7 12l3 3 7-7"/></g>
-  <path d="M353 171h96" class="wire"/><path d="M353 171h96" class="flow" style="--at:-16s;--highlight:var(--accent)"/><rect x="449" y="138" width="68" height="66" rx="14" class="panel stage" style="--at:-12s;--highlight:var(--accent)"/><text x="483" y="180" class="code strong" text-anchor="middle" style="font-size:26px">B</text><g transform="translate(498 145) scale(0.625)" class="symbol" style="stroke:var(--accent)"><path d="M22 12a10 10 0 1 1-20 0a10 10 0 1 1 20 0M7 12l3 3 7-7"/></g>
-  <path d="M511 171h96" class="wire"/><path d="M511 171h96" class="flow" style="--at:-12s;--highlight:var(--accent)"/><rect x="607" y="138" width="68" height="66" rx="14" class="panel"/><text x="641" y="180" class="code strong" text-anchor="middle" style="font-size:26px">C</text><g transform="translate(675 171)"><g transform="rotate(0)"><path d="M0 0H55" class="wire"/><path d="M0 0H55" class="flow" style="--at:-12s;--highlight:var(--accent)"/><path d="M48 -7l7 7-7 7" class="wire"/></g></g><text x="838" y="179" class="code strong accent" text-anchor="middle" style="font-size:23px">Next  →  C</text>
-  <g transform="translate(29 259) scale(1.6667)" class="symbol" style="stroke:var(--blue)"><path d="M6 6h12q4 0 4 4v7q0 4-4 4H6q-4 0-4-4v-7q0-4 4-4zM12 6V2H9M0 12v3m24-3v3"/><path d="M8 12v3m8-3v3" class="eyes"/></g><text x="86" y="287" class="" text-anchor="start">Reader B</text><rect x="291" y="246" width="68" height="66" rx="14" class="panel stage" style="--at:-8s;--highlight:var(--blue)"/><text x="325" y="288" class="code strong" text-anchor="middle" style="font-size:26px">A</text><g transform="translate(340 253) scale(0.625)" class="symbol" style="stroke:var(--blue)"><path d="M22 12a10 10 0 1 1-20 0a10 10 0 1 1 20 0M7 12l3 3 7-7"/></g>
-  <path d="M353 279h96" class="wire"/><path d="M353 279h96" class="flow" style="--at:-8s;--highlight:var(--blue)"/><rect x="449" y="246" width="68" height="66" rx="14" class="panel"/><text x="483" y="288" class="code strong" text-anchor="middle" style="font-size:26px">B</text>
-  <path d="M511 279h96" class="wire"/><path d="M511 279h96" class="flow" style="--at:-4s;--highlight:var(--blue)"/><rect x="607" y="246" width="68" height="66" rx="14" class="panel"/><text x="641" y="288" class="code strong" text-anchor="middle" style="font-size:26px">C</text><g transform="translate(675 279)"><g transform="rotate(0)"><path d="M0 0H55" class="wire"/><path d="M0 0H55" class="flow" style="--at:-8s;--highlight:var(--blue)"/><path d="M48 -7l7 7-7 7" class="wire"/></g></g><text x="838" y="287" class="code strong blue" text-anchor="middle" style="font-size:23px">Next  →  B</text><path d="M20 342H940" class="rule"/><text x="480" y="381" class="note" text-anchor="middle">Save each cursor with its processed items. A revision is another change.</text>
+  <text x="25" y="103" class="heading" text-anchor="start">Consumer</text><text x="483" y="103" class="heading" text-anchor="middle">Received changes</text><text x="838" y="103" class="heading" text-anchor="middle">Next read</text><g transform="translate(29 151) scale(1.6667)" class="symbol" style="stroke:var(--accent)"><path d="M6 6h12q4 0 4 4v7q0 4-4 4H6q-4 0-4-4v-7q0-4 4-4zM12 6V2H9M0 12v3m24-3v3"/><path d="M8 12v3m8-3v3" class="eyes"/></g><text x="86" y="179" class="code strong accent" text-anchor="24">desk</text><rect x="291" y="138" width="68" height="66" rx="14" class="panel stage" style="--at:-16s;--highlight:var(--accent)"/><text x="325" y="180" class="code strong" text-anchor="middle" style="font-size:26px">A</text><g transform="translate(340 145) scale(0.625)" class="symbol" style="stroke:var(--accent)"><path d="M22 12a10 10 0 1 1-20 0a10 10 0 1 1 20 0M7 12l3 3 7-7"/></g>
+  <path d="M359 171h90" class="wire"/><path d="M359 171h90" class="flow" style="--at:-16s;--highlight:var(--accent)"/><rect x="449" y="138" width="68" height="66" rx="14" class="panel stage" style="--at:-12s;--highlight:var(--accent)"/><text x="483" y="180" class="code strong" text-anchor="middle" style="font-size:26px">B</text><g transform="translate(498 145) scale(0.625)" class="symbol" style="stroke:var(--accent)"><path d="M22 12a10 10 0 1 1-20 0a10 10 0 1 1 20 0M7 12l3 3 7-7"/></g>
+  <path d="M517 171h90" class="wire"/><path d="M517 171h90" class="flow" style="--at:-12s;--highlight:var(--accent)"/><rect x="607" y="138" width="68" height="66" rx="14" class="panel"/><text x="641" y="180" class="code strong" text-anchor="middle" style="font-size:26px">C</text><g transform="translate(675 171)"><g transform="rotate(0)"><path d="M0 0H55" class="wire"/><path d="M0 0H55" class="flow" style="--at:-12s;--highlight:var(--accent)"/><path d="M48 -7l7 7-7 7" class="wire"/></g></g><text x="838" y="179" class="code strong accent" text-anchor="middle" style="font-size:23px">Next  →  C</text>
+  <g transform="translate(29 259) scale(1.6667)" class="symbol" style="stroke:var(--blue)"><path d="M6 6h12q4 0 4 4v7q0 4-4 4H6q-4 0-4-4v-7q0-4 4-4zM12 6V2H9M0 12v3m24-3v3"/><path d="M8 12v3m8-3v3" class="eyes"/></g><text x="86" y="287" class="code strong blue" text-anchor="24">alerts</text><rect x="291" y="246" width="68" height="66" rx="14" class="panel stage" style="--at:-8s;--highlight:var(--blue)"/><text x="325" y="288" class="code strong" text-anchor="middle" style="font-size:26px">A</text><g transform="translate(340 253) scale(0.625)" class="symbol" style="stroke:var(--blue)"><path d="M22 12a10 10 0 1 1-20 0a10 10 0 1 1 20 0M7 12l3 3 7-7"/></g>
+  <path d="M359 279h90" class="wire"/><path d="M359 279h90" class="flow" style="--at:-8s;--highlight:var(--blue)"/><rect x="449" y="246" width="68" height="66" rx="14" class="panel"/><text x="483" y="288" class="code strong" text-anchor="middle" style="font-size:26px">B</text>
+  <path d="M517 279h90" class="wire"/><path d="M517 279h90" class="flow" style="--at:-4s;--highlight:var(--blue)"/><rect x="607" y="246" width="68" height="66" rx="14" class="panel"/><text x="641" y="288" class="code strong" text-anchor="middle" style="font-size:26px">C</text><g transform="translate(675 279)"><g transform="rotate(0)"><path d="M0 0H55" class="wire"/><path d="M0 0H55" class="flow" style="--at:-8s;--highlight:var(--blue)"/><path d="M48 -7l7 7-7 7" class="wire"/></g></g><text x="838" y="287" class="code strong blue" text-anchor="middle" style="font-size:23px">Next  →  B</text><path d="M20 342H940" class="rule"/><text x="480" y="381" class="note" text-anchor="middle">Each consumer has a position. A correction adds another change.</text>
 </svg>

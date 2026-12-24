@@ -1,21 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="916" viewBox="0 0 1240 916" fill="none" stroke-linejoin="round" stroke-linecap="round" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="980" viewBox="0 0 1240 980" fill="none" stroke-linejoin="round" stroke-linecap="round" role="img" aria-labelledby="title desc">
   <title id="title">Tushare schedule</title>
   <desc id="desc">Beijing time on a regular mainland trading day with the US winter schedule.</desc>
   <style>
     :root {
       --text:#202933; --dim:#536578; --icon:#344453; --string:#445e87;
-      --accent:#096f66; --blue:#315faf; --amber:#aa5e10; --panel:#cbd6df; --conn:#90a1b1;
+      --accent:#096f66; --blue:#315faf; --amber:#aa5e10; --panel:#c4d3df; --conn:#72879c; --wash:.055;
     }
     @media (prefers-color-scheme:dark) {
       :root {
         --text:#e1e7ee; --dim:#afc2d5; --icon:#ccd6e0; --string:#b0c6e6;
-        --accent:#7ddaca; --blue:#96bfff; --amber:#ffc279; --panel:#44576c; --conn:#73879a;
+        --accent:#7ddaca; --blue:#96bfff; --amber:#ffc279; --panel:#465c73; --conn:#8ea6bb; --wash:.085;
       }
     }
     text { fill:var(--text); font:600 23px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif }
     .heading { font-size:27px; font-weight:700; letter-spacing:-.55px }
     .title { font-size:34px; font-weight:700; letter-spacing:-1px }
-    .note { font-size:19px; font-weight:500; fill:var(--dim) }
+    .note { font-size:20px; font-weight:500; fill:var(--dim) }
     .code { font:19px ui-monospace,"SFMono-Regular",Menlo,Consolas,"Liberation Mono",monospace }
     .strong { font-weight:700 }
     .accent { fill:var(--accent) }
@@ -23,19 +23,20 @@
     .blue { fill:var(--blue) }
     .amber { fill:var(--amber) }
     .panel,.rule { stroke:var(--panel); stroke-width:1.7 }
+    .panel { fill:var(--highlight,var(--string)); fill-opacity:var(--wash) }
     .wire { stroke:var(--conn); stroke-width:2.2 }
     .symbol { stroke:var(--icon); stroke-width:1.8 }
     .flow { stroke:var(--highlight,var(--accent)); stroke-width:3.2; stroke-dasharray:6 11; opacity:0 }
   </style>
-  <g transform="translate(19 12) scale(1.625)" class="symbol" style="stroke:var(--accent)"><path d="M22 12a10 10 0 1 1-20 0a10 10 0 1 1 20 0M12 6v6l4 2"/></g><text x="73" y="44" class="title" text-anchor="start">Tushare schedule</text><text x="1208" y="40" class="note" text-anchor="end" style="font-size:20px">Beijing time  ·  Regular sessions  ·  US winter hours</text><path d="M605.5 84v-9H835.19v9" class="wire"/><text x="720.34" y="100" class="note accent" text-anchor="middle">Protected window</text><path d="M238 149V901" class="rule"/><text x="238" y="136" class="code" text-anchor="middle" style="font-size:18px">00:00</text>
-  <path d="M356.13 149V901" class="rule"/><text x="356.13" y="136" class="code" text-anchor="middle" style="font-size:18px">03:00</text>
-  <path d="M474.25 149V901" class="rule"/><text x="474.25" y="136" class="code" text-anchor="middle" style="font-size:18px">06:00</text>
-  <path d="M592.38 149V901" class="rule"/><text x="592.38" y="136" class="code" text-anchor="middle" style="font-size:18px">09:00</text>
-  <path d="M710.5 149V901" class="rule"/><text x="710.5" y="136" class="code" text-anchor="middle" style="font-size:18px">12:00</text>
-  <path d="M828.63 149V901" class="rule"/><text x="828.63" y="136" class="code" text-anchor="middle" style="font-size:18px">15:00</text>
-  <path d="M946.75 149V901" class="rule"/><text x="946.75" y="136" class="code" text-anchor="middle" style="font-size:18px">18:00</text>
-  <path d="M1064.88 149V901" class="rule"/><text x="1064.88" y="136" class="code" text-anchor="middle" style="font-size:18px">21:00</text>
-  <path d="M1183 149V901" class="rule"/><text x="1183" y="136" class="code" text-anchor="middle" style="font-size:18px">24:00</text><g transform="translate(0 170)"><text x="18" y="6" class="" text-anchor="start" style="font-size:19px">Global indices</text><path d="M238 0H1183" class="rule"/><circle cx="238" r="4.5" fill="var(--amber)"/>
+  <g transform="translate(19 12) scale(1.625)" class="symbol" style="stroke:var(--accent)"><path d="M22 12a10 10 0 1 1-20 0a10 10 0 1 1 20 0M12 6v6l4 2"/></g><text x="73" y="44" class="title" text-anchor="start">Tushare schedule</text><text x="1208" y="40" class="note" text-anchor="end" style="font-size:20px">Beijing time  ·  Regular sessions  ·  US winter hours</text><path d="M605.5 147H835.19V903H605.5Z" fill="var(--accent)" opacity=".09"/><path d="M605.5 102v-9H835.19v9" class="wire"/><text x="720.34" y="80" class="code strong accent" text-anchor="middle" style="font-size:21px">09:20–15:10</text><text x="18" y="135" class="note" text-anchor="start">Collection group</text><path d="M238 149V903" class="rule"/><text x="238" y="136" class="code" text-anchor="middle" style="font-size:18px">00:00</text>
+  <path d="M356.13 149V903" class="rule"/><text x="356.13" y="136" class="code" text-anchor="middle" style="font-size:18px">03:00</text>
+  <path d="M474.25 149V903" class="rule"/><text x="474.25" y="136" class="code" text-anchor="middle" style="font-size:18px">06:00</text>
+  <path d="M592.38 149V903" class="rule"/><text x="592.38" y="136" class="code" text-anchor="middle" style="font-size:18px">09:00</text>
+  <path d="M710.5 149V903" class="rule"/><text x="710.5" y="136" class="code" text-anchor="middle" style="font-size:18px">12:00</text>
+  <path d="M828.63 149V903" class="rule"/><text x="828.63" y="136" class="code" text-anchor="middle" style="font-size:18px">15:00</text>
+  <path d="M946.75 149V903" class="rule"/><text x="946.75" y="136" class="code" text-anchor="middle" style="font-size:18px">18:00</text>
+  <path d="M1064.88 149V903" class="rule"/><text x="1064.88" y="136" class="code" text-anchor="middle" style="font-size:18px">21:00</text>
+  <path d="M1183 149V903" class="rule"/><text x="1183" y="136" class="code" text-anchor="middle" style="font-size:18px">24:00</text><g transform="translate(0 170)"><text x="18" y="6" class="" text-anchor="start" style="font-size:19px">Global indices</text><path d="M238 0H1183" class="rule"/><circle cx="238" r="4.5" fill="var(--amber)"/>
   <circle cx="316.75" r="4.5" fill="var(--amber)"/>
   <circle cx="395.5" r="4.5" fill="var(--amber)"/>
   <circle cx="474.25" r="4.5" fill="var(--amber)"/>
@@ -169,5 +170,5 @@
   <circle cx="1025.5" r="4.5" fill="var(--accent)"/>
   <circle cx="1064.88" r="4.5" fill="var(--accent)"/>
   <circle cx="1104.25" r="4.5" fill="var(--accent)"/></g>
-  <g transform="translate(0 890)"><text x="18" y="6" class="" text-anchor="start" style="font-size:19px">ETF minutes</text><path d="M238 0H1183" class="rule"/><circle cx="1045.19" r="4.5" fill="var(--accent)"/></g>
+  <g transform="translate(0 890)"><text x="18" y="6" class="" text-anchor="start" style="font-size:19px">ETF minutes</text><path d="M238 0H1183" class="rule"/><circle cx="1045.19" r="4.5" fill="var(--accent)"/></g><g transform="translate(20 948)"><circle cx="8" r="5" fill="var(--blue)"/><text x="29" y="7" class="note" text-anchor="start">Scheduled request</text><path d="M289 0h44" stroke="var(--blue)" stroke-width="8"/><text x="355" y="7" class="note" text-anchor="start">Consecutive minutes</text><path d="M638 -12h32v24h-32z" fill="var(--accent)" opacity=".18"/><text x="688" y="7" class="note" text-anchor="start">Protected window for live collection</text></g>
 </svg>

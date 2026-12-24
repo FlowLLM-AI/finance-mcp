@@ -10,6 +10,12 @@
 
 工作区根目录由 `workspace.root` 决定。`workspace.resource_dir` 是根目录下的相对路径，默认值为 `resource`。例如 `finance-mcp start workspace.root=/data/finance workspace.resource_dir=feeds` 会将数据分别写入 `/data/finance/feeds/tushare`、`/data/finance/feeds/news` 和 `/data/finance/feeds/market`。
 
+| 配置项 | 放在哪里 | 控制什么 |
+| --- | --- | --- |
+| `FLOWLLM_URL` | CLI 客户端 | 服务根地址，省略 `/jobs` 和 `/mcp` |
+| `FLOWLLM_TOKEN` | 服务端与获授权的客户端 | 访问服务及其任务的权限 |
+| `TUSHARE_TOKEN`、`GOLD_API_KEY` | 实际采集数据的进程 | 访问对应上游数据源的权限 |
+
 ## 启动参数和客户端地址
 
 | 启动参数 | 默认值 | 作用 |

@@ -1,6 +1,16 @@
-# Use Finance MCP with an agent
+# Agent Skill setup
 
 [中文](../zh/agents.md)
+
+Choose one guide for each agent. The service checks permissions on every call.
+
+| Who will use it? | Guide | When to update |
+| --- | --- | --- |
+| An agent learning the standard commands | Bundled Skill below | When upgrading Finance MCP |
+| An agent with a restricted account | [Generate through the service](#generate-a-skill-for-the-current-caller) | When the role or visible jobs change |
+| A local deployment owner | [Generate locally](#generate-a-local-guide) | When the address or defaults change |
+
+## Install the bundled Skill
 
 Choose the [English](../../finance_mcp/builtin/skills/finance-mcp/SKILL.md) or [Chinese](../../finance_mcp/builtin/skills/finance-mcp_zh/SKILL.md) edition. Save just the selected file as `finance-mcp/SKILL.md` in the agent’s skills directory and reload it. Both editions use `name: finance-mcp` and the same CLI commands and MCP arguments. See the [field notes](field-notes.md) for revisions, time zones and coverage.
 

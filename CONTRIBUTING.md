@@ -94,6 +94,8 @@ The empty workspace should return an empty list in `answer.items`. Use synthetic
 
 Keep English and Chinese README and contribution pages paired with their `_ZH.md` files. Mirror guide paths in `docs/en/` and `docs/zh/`, link the translations and keep examples in sync. The [site builder](website/build.mjs) reads these files. The [homepage](website/landing.mjs) also takes examples from the quickstart and interface guides.
 
+Register new guides once in the [navigation](website/navigation.mjs) and keep the [tab and sidebar map](website/README.md) current. Edit diagrams in [the figure generators](website/figures/) and run `npm run figures --prefix website`. Check the generated SVGs at phone width and in both themes.
+
 Use Node.js 22 and Python. Open `http://127.0.0.1:4178/` after building. Rebuild after edits and leave `website/dist/` out of commits.
 
 ```sh

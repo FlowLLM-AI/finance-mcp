@@ -6,6 +6,8 @@
 
 ## 查看一个交易日
 
+先[配置服务鉴权](../configuration.md)，把日期换成工作区已有的交易日。前两条校验和读取同一个 09:30 窗口。第三条列出截至 10:30 至少成交过一次的证券，最多 5 只。
+
 ```bash
 finance-mcp tushare_coverage dataset=rt_min_0930 'partition="20261221"' view=combined
 finance-mcp tushare_read dataset=rt_min_0930 'partition="20261221"' view=combined limit=5
@@ -28,7 +30,7 @@ ETF 将 `rt_min` 换成 `rt_etf_min`。两种查询都支持下列 `view` 参数
 
 ## 核对实时与历史分钟
 
-[T28 和 T29](pitfalls.md) 分别检查同一笔成交可能归入哪个分钟，以及单根行情的量、价、额能否相互解释。`complete=true` 表示通过相应的覆盖检查。下面的对照需要另外执行。
+[T28](pitfalls.md#t28-全天量相同实时和历史分钟的成交分布却不同) 和 [T29](pitfalls.md#t29-成交额越界可能在汇总后消失) 分别检查同一笔成交可能归入哪个分钟，以及单根行情的量、价、额能否相互解释。`complete=true` 表示通过相应的覆盖检查。下面的对照需要另外执行。
 
 | 用途 | 应保留的输入 |
 | --- | --- |

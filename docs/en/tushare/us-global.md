@@ -4,6 +4,10 @@
 
 For a file received on Saturday morning in Shanghai, start with Friday’s US trading date. For global indices, check the latest date for each code.
 
+## Choose the partition date
+
+Use `us_tradecal` to identify the US session ([T20](pitfalls.md#t20-market-calendars-and-paginated-rosters)). Compare `us_daily` and `us_etf_daily` separately. If the same key has conflicting values, inspect the [consensus view](storage.md) and report the disputed fields ([T13](pitfalls.md#t13-conflicting-values-under-one-key)).
+
 Run four hourly checks ending five minutes before the regular New York open, at 18:25–21:25 or 19:25–22:25 Beijing time. Use `us_tradecal` and XNYS closing times, including early closes. From the actual close refresh seven sessions hourly until six hours after the regular close (04:00 or 05:00 the next morning). On mainland trading days combine checks after 09:00 into one at 15:10. Saturday morning data belongs to Friday.
 
 At 15:15 refresh US financials from 20100101 through yesterday. Exclude ETFs. Keep the [previous version](storage.md) of each financial history. A proxy check on 2026-12-20 found 6,981 `us_etf_basic` rows with pagination versus 6,000 without it.
@@ -24,8 +28,6 @@ Refresh full histories for seven global indices every two hours. Skip 10:00, 12:
 | 43 | [`us_daily_adj`](https://tushare.pro/document/2?doc_id=338) | Adjusted prices |
 | 44 | [`us_adjfactor`](https://tushare.pro/document/2?doc_id=402) | Adjustment factors |
 
-[Schedule](schedule.md) · [Storage](storage.md)
-
 ## Duplicate listings and daily conflicts
 
 `us_basic` collapses rows only when every field matches. Different listings of the same ticker remain separate. A proxy check on 2026-12-20 returned 24,111 rows and 24,110 distinct listings. Requesting `534425` alone also returned two identical rows.
@@ -40,3 +42,5 @@ Daily keys include ticker and session. The `us_adjfactor` key also includes exch
 | `us_adjfactor` | AU | 2026-01-05 | Cumulative factor on the same exchange |
 
 For `XRPNW`, one row lacked the previous close, change and percentage change. All its known fields matched the complete row, which was retained. `NVVE`, `BUXX` and `AU` had different non-null values. Both source rows remain in the same file and the partition is marked `conflicted`. See [conflict handling and reads](storage.md). Row order cannot establish which price or factor is correct.
+
+[Schedule](schedule.md) · [Storage](storage.md)

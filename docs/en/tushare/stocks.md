@@ -4,6 +4,10 @@
 
 Missing minute bars for one stock? Check the trading day, suspension status and `daily` universe first. Then compare the exact symbol and minute timestamps.
 
+## Check the roster before counting bars
+
+Confirm the literal symbol and session in `daily`, then compare the traded symbol after any name change ([T01](pitfalls.md#t01-daily-and-minute-symbols-disagree)). If `daily` itself is short, a complete minute file can still omit a stock ([T35](pitfalls.md#t35-a-shortened-daily-roster-can-hide-missing-minute-bars)). Report raw and adjusted coverage separately.
+
 On trading days refresh factors, price limits, premarket data, ST flags and suspension events every five minutes from 09:00 to 09:25. Sample auctions each minute from 09:26 to 09:29. At 16:00–22:00 refresh seven sessions hourly and count margin rows separately for Shanghai, Shenzhen and Beijing. Late markets produce `pending` and leave the previous file untouched. Financial indicators use seven calendar days including weekends. The stock list includes unlisted status UN.
 
 ## Stock name changes
@@ -52,10 +56,10 @@ Use the [classified auction view](storage.md) to check conflicting or unclassifi
 | 51 | [`rt_min_daily`](https://tushare.pro/document/2?doc_id=457) | Minute repair |
 | 55 | [`suspend_d`](https://tushare.pro/document/2?doc_id=214) | Suspension and resumption |
 
-[Schedule](schedule.md) · [Storage](storage.md)
-
 ## Late margin records
 
 In the December 20, 2026 proxy check, `margin_detail` returned 2,019 Shanghai, 2,118 Shenzhen and 356 Beijing rows for December 17, totaling 4,493. December 18 returned only 2,019 Shanghai rows. Full-market requests with a missing exchange return `pending`. Inspect `exchange_rows` to identify the gap. The previous complete file remains available while later batches recheck the date.
 
 [Tushare's publication notes](https://tushare.pro/document/2?doc_id=59) explain that Friday's Shenzhen and Beijing data usually arrives on Monday morning. At 08:35 and 09:05 on mainland trading days, request only the previous open session, skipping holidays and weekends. The hourly passes from 16:00 through 22:00 still include the current session and six earlier ones.
+
+[Schedule](schedule.md) · [Storage](storage.md)

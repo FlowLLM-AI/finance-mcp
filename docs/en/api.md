@@ -1,4 +1,4 @@
-# Read news from your client
+# CLI, MCP, HTTP and Python SDK
 
 [中文](../zh/api.md)
 
@@ -13,6 +13,13 @@ finance-mcp start
 In **terminal B**, call `news_read` via CLI, MCP or HTTP to read articles saved on the server. The default address is `http://127.0.0.1:8080` and local calls need no token. For a custom address or authentication, follow the [quickstart](quickstart.md) to set `FLOWLLM_URL` and `FLOWLLM_TOKEN`. The Python SDK can read local files on its own.
 
 In a new workspace, `answer.items` is `[]`. To see article text, run `finance-mcp run news_download 'sources=["cls"]'` first. Omit `consumer` to repeat a query without advancing a cursor.
+
+| Client | Target | Where to find the articles |
+| --- | --- | --- |
+| CLI | `finance-mcp news_read` | `answer.items` |
+| MCP | `/mcp`, tool `news_read` | `result.structured_content["answer"]["items"]` |
+| HTTP | `POST /jobs/news_read` | `answer.items` in the response |
+| Python SDK | `app.call("news_read", …)` | `result.answer["items"]` in the local process |
 
 ## CLI
 
@@ -93,7 +100,7 @@ finance-mcp market_download 'datasets=["binance_daily"]' days=1
 ```
 
 ```sh
-curl -H "Authorization: Bearer $FLOWLLM_TOKEN" --json '{"datasets":["binance_daily"],"days":1}' "${FLOWLLM_URL:-http://127.0.0.1:8080}/market_download"
+curl -H "Authorization: Bearer $FLOWLLM_TOKEN" --json '{"datasets":["binance_daily"],"days":1}' "${FLOWLLM_URL:-http://127.0.0.1:8080}/jobs/market_download"
 ```
 
 In the MCP or SDK example above, replace the call and print statement with the corresponding lines below.

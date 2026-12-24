@@ -4,10 +4,16 @@
 
 面向 AI Agent 的统一金融数据基础设施。
 
-- [找数据](sources.md) 按标的、机构或接口名搜索 300 项数据与接口。
-- [管下载](downloads.md) 设置更新计划，定位缺失日期，中断后继续采集。
-- [用对数据](field-notes.md) 让 Agent 在分析前核对修订、时区与覆盖范围。
-- [排查数据异常](tushare/pitfalls.md) 用实际案例核对证券代码、成交量、空值和冲突。
+第一次使用？按[三步教程](quickstart.md)运行 `news_catalog`。看到 `answer.cls.history` 就说明服务能列出财联社来源，首批快讯可能还在下载。
+
+- [快速开始](quickstart.md) 安装、启动服务，读取最近 5 条已保存的快讯。
+- [数据指南](sources.md) 查找新闻、日历和行情，确认数据覆盖的日期。
+- [Tushare](tushare/overview.md) 下载一个交易日的数据，核对分区和证券名单。
+- [下载管理](downloads.md) 设置采集时间，定位和补齐缺失区间。
+- [接口参考](api.md) 用 CLI、MCP、HTTP 或 Python 执行同一条查询。
+- [开发者](architecture.md) 跟踪请求的执行过程，了解如何新增数据源。
+
+回测前先看[当时能看到哪些数据](field-notes.md)。两张表对不上时，按现象查[Tushare 避坑手册](tushare/pitfalls.md)。
 
 ## 按问题选择数据
 

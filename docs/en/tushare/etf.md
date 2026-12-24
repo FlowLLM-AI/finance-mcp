@@ -4,11 +4,15 @@
 
 Before retrying missing ETF minutes, verify the symbol in both the ETF directory and that day’s fund prices. For converted funds, check the earlier symbol’s listing interval too.
 
+## Which list should I check?
+
+For historical bars, start with the fund’s listing period ([T02](pitfalls.md#t02-fund-conversions-share-classes-and-code-variants)). For live bars, use the day’s fixed ETF roster. For an auction gap, check both the equity and ETF results with `view=classified` ([T09](pitfalls.md#t09-missing-auction-quotes)).
+
 Share `trade_cal` with mainland equities. Intersect `etf_basic` and that session’s `fund_daily` for historical minutes. Sample auctions at 09:26–09:29. From 16:00 to 22:00 refresh seven sessions of prices, adjustments, shares and auctions hourly. The 20:30 job fetches two sessions. For [manual downloads](../tools.md), use `etf_mins_1min` for one minute and `etf_mins` for five and fifteen minutes.
 
 After a fund conversion, `etf_basic` can omit an earlier listing. Include its valid `fund_daily` row during its [trading interval](../../../finance_mcp/components/tushare/quality/aliases.py). Remove the later symbol from the minute roster only when the two daily rows match exactly on open, high, low, close, volume and amount. In that case minute volume must sum to daily volume times 100. Even a one-unit difference requires review.
 
-See [T33](pitfalls.md) for the single reviewed volume exception. The 2020-02-25 minutes for `184801.SZ` also require the next session’s `fund_daily` previous close. See the [T34 fund view](storage.md) for separate references to checked volume and closing discrepancies.
+See [T33](pitfalls.md#t33-a-daily-quote-can-stop-before-the-closing-interval) for the single reviewed volume exception. The 2020-02-25 minutes for `184801.SZ` also require the next session’s `fund_daily` previous close. See the [T34 fund view](storage.md) for separate references to checked volume and closing discrepancies.
 
 When only an extended daily code appears, check the dated pairs in `FUND_DAILY_VARIANTS`. For example, on 2013-02-04 the daily code was `1601231.SZ`. Minute downloads and coverage checks use `160123.SZ` from `etf_basic`, record the pair in `aliases` and check total volume against the original daily row. A six-digit daily quote takes precedence if both exist.
 
@@ -36,8 +40,8 @@ Use the [classified auction view](storage.md) to check conflicting or unclassifi
 | 53 | [`rt_etf_min`](https://tushare.pro/document/2?doc_id=416) | ETF latest minute |
 | 54 | [`rt_etf_min_daily`](https://tushare.pro/document/2?doc_id=470) | ETF minute repair |
 
-[Schedule](schedule.md) · [Storage](storage.md)
-
 ## Auction mapping check
 
 The logical name `etf_auction` calls `stk_auction` with `ts_type=ETF`. On December 20, 2026 the proxy comparison against the dedicated ETF auction endpoint yielded 2,216 rows on December 17 and 2,218 on December 18. All seven shared fields matched after alignment by code and date.
+
+[Schedule](schedule.md) · [Storage](storage.md)

@@ -6,6 +6,8 @@ Use these examples to check when a record became visible, whether a series is co
 
 **Investigating Tushare data?** Use the [case guide](tushare/pitfalls.md) for symbol identity, minutes, revisions and publication delays. Search the [catalog](sources.md) by API or case ID, such as `T06` for volume differences.
 
+When reporting a result, include the source, time zone, cutoff and gaps. For example, “CLS, Shanghai time, as of 10:05. The 10:09 correction is excluded.”
+
 ## Which news version was visible?
 
 A 10:00 headline was first saved at 10:03. A correction arrived at 10:09. A 10:05 backtest can only see the first version. Filter by a timezone-aware cutoff, then check `received_at`. If the workspace did not retain that history, report the uncertainty.
@@ -28,7 +30,7 @@ A Shanghai day spans two UTC files. You need 1,440 unique bars for the day, or 1
 
 ## Why can a full file still have a gap?
 
-A duplicate minute can replace a missing one without changing the row count. For historical Shanghai and Shenzhen stocks, compare each symbol’s timestamps against its trading session. For a live window, inspect `expected`, `coverage` and `missing`.
+A duplicate minute can replace a missing one without changing the row count. For historical Shanghai and Shenzhen stocks, compare each symbol’s timestamps against its trading session. For a live window, inspect `expected`, `received` and `missing`.
 
 ![Equal counts with different timestamps](../figure/coverage.svg)
 

@@ -26,6 +26,10 @@ DataHub 提供 EIA 的报价，单位为美元/桶。每天北京时间 08:05 �
 
 XAU 与 XAG 的单位都是美元/金衡盎司。每 5 分钟取一次免密钥快照，按上游报价时间去重。错过的盘中报价无法用日线还原。
 
-先[注册 Gold API](https://gold-api.com/signup)，登录后在 Dashboard → API Keys 创建密钥。获取 UTC 日线 OHLC 时，在服务端设置 `GOLD_API_KEY` 并重启。两种金属与重试共用工作区每小时 10 次历史请求额度。多个工作区共用密钥时，各自计数，合计仍可能超限。`FINANCE_METALS_ENABLED=0` 会同时关闭两类采集。重试前先在 `market_catalog` 查看 `answer.metals_daily.enabled`。
+先[注册 Gold API](https://gold-api.com/signup)，登录后在 Dashboard → API Keys 创建密钥。获取 UTC 日线 OHLC 时，在服务端设置 `GOLD_API_KEY` 并重启。在 `market_catalog` 查看 `answer.metals_daily.enabled`，再确认实际下载结果。设置 `FINANCE_METALS_ENABLED=0` 可同时关闭两类采集。
+
+## 历史请求触发限流时
+
+黄金和白银在同一个工作区共享滚动 60 分钟上限。每次发出历史请求前先预留一次，网络失败和重试也会计数。启动补采时每个标的最多取 5 天。第 11 次会在本机返回 `gold_hourly_limit`，缺口留待后续补采。快照不占历史额度。其他工作区或应用共用同一个密钥时，请合并计算。计数保存在 `resource/market/.state/metals_daily/requests.json`。
 
 [覆盖与日期](klines.md) · [配置密钥](configuration.md)

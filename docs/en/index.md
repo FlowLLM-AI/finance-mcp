@@ -4,10 +4,16 @@
 
 A unified financial data infrastructure for AI agents.
 
-- [Find data](sources.md) Search 300 entries by instrument, provider or API name.
-- [Manage downloads](downloads.md) Schedule updates, inspect missing dates and resume work.
-- [Interpret the data](field-notes.md) Check revisions, time zones and coverage before analysis.
-- [Investigate anomalies](tushare/pitfalls.md) Check identifiers, volume, nulls and conflicts against real cases.
+New here? [Run your first query](quickstart.md). When `news_catalog` returns `answer.cls.history`, the service can list CLS. The first articles may still be downloading.
+
+- [Get started](quickstart.md) Install the service and read the first five saved articles.
+- [Data guides](sources.md) Find a feed or price series and check which dates it covers.
+- [Tushare](tushare/overview.md) Download a trading day and verify its rows before analysis.
+- [Downloads](downloads.md) Schedule a job or repair a missing interval.
+- [API reference](api.md) Run the same query through CLI, MCP, HTTP or Python.
+- [Developers](architecture.md) Trace a request or add a provider.
+
+Before a backtest, check [what was visible at the time](field-notes.md). If two sources disagree, [find a matching Tushare case](tushare/pitfalls.md).
 
 ## Choose a dataset
 

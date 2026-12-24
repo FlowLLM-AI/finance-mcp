@@ -4,6 +4,8 @@
 
 Check the session and instrument first, then missing rows and fields, then values. Examples use archive and historical endpoint checks from December 21–24, 2026. Sessions use the local exchange date. Schedules use Beijing time. Entitlements, request time and archive versions can change the results.
 
+For a quick comparison, start with [T01](#t01-daily-and-minute-symbols-disagree) for renamed symbols, [T06](#t06-all-slots-present-volume-still-differs) for volume mismatches, [T13](#t13-conflicting-values-under-one-key) for conflicting rows or [T35](#t35-a-shortened-daily-roster-can-hide-missing-minute-bars) for a short daily roster. Search the [data catalog](../sources.md) by case ID to find the affected APIs.
+
 | Symptom | Start here | Decision |
 | --- | --- | --- |
 | Missing or repeated symbol | [Instrument identity](#instrument-identity) | Verify the listing period and share class |

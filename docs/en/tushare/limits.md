@@ -8,6 +8,8 @@ Processes sharing the workspace and account share a request budget. The default 
 
 On mainland trading days from 09:20 to 15:10, pause unrelated scheduled traffic. The designated premarket and auction requests still run. First observation records local availability only.
 
+For a short result, check `pages` in the [catalog](catalog.md) and compare unique keys across pages. For a delayed scheduled run, check the [protected window](schedule.md) before changing `TUSHARE_RPM`. The 420 RPM rows below describe a dated experiment. The default remains 300.
+
 ## Proxy sample · 2026-12-20
 
 An isolated Sunday trial covered 54 entries, minute repairs, US financials, minute repairs again and a mixed evening batch. The 1,494 requests below plus seven snapshot comparisons returned no HTTP or business errors. US financials included 364 successful empty responses. Suspension events were sampled separately. This short test cannot establish sustained limits or opening performance.

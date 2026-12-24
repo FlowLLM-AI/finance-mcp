@@ -8,6 +8,7 @@ import Slugger from 'github-slugger'
 import { parse as parseToml } from 'smol-toml'
 import { codeBlock, repo } from './ui.mjs'
 import { enhance } from './tushare.mjs'
+import { navigation } from './navigation.mjs'
 import { renderPage } from './pages.mjs'
 
 process.chdir(fileURLToPath(new URL('../', import.meta.url)))
@@ -53,18 +54,8 @@ for (const lang of ['en', 'zh']) {
   const catalog = records(t)
   const folder = 'docs/' + lang + '/'
   const files = readdirSync(folder, { recursive: true }).filter(file => file.endsWith('.md')).sort()
-  const tabs = [
-    ['start', t('Docs', '文档'), ['index.md', 'quickstart.md', 'tools.md', 'api.md']],
-    ['guides', t('Data catalog', '数据目录'), ['sources.md', 'field-notes.md', 'news.md', 'calendars.md', 'klines.md', 'commodities.md',
-      ...['overview','pitfalls','catalog','schedule','stocks','etf','indices','hk','us-global','realtime','workspace','storage','limits']
-        .map(name => 'tushare/' + name + '.md')]],
-    ['reference', t('Downloads', '下载管理'), ['downloads.md', 'configuration.md', 'workspace.md', 'maintenance.md']],
-    ['skills', 'Agent Skill', ['agents.md']],
-    ['developers', t('Developers', '开发与贡献'), ['architecture.md', 'data.md', 'contributing.md', 'readme']],
-  ]
-
-  function add(key, url, file, tab, group) {
-    const page = { lang, t, catalog, key, url, file, tab, group, author, keywords, python, brand, root: '../'.repeat(url.split('/').length - 1) }
+  function add(key, url, file, tab, tabTitle, group) {
+    const page = { lang, t, catalog, key, url, file, tab, tabTitle, group, author, keywords, python, brand, root: '../'.repeat(url.split('/').length - 1) }
     if (file) {
       if (sources.has(file)) throw Error('Duplicate tab entry for ' + file)
       const content = read(file)
@@ -76,7 +67,8 @@ for (const lang of ['en', 'zh']) {
         page.body = page.tagline + '\n\n' +
           content.slice(content.indexOf('## ')).replace(/<img src="([^"]+)"[^>]+alt="([^"]+)">/g, '![$2]($1)')
       } else {
-        const [header, body] = content.split(/\n\s*\[(?:中文|简体中文|English)\]\([^)]+\)\s*\n/)
+        const [header, translation, body] = content.split(/\n\s*\[(?:中文|简体中文|English)\]\(([^)]+)\)\s*\n/)
+        page.translation = translation
         if (!body || !/^# .+$/.test(header)) throw Error('Check title and language link in ' + file)
         page.title = header.slice(2)
         page.body = body
@@ -88,15 +80,17 @@ for (const lang of ['en', 'zh']) {
     pages.push(page)
   }
   add('home', home, null, 'home', t('Home', '首页'))
-  for (const [tab, group, entries] of tabs) {
-    for (const key of entries) {
-      if (key === 'readme' || key === 'contributing.md') {
-        const stem = key === 'readme' ? 'README' : 'CONTRIBUTING'
-        add(key, home + stem.toLowerCase() + '/', stem + t('.md', '_ZH.md'), tab, group)
-        continue
+  for (const [tab, tabTitle, groups] of navigation(t)) {
+    for (const [group, keys] of groups) {
+      for (const key of keys) {
+        if (key === 'readme' || key === 'contributing.md') {
+          const stem = key === 'readme' ? 'README' : 'CONTRIBUTING'
+          add(key, home + stem.toLowerCase() + '/', stem + t('.md', '_ZH.md'), tab, tabTitle, group)
+        } else {
+          const url = key === 'index.md' ? folder : folder + key.slice(0, -3) + '/'
+          add(key, url, folder + key, tab, tabTitle, group)
+        }
       }
-      const url = key === 'index.md' ? folder : folder + key.slice(0, -3) + '/'
-      add(key, url, folder + key, tab, group)
     }
   }
   for (const key of files) if (!sources.has(folder + key)) throw Error('Missing navigation for ' + key)
@@ -217,6 +211,9 @@ for (const page of pages) {
   const peers = pages.filter(p => p.lang === page.lang)
   const other = pages.find(p => p.lang !== page.lang && p.key === page.key)
   if (!other || other.tab !== page.tab) throw Error('Missing translation for ' + page.file)
+  if (page.translation && join(dirname(page.file), page.translation) !== other.file) {
+    throw Error('Wrong translation link in ' + page.file)
+  }
   for (const { target, anchor } of page.anchors ?? []) {
     if (!target.toc.some(h => h.id === decodeURIComponent(anchor))) throw Error(`Missing ${target.file}#${anchor}`)
   }

@@ -16,7 +16,10 @@ Replace the dates with ones covered by your saved calendars.
 finance-mcp news_read source=nbs_calendar scheduled_day=2026-12-15
 finance-mcp news_read source=fomc_calendar scheduled_day=2026-12-09
 finance-mcp news_read source=nbs limit=5
+finance-mcp news_read source=fed limit=5
 ```
+
+The first two queries select planned events. The last two show recent announcements. Match the subject and publication date to the event. If it has fallen out of the latest five, [query the publication range](news.md).
 
 | Calendar | Date meaning | Where to verify |
 | --- | --- | --- |

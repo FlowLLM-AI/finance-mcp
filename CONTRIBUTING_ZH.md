@@ -94,6 +94,8 @@ pre-commit run --all-files
 
 根目录的 README 和贡献指南使用 `_ZH.md` 后缀标记中文版本。`docs/en/` 和 `docs/zh/` 下的指南路径一致，两版互相链接、示例保持同步。[站点构建脚本](website/build.mjs)直接读取这些文件，[官网首页](website/landing.mjs)还会从快速开始和四种接入方式两页提取示例。
 
+新增页面时，在[导航配置](website/navigation.mjs)中登记一次，并同步[标签和侧栏清单](website/README.md)。修改示意图时，编辑[生成脚本](website/figures/)并运行 `npm run figures --prefix website`。在手机宽度和明暗两种主题下检查生成的 SVG。
+
 准备好 Node.js 22 和 Python。构建后打开 `http://127.0.0.1:4178/`。修改后重新构建，无需提交 `website/dist/`。
 
 ```sh

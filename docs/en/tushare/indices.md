@@ -4,6 +4,10 @@
 
 If one index is missing, inspect `empty_codes` for that batch. Keep the configured universe intact and distinguish the daily close from month-end weights.
 
+## Choose the series for the question
+
+Use `index_daily` for the close and `index_weight` for weights as of a specific month end. For historical industry members, keep the classification version and select the membership interval containing the session ([T19](pitfalls.md#t19-index-directories-industry-versions-and-membership)).
+
 Maintain seven codes in [component configuration](../data.md). Keep polling `000906.SH` and record missing `index_dailybasic` results in `empty_codes`. Fetch full index histories and query weights for the most recent elapsed month-end session. Include both SW2014 and SW2021 and both historical and current constituents.
 
 Index estimates based on month-end weights can diverge after rebalancing, dividends, halts or weight drift. Compare with published index closes and store estimates separately.
@@ -18,8 +22,6 @@ Index estimates based on month-end weights can diverge after rebalancing, divide
 | 17 | [`index_member_all`](https://tushare.pro/document/2?doc_id=335) | SW constituents |
 | 18 | [`index_weight`](https://tushare.pro/document/2?doc_id=96) | Month-end weights |
 | 19 | [`sw_daily`](https://tushare.pro/document/2?doc_id=327) | SW prices |
-
-[Schedule](schedule.md) · [Storage](storage.md)
 
 ## Error when estimating returns from month-end weights
 
@@ -37,3 +39,5 @@ Replay results cover 14 sessions from December 1 through 18, 2026, using Novembe
 The replay omitted mid-month rebalancing, divisor adjustments and some corporate actions. Both CSI 300 codes shared the same weights. Use only weight revisions available before the decision. Closing errors cannot establish intraday accuracy.
 
 In the December 20, 2026 proxy check, all seven individual `idx_mins` calls returned 40203. One combined `rt_idx_min` request returned seven December 18 bars stamped 15:00 with a maximum difference of 0.0003 index points from the daily close. `rt_idx_k` returned all seven codes too. These post-close samples cannot establish live latency. No extra intraday index poll is scheduled.
+
+[Schedule](schedule.md) · [Storage](storage.md)

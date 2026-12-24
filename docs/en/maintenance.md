@@ -6,6 +6,8 @@ Before switching hosts, verify the remote disk and the service workspace. After 
 
 Manage a trusted Linux server from the root of your local checkout. Installation prepares the environment. Check storage before starting the service. It listens on the remote loopback address `127.0.0.1:8080` with all 19 schedules enabled. Startup contacts providers and may use account quota.
 
+For a first installation, follow steps 1–3. To check an existing deployment, start at [routine maintenance](#4-routine-maintenance). Documentation changes go through [GitHub Pages](../../website/README.md) and require no restart of the data service.
+
 ## 1. Connect to the server
 
 The local machine needs Bash, Git, tar, OpenSSH and access to the project's `origin/main`. The server needs Git, tar, Python 3.11+ and a package index or cache. The installer prefers uv and falls back to venv and pip.
@@ -84,6 +86,8 @@ ssh -N -L 127.0.0.1:18080:127.0.0.1:8080 deploy@finance-node
 ```
 
 Use `http://127.0.0.1:18080` and MCP path `/mcp`. Configure the client with the remote `FLOWLLM_TOKEN` through a secure channel. See [authentication and scheduling](configuration.md). Adjust the tunnel if the port changed.
+
+After reconnecting, repeat a read for a known date and compare its symbol, row count and revision with the values recorded before the change. If the result is unexpectedly empty, verify the mounted disk and [workspace path](workspace.md) before downloading again.
 
 ## 4. Routine maintenance
 

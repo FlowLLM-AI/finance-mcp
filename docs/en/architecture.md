@@ -6,6 +6,12 @@ Follow the data from an upstream response to a reproducible read. Decide first w
 
 [FinanceMcpApp](../../finance_mcp/app.py) assembles the FlowLLM application. After `finance-mcp start`, the remote CLI, HTTP and MCP share the server workspace. The SDK and `run …` run in process. All four interfaces use the same jobs and steps for input validation and data access.
 
+| If you need to change… | Start with… |
+| --- | --- |
+| Which jobs are visible or when they run | The [preset](../../finance_mcp/builtin/config/default.yaml) |
+| Who can query a source or which dates a caller may request | The [Step](../../finance_mcp/steps/) for that job |
+| How a provider response is parsed or a partition is published | The domain [component](../../finance_mcp/components/) |
+
 ## Who stores the data?
 
 ![Service and embedded storage](../figure/embedded.svg)

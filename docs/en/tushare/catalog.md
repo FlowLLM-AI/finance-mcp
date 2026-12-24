@@ -14,6 +14,8 @@ Of 55 dedicated datasets, 53 use 21 collection groups. Request `rt_k` and `rt_et
 
 `date` names the parameter filled from `day`. For example, `fina_indicator_vip` uses `ann_date`, while complete index histories have no automatic date filter. `endpoint` identifies the upstream API when its name differs from the catalog entry. `pages: true` enables automatic pagination. See [pagination and checks for all 25 datasets](limits.md).
 
+For example, search for `daily` to find the scheduled daily bars. For `rt_k`, call `tushare_realtime` directly. To find a stored response to a custom request, use the [returned partition key](workspace.md).
+
 ## Choosing among 231 general calls
 
 Each entry is counted once by its main request parameter. Check the allowed keys before calling. Publication times require separate observation.

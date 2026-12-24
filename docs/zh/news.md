@@ -13,11 +13,15 @@ finance-mcp news_read source=cls limit=5
 finance-mcp news_read source=nbs_calendar scheduled_day=2026-12-15
 ```
 
-![10:05 查询只看到 10:03 收到的版本](../figure/news-history.svg)
-
-10:00 发布的消息，10:03 首次收到，10:09 才收到修订。截止到 10:05 只能取第一版。预定发布时间看[日历](calendars.md)。
+| 我想做什么 | 传什么参数 | 谁记录进度 |
+| --- | --- | --- |
+| 预览或回测 | 省略两种进度参数，回测时加 `as_of` | 保持原进度 |
+| 连续订阅每次修订 | `consumer=desk` | 每次读完，服务推进这个读者的位置 |
+| 处理成功后再确认 | 从 `cursor=""` 开始 | 调用方处理成功后保存 `next_cursor` |
 
 ## 怎样核对修订和漏采
+
+![10:05 查询只看到 10:03 收到的版本](../figure/news-history.svg)
 
 [财联社快讯 2563592](https://www.cls.cn/detail/2563592) 的一次记录显示，14:18:26 发布，14:19:12 修改，间隔 46 秒。上游的修改时间不能证明本地何时收到新版。回测时用带时区的 `as_of`，再检查返回版本的 `received_at`。
 

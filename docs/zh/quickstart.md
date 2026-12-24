@@ -2,7 +2,7 @@
 
 [English](../en/quickstart.md)
 
-先确认能看到哪些来源，再读本地数据。即使工作区还是空的，第一次目录查询也能返回结果。
+在仓库根目录安装，启动本地服务，然后查询新闻目录。即使还没有下载到快讯，这条查询也能成功。
 
 在 Linux 或 macOS 上打开两个终端，使用同一个 Python 3.11+ 环境。**第一次只需运行每一步的第一个代码块。** 启动服务会联网采集并写入工作区。已配置的供应商账号会消耗额度。
 
@@ -14,6 +14,9 @@
 python -m pip install .
 ```
 
+<details>
+<summary>还没下载源码，或想使用虚拟环境？</summary>
+
 也可以按需选择下表中的一种安装方式。
 
 | 场景 | 安装命令 | 说明 |
@@ -24,6 +27,8 @@ python -m pip install .
 | 在仓库根目录安装副本 | `pip install .` | 修改源码后需要重新安装 |
 | 在仓库根目录安装开发环境 | `pip install -e '.[dev]'` | 同时安装测试、类型检查和格式化工具 |
 
+</details>
+
 ## 2. 在终端 A 启动服务，保持运行
 
 <!-- example start -->
@@ -33,6 +38,9 @@ finance-mcp start
 ```
 
 默认地址为 `http://127.0.0.1:8080`，下面的目录和快讯查询默认无需令牌。通过服务下载、获取实时报价或读取和校验 Tushare 分区需要[服务鉴权](configuration.md)。数据保存在启动目录下的 `.finance-mcp/resource/`。首次采集在后台运行。使用默认值时，直接跳到[第 3 步](#3-在终端-b-查询来源)。
+
+<details>
+<summary>可选设置 · 修改端口、鉴权或自动下载</summary>
 
 ### 换地址、工作区或令牌
 
@@ -116,6 +124,8 @@ service:
 
 </details>
 
+</details>
+
 ## 3. 在终端 B 查询来源
 
 <!-- example run -->
@@ -124,13 +134,18 @@ service:
 finance-mcp news_catalog
 ```
 
-查看 `answer.cls.history`。即使首批快讯还未写入，也能看到可访问的来源。然后读取本地快讯。
+默认权限下，先看 `success` 和 `answer.cls.history` 是否都为 `true`。后者表示财联社支持补采历史。要确认已保存了哪些快讯，再执行下面的命令。
 
 ```sh
 finance-mcp news_read source=cls limit=5
 ```
 
 最多读取 5 条已保存的快讯。首批数据写入前，`answer.items` 为 `[]`。省略 `consumer` 时，按发布时间从新到旧查看，不改变阅读进度。指定 `consumer` 时，从最早还有未读内容的日期开始，按文件行序读取，并为每个来源保存独立进度。
+
+连接失败时，核对终端 A 的监听端口和[终端 B 的服务地址](configuration.md)。调用成功但一直没有快讯时，查看[最近成功采集时间](news.md)。
+
+<details>
+<summary>按日期查询、记录阅读进度或导出 JSON</summary>
 
 只想查看定义时，可以在仓库根目录单独执行以下任一条命令。不会启动常驻服务或触发定时下载。
 
@@ -154,6 +169,8 @@ finance-mcp run tushare_catalog
 
 `limit` 是正整数。`days` 可取 1 到 3660，包含今天。`start` 和 `end` 必须成对提供，包含起始日、排除结束日，不能与 `days` 混用。`consumer` 长度为 1 到 128 个字符。详见[快讯排序与阅读进度](news.md)和[参数参考](tools.md)。
 
+</details>
+
 <details>
 <summary>查看新工作区的响应节选</summary>
 
@@ -168,6 +185,9 @@ finance-mcp run tushare_catalog
 ```
 
 </details>
+
+<details>
+<summary>用 CLI、HTTP、MCP 或 Python 读取同一批快讯</summary>
 
 ### 四种接入方式
 
@@ -227,6 +247,11 @@ asyncio.run(main())
 
 [接口参数与更多示例](api.md) · [启动参数与鉴权示例](configuration.md)
 
+</details>
+
+<details>
+<summary>手动下载并检查缺口（会联网）</summary>
+
 ### 下载新闻和行情
 
 在服务启动目录执行以下本地命令。远程下载需开启鉴权，并将命令中的 `run` 去掉。
@@ -252,6 +277,11 @@ finance-mcp market_read dataset=binance_daily symbol=BTCUSDT days=7
 finance-mcp market_coverage dataset=binance_1min symbol=BTCUSDT days=1
 ```
 
+</details>
+
+<details>
+<summary>为 Agent 生成 Skill</summary>
+
 ### 生成 Skill，接入 Agent
 
 保持服务运行，在终端 B 执行以下命令。将 `.finance-mcp/generated-skills/finance-mcp/` 目录放入 Agent 的技能目录，并为它配置 CLI 或 MCP 访问权限。
@@ -265,6 +295,8 @@ finance-mcp build_skill language=zh --output .finance-mcp/generated-skills/finan
 > 下载最新的财联社快讯，摘要最近 5 条，附上发布时间和原文链接。保留我的阅读进度。
 
 生成的指南列出当前身份可用的命令和对应的 MCP 工具。需要了解数据修订、阅读进度和跨日读取时，参阅[数据使用经验](field-notes.md)。保留阅读进度时应省略 `consumer`。
+
+</details>
 
 ### 查看状态与停止
 

@@ -24,6 +24,8 @@ finance-mcp run market_realtime dataset=binance_daily 'symbols=["BTCUSDT"]'
 
 ![北京时间一天跨两个 UTC 文件](../figure/utc-day.svg)
 
+以北京时间 12 月 19 日为例，取 UTC 12 月 18 日 16:00 起的 480 根和 19 日 16:00 前的 960 根。分别核对开盘时间是否唯一，缺哪一段就[补对应的 UTC 日](downloads.md)。
+
 ## 最新一分钟为什么看起来偏早？
 
 [币安 K 线](https://developers.binance.com/docs/binance-spot-api-docs/rest-api/market-data-endpoints)用 `open_time` 标记开盘时间。北京时间 15:57:30 查询时，15:57 这一根还没收盘，最新已收盘的一根标记为 15:56。计算落盘延迟时，用首次写入时间减去 `open_time + 1 分钟`。
@@ -39,13 +41,7 @@ finance-mcp run market_realtime dataset=binance_daily 'symbols=["BTCUSDT"]'
 
 ## 油价和金银
 
-08:05 和 20:05 更新 `wti_daily`，单位美元/桶。取 DataHub 的 EIA 库欣现货实际报价日。缺报价用 `no_observation` 表示，不能把休市当作价格为零。
-
-金银快照默认开启。设置 `FINANCE_METALS_ENABLED=0` 可同时停用快照和日线。`metals_spot` 按报价时间存 XAU、XAG 快照。`metals_daily` 还需要 `GOLD_API_KEY`，按 UTC 自然日取 OHLC，工作区每小时最多 10 次历史请求，重试也计数。
-
-[免费注册 Gold API](https://gold-api.com/signup)，登录后在 Dashboard → API Keys 创建密钥，设置到服务进程的 `GOLD_API_KEY` 环境变量后重新启动。也可以通过 [`.env` 文件](configuration.md) 配置密钥。用 `finance-mcp market_catalog` 查看 `metals_daily.enabled`，再查看实际下载结果。开启状态只能说明配置齐全。[免费历史和 OHLC 共用每小时 10 次请求](https://gold-api.com/faqs)。
-
-黄金和白银在同一个工作区共享滚动 60 分钟上限。每次发出历史请求前先预留一次，网络失败和重试也会计数。启动补采时每个标的最多取 5 天。第 11 次会在本机返回 `gold_hourly_limit`，缺口留待后续补采。快照不占历史额度。其他工作区或应用共用同一个密钥时，请合并计算。计数保存在 `resource/market/.state/metals_daily/requests.json`。
+WTI 按实际报价日记录。金银快照按报价时间保存，日线按 UTC 日保存。单位、密钥和重试额度见[原油、黄金与白银](commodities.md)。
 
 ## 存储和查询
 

@@ -16,7 +16,10 @@
 finance-mcp news_read source=nbs_calendar scheduled_day=2026-12-15
 finance-mcp news_read source=fomc_calendar scheduled_day=2026-12-09
 finance-mcp news_read source=nbs limit=5
+finance-mcp news_read source=fed limit=5
 ```
+
+前两条查预告，后两条查最近的实际公告。按主题和发布日期核对同一事件。如果公告已不在最近 5 条中，改用[发布日期区间查询](news.md)。
 
 | 来源 | 日期含义 | 去哪里核实 |
 | --- | --- | --- |

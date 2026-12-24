@@ -1,6 +1,16 @@
-# 让 Agent 调用 Finance MCP
+# Agent Skill 接入
 
 [English](../en/agents.md)
+
+给同一个 Agent 选一份指南即可。服务会在每次调用时检查权限。
+
+| 谁在使用 | 选哪一份 | 什么时候更新 |
+| --- | --- | --- |
+| 需要通用命令示例的 Agent | 下方的内置 Skill | 升级 Finance MCP 时 |
+| 只允许访问部分任务的 Agent | [按当前权限生成](#按当前权限生成-skill) | 角色或可见任务改变时 |
+| 本地部署维护者 | [在本地生成](#在本地生成指南) | 地址或默认参数改变时 |
+
+## 安装内置 Skill
 
 选择[中文版](../../finance_mcp/builtin/skills/finance-mcp_zh/SKILL.md)或[英文版](../../finance_mcp/builtin/skills/finance-mcp/SKILL.md)，只将所选文件保存到 Agent 技能目录下的 `finance-mcp/SKILL.md`，再重新加载技能。两份文件的技能名都是 `finance-mcp`，CLI 命令和 MCP 参数相同。快讯修订、跨日和覆盖率详见[数据使用经验](field-notes.md)。
 
