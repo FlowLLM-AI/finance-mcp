@@ -21,7 +21,7 @@ Hong Kong and US financial files keep the original `ts_code`. The delisted `0001
 
 ## Minute turnover types
 
-Python `Snapshot.table()` returns the selected `amount` column as `Float64` in CNY for historical, live and repair minutes for stocks and ETFs. Integers with absolute values above `2**53` raise an error to prevent precision loss. The original Parquet, revision and raw `tushare_read` view stay unchanged. When reading files directly, read each file separately, check the range and cast that column before stacking. See [T32](pitfalls.md).
+The writer stores `amount` in CNY as `Float64` for historical, live and repair minutes for stocks and ETFs. It rejects integers with absolute values above `2**53` before publication to avoid precision loss. `Snapshot.table()`, `tushare_read` and direct Parquet reads use the same stored values. See [T32](pitfalls.md).
 
 ## Offline duplicates
 
@@ -88,7 +88,7 @@ finance-mcp tushare_read dataset=fund_daily 'partition="20200225"' view=quality 
 - `daily_volume_short` and `daily_close_mismatch` can overlap. The `cutoff_evidence` field indicates a matching 14:48 or 14:49 boundary, a possible split within 14:49, or an unconfirmed cutoff. The earlier matching point takes precedence.
 - `reference_close` uses the 15:00 close. Divide one-minute volume by 100 for `reference_vol` in lots and turnover by 1,000 for `reference_amount` in thousands of CNY. Withhold turnover for interval differences above CNY 0.03, daily differences above CNY 0.10, an unconfirmed cutoff or minute turnover flags. These limits apply to this review only. Keep raw daily changes separate from reference prices.
 - `next_trade_date` identifies the confirming session. The latest input observation determines `reference_observed_at`. An earlier timezone-aware `reference_as_of` hides findings and references with `quality.withheld=true`. This view cannot reconstruct intraday availability.
-- To replay the 15-minute repair, check `interval_repair.previous_revision` first. Keep 09:30 separate and aggregate within each half day by interval end. Require matching volume across all five frequencies. Use native six-field bars confirmed by both shorter periods only for volume changes. A turnover-only change must not worsen either comparison. Skip securities with turnover warnings. Match the archived cell list to `cells_sha256`, verify old values, apply native values and verify the output digest and volume across all 9,690 bars. Retain the T33 insertion metadata.
+- To replay the 15-minute repair, check `repair.intervals.previous_revision` first. Keep 09:30 separate and aggregate within each half day by interval end. Require matching volume across all five frequencies. Use native six-field bars confirmed by both shorter periods only for volume changes. A turnover-only change must not worsen either comparison. Skip securities with turnover warnings. Match the archived cell list to `cells_sha256`, verify old values, apply native values and verify the output digest and volume across all 9,690 bars. Retain the T33 insertion metadata.
 
 ## Publication and recovery
 
@@ -108,6 +108,8 @@ During publication, `publishing.json` and `previous.parquet` hold recovery infor
 
 Find the preceding financial or historical minute revision by digest in `.state/<dataset>/<partition>/retained.parquet`. The financial schedule enumerates tickers only in the data directory.
 
+`revision` identifies the file content and `origin` records its source. A `repair` object holds evidence such as `previous_revision`, `commit`, `codes`, `reconciliation` and `intervals`. A source label alone never triggers repair archival.
+
 For a repaired partition with identical values and types, the collector preserves the file and its evidence and recomputes coverage. When the data or repair evidence changes, the previous file is archived at `repairs/<revision>.parquet` under the partition state directory. Each repair record is stored by metadata digest at `repairs/<revision>/<event>.json`. Multiple repairs can share the same file without overwriting earlier evidence. These records survive ordinary backup rotation.
 
 Historical minute retries reuse checkpoints across runs for the same date, frequency, symbol batch and dependency revisions. Retries revalidate timestamps and applicable volume totals, then fetch damaged batches again. If a daily partition or ETF roster changes before publication, the download fails and the previous minute partition stays in place. A successful publication clears partial batches for that date and frequency.
@@ -118,11 +120,11 @@ For the seven sessions in [case T21](pitfalls.md), 15-minute partitions also rep
 
 ## Downloading and reproducing historical minutes
 
-The downloader requests `stk_mins` for stocks and `etf_mins` for ETFs, using the actual symbol, Beijing time and separate `freq=1min`, `5min` and `15min` requests. For full sessions, `*_mins_1min` requests one-minute bars. A regular `*_mins` job requests both five- and fifteen-minute bars. For a single frequency, query the client in isolation. Archives can contain migrated rows and later corrections. The provider can also revise historical responses.
+The downloader requests `stk_mins` for stocks and `etf_mins` for ETFs, using the actual symbol, Beijing time and separate `freq=1min`, `5min` and `15min` requests. For full sessions, `*_mins_1min` requests one-minute bars. A regular `*_mins` job requests both five- and fifteen-minute bars. For a single frequency, query the client in isolation. The provider can revise historical responses.
 
 ### Replaying a transformation from its inputs
 
-1. **Keep the inputs.** Identify each bar by market, trading date, frequency, original symbol and interval end. Save the endpoint, parameters, fields, observation time, response and SHA-256. Retain the original Parquet and `info.json`, daily and ETF roster revisions, code commit and writer versions. For legacy files, state the earliest available source. A digest alone cannot recover the values.
+1. **Keep the inputs.** Identify each bar by market, trading date, frequency, original symbol and interval end. Save the endpoint, parameters, fields, observation time, response and SHA-256. Retain the original Parquet and `info.json`, daily and ETF roster revisions, code commit and writer versions. Record the earliest verifiable source. A digest alone cannot recover the values.
 2. **Rebuild the roster.** Report literal daily symbols separately from the [historical rules](../../../finance_mcp/components/tushare/quality/aliases.py). Start with Shanghai and Shenzhen stocks or the intersection of fund daily rows and the ETF list. Check effective dates, share classes and suffix variants. Request the symbol that actually traded. Preserve existing rows and list added and removed keys separately. A documented exception replaced displaced `601607.SH` rows with native `600849.SH` rows in specific partitions before 2010-03-05. Limit this to verified cases and avoid global renaming.
 3. **Compare intervals.** Require exactly 241, 49 and 17 unique timestamps per symbol. Keep 09:30 separate. Group by interval end starting at 09:31 and 13:01. Multiply daily lots by 100 for shares or units. Check daily totals, each five- and fifteen-minute interval, prices and turnover separately. A difference above both 50 units and 1% of daily volume is a screening signal only. Use shorter intervals as corroboration and retain native observations.
 4. **Replay field changes.** On a copy, restore roster additions before applying field corrections. [T21](pitfalls.md) changed only verified fifteen-minute `vol` values. Sort by `ts_code, trade_time` and export those columns plus Float64 `vol` with the Polars CSV defaults, including the header. Compare the SHA-256 of the UTF-8 bytes with the same projection of the original native fifteen-minute response. Both finer frequencies must agree interval by interval and match the daily total. Keep prices, turnover, zero-volume bars and other symbols unchanged. Never divide the whole series by 100.
@@ -132,14 +134,14 @@ For example, on 2015-06-17 the one- and five-minute records for `000001.SZ` both
 
 ### Replaying the native 15-minute revision of 2026-12-23
 
-- Find the backed-up file matching `previous_revision`. Repeat the original query and compare each value with the saved response by literal symbol and time. Report any upstream revisions separately and use the saved input for replay.
+- Find the backed-up file matching `repair.previous_revision`. Repeat the original query and compare each value with the saved response by literal symbol and time. Report any upstream revisions separately and use the saved input for replay.
 - Keep 09:30 separate. For each later interval, check the first open, maximum high, minimum low and last close across positive-volume subintervals. Use all subintervals if none traded. The 1-minute and 5-minute inputs must each reproduce native 15-minute prices, volume and turnover. Check daily OHLC, the 15:00 close, daily volume and [the T25 turnover criteria](pitfalls.md). Hold any case that loses a previously recorded trade.
 - Update only approved existing keys. Take `open, high, low, close, vol, amount` from the same native 15-minute response. Preserve row order, types and all other values. Use precision checks only for selection. Store the actual native amounts without rounding or balancing.
-- For this batch, compute `reconciliation.native_sha256` per partition. Include all 17 bars for each approved symbol as arrays of the literal code, timestamp string and six floating-point values in the order above. Sort by code and time and hash the bytes from Python's `json.dumps(rows, separators=(",", ":")).encode()` with SHA-256. Check `batch_sha256`, field counts and the output revision separately. Rerun coverage and report literal daily symbol differences separately.
+- For this batch, compute `repair.reconciliation.native_sha256` per partition. Include all 17 bars for each approved symbol as arrays of the literal code, timestamp string and six floating-point values in the order above. Sort by code and time and hash the bytes from Python's `json.dumps(rows, separators=(",", ":")).encode()` with SHA-256. Check `batch_sha256`, field counts and the output revision separately. Rerun coverage and report literal daily symbol differences separately.
 
 ### Replaying the 15:45 interval and closing corrections
 
-The full six-field comparison above applies to the earlier batches that day. For the 36 symbol-days in [T30 and T31](pitfalls.md), check each partition's `reconciliation.scope` and replay the saved cell list.
+The full six-field comparison above applies to the earlier batches that day. For the 36 symbol-days in [T30 and T31](pitfalls.md), check each partition's `repair.reconciliation.scope` and replay the saved cell list.
 
 | scope | Date | Permitted changes |
 | --- | --- | --- |

@@ -155,17 +155,33 @@ async def test_preexisting_short_daily_cannot_shrink_any_minute_frequency(app, m
     assert (await app.call("tushare_download", datasets=jobs, day=DAY)).success
 
 
+@pytest.mark.parametrize("origin", ["native", "legacy"])
+def test_origin_alone_does_not_archive_a_repair(tmp_path, origin):
+    store = Market(tmp_path)
+    frame = pd.DataFrame({"ts_code": CODES})
+    store.publish("stock_basic", "static", frame, origin=origin)
+    same = store.publish("stock_basic", "static", frame)
+    assert same["origin"] == origin
+    changed = store.publish("stock_basic", "static", frame.assign(name=CODES), full_refresh=True)
+    assert "origin" not in changed
+    assert not (store.state("stock_basic", "static") / "repairs").exists()
+    with pytest.raises(ValueError, match="repair record"):
+        store.publish("stock_basic", "static", frame, repair={})
+
+
 def test_repair_evidence_survives_reencoding_and_later_revisions(tmp_path):
     store = Market(tmp_path)
     name = "etf_mins_15min"
-    frame = bars("15min", CODES)
+    frame = bars("15min", CODES).astype({"amount": "float64"})
     evidence: dict = {
-        "interval_repair": {"rows": 1026},
         "origin": "native_review",
-        "reconciliation": {"matched": 2},
-        "repair_commit": "1234567",
-        "repaired_codes": CODES,
-        "previous_revision": "b" * 64,
+        "repair": {
+            "intervals": {"rows": 1026},
+            "reconciliation": {"matched": 2},
+            "commit": "1234567",
+            "codes": CODES,
+            "previous_revision": "b" * 64,
+        },
     }
     store.publish(name, DAY, frame, **evidence, missing=["stale"])
     path = store.file(name, DAY)
@@ -186,7 +202,7 @@ def test_repair_evidence_survives_reencoding_and_later_revisions(tmp_path):
     original = store.info(name, DAY)
     for price in (2, 3, 4):
         changed = store.publish(name, DAY, frame.assign(close=price, high=price), full_refresh=True)
-        assert "interval_repair" not in changed
+        assert "repair" not in changed
     (saved,) = (state / "repairs" / previous["revision"]).glob("*.json")
     assert json.loads(saved.read_text()) == original
     assert digest(store.resolve(name, DAY, previous["revision"])) == previous["revision"]
@@ -306,11 +322,12 @@ def test_repeated_repairs_share_bytes_but_keep_both_events(tmp_path):
         {"ts_code": CODES, "trade_date": DAY, "open": 1.0, "low": 1.0, "high": 2.0, "close": 1.0}
     )
     for commit in ("first", "second"):
-        store.publish("daily", DAY, frame, repair_commit=commit)
+        store.publish("daily", DAY, frame, repair={"commit": commit})
         store.publish("daily", DAY, frame.assign(close=2.0), full_refresh=True)
     folder = store.state("daily", DAY) / "repairs"
     assert len(list(folder.rglob("*.parquet"))) == 1
-    assert {json.loads(p.read_text())["repair_commit"] for p in folder.rglob("*.json")} == {"first", "second"}
+    commits = {json.loads(p.read_text())["repair"]["commit"] for p in folder.rglob("*.json")}
+    assert commits == {"first", "second"}
 
 
 @pytest.mark.parametrize("existing", [False, True])
@@ -351,12 +368,13 @@ def test_interrupted_publication_recovers_on_retry(tmp_path, monkeypatch, existi
 def test_repair_metadata_change_without_new_bytes(tmp_path):
     store = Market(tmp_path)
     frame = pd.DataFrame({"ts_code": CODES})
-    first = store.publish("stock_basic", "static", frame, repair_commit="first", repaired_codes=CODES)
-    second = store.publish("stock_basic", "static", frame, repair_commit="second")
+    repair = {"commit": "first", "codes": CODES}
+    first = store.publish("stock_basic", "static", frame, repair=repair)
+    second = store.publish("stock_basic", "static", frame, repair={"commit": "second"})
     assert second["revision"] == first["revision"]
-    assert "repaired_codes" not in second
+    assert second["repair"] == {"commit": "second"}
     (record,) = (store.state("stock_basic", "static") / "repairs" / first["revision"]).glob("*.json")
-    assert json.loads(record.read_text())["repair_commit"] == "first"
+    assert json.loads(record.read_text())["repair"]["commit"] == "first"
 
 
 @pytest.mark.parametrize("existing", [False, True])

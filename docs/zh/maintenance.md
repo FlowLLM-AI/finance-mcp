@@ -65,7 +65,7 @@ bash scripts/deploy/install.sh
 | `config.yaml` | 参考[配置模板](../../scripts/deploy/config.example.yaml)。`workspace.resource_dir` 相对于 `workspace.root`。使用 NAS 时先挂载并检查实际文件系统、权限和剩余空间，避免挂载丢失后写入本地盘。 |
 | `.env` | 参考[凭据模板](../../scripts/deploy/.env.example)。自动生成 `FLOWLLM_TOKEN`。金银日线需要 `GOLD_API_KEY`。Tushare 在远端配置 `TUSHARE_TOKEN`、可信的 `TUSHARE_BASE_URL` 和匹配额度的 `TUSHARE_RPM`。优先使用 HTTPS。 |
 
-本机的 Tushare 凭据不会自动复制。远端也使用每行一个 `KEY=value` 的格式。脚本不挂载 NAS，不迁移旧数据。先验证一个小分区的下载、覆盖和读取，并按[下载指南](tushare/overview.md)检查定时任务。
+本机的 Tushare 凭据不会自动复制。远端也使用每行一个 `KEY=value` 的格式。使用 NAS 时，启动前先确认挂载点。先验证一个小分区的下载、覆盖和读取，并按[下载指南](tushare/overview.md)检查定时任务。
 
 ## 3. 启动与验收
 

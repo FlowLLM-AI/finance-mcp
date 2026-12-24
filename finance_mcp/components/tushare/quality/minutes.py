@@ -108,7 +108,7 @@ def check_tail_revisions(store, exception):
 
 
 def minute_coverage(store, market, dataset, day, info):
-    """Recheck a full session against today's rules, including pre-migration files."""
+    """Check the published session against the current daily roster and trading grid."""
     import pandas as pd
 
     # A valid digest alone missed 184801.SZ in older ETF partitions. Neither

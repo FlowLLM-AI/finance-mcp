@@ -68,7 +68,7 @@ class TusharePro(BaseTushare):
             while True:
                 try:
                     frame = await self.query(
-                        spec.endpoint or name,
+                        spec.endpoint,
                         args,
                         spec.request_fields,
                         paginated=spec.paginated,
@@ -97,7 +97,7 @@ class TusharePro(BaseTushare):
         token = os.environ.get("TUSHARE_TOKEN")
         if not token:
             raise ValueError("TUSHARE_TOKEN is required")
-        url = os.getenv("TUSHARE_BASE_URL") or os.getenv("TUSHARE_URL") or "https://api.tushare.pro"
+        url = os.getenv("TUSHARE_BASE_URL") or "https://api.tushare.pro"
         interval = 60 / max(1, int(os.environ.get("TUSHARE_RPM", "300")))
         account = sha256(token.encode()).hexdigest()[:16]
 

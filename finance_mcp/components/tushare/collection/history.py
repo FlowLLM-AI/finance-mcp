@@ -85,7 +85,7 @@ class History:
     async def download(self, name, day, params):
         spec = API_REGISTRY.get(name)
         args = dict(params)
-        date = spec.date_param if spec else CATALOG[name].get("date")
+        date = CATALOG[name].get("date")
         if date:
             if str(args.get(date, day)) != day:
                 raise ValueError(f"{date} must match day")
@@ -123,7 +123,7 @@ class History:
         if (
             spec
             and spec.market.startswith("a_")
-            and (freq or spec.date_param == "trade_date")
+            and (freq or CATALOG[name].get("date") == "trade_date")
             and await asyncio.to_thread(store.info, "trade_cal")
             and not (await asyncio.to_thread(calendar, store))[day]
         ):

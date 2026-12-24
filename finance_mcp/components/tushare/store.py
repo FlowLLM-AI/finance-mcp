@@ -140,10 +140,12 @@ class Market:
             raise ValueError("Empty partition")
         path = self.file(dataset, day)
         state = self.state(dataset, day)
+        spec = API_REGISTRY.get(source(dataset))
+        if spec and spec.minute_bars and "amount" in frame:
+            frame = _minute_turnover(frame)
         data = frame.to_parquet(index=False, compression="zstd")
         revision = hashlib.sha256(data).hexdigest()
         now = datetime.now(SHANGHAI)
-        spec = API_REGISTRY.get(source(dataset))
         backups = spec.backups if spec else 6
         with lock_directory(state):
             old, previous = self._recover(path, state, backups)
@@ -326,27 +328,19 @@ class Market:
         return Snapshot(self.root, partitions)
 
 
-def minute_amount(dataset, frame):
-    """Keep minute snapshots stackable even when every turnover in a slot is integral."""
-    import polars as pl
+def _minute_turnover(frame):
+    """Store one physical type even when the entire window has zero turnover."""
+    from pandas.api.types import is_float_dtype, is_integer_dtype
 
-    if "amount" not in frame or source(dataset) not in {
-        "stk_mins",
-        "etf_mins",
-        "stk_mins_1min",
-        "etf_mins_1min",
-        "rt_min",
-        "rt_etf_min",
-        "rt_min_daily",
-        "rt_etf_min_daily",
-    }:
-        return frame
-    # The 14:59 files on 2026-12-23 used Int64 while the rest used Float64.
-    # Reject unsafe casts and leave the raw Parquet and its digest untouched.
     amount = frame["amount"]
-    if amount.dtype.is_integer() and ((amount.min() or 0) < -(2**53) or (amount.max() or 0) > 2**53):
-        raise ValueError("Minute amount exceeds exact Float64 integer range")
-    return frame.with_columns(pl.col("amount").cast(pl.Float64))
+    if amount.dtype == "float64":
+        return frame
+    if is_integer_dtype(amount.dtype):
+        if ((amount < -(2**53)) | (amount > 2**53)).any():
+            raise ValueError("Minute amount exceeds exact Float64 integer range")
+    elif not is_float_dtype(amount.dtype):
+        raise ValueError("Expected numeric minute amount")
+    return frame.assign(amount=amount.astype("float64"))
 
 
 class Snapshot(Market):
@@ -367,4 +361,4 @@ class Snapshot(Market):
         import polars as pl
 
         with self.pinned_path(dataset, day, self.partitions[dataset][str(day)]) as path:
-            return minute_amount(dataset, pl.read_parquet(path, columns=columns))
+            return pl.read_parquet(path, columns=columns)

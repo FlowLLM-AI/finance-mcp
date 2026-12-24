@@ -12,7 +12,7 @@
 
 `finance-mcp tushare_catalog` 返回当前身份可见的接口。`live` 决定使用实时或历史下载，`params` 列出允许的参数。VIP 调用和不同频率可能对应同一上游接口。
 
-`pages: true` 表示由下载组件自动翻页。详见 [25 项分页规则与校验](limits.md)。
+`date` 是下载器根据 `day` 自动填写的日期参数。例如 `fina_indicator_vip` 使用 `ann_date`，整表下载的指数无需自动填日期。`endpoint` 指定与逻辑名称不同的上游接口。`pages: true` 表示由下载组件自动翻页。详见 [25 项分页规则与校验](limits.md)。
 
 ## 231 项通用接口怎么选
 

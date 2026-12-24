@@ -67,7 +67,7 @@ async def download(client, spec, day, freq, target, details, *, guard):
                 "end_date": max(points),
             }
             part = await client.query(
-                spec.endpoint or spec.name,
+                spec.endpoint,
                 args,
                 spec.request_fields,
                 guard=guard,

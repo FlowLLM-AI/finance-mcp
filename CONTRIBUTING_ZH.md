@@ -34,7 +34,7 @@
 
 ## 开发一个新数据源
 
-在[行情目录](finance_mcp/components/market/catalog.json)或[新闻与日历目录](finance_mcp/components/news/catalog.json)中添加记录。采集代码和官网共用这两份定义。Tushare 继续维护独立的[接口定义](finance_mcp/components/tushare/catalog.yaml)和[说明表](docs/data/tushare.csv)。
+在[行情目录](finance_mcp/components/market/catalog.json)或[新闻与日历目录](finance_mcp/components/news/catalog.json)中添加记录。采集代码和官网共用这两份定义。Tushare 继续维护独立的[接口定义](finance_mcp/components/tushare/catalog.yaml)和[说明表](docs/data/tushare.csv)。在接口定义中修改请求信息后，运行 `npm run catalog --prefix website` 更新说明表中的六个派生列。
 
 在[默认配置](finance_mcp/builtin/config/default.yaml)的 `components.news` 或 `components.market` 中用目录里的名称绑定后端。已有协议可以直接复用，例如 `fed: {backend: rss}`。新协议在 `providers/` 中实现独立取数函数，在 `backends/` 中继承 `BaseNews` 或 `BaseMarket`，用 `@register` 注册并从 `backends/__init__.py` 导出。
 

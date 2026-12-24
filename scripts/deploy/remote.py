@@ -40,7 +40,6 @@ def environment():
         "GOLD_API_KEY",
         "FINANCE_METALS_ENABLED",
         "TUSHARE_TOKEN",
-        "TUSHARE_URL",
         "TUSHARE_BASE_URL",
         "TUSHARE_RPM",
     ):

@@ -65,7 +65,7 @@ Maintain two private files on the server. Use mode `600`. Installation creates m
 | `config.yaml` | See the [configuration template](../../scripts/deploy/config.example.yaml). The service resolves `workspace.resource_dir` relative to `workspace.root`. For NAS storage, mount it first and verify the backing filesystem, permissions and free space to avoid writing to local disk after a mount failure. |
 | `.env` | See the [credentials template](../../scripts/deploy/.env.example). Installation generates `FLOWLLM_TOKEN`. Before downloading, set `TUSHARE_TOKEN`, a trusted `TUSHARE_BASE_URL` and a `TUSHARE_RPM` within your quota on the server. Prefer HTTPS. |
 
-Daily metals require `GOLD_API_KEY` on the server. Local Tushare credentials stay local. Use one literal `KEY=value` per line on the server too. Manage mounts and data migration separately. Test a small partition with download, coverage and read jobs and review schedules in the [download guide](tushare/overview.md).
+Daily metals require `GOLD_API_KEY` on the server. Local Tushare credentials stay local. Use one literal `KEY=value` per line on the server too. If using NAS, verify the mount before startup. Test a small partition with download, coverage and read jobs and review schedules in the [download guide](tushare/overview.md).
 
 ## 3. Start and verify
 

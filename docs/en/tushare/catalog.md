@@ -12,7 +12,7 @@ Of 55 dedicated datasets, 53 use 21 collection groups. Request `rt_k` and `rt_et
 
 `finance-mcp tushare_catalog` lists entries visible to the caller. The `live` flag selects the job and `params` lists accepted keys. VIP and frequency variants may share an upstream API.
 
-`pages: true` enables automatic pagination. See [pagination and checks for all 25 datasets](limits.md).
+`date` names the parameter filled from `day`. For example, `fina_indicator_vip` uses `ann_date`, while complete index histories have no automatic date filter. `endpoint` identifies the upstream API when its name differs from the catalog entry. `pages: true` enables automatic pagination. See [pagination and checks for all 25 datasets](limits.md).
 
 ## Choosing among 231 general calls
 

@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { parse } from 'csv-parse/sync'
 import { parse as yaml } from 'yaml'
 import { escape, icon } from './ui.mjs'
@@ -7,7 +7,17 @@ import { schedule, track, timeLabel, clock, marketForGroup } from './assets/time
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8')
 const catalog = yaml(read('finance_mcp/components/tushare/catalog.yaml'))
 const preset = yaml(read('finance_mcp/builtin/config/tushare.yaml'), {merge: true})
-const rows = parse(read('docs/data/tushare.csv'), {from_line: 2})
+const csvPath = new URL('../docs/data/tushare.csv', import.meta.url)
+const [header, ...rows] = parse(readFileSync(csvPath, 'utf8'))
+const refresh = process.argv.includes('--refresh-catalog')
+
+// Keep editorial columns in the CSV. Derive all request metadata from the package.
+function requestColumns(name, api) {
+  return [
+    api.endpoint ?? name, api.live ? '是' : '否', api.date ?? '', api.pages ? '是' : '否',
+    api.params.join(' '), api.docs.map(id => `https://tushare.pro/document/2?doc_id=${id}`).join(' '),
+  ]
+}
 export const groups = schedule()
 const jobs = Object.values(preset.schedules).filter(timer => timer.enabled !== false)
 const steps = jobs.flatMap(timer => preset.jobs[timer.job].steps.map(step => step.settings))
@@ -15,19 +25,29 @@ const scheduled = new Set(steps.flatMap(step => step.batch?.datasets ?? []))
 const realtime = new Set(steps.filter(step => step.market).map(step => step.market))
 if (jobs.length !== 13 || jobs.some(timer => timer.timezone !== "Asia/Shanghai")) throw Error('Check Tushare default schedules')
 export const entries = rows.map(row => {
-  const [id, name, , , , , group, , market, path, purpose, endpoint, live, , , params, , category] = row
+  const [id, name, , , , , group, , market, path, purpose] = row
   const api = catalog[name]
   const automatic = id && name !== 'rt_k' && name !== 'rt_etf_k'
-  if (!api || !/^[a-zA-Z0-9_]+$/.test(name) || api.live !== (live === '是') || api.params.join(' ') !== params ||
+  if (!api || row.length !== 18 || !/^[a-zA-Z0-9_]+$/.test(name) ||
       (automatic && !(api.live ? realtime.has(market) : scheduled.has(name))) ||
       (automatic ? !groups.some(([key]) => key === group) : group)) {
     throw Error('Tushare documentation mismatch for ' + name)
   }
-  return {id, name, group, market, path, endpoint, api, purpose, category}
+  const columns = requestColumns(name, api)
+  if (!refresh && columns.some((value, i) => row[11 + i] !== value)) {
+    throw Error(`Stale Tushare metadata for ${name}. Run npm run catalog --prefix website`)
+  }
+  row.splice(11, columns.length, ...columns)
+  return {id, name, group, market, path, endpoint:columns[0], api, purpose, category:row[17]}
 })
 if (entries.length !== Object.keys(catalog).length || new Set(entries.map(e=>e.name)).size !== entries.length ||
     entries.filter(e=>e.id).length !== 55 || new Set(entries.map(e=>e.group).filter(Boolean)).size !== groups.length) {
   throw Error('Check Tushare API names and groups')
+}
+
+if (refresh) {
+  const quote = value => /[",\r\n]/.test(value) ? '"' + value.replaceAll('"','""') + '"' : value
+  writeFileSync(csvPath, [header, ...rows].map(row => row.map(quote).join(',')).join('\n') + '\n')
 }
 
 function controls(t, inputs) {

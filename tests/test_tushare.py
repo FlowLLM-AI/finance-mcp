@@ -196,6 +196,22 @@ async def test_namechange_limits_growth_and_preserves_filters(client, monkeypatc
     ]
 
 
+async def test_catalog_matches_request_dates_and_endpoints(app, client, monkeypatch):
+    catalog = (await app.call("tushare_catalog")).answer
+    provider = AsyncMock(return_value=pd.DataFrame())
+    monkeypatch.setattr(client, "query", provider)
+    for name in ("index_daily", "index_dailybasic", "index_global"):
+        assert "date" not in catalog[name]
+        await app.call("tushare_download", datasets=[name], day=DAY)
+        assert "trade_date" not in provider.call_args.args[1]
+    assert catalog["fina_indicator_vip"]["date"] == "ann_date"
+    await app.call("tushare_download", datasets=["fina_indicator_vip"], day=DAY)
+    provider.assert_awaited()
+    assert provider.call_args.args[1] == {"ann_date": DAY}
+    assert catalog["etf_auction"]["endpoint"] == "stk_auction"
+    assert catalog["stk_mins_1min"]["endpoint"] == "stk_mins"
+
+
 def test_catalog_and_csv_agree_on_automatic_pagination():
     with (Path(__file__).parents[1] / "docs/data/tushare.csv").open(encoding="utf-8") as stream:
         listed = {row["API"] for row in csv.DictReader(stream) if row["当前自动分页"] == "是"}
@@ -1067,9 +1083,10 @@ async def test_all_catalog_routes(app, client, monkeypatch):
     for name, meta in CATALOG.items():
         spec = API_REGISTRY.get(name)
         assert meta["params"]
+        assert not meta.get("date") or meta["date"] in meta["params"]
         assert "token" not in meta["params"]
         if spec:
-            assert not spec.date_param or spec.date_param in meta["params"]
+            assert (spec.mode == "realtime") == meta["live"]
             continue
         job = "tushare_realtime" if meta["live"] else "tushare_download"
         response = await app.call(job, datasets=[name])
@@ -1341,7 +1358,7 @@ def test_schedule_uses_local_sessions_and_month_end(tmp_path):
     store = Market(tmp_path)
     dates = pd.date_range("2024-01-01", "2024-02-29")
     frame = pd.DataFrame(
-        {"cal_date": dates.strftime("%Y%m%d"), "is_open": (dates.day_of_week < 5).astype(int)}
+        {"cal_date": dates.strftime("%Y%m%d"), "is_open": [int(d.weekday() < 5) for d in dates]}
     )
     for name in ("trade_cal", "hk_tradecal", "us_tradecal"):
         store.publish(name, "static", frame)

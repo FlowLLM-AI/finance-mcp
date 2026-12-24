@@ -6,10 +6,6 @@ from numbers import Real
 
 from ..api import ApiSpec
 
-REPAIR_FIELDS = frozenset(
-    {"origin", "previous_revision", "repair_commit", "repaired_codes", "reconciliation", "interval_repair"}
-)
-
 
 def validate_values(frame, spec: ApiSpec):
     """Allow isolated gaps, but never accept a whole column of unusable values."""
@@ -25,7 +21,9 @@ def review_revision(path, frame, spec, day, previous, revision, details, *, full
     import pandas as pd
 
     old = previous.get("revision")
-    evidence = {key: previous[key] for key in REPAIR_FIELDS.intersection(previous)}
+    repair = previous.get("repair")
+    if "repair" in details and (not isinstance(details["repair"], dict) or not details["repair"]):
+        raise ValueError("Expected a nonempty repair record")
     if full_refresh and spec:
         if old and old != revision and spec.preserve_keys:
             verify_replacement(path, frame, spec, details)
@@ -33,26 +31,24 @@ def review_revision(path, frame, spec, day, previous, revision, details, *, full
             validate_values(frame, spec)
         # A different Parquet encoder can reproduce the same repaired table.
         if (
-            evidence
+            repair
             and old != revision
             and pd.read_parquet(path).reset_index(drop=True).equals(frame.reset_index(drop=True))
         ):
             revision = old
 
     if revision == old:
-        incoming = {key: details[key] for key in REPAIR_FIELDS.intersection(details)}
-        if not incoming:
-            details.update(evidence)
-        if "refresh" in previous:
-            details.setdefault("refresh", previous["refresh"])
-        return old, bool(evidence and incoming and incoming != evidence)
+        for key in ("origin", "repair", "refresh"):
+            if key in previous:
+                details.setdefault(key, previous[key])
+        return old, bool(repair and details["repair"] != repair)
 
     if old and spec and (review := spec.review_for(day)):
         refresh = compare_quotes(path, frame, list(spec.sort_fields), old)
         if full_refresh and review == "prices" and refresh["removed_keys"] > refresh["added_keys"]:
             raise ValueError(f"Fewer previously published quote keys in {spec.name}")
         details["refresh"] = refresh
-    return revision, bool(evidence)
+    return revision, bool(repair)
 
 
 def verify_replacement(path, frame, spec: ApiSpec, details):

@@ -11,7 +11,7 @@ from finance_mcp.components.tushare.audit.reports import finish_run, save_report
 from finance_mcp.components.tushare.audit.runner import audit_day, run
 from finance_mcp.components.tushare.quality.intraday import daily_units
 from finance_mcp.components.tushare.quality.minutes import grid, slots
-from finance_mcp.components.tushare.store import Market, digest, minute_amount
+from finance_mcp.components.tushare.store import Market, digest
 from finance_mcp.utils.dates import SHANGHAI
 from finance_mcp.utils.files import atomic, read
 
@@ -23,7 +23,7 @@ def store(tmp_path):
     return Market(tmp_path / "data")
 
 
-def test_minute_amount_stack_preserves_source_and_projection(store):
+def test_minute_amount_published_as_float_and_projection_preserved(store):
     names = ["rt_min_1459", "rt_min_1500"]
     for name, amount in zip(names, (1, 1.25), strict=True):
         store.publish(name, DAY, pd.DataFrame({"ts_code": ["A"], "amount": [amount]}))
@@ -34,13 +34,15 @@ def test_minute_amount_stack_preserves_source_and_projection(store):
     assert bars["amount"].dtype == pl.Float64
     assert bars["amount"].to_list() == [1.0, 1.25]
     assert snap.table(names[0], DAY, columns=["ts_code"]).columns == ["ts_code"]
-    assert pl.read_parquet(path)["amount"].dtype == pl.Int64
+    assert pl.read_parquet(path)["amount"].dtype == pl.Float64
     assert digest(path) == revision
-    original = pl.DataFrame({"amount": [2**53 + 1]})
-    assert minute_amount("daily", original) is original
+    original = pd.DataFrame({"amount": [2**53 + 1]})
+    store.publish("daily", DAY, original)
+    assert pl.read_parquet(store.file("daily", DAY))["amount"].item() == 2**53 + 1
     for name in ["rt_etf_min_daily_1505", "stk_mins_1min", "etf_mins_15min"]:
         with pytest.raises(ValueError, match="exact Float64"):
-            minute_amount(name, original)
+            store.publish(name, DAY, original)
+        assert store.info(name, DAY) is None
 
 
 def test_large_daily_lots_convert_to_exact_shares():
@@ -152,8 +154,7 @@ def test_live_feed_wins_over_repair_and_missing_slot_is_detected(store):
     live_minutes(store, DAY, "rt_min", report)
     assert report["issues"] == []
     assert report["partitions"]["rt_min"]["amount_types"] == {
-        "Int64": ["rt_min_0930"],
-        "Float64": ["rt_min_daily_1505"],
+        "Float64": ["rt_min_0930", "rt_min_daily_1505"],
     }
     store.publish("rt_min_daily_1505", DAY, bars.iloc[:-1])
     live_minutes(store, DAY, "rt_min", report)
@@ -215,7 +216,7 @@ def test_us_friday_checked_on_saturday_even_when_china_is_closed(store, tmp_path
     store.publish(
         "us_tradecal",
         "static",
-        pd.DataFrame({"cal_date": days.strftime("%Y%m%d"), "is_open": (days.day_of_week < 5).astype(int)}),
+        pd.DataFrame({"cal_date": days.strftime("%Y%m%d"), "is_open": [int(d.weekday() < 5) for d in days]}),
     )
     output = tmp_path / "reports"
     res = run(store, output, now, full=True)

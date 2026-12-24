@@ -34,7 +34,7 @@ Document the source, access and redistribution rights, coverage, field definitio
 
 ## Develop a new source
 
-Add an entry to the [market catalog](finance_mcp/components/market/catalog.json) or the [news and calendar catalog](finance_mcp/components/news/catalog.json). The package and website share these files. Tushare uses its own [catalog](finance_mcp/components/tushare/catalog.yaml) and [documentation table](docs/data/tushare.csv).
+Add an entry to the [market catalog](finance_mcp/components/market/catalog.json) or the [news and calendar catalog](finance_mcp/components/news/catalog.json). The package and website share these files. Tushare uses its own [catalog](finance_mcp/components/tushare/catalog.yaml) and [documentation table](docs/data/tushare.csv). Edit request metadata in the catalog and run `npm run catalog --prefix website` to refresh the six derived columns in the table.
 
 Bind the catalog name under `components.news` or `components.market` in the [defaults](finance_mcp/builtin/config/default.yaml). Reuse an existing backend where possible, such as `fed: {backend: rss}`. For a new protocol, implement standalone access in `providers/`, subclass `BaseNews` or `BaseMarket` in `backends/`, apply `@register` and export the implementation from `backends/__init__.py`.
 
