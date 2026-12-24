@@ -81,6 +81,18 @@ For `184801.SZ` on 2020-02-25 the daily record shows 27,000 units, CNY 2,479,257
 
 **Replay** Keep the original daily record. Only apply 28,100 units to this symbol and date when the daily prices, volume, turnover and next previous close match. Each archived frequency must pass its exact grid and both 14:45 and 15:00 cumulative volume, turnover and close checks. Inspect both daily revisions and the difference in `volume_exception`. Changed daily evidence restores ordinary validation. Reject inconsistent minute evidence and retain the audit warning. Preserve the final 15 minutes.
 
+### T34 Fund daily data can end before the final interval
+
+`fund_daily` · `etf_mins` · `etf_mins_1min`
+
+On 2020-02-25, 201 of 570 funds had lower daily volume than their minute totals. All were Shenzhen funds, including T33. Five more had equal volumes and different closes. Of these 206 funds, 164 had different closing prices. Checks on adjacent fund sessions and same-day Shanghai and Shenzhen stocks did not reproduce the volume discrepancy.
+
+**Timing** For 125 funds the daily volume, close and turnover matched cumulative figures at 14:48. Another 35 matched at 14:49. Allow CNY 1 for the daily turnover comparison. Several timestamps may match during inactive intervals. For 43 others the volume fell between those points and the turnover on each side of the split was consistent with the bar’s price range. Three failed this turnover check. The evidence suggests an intraday snapshot but cannot establish the provider’s exact cutoff.
+
+**Use** Separate reference close and volume fields require matching 1-, 5- and 15-minute interval volumes, equal closing prices and a match to the first subsequent previous close. Four further funds had minute turnover warnings. Turnover references stay null for all seven. Daily changes and percentage changes can also lag revisions. Check the [fund review view](storage.md) and preserve original fields. Later evidence is for retrospective checks only.
+
+**Interval repair** Exact comparisons found 421 volume discrepancies in the old 15-minute partition. Routine thresholds flagged only 104 of those bars. After checking native 1-, 5-, 15-, 30- and 60-minute records, the repair changed 1,026 corroborated bars for 133 funds. Original 1-minute, 5-minute and daily records stayed unchanged. See the [replay steps](storage.md).
+
 ### T07 Daily data without usable minutes
 
 `fund_daily` · `etf_mins_1min` · `stk_mins_1min`

@@ -11,6 +11,7 @@ from unittest.mock import AsyncMock
 
 import pandas as pd
 import pytest
+from flowllm.core import Caller
 from flowllm.services import Access
 
 from finance_mcp import FinanceMcpApp, Market
@@ -2474,3 +2475,97 @@ def test_publication_deadlines_follow_the_local_calendar(tmp_path):
     assert retry(store, "us_daily", "us_close", "20261218", saturday) == saturday.replace(hour=10)
     assert retry(store, "us_daily", "us_close", "20261218", saturday.replace(hour=11)) is None
     assert retry(store, "us_daily", "us_close", "20261216", now) is None
+
+
+async def test_fund_tail_references_preserve_sources_and_require_confirmation(app, client):
+    name, day, code = "fund_daily", "20200225", "159001.SZ"
+    st = client.store
+
+    def daily(date, pre=10.0):
+        return pd.DataFrame(
+            {
+                "ts_code": [code],
+                "trade_date": date,
+                "vol": 229.0,
+                "amount": 229.0,
+                "pre_close": pre,
+                "close": 10.0,
+            }
+        )
+
+    version = st.publish(name, day, daily(day))["revision"]
+    for later in ("20200226", "20200227", "20200228"):
+        st.publish(name, later, daily(later))
+    for step in (1, 5, 15):
+        freq = f"{step}min"
+        times = sorted(grid(day, freq))
+        bars = pd.DataFrame(
+            {
+                "ts_code": code,
+                "trade_time": times,
+                "freq": freq,
+                "open": 10.0,
+                "low": 10.0,
+                "high": 10.0,
+                "close": 10.0,
+                "vol": [100] + [step * 100] * (len(times) - 1),
+            }
+        )
+        bars["amount"] = bars.vol * 10.0
+        st.publish("etf_mins_" + freq, day, bars.iloc[::-1])
+    args = {"dataset": name, "partition": day, "view": "quality"}
+
+    async def read(**kwargs):
+        result = await app.call("tushare_read", **args, **kwargs)
+        assert result.success, result.metadata
+        return result.answer["rows"][0]
+
+    for job in ("tushare_read", "tushare_coverage"):
+        for granted in ("etf_mins", "etf_mins_1min"):
+            caller = Caller("reader", {job: {"targets": [name, granted]}})
+            assert not (await app.job_manager.call(job, args, caller)).success
+    row = await read()
+    assert row["quality_flags"] == ["daily_volume_short"]
+    assert row["cutoff_evidence"] == "through_1448"
+    assert row["vol"] == 229
+    assert row["reference_vol"] == 241
+    assert row["reference_amount"] == 241
+    assert row["reference_close"] == 10
+    assert row["next_trade_date"] == "20200226"
+    assert not (await app.call("tushare_coverage", **args)).answer["complete"]
+    assert (await app.call("tushare_coverage", dataset=name, partition=day)).answer["complete"]
+    assert (
+        "reference_close"
+        not in (await app.call("tushare_read", dataset=name, partition=day)).answer["rows"][0]
+    )
+    assert st.info(name, day)["revision"] == version
+    assert not (await app.call("tushare_read", dataset=name, partition="20200226", view="quality")).success
+    early = await read(reference_as_of="2020-02-25T15:00:00+08:00")
+    assert early["reference_close"] is None
+    assert early["cutoff_evidence"] is None
+    coverage = await app.call("tushare_coverage", **args, reference_as_of="2020-02-25T15:00:00+08:00")
+    assert coverage.answer["partition"]["quality"]["withheld"]
+    assert not coverage.answer["complete"]
+    assert (await read(reference_as_of=row["reference_observed_at"]))["reference_close"] == 10.0
+    st.publish(name, day, daily(day).assign(vol=241.0, amount=241.0, close=9.9))
+    same_volume = await read()
+    assert same_volume["quality_flags"] == ["daily_close_mismatch", "unconfirmed_amount"]
+    assert same_volume["reference_amount"] is None
+    assert same_volume["reference_close"] == 10.0
+    st.publish(name, day, daily(day))
+    st.publish(name, "20200226", daily("20200226", 9.0))
+    assert (await read())["reference_close"] is None
+    st.publish(name, "20200226", daily("20200226").assign(ts_code="B.SZ"))
+    assert (await read())["next_trade_date"] == "20200227"
+    st.publish(name, day, daily(day).assign(vol=229.5, amount=229.5))
+    assert (await read())["cutoff_evidence"] == "within_1449"
+    st.publish(name, day, daily(day).assign(vol=229.5, amount=291.0))
+    uncertain = await read()
+    assert uncertain["reference_amount"] is None
+    assert uncertain["reference_close"] == 10
+    shifted = bars.copy()
+    shifted.loc[[1, 2], "vol"] = [1400, 1600]
+    st.publish("etf_mins_15min", day, shifted)
+    assert (await read())["reference_vol"] is None
+    st.publish("etf_mins_15min", day, bars.iloc[1:])
+    assert not (await app.call("tushare_coverage", **args)).answer["complete"]

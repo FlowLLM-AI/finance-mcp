@@ -76,6 +76,20 @@ finance-mcp tushare_read dataset=us_daily 'partition="20261221"' view=quality 'c
 
 When the full partition changes for these datasets or `us_adjfactor`, `partition.refresh` records the previous revision, keys added and removed, new and resolved conflicts, revisions to unique keys and counts by field. Each category lists up to 20 sample keys. A disappearing conflict counts as removed, never resolved. Identical refreshes retain the last change summary. Check the download's `changed` flag to identify a new change. Initial publications and older archives without comparisons have no summary.
 
+## Fund closing check for 2020-02-25
+
+For [case T34](pitfalls.md), the full `fund_daily` partition supports `view=quality` for the reviewed date only. It requires access to the daily feed, `etf_mins` and `etf_mins_1min`. It checks all three archived frequencies by original symbol and uses the first same-symbol previous close from February 26–28. Raw data and default reads stay unchanged. A flagged quality view retains incomplete coverage. See `quality.sources` for source revisions.
+
+```sh
+finance-mcp tushare_coverage dataset=fund_daily 'partition="20200225"' view=quality
+finance-mcp tushare_read dataset=fund_daily 'partition="20200225"' view=quality limit=1000 'columns=["ts_code","quality_flags","close","reference_close","reference_vol","reference_amount","reference_observed_at"]'
+```
+
+- `daily_volume_short` and `daily_close_mismatch` can overlap. The `cutoff_evidence` field indicates a matching 14:48 or 14:49 boundary, a possible split within 14:49, or an unconfirmed cutoff. The earlier matching point takes precedence.
+- `reference_close` uses the 15:00 close. Divide one-minute volume by 100 for `reference_vol` in lots and turnover by 1,000 for `reference_amount` in thousands of CNY. Withhold turnover for interval differences above CNY 0.03, daily differences above CNY 0.10, an unconfirmed cutoff or minute turnover flags. These limits apply to this review only. Keep raw daily changes separate from reference prices.
+- `next_trade_date` identifies the confirming session. The latest input observation determines `reference_observed_at`. An earlier timezone-aware `reference_as_of` hides findings and references with `quality.withheld=true`. This view cannot reconstruct intraday availability.
+- To replay the 15-minute repair, check `interval_repair.previous_revision` first. Keep 09:30 separate and aggregate within each half day by interval end. Require matching volume across all five frequencies. Use native six-field bars confirmed by both shorter periods only for volume changes. A turnover-only change must not worsen either comparison. Skip securities with turnover warnings. Match the archived cell list to `cells_sha256`, verify old values, apply native values and verify the output digest and volume across all 9,690 bars. Retain the T33 insertion metadata.
+
 ## Publication and recovery
 
 Validated files are replaced atomically. Unchanged data creates no revision. Empty results leave good data intact. Use the returned partition for custom queries. Import snapshots with `from finance_mcp import Market, Snapshot`. Pins expire with retained files. Archive copies for long-term reproduction.

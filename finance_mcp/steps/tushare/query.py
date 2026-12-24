@@ -5,12 +5,14 @@ import json
 
 from flowllm import BaseStep, FlowError, register
 
+from ...components.tushare.aliases import TAIL_DAY
 from ...components.tushare.api import API_REGISTRY, CATALOG
 from ...components.tushare.live import live_view
 from ...components.tushare.quality import PREMARKET_INPUTS, inspect_partition, supports_quality
 from ...components.tushare.store import source
 from ...components.tushare.views import AUCTIONS, US_TABLES, classified, consensus, unambiguous
 from .base import MarketStep, Query, Selection
+from .funds import fund_close
 from .minutes import minute_coverage
 from .realtime import SLOTS
 
@@ -31,9 +33,16 @@ class PartitionStep(MarketStep):
         api = source(req.dataset)
         self.check(ctx, api)
         store = self.tushare.store
+        if req.view == "quality" and api == "fund_daily" and req.partition == TAIL_DAY:
+            self.check(ctx, "etf_mins")
+            self.check(ctx, "etf_mins_1min")
+            return await asyncio.to_thread(fund_close, store, req.reference_as_of)
         supported = supports_quality(req.dataset, req.partition)
         if req.reference_as_of is not None and (req.view != "quality" or api != "stk_premarket"):
-            raise FlowError("invalid_request", "Use reference_as_of with the premarket quality view")
+            raise FlowError(
+                "invalid_request",
+                "Use reference_as_of with the stk_premarket or reviewed fund_daily quality view",
+            )
         if req.view == "quality" and not supported:
             raise FlowError("invalid_request", "No quality view for this partition")
         if req.view == "consensus":
@@ -129,6 +138,7 @@ def _complete(info):
         and not info.get("excluded_rows")
         and not info.get("collapsed_rows")
         and not info.get("quality", {}).get("flagged")
+        and not info.get("quality", {}).get("withheld")
         and info.get("expected") != 0
         and info.get("missing", []) == []
         and not info.get("unexpected")

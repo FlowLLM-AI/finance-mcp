@@ -76,6 +76,20 @@ finance-mcp tushare_read dataset=us_daily 'partition="20261221"' view=quality 'c
 
 上述数据集和 `us_adjfactor` 的整表版本变动时，`partition.refresh` 记录上一版本摘要、增删键数、新增和解除的冲突、唯一同键修订及各字段变动数。每类最多列 20 个键。冲突键消失计删除，不计已解决。相同内容重查保留最近一次变动摘要，查看本次下载的 `changed` 判断是否新发生。首次发布或旧档尚无比较结果时没有该摘要。
 
+## 2020-02-25 基金尾盘核对
+
+[案例 T34](pitfalls.md) 的 `fund_daily` 完整分区可选 `view=quality`，需要日线、`etf_mins` 和 `etf_mins_1min` 读取权限。仅这次复核的日期启用。按原代码检查本地三频归档，取 2 月 26 至 28 日首条同代码前收。原表和默认读取不变。质量视图有差异时覆盖仍为不完整，`quality.sources` 列出依赖版本。
+
+```sh
+finance-mcp tushare_coverage dataset=fund_daily 'partition="20200225"' view=quality
+finance-mcp tushare_read dataset=fund_daily 'partition="20200225"' view=quality limit=1000 'columns=["ts_code","quality_flags","close","reference_close","reference_vol","reference_amount","reference_observed_at"]'
+```
+
+- `daily_volume_short` 与 `daily_close_mismatch` 可同时出现。`cutoff_evidence` 表示 14:48 或 14:49 累计值吻合、可能在 14:49 分钟内截取或未确认。多个时点都吻合时优先显示较早的一个。
+- `reference_close` 为 15:00 收盘。`reference_vol` 用 1 分钟合计除以 100，单位为手。`reference_amount` 用 1 分钟金额合计除以 1,000，单位为千元。逐段金额差超过 0.03 元、日合计差超过 0.10 元、截点未确认或存在分钟金额提示时不提供金额。这些数值只适用于此次复核。不要把参考价和原始涨跌字段混算。
+- `next_trade_date` 为验证前收的日期。`reference_observed_at` 取所有来源最晚的版本观测时间。带时区的 `reference_as_of` 早于该时间时隐藏参考和差异，返回 `quality.withheld=true`。该视图不能用于恢复盘中可见状态。
+- 重放 15 分钟修订时先校验 `interval_repair.previous_revision`。09:30 单列，上午和下午分开按结束时间汇总。五个周期的逐段量必须相符。仅对量差根使用经两个小周期核准的原生六列，金额单项变动不得扩大与任一小周期的金额差。跳过有金额提示的证券。按留档的 `cells_sha256` 对照逐字段清单，检查旧值、写入原生新值、核对输出摘要和全部 9,690 根的量。保留 T33 的补录信息。
+
 ## 发布与恢复
 
 校验后原子替换。内容不变不增版，空表不覆盖旧值。自定义查询使用返回的分区键。用 `from finance_mcp import Market, Snapshot` 读取快照。快照只固定版本号，超过保留期限会报错。需要长期复现时另存文件。
