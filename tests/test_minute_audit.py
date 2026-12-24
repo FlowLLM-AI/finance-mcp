@@ -8,7 +8,7 @@ import pytest
 
 from finance_mcp.components.tushare.intraday import compare_intervals
 from finance_mcp.components.tushare.store import SHANGHAI, Market, digest
-from finance_mcp.steps.tushare.audit import audit_day, run
+from finance_mcp.steps.tushare.audit import _turnover_overlap, audit_day, run
 from finance_mcp.steps.tushare.minutes import grid
 
 DAY = "20170330"
@@ -88,7 +88,14 @@ def test_shift_across_lunch_and_turnover_with_equal_daily_volume(store):
     shifts = [i for i in result["issues"] if i["kind"] == "interval_volume"]
     assert {i["trade_time"][11:16] for i in shifts} == {"11:30", "13:15"}
     assert all(i["ts_code"] == "510300.SH" for i in shifts)
-    assert next(i["outside"] for i in result["issues"] if i["kind"] == "turnover") == 20000
+    warning = next(i for i in result["issues"] if i["kind"] == "turnover")
+    assert warning["outside"] == warning["session_amount_delta"] == 20000
+    assert warning["direction"] == "above"
+    assert warning["flat_price"]
+    assert warning["session_volume_delta"] == 0
+    assert warning["implied_price"] > warning["high"]
+    assert result["turnover_summary"]["groups"] == 1
+    assert result["turnover_summary"]["rows"] == (241 + 49 + 17) * 2
 
 
 def test_holes_duplicates_invalid_codes_and_pending_refresh(store):
@@ -181,3 +188,32 @@ def test_older_daily_reference_and_strict_volume_are_not_silently_accepted(store
     r = audit_day(store, DAY)
     assert r["counts"] == {"changed_during_audit": 1, "strict_volume": 1}
     assert r["status"] == "incomplete"
+
+
+def test_overlap_uses_only_matching_one_minute_warnings():
+    row = {
+        "kind": "turnover",
+        "dataset": "stk_mins_1min",
+        "ts_code": "A",
+        "trade_time": "09:31",
+        "low": 1,
+        "high": 1,
+        "vol": 200,
+        "amount": 0,
+    }
+    history = {
+        "status": "review",
+        "issues": [row, row | {"ts_code": "B"}, row | {"dataset": "stk_mins_5min"}],
+    }
+    live_row = row | {"dataset": "rt_min"}
+    live = {
+        "status": "review",
+        "issues": [live_row, live_row | {"ts_code": "B", "amount": 1}, live_row | {"ts_code": "C"}],
+    }
+    assert _turnover_overlap(history, live) == {
+        "both": 2,
+        "same_values": 1,
+        "history_only": 0,
+        "live_only": 1,
+    }
+    assert _turnover_overlap(history, live | {"status": "incomplete"}) is None

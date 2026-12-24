@@ -2,7 +2,7 @@
 
 [中文](../../zh/tushare/pitfalls.md)
 
-Check the session and instrument first, then missing rows and fields, then values. These cases were checked against archived data and provider responses on December 21–23, 2026 with Finance MCP 0.2.3. Sessions use the local exchange date. Schedules use Beijing time. Entitlements, request time and archive versions can change the results.
+Check the session and instrument first, then missing rows and fields, then values. Initial checks used Finance MCP 0.2.3 on December 21–23, 2026. Additional checks on December 24 used the 0.2.5 archive and historical endpoints. Sessions use the local exchange date. Schedules use Beijing time. Entitlements, request time and archive versions can change the results.
 
 | Symptom | Start here | Decision |
 | --- | --- | --- |
@@ -72,6 +72,14 @@ On 2009-01-05, the 49 five-minute bars of `600849.SH` total 4,245,300 shares. Th
 **Testing for rounding** On 2009-10-19, `600849.SH` traded at a single price of CNY 14.74. Divide cumulative turnover in yuan by 14.74, round to the nearest share, then round to the nearest hundred shares. This reproduces the cumulative volumes at all 241, 49 and 17 timestamps in the original 1, 5 and 15 minute series. The daily record shows 864,176 shares and the bars total 864,200. The last one-minute bar has zero volume and turnover. Subtracting 24 shares would make its volume negative. On 2009-10-16 the same stock retained the exact daily total of 857,542 shares at the close. Use this check only for sessions with a single trade price. Keep estimates separate from reported volumes.
 
 **Action** For mappings with volume checks, compare the daily lots multiplied by 100 with the sum in shares or units. Precision could explain some small differences, but the cause remains uncertain. Avoid a blanket tolerance, changing the last bar or synthesizing another frequency.
+
+### T33 A daily quote can stop before the closing interval
+
+`fund_daily` · `etf_mins` · `etf_mins_1min`
+
+For `184801.SZ` on 2020-02-25 the daily record shows 27,000 units, CNY 2,479,257 and a close of 91.936. The 14:45 cumulative volume and close match, with CNY 0.50 more turnover. Another 1,100 units and CNY 101,033.40 traded in the final 15 minutes. The 1-, 5-, 15-, 30- and 60-minute intervals reconcile to 28,100 units and CNY 2,580,290.90 at 15:00. The close of 91.816 matches the next session’s previous close. All five frequencies share a provider, leaving the cause unconfirmed.
+
+**Replay** Keep the original daily record. Only apply 28,100 units to this symbol and date when the daily prices, volume, turnover and next previous close match. Each archived frequency must pass its exact grid and both 14:45 and 15:00 cumulative volume, turnover and close checks. Inspect both daily revisions and the difference in `volume_exception`. Changed daily evidence restores ordinary validation. Reject inconsistent minute evidence and retain the audit warning. Preserve the final 15 minutes.
 
 ### T07 Daily data without usable minutes
 
@@ -191,6 +199,8 @@ The enclosing native 5-minute and 15-minute bars matched the sums of volume and 
 
 **Action** Retain original values, bounds, deviations and both observation times. Isolate flagged records when deriving average prices or simulating fills, report exclusions and carry the flags into aggregates. A repeat response confirms reproducibility without identifying which field is wrong. Avoid clipping turnover or replacing a short bar with a longer one. See [reconciliation steps](realtime.md#comparing-live-and-historical-bars).
 
+On 2026-12-23 historical minutes had 112 warnings in 2,242,328 rows (0.00499%). Archived live minutes had 101 in 1,773,519 (0.00569%). Both flagged 97 one-minute bars. High, low, volume and turnover matched for 85. Across 92 historical symbol-frequency groups, the largest absolute daily turnover difference was CNY 0.027. Clipping each flagged amount to the nearest price boundary moved all 92 groups away from daily totals. Preserve the warnings and filter before using average prices as needed.
+
 ### T30 A full grid can hide volume shifted to the afternoon
 
 `stk_mins` · `stk_mins_1min` · `daily`
@@ -256,6 +266,8 @@ Archived lows exceeded the close for `920489.BJ` on 2014-06-18 and 2014-07-28. B
 
 Global indices can also open outside the reported range. On 2026-07-17, `XIN9` opened at 15,099.69 above a high of 14,970.87. On 2026-11-20, `SPX` closed at 6,910.393 below a low of 6,942.43. Both observations recurred on individual requests. Check each symbol and session, exclude unresolved rows from range calculations and count missing fields separately.
 
+On 2026-12-23 the premarket table and symbol rechecks both missed resumptions `301073.SZ` and `603360.SH`. Auction and daily previous closes agreed at 17.09 and 13.13, respectively, for after-close review only. The next day all 14 null previous closes coincided with share changes. Over 60 sessions, 770 of 805 nulls coincided with share changes (95.65%), 24 were listings and 11 remain unexplained. Check the [premarket quality view](storage.md) and keep later observations out of premarket backtests.
+
 ### T24 Positive volume with a zero close
 
 `us_daily` · `us_daily_adj`
@@ -285,6 +297,8 @@ Refreshing a partition can introduce a new conflict. The US daily archive held o
 **Action** Default reads reject flagged conflicts. Use `view=unambiguous` to exclude every row under each conflicting key. Coverage remains incomplete. Use `allow_conflicts=true` only for investigation. Never select the first row arbitrarily. See [duplicate handling](storage.md).
 
 ## Publication and coverage
+
+Published US samples from December 15–23, 2026 had 33 conflicting keys, including 32 ETF keys. Symbol queries reproduced them. All 33 shared OHLC prices. Previous closes differed for 24 keys and volume or turnover for 13, with five in both groups. One additional key, `NVVE`, differed in turnover ratio and total market value. Use `view=consensus` for matching fields. Avoid picking whole rows by previous close or averaging disputed volume and turnover. The sample excluded the then unpublished December 23 raw US stock daily partition.
 
 ### T14 Different publication dates and delays
 

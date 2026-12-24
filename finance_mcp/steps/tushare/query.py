@@ -9,7 +9,7 @@ from ...components.tushare.api import API_REGISTRY, CATALOG
 from ...components.tushare.live import live_view
 from ...components.tushare.quality import PREMARKET_INPUTS, inspect_partition, supports_quality
 from ...components.tushare.store import source
-from ...components.tushare.views import AUCTIONS, classified, unambiguous
+from ...components.tushare.views import AUCTIONS, US_TABLES, classified, consensus, unambiguous
 from .base import MarketStep, Query, Selection
 from .minutes import minute_coverage
 from .realtime import SLOTS
@@ -36,6 +36,16 @@ class PartitionStep(MarketStep):
             raise FlowError("invalid_request", "Use reference_as_of with the premarket quality view")
         if req.view == "quality" and not supported:
             raise FlowError("invalid_request", "No quality view for this partition")
+        if req.view == "consensus":
+            if req.dataset not in US_TABLES or len(req.partition) != 8 or not req.partition.isdigit():
+                raise FlowError("invalid_request", "Use a US daily quote partition with declared keys")
+            keys = list(API_REGISTRY[req.dataset].sort_fields)
+            info, rows = await asyncio.to_thread(consensus, store, req.dataset, req.partition, keys)
+            if coverage and info and supported:
+                return await asyncio.to_thread(
+                    inspect_partition, store, req.dataset, req.partition, info, rows, set()
+                )
+            return info, rows
         if req.view in {"raw", "quality", "unambiguous"}:
             inspect = supported and (coverage or req.view == "quality")
             allowed = set()
@@ -117,6 +127,7 @@ def _complete(info):
         info
         and info.get("status") != "conflicted"
         and not info.get("excluded_rows")
+        and not info.get("collapsed_rows")
         and not info.get("quality", {}).get("flagged")
         and info.get("expected") != 0
         and info.get("missing", []) == []

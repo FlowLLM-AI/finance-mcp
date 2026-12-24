@@ -29,6 +29,7 @@ export function schedule(open = true, winter = true) {
     ['ETF 集合竞价', 'ETF auction', auction],
     ['ETF 实时行情', 'ETF live', minutes],
     ['ETF 盘后日表', 'ETF daily', post],
+    ['ETF 份额', 'ETF shares', open ? [555, ...post] : []],
     ['ETF 历史分钟线', 'ETF minutes', open ? [1230] : []]
   ]
 }

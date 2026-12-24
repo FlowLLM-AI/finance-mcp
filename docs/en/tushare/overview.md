@@ -35,6 +35,8 @@ Check `tushare_coverage` first. Then call `tushare_read` with the same `dataset`
 | [Which securities traded by this minute?](realtime.md) | `traded` | For example, `first_slot` for `rt_etf_min_1030` gives the first observed minute with positive volume |
 | [Is this auction quote for a stock or an ETF?](storage.md) | `classified` | Check `sources`, `conflict_codes` and `unclassified` after matching two feeds to two rosters |
 | [Which daily rows remain after excluding conflicting keys?](storage.md) | `unambiguous` | Only for daily datasets with declared keys. Report the number of omitted rows in `excluded_rows` |
+| [Which US fields agree?](storage.md) | `consensus` | Read shared values and check `conflict_fields` for fields set to null |
+| [Which premarket fields or prices need review?](storage.md) | `quality` | Check `quality_flags` and the time each reference became available |
 
 Views leave stored records intact. Repairs and roster updates can change later results. For backtests, save the output and verify which records had arrived by the cutoff.
 

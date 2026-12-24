@@ -1,5 +1,47 @@
 """Read-only projections of published offline partitions."""
 
+US_TABLES = ("us_daily", "us_etf_daily", "us_daily_adj", "us_adjfactor")
+
+
+def consensus(store, name, day, keys):
+    """Project only values shared by every observation of the same US key."""
+    import polars as pl
+
+    info = store.info(name, day)
+    if not info:
+        return None, None
+    with store.pinned_path(name, day, info["revision"]) as path:
+        raw = pl.read_parquet(path)
+    if (
+        len(raw) != info["rows"]
+        or "conflict_fields" in raw
+        or any(key not in raw or raw[key].null_count() for key in keys)
+        or not raw["trade_date"].cast(pl.String).eq(day).all()
+    ):
+        raise ValueError("Invalid US partition for consensus")
+    fields = [field for field in raw.columns if field not in keys]
+    # n_unique counts a null as a separate value. A partial observation
+    # therefore cannot supply a value missing from a different observation.
+    different = {k: pl.col(k).n_unique() > 1 for k in fields}
+    flags = [pl.when(expr).then(pl.lit(k)) for k, expr in different.items()]
+    conflicts = pl.concat_list(flags).list.drop_nulls() if flags else pl.lit([], dtype=pl.List(pl.String))
+    rows = (
+        raw.group_by(keys)
+        .agg(
+            *[pl.when(~expr).then(pl.col(k).first()).alias(k) for k, expr in different.items()],
+            conflicts.alias("conflict_fields"),
+        )
+        .sort(keys)
+    )
+    return dict(
+        info,
+        view="consensus",
+        rows=rows.height,
+        raw_rows=raw.height,
+        collapsed_rows=raw.height - rows.height,
+        disputed_keys=(rows["conflict_fields"].list.len() > 0).sum(),
+    ), rows
+
 
 def unambiguous(store, name, day, keys):
     """Omit every row of a conflicting key, even beyond the metadata sample."""

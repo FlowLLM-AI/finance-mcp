@@ -78,7 +78,7 @@ finance-mcp tushare_realtime 'datasets=["rt_k"]' 'params={"ts_code":"600000.SH"}
 - [本地文件与版本](tushare/storage.md)按市场、交易日和接口组织。读取用 `static`、日期或返回的 `day`。可指定 `columns`、`offset` 和 `limit`（最多 2,000 行）。
 - 默认配置通过 `presets: [tushare]` 加载 Tushare。自定义 `presets` 会替换默认列表。要同时启用运维功能和 Tushare，请写 `presets: [tushare, operations]`。
 - [定时任务](tushare/schedule.md)默认开启。先下载日历和名单。历史分钟在 20:30 取两个交易日，实时任务采集 1 分钟行情。
-- `tushare_coverage` 和 `tushare_read` 支持[五种读取方式](tushare/overview.md)。默认 `view=raw`。实时分钟用 `combined` 或 `traded`，竞价用 `classified`，有记录键的日表可用 `unambiguous`。只有 `tushare_read` 支持 `allow_conflicts=true`，仅在排查原始冲突行时使用。
+- `tushare_coverage` 和 `tushare_read` 支持[七种读取方式](tushare/overview.md)。默认 `view=raw`。实时分钟用 `combined` 或 `traded`，竞价用 `classified`，有记录键的日表可用 `unambiguous`。美股按字段取一致值用 `consensus`，盘前或价格核对用 `quality`。只有 `tushare_read` 支持 `allow_conflicts=true`，仅在排查原始冲突行时使用。
 - 自定义分钟查询需指定 `params.ts_code`，可选 `freq`、`start_date` 和 `end_date`。结果单独保存，不覆盖整日分区。
 
 ### 手动下载历史分钟线

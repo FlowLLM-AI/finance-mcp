@@ -5,14 +5,13 @@ from datetime import datetime
 import polars as pl
 
 from ...components.tushare.api import API_REGISTRY
-from ...components.tushare.intraday import daily_units, inspect_bars
+from ...components.tushare.intraday import daily_units, inspect_bars, turnover_context
 from ...components.tushare.live import live_view
 from ...components.tushare.quality import PREMARKET_INPUTS, inspect_partition
 from ...components.tushare.store import digest
+from ...components.tushare.views import US_TABLES as US_TABLES
 from ...utils.files import read
 from .minutes import minute_gaps, minute_requirements, slots
-
-US_TABLES = ("us_daily", "us_etf_daily", "us_daily_adj", "us_adjfactor")
 
 
 def premarket(store, day, report):
@@ -41,13 +40,22 @@ def premarket(store, day, report):
             report["issues"].append(
                 {"kind": "premarket_" + key, "dataset": name, "ts_code": code, "reasons": flags}
             )
-    for symbol, flags in frame.select("ts_code", "quality_flags").iter_rows():
+    for symbol, flags, context, changes in frame.select(
+        "ts_code", "quality_flags", "pre_close_context", "changed_shares"
+    ).iter_rows():
         if flags:
             report["issues"].append(
-                {"kind": "premarket_fields", "dataset": name, "ts_code": symbol, "fields": flags}
+                {
+                    "kind": "premarket_fields",
+                    "dataset": name,
+                    "ts_code": symbol,
+                    "fields": flags,
+                    "pre_close_context": context,
+                    "changed_shares": changes,
+                }
             )
     for ref, meta in sources.items():
-        dataset = "daily" if ref == "previous_daily" else ref
+        dataset = ref.removeprefix("previous_")
         if (store.info(dataset, meta["day"]) or {}).get("revision") != meta["revision"]:
             report["issues"].append({"kind": "changed_during_audit", "dataset": ref})
 
@@ -146,7 +154,9 @@ def live_minutes(store, day, api, report):
                 }
             )
         data = data[~data.ts_code.isin(bad)]
-    inspect_bars(data, api, None, {}, report["issues"])
+    warnings = []
+    inspect_bars(data, api, None, {}, warnings)
+    report["issues"].extend(warnings)
     fund = api == "rt_etf_min"
     name = "fund_daily" if fund else "daily"
     refs = [(name, day), ("etf_basic", "static")] if fund else [(name, day)]
@@ -158,7 +168,8 @@ def live_minutes(store, day, api, report):
     roster, _, strict = minute_requirements(store, "a_etf" if fund else "a_stock", day, "1min", {})
     if not roster:
         raise ValueError("Empty daily roster")
-    daily = store.snapshot([name], day, day).table(name, day, columns=["ts_code", "trade_date", "vol"])
+    daily = store.snapshot([name], day, day).table(name, day)
+    turnover_context(data, daily, warnings)
     units = daily_units(daily, day, set(roster), strict)
     totals = data.groupby("ts_code").vol.sum()
     for code, volume in units.items():

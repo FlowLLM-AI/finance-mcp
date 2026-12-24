@@ -26,6 +26,32 @@ def daily_units(frame, day, codes, overrides):
     return result
 
 
+def turnover_context(frame, daily, warnings):
+    """Compare affected complete sessions with literal daily codes, retaining both totals."""
+    import polars as pl
+
+    codes = {row["ts_code"] for row in warnings}
+    if not codes or "amount" not in daily:
+        return
+    references = {}
+    for code, lots, amount in (
+        daily.filter(pl.col("ts_code").is_in(sorted(codes))).select("ts_code", "vol", "amount").iter_rows()
+    ):
+        if code in references or not all(
+            isinstance(v, (float, int)) and isfinite(v) and v >= 0 for v in (lots, amount)
+        ):
+            references[code] = None
+            continue
+        references[code] = (float(Decimal(str(lots)) * 100), float(Decimal(str(amount)) * 1000))
+    totals = frame[frame.ts_code.isin(codes)].groupby("ts_code")[["vol", "amount"]].sum()
+    for row in warnings:
+        code = row["ts_code"]
+        if reference := references.get(code):
+            vol, amount = totals.loc[code]
+            row["session_volume_delta"] = round(float(vol) - reference[0], 6)
+            row["session_amount_delta"] = round(float(amount) - reference[1], 6)
+
+
 def inspect_bars(frame, dataset, expected, strict_volumes, issues):
     """Only grid-valid rows enter interval comparisons. Keep warnings separate from gaps."""
     import numpy as np
@@ -55,6 +81,13 @@ def inspect_bars(frame, dataset, expected, strict_volumes, issues):
                 "vol": float(volume[i]),
                 "amount": float(amount[i]),
                 "outside": round(max(float(gap[i]), 0), 6),
+                "implied_price": float(amount[i] / volume[i]) if volume[i] else None,
+                "direction": "below"
+                if amount[i] < row.low * volume[i]
+                else "above"
+                if amount[i] > row.high * volume[i]
+                else "inside",
+                "flat_price": bool(row.low == row.high),
             }
         )
 

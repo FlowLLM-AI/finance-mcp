@@ -1578,6 +1578,8 @@ async def test_margin_schedule_uses_previous_open_day(app, client, monkeypatch):
         expected = {}
         if now.hour == 9 and now.minute <= 25:
             expected = dict.fromkeys(schedule.PREOPEN, "20261221")
+        if offset == 75:
+            expected["etf_share_size"] = "20261218"
         if offset in (35, 65):
             expected["margin_detail"] = "20261218"
         assert requests == expected
@@ -2176,3 +2178,299 @@ async def test_quality_distinguishes_literal_na_and_missing_symbol(app, client):
     assert report["rows"][0]["quality_flags"] == []
     assert report["rows"][1]["quality_flags"] == ["missing_key"]
     assert not (await app.call("tushare_coverage", **args)).answer["complete"]
+
+
+async def test_shifted_index_restarts_only_the_current_code(client, monkeypatch):
+    def response(*days, more=False):
+        return {
+            "code": 0,
+            "data": {
+                "fields": ["ts_code", "trade_date"],
+                "items": [["IXIC", d] for d in days],
+                "has_more": more,
+            },
+        }
+
+    shifted = [response("20240102", "20240101", more=True), response("20240102")]
+    provider = AsyncMock(
+        side_effect=[*shifted, response(DAY, "20240102", more=True), response("20240102", "20240101")]
+    )
+    monkeypatch.setattr(tushare, "request", provider)
+    sleep = AsyncMock()
+    monkeypatch.setattr(tushare.asyncio, "sleep", sleep)
+    frame = await client.fetch("index_global", {"ts_code": "IXIC"})
+    assert frame.trade_date.tolist() == [DAY, "20240102", "20240101"]
+    assert [c.kwargs["json"]["params"]["offset"] for c in provider.await_args_list] == [0, 1, 0, 1]
+    sleep.assert_awaited_once_with(2)
+    provider.reset_mock()
+    provider.side_effect = shifted * 3
+    with pytest.raises(ValueError, match="Changed Tushare page boundary"):
+        await client.fetch("index_global", {"ts_code": "IXIC"})
+    assert provider.await_count == 6
+    provider.reset_mock()
+    provider.side_effect = shifted
+    with pytest.raises(ValueError, match="Changed Tushare page boundary"):
+        await client.fetch("us_daily", {"ts_code": "IXIC"})
+    assert provider.await_count == 2
+
+
+async def test_consensus_is_strict_per_field_and_exchange(app, client):
+    raw = pd.DataFrame(
+        {
+            "ts_code": ["B", "A", "A", "A"],
+            "trade_date": DAY,
+            "exchange": ["X", "Y", "X", "X"],
+            "close": [8, 3, 2, 2],
+            "vol": [4, 1, 1, 2],
+            "pb": [None, 0, 11, None],
+            "pe": [None, 1, None, 12],
+        }
+    )
+    name = "us_adjfactor"
+    rev = client.store.publish(name, DAY, raw, status="conflicted")["revision"]
+    args = {"dataset": name, "partition": DAY, "view": "consensus"}
+    result = (await app.call("tushare_read", **args, limit=1)).answer
+    assert result["partition"]["raw_rows"] == 4
+    assert result["partition"]["rows"] == 3
+    assert result["partition"]["disputed_keys"] == 1
+    assert result["rows"] == [
+        {
+            "ts_code": "A",
+            "trade_date": DAY,
+            "exchange": "X",
+            "close": 2,
+            "vol": None,
+            "pb": None,
+            "pe": None,
+            "conflict_fields": ["vol", "pb", "pe"],
+        }
+    ]
+    rest = (
+        await app.call("tushare_read", **args, offset=1, columns=["close", "pb", "conflict_fields"])
+    ).answer["rows"]
+    assert rest == [
+        {"close": 3, "pb": 0, "conflict_fields": []},
+        {"close": 8, "pb": None, "conflict_fields": []},
+    ]
+    assert not (await app.call("tushare_coverage", **args)).answer["complete"]
+    assert client.store.info(name, DAY)["revision"] == rev
+    assert not (await app.call("tushare_read", dataset=name, partition=DAY)).success
+    assert not (await app.call("tushare_read", dataset="daily", partition=DAY, view="consensus")).success
+    client.store.publish(name, DAY, raw.assign(exchange=None))
+    assert not (await app.call("tushare_coverage", **args)).answer["complete"]
+
+
+async def test_premarket_share_change_and_dated_resumption_evidence(app, client):
+    store = client.store
+    prev = "20240102"
+    store.publish(
+        "trade_cal", "static", pd.DataFrame([{"cal_date": DAY, "pretrade_date": prev, "is_open": 1}])
+    )
+    store.publish(
+        "stock_basic",
+        "static",
+        pd.DataFrame(
+            {"ts_code": ["A", "B", "R", "IPO"], "list_date": [prev, prev, prev, DAY], "list_status": "L"}
+        ),
+    )
+    store.publish("suspend_d", DAY, pd.DataFrame({"ts_code": ["R"], "suspend_type": "R"}))
+    store.publish("stk_auction", DAY, pd.DataFrame({"ts_code": ["R", "A"], "pre_close": [11, 12], "vol": 1}))
+    store.publish("daily", DAY, pd.DataFrame({"ts_code": ["R"], "pre_close": [11], "vol": 1}))
+    store.publish("daily", prev, pd.DataFrame({"ts_code": ["A"], "close": 12}))
+    store.publish(
+        "stk_premarket", prev, pd.DataFrame({"ts_code": ["A", "B"], "total_share": 5, "float_share": 4})
+    )
+    raw = pd.DataFrame(
+        {
+            "ts_code": ["A", "B", "IPO"],
+            "trade_date": DAY,
+            "total_share": 5,
+            "float_share": [5, 4, 2],
+            "pre_close": None,
+            "up_limit": 11,
+            "down_limit": 9,
+        }
+    )
+    store.publish("stk_premarket", DAY, raw)
+    args = {"dataset": "stk_premarket", "partition": DAY, "view": "quality"}
+    result = (await app.call("tushare_read", **args)).answer
+    q = result["partition"]["quality"]
+    assert result["partition"]["missing"] == ["R"]
+    assert q["pre_close_contexts"] == {"share_change": 1, "unknown": 1, "listing": 1}
+    assert q["post_close_references"]["R"]["reference_pre_close"] == 11
+    assert result["rows"][0]["changed_shares"] == ["float_share"]
+    assert result["rows"][0]["reference_pre_close"] == 12
+    assert len(result["rows"]) == 3
+    assert all(r["pre_close"] is None for r in result["rows"])
+    early = (await app.call("tushare_read", **args, reference_as_of="2024-01-03T09:25:00+08:00")).answer
+    assert not early["partition"]["quality"]["post_close_references"]
+    assert early["rows"][0]["pre_close_context"] == "unknown"
+    store.publish("daily", DAY, pd.DataFrame({"ts_code": ["R"], "pre_close": [10], "vol": 1}))
+    assert not (await app.call("tushare_read", **args)).answer["partition"]["quality"][
+        "post_close_references"
+    ]
+
+
+@pytest.mark.parametrize("step", [1, 5, 15])
+def test_reviewed_etf_tail_is_specific_to_unchanged_references_and_bars(tmp_path, step):
+    store = Market(tmp_path / "data")
+    day, following, code = "20200225", "20200226", "184801.SZ"
+    store.publish("etf_basic", "static", pd.DataFrame({"ts_code": ["160641.SZ"]}))
+    daily = pd.DataFrame(
+        [
+            {
+                "ts_code": code,
+                "trade_date": day,
+                "pre_close": 91.898,
+                "open": 91.8,
+                "high": 91.974,
+                "low": 91.8,
+                "close": 91.936,
+                "vol": 270.0,
+                "amount": 2479.257,
+            }
+        ]
+    )
+    rev = store.publish("fund_daily", day, daily)["revision"]
+    freq = f"{step}min"
+
+    def units():
+        return minutes.minute_requirements(store, "a_etf", day, freq, {})[2][code]
+
+    assert units() == 27000
+    next_quote = daily.assign(trade_date=following, pre_close=91.816)
+    store.publish("fund_daily", following, next_quote)
+    details = {}
+    codes, _, volumes = minutes.minute_requirements(store, "a_etf", day, freq, details)
+    assert codes == [code]
+    assert volumes == {code: 28100}
+    assert details["volume_exception"]["daily_revision"] == rev
+    bars = pd.DataFrame(
+        {
+            "ts_code": code,
+            "trade_time": sorted(grid(day, freq)),
+            "freq": freq,
+            "open": 91.936,
+            "high": 91.95,
+            "low": 91.8,
+            "close": 91.936,
+            "vol": 0,
+            "amount": 0.0,
+        }
+    )
+    bars.loc[1, ["vol", "amount"]] = [27000, 2479257.50]
+    bars.loc[len(bars) - 1, ["close", "vol", "amount"]] = [91.816, 1100, 101033.4]
+    assert not minute_gaps(bars.iloc[::-1], day, freq, codes, volumes, details["volume_exception"])
+    for field, value in (("vol", 1099), ("amount", 101034), ("close", 91.82)):
+        bad = bars.copy()
+        bad.loc[len(bars) - 1, field] = value
+        assert minute_gaps(bad, day, freq, codes, volumes, details["volume_exception"]) == [code]
+    name = f"etf_mins_{freq}"
+    info = store.publish(name, day, bars, **details)
+    assert not minutes.minute_coverage(store, "a_etf", name, day, info)["missing"]
+    store.publish("fund_daily", day, daily.assign(amount=2479.258))
+    assert units() == 27000
+    with pytest.raises(ValueError, match="Changed fund_daily reference"):
+        minutes.check_tail_revisions(store, details["volume_exception"])
+    check = minutes.minute_coverage(store, "a_etf", name, day, info)
+    assert check["missing"] == [code]
+    assert "volume_exception" not in check
+    store.publish("fund_daily", day, daily)
+    store.publish("fund_daily", following, next_quote.assign(pre_close=91.936))
+    assert units() == 27000
+    assert (store.info("fund_daily", day) or {})["revision"] == rev
+    # A revised daily matching the minute volume must not re-enable T33 by coincidence.
+    store.publish("fund_daily", day, daily.assign(vol=281.0))
+    corrected = store.publish(name, day, bars.assign(amount=0.0))
+    ordinary = minutes.minute_coverage(store, "a_etf", name, day, corrected)
+    assert not ordinary["missing"]
+    assert "volume_exception" not in ordinary
+
+
+async def test_scheduled_factor_waits_only_until_final_poll(app, client, monkeypatch):
+    store = client.store
+    store.publish("trade_cal", "static", pd.DataFrame({"cal_date": ["20240102", DAY], "is_open": 1}))
+
+    async def empty_except_limit(name, *args, **kwargs):
+        if name == "stk_limit":
+            return pd.DataFrame({"ts_code": [CODE], "trade_date": DAY})
+        return pd.DataFrame()
+
+    monkeypatch.setattr(client, "fetch", empty_except_limit)
+    manager = app.job_manager
+    job = "tushare_open_cron"
+    early = await tick(manager, job, due="2024-01-03T09:00:00+08:00")
+    assert early.success
+    assert early.answer[0]["status"] == "pending"
+    assert early.answer[0]["retry_at"] == "2024-01-03T09:05:00+08:00"
+    assert not store.info("adj_factor", DAY)
+    assert not (await app.call("tushare_download", datasets=["adj_factor"], day=DAY)).success
+    store.publish("stk_premarket", DAY, pd.DataFrame({"ts_code": [CODE, "000001.SZ"], "trade_date": DAY}))
+
+    async def partial(name, *args, **kwargs):
+        if name in {"adj_factor", "stk_limit"}:
+            return pd.DataFrame({"ts_code": [CODE], "trade_date": DAY, "adj_factor": 1})
+        return pd.DataFrame()
+
+    monkeypatch.setattr(client, "fetch", partial)
+    waiting = await tick(manager, job, due="2024-01-03T09:20:00+08:00")
+    assert waiting.success
+    assert waiting.answer[0]["missing"] == ["000001.SZ"]
+    assert not (await tick(manager, job, due="2024-01-03T09:25:00+08:00")).success
+    assert not store.info("adj_factor", DAY)
+    monkeypatch.setattr(client, "fetch", empty_except_limit)
+    assert not (await tick(manager, job, due="2024-01-03T09:25:00+08:00")).success
+
+
+async def test_late_etf_shares_only_refresh_missing_session_once(app, client, monkeypatch):
+    store = client.store
+    prev = "20240102"
+    store.publish("trade_cal", "static", pd.DataFrame({"cal_date": [prev, DAY], "is_open": 1}))
+    shares = pd.DataFrame(
+        {"ts_code": ["510000.SH", "159001.SZ"], "trade_date": prev, "exchange": ["SSE", "SZSE"]}
+    )
+    requested = []
+
+    async def fetch(name, args, **kwargs):
+        if name in {"adj_factor", "stk_limit"}:
+            return pd.DataFrame({"ts_code": [CODE], "trade_date": DAY, "adj_factor": 1})
+        if name == "etf_share_size":
+            requested.append(args)
+            return shares.iloc[: len(requested)]
+        return pd.DataFrame()
+
+    monkeypatch.setattr(client, "fetch", fetch)
+
+    async def check():
+        return await tick(app.job_manager, "tushare_open_cron", due="2024-01-03T09:15:00+08:00")
+
+    early = await check()
+    assert early.success
+    assert early.answer[-1]["status"] == "pending"
+    assert early.answer[-1]["retry_at"] == "2024-01-03T16:00:00+08:00"
+    assert not store.info("etf_share_size", prev)
+    assert (await check()).success
+    assert store.info("etf_share_size", prev)["rows"] == 2
+    assert (await check()).success
+    assert requested == [{"trade_date": prev}] * 2
+
+
+def test_publication_deadlines_follow_the_local_calendar(tmp_path):
+    store = Market(tmp_path / "data")
+    now = datetime(2026, 12, 18, 9, 0, tzinfo=SHANGHAI)
+    store.publish(
+        "trade_cal",
+        "static",
+        pd.DataFrame({"cal_date": ["20261218", "20261219", "20261220", "20261221"], "is_open": [1, 0, 0, 1]}),
+    )
+    retry = schedule.publication_retry
+    assert retry(store, "etf_share_size", "close", "20261218", now.replace(hour=22)) == now.replace(
+        day=21, minute=15
+    )
+    assert retry(store, "etf_share_size", "close", "20261217", now.replace(hour=16)) is None
+    assert retry(store, "us_daily", "us_close", "20261217", now) == now.replace(hour=15, minute=10)
+    assert retry(store, "us_daily", "us_close", "20261217", now.replace(hour=15, minute=10)) is None
+    saturday = now.replace(day=19)
+    assert retry(store, "us_daily", "us_close", "20261218", saturday) == saturday.replace(hour=10)
+    assert retry(store, "us_daily", "us_close", "20261218", saturday.replace(hour=11)) is None
+    assert retry(store, "us_daily", "us_close", "20261216", now) is None

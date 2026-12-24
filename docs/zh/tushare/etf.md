@@ -8,6 +8,8 @@ ETF 与股票共用 `trade_cal`。用 `etf_basic` 和当日 `fund_daily` 的交�
 
 基金转型后，旧代码可能从 `etf_basic` 消失。按[历史挂牌区间](../../../finance_mcp/components/tushare/aliases.py)补入当日 `fund_daily` 中有有效行情的旧代码。只有新旧两条日线的开、高、低、收、成交量和成交额逐项相同，才从分钟名单中移除后来上市的代码。此时分钟成交量之和必须等于日线成交量乘 100，差一份也保留待核。
 
+唯一核准的日量差异见 [T33](pitfalls.md)。复查 `184801.SZ` 的 2020-02-25 分钟线时，还需要次日 `fund_daily` 的前收价。
+
 当日线只有加长代码时，按 `FUND_DAILY_VARIANTS` 中核实过的代码对和日期处理。例如 2013-02-04 的日线代码是 `1601231.SZ`。分钟下载和覆盖检查使用 `etf_basic` 里的 `160123.SZ`，通过 `aliases` 记录对应关系，并用原始日线核对成交量。两种写法同时出现时优先使用六位代码本身的日线。
 
 根据[基金开元终止上市公告](https://static.cninfo.com.cn/finalpage/2013-02-07/62120536.PDF)，`184688.SZ` 的权益登记日是 2013-02-08，终止上市日是 2013-02-18。即使分钟接口返回空表，2 月 8 日仍需纳入覆盖检查。
@@ -27,7 +29,7 @@ ETF 与股票共用 `trade_cal`。用 `etf_basic` 和当日 `fund_daily` 的交�
 | 34 | [`etf_auction`](https://tushare.pro/document/2?doc_id=369) | ETF 集合竞价，调用 stk_auction 并传 ts_type=ETF |
 | 35 | [`fund_daily`](https://tushare.pro/document/2?doc_id=127) | 场内基金日线，与 ETF 名单核对，单列差异 |
 | 36 | [`fund_adj`](https://tushare.pro/document/2?doc_id=199) | 基金复权因子，按交易日分页并核对相邻页 |
-| 37 | [`etf_share_size`](https://tushare.pro/document/2?doc_id=408) | 份额、净值和规模，仅盘后回查，记录跨日补发 |
+| 37 | [`etf_share_size`](https://tushare.pro/document/2?doc_id=408) | 份额、净值和规模，09:15 仅补上一交易日缺失分区，盘后照常回查 |
 | 46 | [`etf_mins`](https://tushare.pro/document/2?doc_id=387) | ETF 5、15 分钟线，分频率保存 |
 | 48 | [`etf_mins_1min`](https://tushare.pro/document/2?doc_id=387) | ETF 1 分钟线，按当日基金日线和 ETF 名单核对代码 |
 | 52 | [`rt_etf_k`](https://tushare.pro/document/2?doc_id=400) | ETF 实时日线，仅主动查询 |

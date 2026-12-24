@@ -50,6 +50,7 @@ def save_report(output, scope, report, run_id):
     atomic(path, report)
     return {
         "report": archive,
+        **{k: report[k] for k in ("turnover_summary", "turnover_overlap") if k in report},
         **{
             k: report[k]
             for k in ("scope", "day", "status", "counts", "turnover_reasons", "checked_at", "changes")

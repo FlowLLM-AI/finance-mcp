@@ -111,6 +111,34 @@ def scheduled_days(store, window, now, count):
     raise ValueError(f"Unknown collection window {window}")
 
 
+def publication_retry(store, name, window, day, now):
+    """Next scheduled check for a late first publication. Never delay a worker."""
+    today = now.strftime("%Y%m%d")
+    at = now.hour * 100 + now.minute
+    if name == "adj_factor" and window == "open" and day == today and 900 <= at < 925:
+        return now + timedelta(minutes=5)
+    if name == "etf_share_size":
+        if window == "open" and at == 915:
+            return now.replace(hour=16, minute=0)
+        if window == "close" and day == today:
+            if now.hour < 22:
+                return now + timedelta(hours=1)
+            days = calendar(store)
+            # The calendar may end at year-end. Do not promise a date beyond it.
+            next_day = min((d for d, opened in days.items() if opened and d > today), default=None)
+            if next_day:
+                return datetime.strptime(next_day, "%Y%m%d").replace(tzinfo=SHANGHAI, hour=9, minute=15)
+    if name == "us_daily" and window == "us_close" and day == (now - timedelta(days=1)).strftime("%Y%m%d"):
+        if at >= 1510:
+            return None
+        if calendar(store)[today]:
+            return now + timedelta(hours=1) if at < 900 else now.replace(hour=15, minute=10)
+        _, stop = us_hours(now - timedelta(days=1))
+        if now.hour < stop.hour:
+            return now + timedelta(hours=1)
+    return None
+
+
 def protected(now, endpoint, params):
     minute = now.hour * 60 + now.minute
     if not 560 <= minute < 910:

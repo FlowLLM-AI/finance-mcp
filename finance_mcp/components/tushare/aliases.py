@@ -168,3 +168,69 @@ def historical_codes(
         if volumes:
             details["expected_volume"] = volumes
     return targets
+
+
+# T33. The reported daily volume and close end at 14:45. All five native
+# frequencies include the final 1,100 units, with a close equal to the next
+# session's pre_close. Pin the relevant daily values, independent of Parquet
+# serialization, and record both input revisions for every application.
+TAIL_DAY = "20200225"
+TAIL_CODE = "184801.SZ"
+TAIL_NEXT = "20200226"
+TAIL_UNITS = 28_100
+
+
+def reviewed_tail(store, daily, revision, details):
+    import polars as pl
+
+    fields = ("trade_date", "pre_close", *QUOTE_FIELDS)
+    if not set(fields) <= set(daily.columns):
+        return None
+    values = daily.filter(pl.col("ts_code") == TAIL_CODE).select(fields).rows()
+    if values != [(TAIL_DAY, 91.898, 91.8, 91.974, 91.8, 91.936, 270.0, 2479.257)]:
+        return None
+    if not store.info("fund_daily", TAIL_NEXT):
+        return None
+    following = store.snapshot(["fund_daily"], TAIL_NEXT, TAIL_NEXT)
+    frame = following.table("fund_daily", TAIL_NEXT)
+    if not {"trade_date", "pre_close", "ts_code"} <= set(frame.columns):
+        return None
+    prices = frame.filter(pl.col("ts_code") == TAIL_CODE).select("trade_date", "pre_close").rows()
+    if prices != [(TAIL_NEXT, 91.816)]:
+        return None
+    next_revision = following.partitions["fund_daily"][TAIL_NEXT]
+    details["expected_volume"][TAIL_CODE] = TAIL_UNITS
+    details["volume_exception"] = {
+        "ts_code": TAIL_CODE,
+        "day": TAIL_DAY,
+        "reason": "daily_matches_1445_volume_and_close",
+        "daily_volume": 27000,
+        "minute_volume": TAIL_UNITS,
+        "difference": 1100,
+        "daily_revision": revision,
+        "next_day": TAIL_NEXT,
+        "next_revision": next_revision,
+        "next_pre_close": 91.816,
+        "reviewed_minutes": [1, 5, 15, 30, 60],
+    }
+    return next_revision
+
+
+def tail_mismatch(frame, day, exception):
+    """Require both checkpoints of the reviewed session, including the original amounts."""
+    if day != TAIL_DAY or not exception or exception["ts_code"] != TAIL_CODE:
+        return False
+    bars = frame[frame.ts_code == TAIL_CODE]
+    if bars.empty:
+        return False
+    bars = bars.sort_values("trade_time")
+    early = bars[bars.trade_time <= "2020-02-25 14:45:00"]
+    return not (
+        len(early)
+        and early.vol.sum() == 27000
+        and early.close.iloc[-1] == 91.936
+        and abs(early.amount.sum() - 2479257.50) < 0.005
+        and bars.vol.sum() == TAIL_UNITS
+        and bars.close.iloc[-1] == 91.816
+        and abs(bars.amount.sum() - 2580290.90) < 0.005
+    )

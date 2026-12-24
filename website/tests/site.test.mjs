@@ -307,7 +307,7 @@ test('Tushare timeline and list have matching times and expandable API links', a
     assert.match(html, /data-view="timeline"/)
     assert.match(html, /data-view="list"/)
     const rows = [...html.matchAll(/<details class="ts-entry"[^>]*>([\s\S]*?)<\/details>/g)]
-    assert.equal(rows.length,20)
+    assert.equal(rows.length,21)
     assert.equal([...html.matchAll(/href="\.\.\/catalog\/#api-/g)].length,53)
     assert.doesNotMatch(html, /#api-rt(?:_etf)?_k"/)
     for (const [i,[zh,en,points]] of schedule().entries()) {
@@ -340,7 +340,9 @@ test('Tushare ships all catalog entries, schedules, static diagrams and data', a
   for (const open of [true, false]) {
     for (const winter of [true, false]) {
       const groups = new Map(schedule(open, winter).map(([name, , times]) => [name,times]))
-      assert.equal(groups.size,20)
+      assert.equal(groups.size,21)
+      assert.deepEqual(groups.get('ETF 份额'),open ? [555,960,1020,1080,1140,1200,1260,1320] : [])
+      assert.equal(groups.get('ETF 盘后日表').includes(555),false)
       assert.deepEqual(groups.get('融资融券明细'),open ? [515,545,960,1020,1080,1140,1200,1260,1320] : [])
       assert.equal(groups.get('美股整表').length,4)
       assert.equal(groups.get('全球指数').length,open ? 9 : 12)

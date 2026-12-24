@@ -15,7 +15,7 @@ from pydantic import Field, StringConstraints
 from ...utils.files import atomic, lock_directory, read
 from ...utils.http import ProviderError, request
 from .api import API_REGISTRY, CATALOG
-from .pagination import NamechangePages, OffsetPages
+from .pagination import NamechangePages, OffsetPages, PageBoundaryChanged
 from .store import SHANGHAI, Market
 
 
@@ -84,13 +84,24 @@ class Tushare(BaseComponent):
         requests = [params | dict(v) for v in variants if all(params.get(k, val) == val for k, val in v)]
         frames = []
         for args in requests or [params]:
-            frame = await self.query(
-                (spec.endpoint or name) if spec else name,
-                args,
-                spec.request_fields if spec else (),
-                paginated=CATALOG[name].get("pages", False),
-                **({"guard": guard} if guard else {}),
-            )
+            # A new index session can shift every offset. Discard this symbol's
+            # partial response and re-enter normal admission for each new page.
+            retries = 0
+            while True:
+                try:
+                    frame = await self.query(
+                        (spec.endpoint or name) if spec else name,
+                        args,
+                        spec.request_fields if spec else (),
+                        paginated=CATALOG[name].get("pages", False),
+                        **({"guard": guard} if guard else {}),
+                    )
+                    break
+                except PageBoundaryChanged:
+                    if name != "index_global" or retries >= 2:
+                        raise
+                    retries += 1
+                    await asyncio.sleep(2**retries)
             if frame.empty:
                 # Optional listing states can be empty. A full refresh still needs
                 # active listings and both historical and current industry data.
@@ -163,7 +174,9 @@ class Tushare(BaseComponent):
                         "page_offset": len(rows),
                         "attempts": attempts,
                         "rows": len(items),
-                        "code": params.get("ts_code") if endpoint.endswith("_indicator") else None,
+                        "code": params.get("ts_code")
+                        if endpoint == "index_global" or endpoint.endswith("_indicator")
+                        else None,
                     },
                 )
             if not items:

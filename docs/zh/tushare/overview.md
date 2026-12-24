@@ -35,6 +35,8 @@ finance-mcp tushare_read dataset=daily 'partition="20261218"' 'columns=["ts_code
 | [到这一分钟哪些证券有过成交？](realtime.md) | `traded` | 如 `rt_etf_min_1030`，`first_slot` 是首次观察到正成交量的分钟 |
 | [竞价报价属于股票还是 ETF？](storage.md) | `classified` | 用两张竞价表和两份名单分类，核对 `sources`、`conflict_codes`、`unclassified` |
 | [日表去掉冲突键后还剩哪些行？](storage.md) | `unambiguous` | 仅适用于声明了记录键的日表。检查 `excluded_rows`，报告被排除的行数 |
+| [美股冲突行中哪些值可以用？](storage.md) | `consensus` | 同键逐字段比较，分歧字段留空并列入 `conflict_fields` |
+| [盘前缺了哪些字段，报价是否异常？](storage.md) | `quality` | 核对 `quality_flags` 和参考值的可见时间 |
 
 视图只影响本次读取。补采或名单刷新后，再次查询的结果可能变化。回测时保存查询结果，并核对当时已经收到哪些记录。
 

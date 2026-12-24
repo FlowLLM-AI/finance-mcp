@@ -1,5 +1,6 @@
 """Inspect pinned quotes without repairing, dropping or rescaling suspicious prices."""
 
+from collections import Counter
 from datetime import datetime
 from math import isfinite
 
@@ -8,7 +9,15 @@ from .store import source
 PRICE_TABLES = frozenset(
     {"hk_daily", "hk_daily_adj", "us_daily", "us_daily_adj", "us_etf_daily", "index_global"}
 )
-PREMARKET_INPUTS = ("stock_basic", "suspend_d", "stk_auction", "rt_min", "trade_cal", "daily")
+PREMARKET_INPUTS = (
+    "stock_basic",
+    "suspend_d",
+    "stk_auction",
+    "rt_min",
+    "trade_cal",
+    "daily",
+    "stk_premarket",
+)
 OHLC = ("open", "high", "low", "close")
 
 
@@ -52,6 +61,23 @@ def _positive(value):
     return isinstance(value, (float, int)) and isfinite(value) and value > 0
 
 
+def _pre_close_context(row, prior, listed, resumed, day):
+    """Record co-occurring changes without assigning a cause to a missing price."""
+    if row.get("pre_close") is not None:
+        return None, []
+    code = row["ts_code"]
+    if listed.get(code, {}).get("list_date") == day:
+        return "listing", []
+    if code in resumed:
+        return "resumption", []
+    changed = [
+        key
+        for key in ("total_share", "float_share")
+        if _positive(row.get(key)) and _positive(prior.get(key)) and row[key] != prior[key]
+    ]
+    return ("share_change" if changed else "unknown"), changed
+
+
 def _premarket(store, day, frame, allowed, reference_as_of):
     import polars as pl
 
@@ -67,7 +93,7 @@ def _premarket(store, day, frame, allowed, reference_as_of):
             rows = pl.read_parquet(path).to_dicts()
         if any(str(row.get("trade_date", part)) != part for row in rows):
             raise ValueError(f"Unexpected trading date in {name}")
-        label = "previous_daily" if name == "daily" and part != day else name
+        label = "previous_" + name if part not in (day, "static") else name
         sources[label] = {"day": part, "revision": info["revision"], "observed_at": info["observed_at"]}
         if name == "rt_min_0930":
             expected = datetime.strptime(day, "%Y%m%d").strftime("%Y-%m-%d 09:30:00")
@@ -100,9 +126,9 @@ def _premarket(store, day, frame, allowed, reference_as_of):
     resumed = {r["ts_code"] for r in events if r.get("suspend_type") == "R"}
     halted = {r["ts_code"] for r in events if r.get("suspend_type") == "S" and not r.get("suspend_timing")}
     auction = keyed(load("stk_auction"))
-    daily = load("daily")
+    daily = keyed(load("daily"))
     opening = load("rt_min_0930")
-    traded = {r["ts_code"] for r in [*auction.values(), *opening, *daily] if _positive(r.get("vol"))}
+    traded = {r["ts_code"] for r in [*auction.values(), *opening, *daily.values()] if _positive(r.get("vol"))}
     absent = listed.keys() - set(frame["ts_code"])
     # A resumption or real trade overrides the suspension flag. Never excuse a
     # partial session merely because it appears somewhere in suspend_d.
@@ -122,30 +148,57 @@ def _premarket(store, day, frame, allowed, reference_as_of):
     }
 
     # A reference is a separate, time-stamped cross-check, never a pre-open fill.
-    previous = {}
+    def visible(*names):
+        stamp = max(datetime.fromisoformat(sources[k]["observed_at"]) for k in names)
+        return None if reference_as_of and stamp > reference_as_of else stamp
+
+    # Missing resumption rows have no pre-open fields. Record only a separate
+    # after-close cross-check when both source columns agree.
+    references = {}
+    if daily and auction and quality["resumed_missing"]:
+        stamp = visible("daily", "stk_auction", "suspend_d")
+        for code in quality["resumed_missing"]:
+            price = daily.get(code, {}).get("pre_close")
+            if (
+                stamp
+                and listed[code]["list_date"] != day
+                and _positive(price)
+                and price == auction.get(code, {}).get("pre_close")
+            ):
+                references[code] = {
+                    "reference_pre_close": price,
+                    "reference_observed_at": stamp.isoformat(),
+                    "sources": ["daily.pre_close", "stk_auction.pre_close"],
+                }
+    quality["post_close_references"] = references
+    previous, prior_shares = {}, {}
     observed = None
-    if auction and "daily" in allowed:
+    if (auction and "daily" in allowed) or "stk_premarket" in allowed:
         dates = [
             r.get("pretrade_date")
             for r in load("trade_cal", "static")
             if r.get("exchange", "SSE") == "SSE" and r.get("cal_date") == day and str(r.get("is_open")) == "1"
         ]
         if len(dates) == 1 and dates[0] and dates[0] < day:
-            previous = keyed(load("daily", dates[0]))
-            if previous:
-                observed = max(
-                    datetime.fromisoformat(sources[k]["observed_at"])
-                    for k in ("previous_daily", "stk_auction", "trade_cal")
-                )
-                if reference_as_of and observed > reference_as_of:
-                    previous = {}
+            prior_shares = keyed(load("stk_premarket", dates[0]))
+            if prior_shares and not visible("previous_stk_premarket", "trade_cal"):
+                prior_shares = {}
+            if auction:
+                previous = keyed(load("daily", dates[0]))
+                if previous:
+                    observed = visible("previous_daily", "stk_auction", "trade_cal")
+                    if not observed:
+                        previous = {}
 
     fields = ("pre_close", "up_limit", "down_limit")
-    issues, refs = [], []
+    issues, refs, contexts, changes = [], [], [], []
     for row in frame.to_dicts():
         code = row["ts_code"]
         flags = [key for key in fields if not _positive(row.get(key))]
         issues.append(flags)
+        context, changed = _pre_close_context(row, prior_shares.get(code, {}), listed, resumed, day)
+        contexts.append(context)
+        changes.append(changed)
         close = previous.get(code, {}).get("close")
         matches = (
             code in listed
@@ -159,9 +212,12 @@ def _premarket(store, day, frame, allowed, reference_as_of):
         flagged=sum(bool(flags) for flags in issues),
         missing_fields={key: sum(key in flags for flags in issues) for key in fields},
         references=sum(v is not None for v in refs),
+        pre_close_contexts=dict(Counter(k for k in contexts if k)),
     )
     rows = frame.with_columns(
         pl.Series("quality_flags", issues, dtype=pl.List(pl.String)),
+        pl.Series("pre_close_context", contexts, dtype=pl.String),
+        pl.Series("changed_shares", changes, dtype=pl.List(pl.String)),
         pl.Series("reference_pre_close", refs, dtype=pl.Float64),
         pl.Series(
             "reference_observed_at",

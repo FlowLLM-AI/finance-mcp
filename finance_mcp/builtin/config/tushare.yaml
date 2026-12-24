@@ -76,7 +76,7 @@ jobs:
         refs: {tushare: default}
         settings:
           window: open
-          batch: {datasets: [adj_factor, stk_limit, stk_premarket, stock_st, suspend_d, margin_detail]}
+          batch: {datasets: [adj_factor, stk_limit, stk_premarket, stock_st, suspend_d, margin_detail, etf_share_size]}
 
   tushare_auction_cron:
     effect: write

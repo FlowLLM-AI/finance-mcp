@@ -8,12 +8,19 @@ from pathlib import Path
 
 from polars.exceptions import PolarsError
 
+from ...components.tushare.aliases import TAIL_CODE, tail_mismatch
 from ...components.tushare.audit_log import finish_run, save_report
-from ...components.tushare.intraday import compare_intervals, daily_units, inspect_bars, intervals
+from ...components.tushare.intraday import (
+    compare_intervals,
+    daily_units,
+    inspect_bars,
+    intervals,
+    turnover_context,
+)
 from ...components.tushare.store import SHANGHAI, Market, digest, source
 from ...utils.files import lock_directory, read
 from .checks import US_TABLES, live_minutes, premarket, us_quotes
-from .minutes import grid, minute_gaps, minute_requirements, valid_prices
+from .minutes import check_tail_revisions, grid, minute_gaps, minute_requirements, valid_prices
 from .schedule import calendar, trading_days
 
 
@@ -53,7 +60,7 @@ def _check_grid(frame, day, freq, codes, name, issues):
     return (codes & present) - invalid
 
 
-def _partition(store, day, name, step, codes, volumes, strict, report):
+def _partition(store, day, name, step, codes, volumes, strict, report, daily):
     import pandas as pd
 
     issues = report["issues"]
@@ -88,7 +95,12 @@ def _partition(store, day, name, step, codes, volumes, strict, report):
         return None
     if len(good) != frame.ts_code.nunique():
         frame = frame[frame.ts_code.isin(good)]
+    roster = report["rosters"][name.split("_", 1)[0]]
+    if tail_mismatch(frame, day, roster.get("volume_exception")):
+        issues.append({"kind": "tail_mismatch", "dataset": name, "ts_code": TAIL_CODE})
+    start = len(issues)
     inspect_bars(frame, name, volumes, strict, issues)
+    turnover_context(frame, daily, [r for r in issues[start:] if r["kind"] == "turnover"])
     return {
         window: intervals(frame, step, window, sorted(grid(day, f"{window}min")))
         for window in (5, 15)
@@ -109,10 +121,12 @@ def _market(store, prefix, day, report):
     if not roster:
         raise ValueError("Empty reference roster")
     codes = set(roster)
-    frame = store.snapshot([daily], day, day).table(daily, day, columns=["ts_code", "trade_date", "vol"])
+    frame = store.snapshot([daily], day, day).table(daily, day)
     exact = details.get("expected_volume", {})
     volumes = daily_units(frame, day, codes, exact)
     report["rosters"][prefix] = details
+    if exception := details.get("volume_exception"):
+        report["issues"].append({"kind": "volume_exception", "dataset": daily, **exception})
     by_step = {}
     for step in (1, 5, 15):
         name = f"{prefix}_mins_{step}min"
@@ -120,13 +134,15 @@ def _market(store, prefix, day, report):
             report["issues"].append({"kind": "pending", "dataset": name})
         try:
             table = _partition(
-                store, day, name, step, codes, volumes, strict15 if step == 15 else exact, report
+                store, day, name, step, codes, volumes, strict15 if step == 15 else exact, report, frame
             )
             if table is not None:
                 by_step[step] = table
         except (OSError, ValueError, KeyError, TypeError, PolarsError) as exc:
             report["issues"].append({"kind": "unavailable", "dataset": name, "error": str(exc)})
     compare_intervals(by_step, prefix, report["issues"])
+    if exception:
+        check_tail_revisions(store, exception)
 
 
 ERRORS = (OSError, ValueError, KeyError, TypeError, PolarsError)
@@ -170,6 +186,7 @@ def audit_day(store, day, scope="minutes", *, previous=()):
     counts = Counter(row["kind"] for row in issues)
     alerts = {
         "daily_volume",
+        "volume_exception",
         "turnover",
         "interval_volume",
         "mass_zero",
@@ -185,9 +202,46 @@ def audit_day(store, day, scope="minutes", *, previous=()):
     report["turnover_reasons"] = dict(
         Counter(reason for row in issues if row["kind"] == "turnover" for reason in row.get("reasons", []))
     )
+    if scope in ("minutes", "live"):
+        rows = sum(p["rows"] for p in report["partitions"].values())
+        flagged = [row for row in issues if row["kind"] == "turnover"]
+        report["turnover_summary"] = {
+            "rows": rows,
+            "flagged": len(flagged),
+            "percent": round(len(flagged) * 100 / rows, 5) if rows else None,
+            "symbols": len({row["ts_code"] for row in flagged}),
+            "groups": len({(row["dataset"], row["ts_code"]) for row in flagged}),
+            "directions": dict(Counter(row["direction"] for row in flagged)),
+        }
     report["status"] = "incomplete" if counts.keys() - alerts else "review" if issues else "ok"
     report["checked_at"] = datetime.now(SHANGHAI).isoformat()
     return report
+
+
+def _turnover_overlap(history, live):
+    """Compare flags by instrument, market and minute in this run only."""
+    if "incomplete" in (history["status"], live["status"]):
+        return None
+    feeds = {"stk_mins_1min": "rt_min", "etf_mins_1min": "rt_etf_min"}
+
+    def warnings(report, names):
+        return {
+            (names[row["dataset"]], row["ts_code"], row["trade_time"]): tuple(
+                row[k] for k in ("low", "high", "vol", "amount")
+            )
+            for row in report["issues"]
+            if row["kind"] == "turnover" and row["dataset"] in names
+        }
+
+    a = warnings(history, feeds)
+    b = warnings(live, {name: name for name in feeds.values()})
+    common = a.keys() & b.keys()
+    return {
+        "both": len(common),
+        "same_values": sum(a[key] == b[key] for key in common),
+        "history_only": len(a.keys() - b.keys()),
+        "live_only": len(b.keys() - a.keys()),
+    }
 
 
 def run(store, output, now, day=None, *, full=False):
@@ -218,12 +272,17 @@ def run(store, output, now, day=None, *, full=False):
                     plan.extend(("us", d) for d in trading_days(us, end, 1 if day else 7))
             except ERRORS as exc:
                 summary["us_calendar_error"] = str(exc)
+        history = {}
         for scope, date in plan:
             watched = []
             if scope == "us":
                 prior = read(output / "us" / f"{date}.json", {})
                 watched = prior.get("issues", []) + prior.get("unverified", [])
             report = audit_day(store, date, scope, previous=watched)
+            if full and scope == "minutes":
+                history[date] = report
+            if scope == "live":
+                report["turnover_overlap"] = _turnover_overlap(history.pop(date), report)
             summary["sessions"].append(save_report(output, scope, report, run_id))
         states = {item["status"] for item in summary["sessions"]}
         if "calendar_error" in summary or "us_calendar_error" in summary:

@@ -14,8 +14,8 @@ from ...utils.files import atomic
 from ...utils.http import ProviderError
 from ..shared import collection
 from .base import Batch, MarketStep, partition
-from .minutes import complete_rows, grid, minute_requirements, read_batch, save_batch
-from .schedule import calendar, guard, month_end, scheduled_days
+from .minutes import check_tail_revisions, complete_rows, grid, minute_requirements, read_batch, save_batch
+from .schedule import calendar, guard, month_end, publication_retry, scheduled_days
 
 
 def _redundant_rows(repeated, keys):
@@ -122,8 +122,12 @@ class Download(MarketStep):
         if window == "open":
             for day in scheduled_days(store, "open", now, req.days):
                 for name in req.datasets:
-                    if name != "margin_detail":
+                    if name not in {"margin_detail", "etf_share_size"}:
                         yield name, day, req.params
+            if "etf_share_size" in req.datasets and (now.hour, now.minute) == (9, 15):
+                for day in scheduled_days(store, "open", now, 2)[1:]:
+                    if not store.info("etf_share_size", day):
+                        yield "etf_share_size", day, req.params
             if "margin_detail" in req.datasets:
                 for day in scheduled_days(store, "margin", now, 1):
                     yield "margin_detail", day, req.params
@@ -198,6 +202,7 @@ class Download(MarketStep):
         pending, dependency, volumes = await asyncio.to_thread(
             minute_requirements, store, spec.market, day, freq, details
         )
+        exception = details.get("volume_exception")
         points = grid(day, freq)
         size = 6000 // len(points)
         checkpoint = store.state(target, day) / "partial"
@@ -207,7 +212,7 @@ class Download(MarketStep):
             symbols = ",".join(batch)
             fingerprint = sha256((symbols + dependency).encode()).hexdigest()
             path = checkpoint / (fingerprint + ".parquet")
-            frame = await asyncio.to_thread(read_batch, path, day, freq, batch, volumes)
+            frame = await asyncio.to_thread(read_batch, path, day, freq, batch, volumes, exception)
             if frame is not None:
                 parts.append(frame)
                 continue
@@ -228,7 +233,9 @@ class Download(MarketStep):
                 )
                 if part.empty:
                     continue
-                complete, missing = await asyncio.to_thread(complete_rows, part, day, freq, missing, volumes)
+                complete, missing = await asyncio.to_thread(
+                    complete_rows, part, day, freq, missing, volumes, exception
+                )
                 frames.append(complete)
                 if not missing:
                     break
@@ -241,6 +248,48 @@ class Download(MarketStep):
         if not parts:
             raise ValueError("Missing minute quotes")
         return await asyncio.to_thread(concat_frames, parts), checkpoint
+
+    def publication_check(self, name, day, frame):
+        """Keep a late or partial response out of the archive until a scheduled recheck."""
+        store = self.tushare.store
+        window = self.settings.window
+        if not window or name not in {"adj_factor", "etf_share_size", "us_daily"}:
+            return None
+        reason = "awaiting_publication"
+        details = {}
+        if not frame.empty:
+            if name == "etf_share_size":
+                counts = frame.exchange.value_counts()
+                markets = {k: int(counts.get(k, 0)) for k in ("SSE", "SZSE")}
+                if (
+                    all(markets.values())
+                    and sum(markets.values()) == len(frame)
+                    and not frame.ts_code.isna().any()
+                    and not frame.ts_code.duplicated().any()
+                ):
+                    return None
+                reason, details = "incomplete_etf_shares", {"exchange_rows": markets}
+            elif name == "adj_factor" and window == "open":
+                # The limit table includes non-stock instruments. Check only
+                # previously seen factors and actual premarket securities.
+                expected = set()
+                for source in ("adj_factor", "stk_premarket"):
+                    if store.info(source, day):
+                        table = store.snapshot([source], day, day).table(source, day, columns=["ts_code"])
+                        expected.update(table["ts_code"])
+                missing = sorted(expected - set(frame.ts_code))
+                if not missing and not frame.ts_code.duplicated().any() and not frame.ts_code.isna().any():
+                    return None
+                reason, details = "incomplete_factors", {"missing": missing}
+            else:
+                return None
+        elif store.info(name, day):
+            return {"error": f"Empty previously published dataset {name}"}
+
+        retry = publication_retry(store, name, window, day, datetime.fromisoformat(self.started))
+        if retry:
+            return dict(details, status="pending", reason=reason, retry_at=retry.isoformat())
+        return dict(details, error=f"Missing required publication {name}: {reason}")
 
     async def collect(self, name, day, params, freq=None):
         store = self.tushare.store
@@ -278,6 +327,10 @@ class Download(MarketStep):
                 ):
                     return dict(result, error="Missing previously published codes")
             if frame.empty:
+                if not params and self.settings.window:
+                    wait = await asyncio.to_thread(self.publication_check, name, day, frame)
+                    if wait:
+                        return result | wait
                 if not params and name in {
                     "stock_basic",
                     "trade_cal",
@@ -293,12 +346,18 @@ class Download(MarketStep):
         frame = await asyncio.to_thread(validate, frame, spec, details=details)
 
         def publish():
+            if not params:
+                wait = self.publication_check(name, day, frame)
+                if wait:
+                    return result | wait
             if name == "margin_detail" and not params:
                 counts = frame.ts_code.str[-2:].value_counts()
                 markets = {market: int(counts.get(market, 0)) for market in ("SH", "SZ", "BJ")}
                 if not all(markets.values()):
                     return dict(result, status="pending", exchange_rows=markets, rows=len(frame))
                 details["exchange_rows"] = markets
+            if exception := details.get("volume_exception"):
+                check_tail_revisions(store, exception)
             info = store.publish(target, part, frame, started=self.started, **details)
             # The partition claim covers every generation of this frequency's partials.
             if checkpoint:

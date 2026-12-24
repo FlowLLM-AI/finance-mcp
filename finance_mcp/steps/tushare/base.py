@@ -29,7 +29,7 @@ def partition(name, day, params):
 class Selection(Request):
     dataset: str
     partition: str = "static"
-    view: Literal["raw", "combined", "traded", "classified", "unambiguous", "quality"] = "raw"
+    view: Literal["raw", "combined", "traded", "classified", "unambiguous", "consensus", "quality"] = "raw"
     reference_as_of: AwareDatetime | None = None
 
 

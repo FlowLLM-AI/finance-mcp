@@ -5,6 +5,10 @@ from hashlib import sha256
 from itertools import pairwise
 
 
+class PageBoundaryChanged(ValueError):
+    """The overlapping row moved while a paginated response was in flight."""
+
+
 class OffsetPages:
     """Re-read the last row to detect shifted results before joining pages."""
 
@@ -21,7 +25,7 @@ class OffsetPages:
         if fingerprint in self.seen:
             raise ValueError("Repeated page")
         if self.pending and items[0] != self.pending[0]:
-            raise ValueError("Changed Tushare page boundary")
+            raise PageBoundaryChanged("Changed Tushare page boundary")
         self.seen.add(fingerprint)
         # A one-row page must advance, even if the provider reports more.
         if more and len(items) > 1:

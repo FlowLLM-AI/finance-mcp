@@ -2,7 +2,15 @@
 
 from datetime import datetime
 
-from ...components.tushare.aliases import SHANGHAI_VOLUME_DAYS, historical_codes, shanghai_volumes
+from ...components.tushare.aliases import (
+    SHANGHAI_VOLUME_DAYS,
+    TAIL_CODE,
+    TAIL_DAY,
+    historical_codes,
+    reviewed_tail,
+    shanghai_volumes,
+    tail_mismatch,
+)
 from ...utils.files import atomic
 
 
@@ -30,7 +38,7 @@ def valid_prices(frame, opening):
     return valid & (bars | opening)
 
 
-def minute_gaps(frame, day, freq, codes, volumes=None):
+def minute_gaps(frame, day, freq, codes, volumes=None, exception=None):
     expected = grid(day, freq)
     valid = valid_prices(frame, frame.trade_time.str.endswith("09:30:00"))
     valid &= frame.freq.eq(freq) & frame.trade_time.isin(expected)
@@ -41,6 +49,8 @@ def minute_gaps(frame, day, freq, codes, volumes=None):
     if volumes and (check := volumes.keys() & set(good)):
         totals = frame.groupby("ts_code").vol.sum()
         missing.update(c for c in check if totals[c] != volumes[c])
+        if TAIL_CODE in check and tail_mismatch(frame, day, exception):
+            missing.add(TAIL_CODE)
     return sorted(missing)
 
 
@@ -70,6 +80,10 @@ def minute_requirements(store, market, day, freq, details):
         frame, day, codes, fund=market == "a_etf", details=details, fund_symbols=fund_symbols
     )
     volumes = details.get("expected_volume", {})
+    if market == "a_etf" and day == TAIL_DAY and volumes.get(TAIL_CODE) == 27000:
+        next_revision = reviewed_tail(store, frame, daily.partitions[source][day], details)
+        if next_revision:
+            dependency += next_revision
     if freq == "15min" and day in SHANGHAI_VOLUME_DAYS:
         # Keep thousands of daily values out of the metadata and observation log.
         extra = shanghai_volumes(frame, day, codes, fund=market == "a_etf")
@@ -80,6 +94,16 @@ def minute_requirements(store, market, day, freq, details):
             "revision": daily.partitions[source][day],
         }
     return sorted(codes), dependency, volumes
+
+
+def check_tail_revisions(store, exception):
+    """Do not accept a tail decision that raced a daily revision."""
+    for day, revision in (
+        (exception["day"], exception["daily_revision"]),
+        (exception["next_day"], exception["next_revision"]),
+    ):
+        if (store.info("fund_daily", day) or {}).get("revision") != revision:
+            raise ValueError(f"Changed fund_daily reference on {day}")
 
 
 def minute_coverage(store, market, dataset, day, info):
@@ -96,25 +120,30 @@ def minute_coverage(store, market, dataset, day, info):
     required = {"ts_code", "trade_time", "freq", "open", "close", "high", "low", "vol", "amount"}
     if not required.issubset(frame.columns) or len(frame) != info["rows"] or frame.ts_code.isna().any():
         raise ValueError("Invalid minute partition")
-    missing = minute_gaps(frame, day, freq, codes, volumes)
+    missing = minute_gaps(frame, day, freq, codes, volumes, details.get("volume_exception"))
     unexpected = sorted(set(frame.ts_code) - set(codes))
+    if exception := details.get("volume_exception"):
+        check_tail_revisions(store, exception)
+    # Recompute the exception from current references, even on an old partition.
+    if "volume_exception" in info:
+        info = {k: v for k, v in info.items() if k not in {"volume_exception", "expected_volume"}}
     return dict(info | details, expected=len(codes), missing=missing, unexpected=unexpected)
 
 
-def read_batch(path, day, freq, batch, volumes=None):
+def read_batch(path, day, freq, batch, volumes=None, exception=None):
     import pandas as pd
 
     if not path.is_file() or path.is_symlink():
         return None
     frame = pd.read_parquet(path)
-    if set(frame.ts_code) != set(batch) or minute_gaps(frame, day, freq, batch, volumes):
+    if set(frame.ts_code) != set(batch) or minute_gaps(frame, day, freq, batch, volumes, exception):
         return None
     return frame
 
 
-def complete_rows(part, day, freq, missing, volumes=None):
+def complete_rows(part, day, freq, missing, volumes=None, exception=None):
     part = part[part.ts_code.isin(missing)].assign(freq=freq)
-    missing = minute_gaps(part, day, freq, missing, volumes)
+    missing = minute_gaps(part, day, freq, missing, volumes, exception)
     return part[~part.ts_code.isin(missing)], missing
 
 
