@@ -3,16 +3,15 @@
 import asyncio
 from datetime import datetime
 
-from flowllm import BaseStep, FlowError, Request, register
+from flowllm import FlowError, Request, register
 from pydantic import Field
 
-from ...components.market import binance, commodities
 from ...components.market.store import serialize
 from ...utils.dates import SHANGHAI
-from ...utils.files import atomic, checked, collecting, read
+from ...utils.files import collecting, commit
 from ...utils.http import ProviderError
 from ..shared import collection
-from .base import enabled, targets
+from .base import downloads
 
 
 class Live(Request):
@@ -21,38 +20,29 @@ class Live(Request):
 
 
 @register("market_realtime")
-class MarketRealtime(BaseStep):
-    supports_targets = True
+class MarketRealtime(collection.DataStep):
     input_model = Live
 
-    async def download(self, series):
-        if series.dataset == "binance_daily":
-            return await binance.current_day(series.symbol)
-        return await commodities.spot(series.symbol)
-
-    async def execute(self, ctx):
+    async def run(self, ctx):
         req, scheduled = collection.resolve_batch(ctx, self.settings)
         results = []
-        if scheduled and not enabled(req.dataset):
-            ctx.response.answer = []
-            return
-        for series in targets(ctx, [req.dataset], req.symbols, mode="live"):
+        targets = await downloads(ctx, [req.dataset], req.symbols, mode="live", scheduled=scheduled)
+        for provider, series in targets:
             item: dict = {"dataset": series.dataset, "symbol": series.symbol}
             started = collection.clock(ctx)
             slot = started.replace(second=0, microsecond=0).isoformat()
             try:
                 async with collecting(series.state):
-                    checkpoint = checked(series.state, "quote.json")
                     if scheduled:
-                        cached = await asyncio.to_thread(read, checkpoint, {}) or {}
+                        cached = await asyncio.to_thread(series.checkpoint, "quote")
                         if cached.get("slot") == slot:
                             continue
-                    quote = await self.download(series)
+                    quote = await provider.realtime(series.symbol)
                     if series.spec.frequency == "spot":
-                        item.update(await asyncio.to_thread(series.publish, [quote]))
+                        item.update(await commit(series.publish, [quote]))
                     item.update(serialize(quote), received_at=datetime.now(SHANGHAI).isoformat())
                     if scheduled:
-                        await asyncio.to_thread(atomic, checkpoint, {"slot": slot})
+                        await commit(series.record, "quote", {"slot": slot})
             except (ProviderError, OSError, ValueError, FlowError) as exc:
                 item.update(collection.failure(exc))
             await asyncio.to_thread(collection.observe, series.root, ctx.execution["job"], started, item)

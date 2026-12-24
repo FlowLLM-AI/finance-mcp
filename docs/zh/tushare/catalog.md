@@ -4,7 +4,7 @@
 
 先查逻辑名称和可用参数，再看是否属于下载组。目录中能搜到的接口，也可能需要单独开通上游权限。
 
-55 项专用数据集中，53 项分成 21 个下载组，`rt_k` 和 `rt_etf_k` 仅主动查询。其余 232 项支持按参数请求，不安排专用定时任务。点开接口查看请求字段和存储路径。
+55 项专用数据集中，53 项分成 21 个下载组，`rt_k` 和 `rt_etf_k` 仅主动查询。其余 231 项支持按参数请求，不安排专用定时任务。点开接口查看请求字段和存储路径。
 
 [下载完整 CSV · 18 列](../../data/tushare.csv) · [执行时间线](schedule.md) · [上游参数定义](../../../finance_mcp/components/tushare/catalog.yaml)
 
@@ -14,7 +14,7 @@
 
 `pages: true` 表示由下载组件自动翻页。详见 [25 项分页规则与校验](limits.md)。
 
-## 232 项通用接口怎么选
+## 231 项通用接口怎么选
 
 按主要请求参数归类，每个接口只计一次。具体调用前查看允许参数，更新时点需另行观测。
 
@@ -25,7 +25,7 @@
 | 报告期 | 24 | `balancesheet`、`balancesheet_vip` |
 | 公告或发布日 | 18 | `anns_d`、`cb_call` |
 | 周月季年 | 15 | `broker_recommend`、`cn_cpi` |
-| 频率 | 6 | `ft_mins`、`hk_mins` |
+| 频率 | 5 | `ft_mins`、`hk_mins` |
 | 日期或区间 | 27 | `aichain_data`、`cctv_news` |
 | 其他条件 | 22 | `aichain_ind`、`bse_mapping` |
 

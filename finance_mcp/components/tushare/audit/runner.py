@@ -1,27 +1,26 @@
 """Inspect local minute, premarket and US partitions without starting the service or calling Tushare."""
 
-import argparse
-import json
 from collections import Counter
 from datetime import datetime, timedelta
 from pathlib import Path
 
 from polars.exceptions import PolarsError
 
-from ...components.tushare.aliases import TAIL_CODE, tail_mismatch
-from ...components.tushare.audit_log import finish_run, save_report
-from ...components.tushare.intraday import (
+from ....utils.dates import SHANGHAI
+from ....utils.files import lock_directory, read
+from ..collection.schedule import calendar, trading_days
+from ..quality.aliases import TAIL_CODE, tail_mismatch
+from ..quality.intraday import (
     compare_intervals,
     daily_units,
     inspect_bars,
     intervals,
     turnover_context,
 )
-from ...components.tushare.store import SHANGHAI, Market, digest, source
-from ...utils.files import lock_directory, read
+from ..quality.minutes import check_tail_revisions, grid, minute_gaps, minute_requirements, valid_prices
+from ..store import digest, source
 from .checks import US_TABLES, live_minutes, premarket, us_quotes
-from .minutes import check_tail_revisions, grid, minute_gaps, minute_requirements, valid_prices
-from .schedule import calendar, trading_days
+from .reports import finish_run, save_report
 
 
 def _version(store, name, day):
@@ -291,21 +290,3 @@ def run(store, output, now, day=None, *, full=False):
             (state for state in ("incomplete", "review", "ok") if state in states), "closed"
         )
         return finish_run(output, summary, run_id, not day)
-
-
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--root", required=True, type=Path)
-    parser.add_argument("--output", required=True, type=Path)
-    parser.add_argument("--day", help="Audit one YYYYMMDD instead of the scheduled two sessions")
-    parser.add_argument(
-        "--full", action="store_true", help="Also inspect premarket, live minutes and US daily conflicts"
-    )
-    args = parser.parse_args()
-    result = run(Market(args.root), args.output, datetime.now(SHANGHAI), args.day, full=args.full)
-    print(json.dumps(result, sort_keys=True))
-    return 2 if result["status"] == "incomplete" else 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())

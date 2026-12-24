@@ -27,7 +27,7 @@ finance-mcp tushare_read dataset=etf_mins_1min 'partition="20200225"' limit=2
 
 On 2016-10-14, daily data uses `601360.SH` while minutes use `601313.SH`. On 2025-02-14, the daily table contains both `302132.SZ` and `300114.SZ`. Joining only on today's code can lose or double-count trades.
 
-**Check** the effective dates, both quotes and the minute symbol. Apply the mapping to the expected roster and retain the original `ts_code`. A matching name or price alone cannot establish identity. See the [dated mappings](../../../finance_mcp/components/tushare/aliases.py).
+**Check** the effective dates, both quotes and the minute symbol. Apply the mapping to the expected roster and retain the original `ts_code`. A matching name or price alone cannot establish identity. See the [dated mappings](../../../finance_mcp/components/tushare/quality/aliases.py).
 
 ### T02 Fund conversions, share classes and code variants
 
@@ -158,7 +158,7 @@ On 2026-12-22 the nine funds absent from both tables included [eight ETFs](https
 
 On 2024-06-14 the archive held all 17 bars for `601328.SH`, totaling 55,935,150,200 shares. Dividing by 100 gives 559,351,502 shares, still nine too many. The daily quote of 5,593,514.93 lots represents **559,351,493 shares**. Keep 09:30 separate and group the remaining 1-minute and 5-minute bars by the ending time of each interval. Both streams agreed in every interval. A fresh native 15-minute query on 2026-12-22 matched them. Dividing by 100 would have miscounted 991 bars across the seven sessions.
 
-**Action** The [check](../../../finance_mcp/components/tushare/aliases.py) covers April 3, 19, 26 and 30, May 24 and 31, and June 14 of 2024. It applies to Shanghai stocks and Shanghai funds with prefixes `51`, `56` or `58`. Downloads, checkpoint reuse and coverage checks require the 15-minute sum to equal daily lots times 100 for the same symbol. Coverage lists mismatches in `missing`. A failed retry preserves the previous file. For an archival repair, verify fresh native bars interval by interval and review turnover separately. Avoid blanket scaling or synthesizing bars.
+**Action** The [check](../../../finance_mcp/components/tushare/quality/aliases.py) covers April 3, 19, 26 and 30, May 24 and 31, and June 14 of 2024. It applies to Shanghai stocks and Shanghai funds with prefixes `51`, `56` or `58`. Downloads, checkpoint reuse and coverage checks require the 15-minute sum to equal daily lots times 100 for the same symbol. Coverage lists mismatches in `missing`. A failed retry preserves the previous file. For an archival repair, verify fresh native bars interval by interval and review turnover separately. Avoid blanket scaling or synthesizing bars.
 
 ```bash
 finance-mcp tushare_coverage dataset=stk_mins_15min 'partition="20240614"'

@@ -1,5 +1,6 @@
 """Local Parquet publication and revision-pinned reads. No application or network dependencies."""
 
+import errno
 import fcntl
 import hashlib
 import json
@@ -9,11 +10,9 @@ from contextlib import contextmanager
 from datetime import datetime
 from functools import cached_property
 from pathlib import Path
-from zoneinfo import ZoneInfo
 
+from ...utils.dates import SHANGHAI
 from ...utils.files import atomic, lock_directory, read
-
-SHANGHAI = ZoneInfo("Asia/Shanghai")
 
 
 def key(value):
@@ -33,6 +32,21 @@ def partition_key(dataset: str, value: str) -> str:
     if spec and spec.mode == "financial" and re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.!-]{0,127}", value):
         return value
     return key(value)
+
+
+def partition(name, day, params):
+    from .api import API_REGISTRY
+
+    spec = API_REGISTRY.get(name)
+    if spec and spec.mode == "financial" and set(params) == {"ts_code"}:
+        if not isinstance(params["ts_code"], str):
+            raise ValueError("Financial downloads require one ts_code")
+        return partition_key(name, params["ts_code"])
+    base = "static" if spec and spec.mode == "static" else day
+    if not params:
+        return base
+    suffix = hashlib.sha256(json.dumps(params, sort_keys=True).encode()).hexdigest()[:16]
+    return f"{base}-{suffix}"
 
 
 def source(name: str) -> str:
@@ -107,6 +121,16 @@ class Market:
         finally:
             os.close(fd)
 
+    @staticmethod
+    def clear_pending(marker):
+        marker.unlink(missing_ok=True)
+        try:
+            marker.parent.rmdir()
+        except OSError as exc:
+            # Other datasets can be downloading the same day.
+            if exc.errno not in {errno.ENOENT, errno.ENOTEMPTY}:
+                raise
+
     def publish(self, dataset, day, frame, *, started=None, **details) -> dict:
         if frame.empty:
             raise ValueError("Empty partition")
@@ -126,7 +150,7 @@ class Market:
                     raise ValueError("Previous quote revision is missing or corrupt")
                 if changed:
                     from .api import API_REGISTRY
-                    from .revisions import compare_quotes
+                    from .quality.revisions import compare_quotes
 
                     # The publication lock pins the actual predecessor until both
                     # files are replaced. Re-entering pinned_path would deadlock.
@@ -171,7 +195,7 @@ class Market:
 
     @staticmethod
     def track_revisions(dataset, day):
-        from .quality import supports_quality
+        from .quality.partition import supports_quality
 
         return supports_quality(dataset, day) or (
             dataset == "us_adjfactor" and len(day) == 8 and day.isdigit()
@@ -188,13 +212,15 @@ class Market:
         return read(self.state(dataset, day) / "info.json")
 
     def resolve(self, dataset, day, revision):
+        if not isinstance(revision, str) or not re.fullmatch(r"[0-9a-f]{64}", revision):
+            raise ValueError(f"Invalid revision for {dataset}/{day}")
         path = self.file(dataset, day)
         if digest(path) == revision:
             return path
         rollback = self.state(dataset, day) / "previous.parquet"
         if digest(rollback) == revision:
             return rollback
-        for backup in path.parent.glob(f"{path.stem}.before-*-{key(revision)[:8]}.parquet"):
+        for backup in path.parent.glob(f"{path.stem}.before-*-{revision[:8]}.parquet"):
             if digest(backup) == revision:
                 return backup
         raise ValueError(f"Corrupt or expired partition {dataset}/{day}")

@@ -26,7 +26,7 @@ Reference tables, month-end weights, industry quotes and announcement data run t
 
 ## Switches for the 21 collection groups
 
-All 13 schedules are enabled by default. One job can run several groups, and an evening job can revisit premarket data. Cron expressions supply candidate times. The [schedule code](../../../finance_mcp/steps/tushare/schedule.py) filters these by session and time zone. If you enable only evening jobs, load calendars and listings first.
+All 13 schedules are enabled by default. One job can run several groups, and an evening job can revisit premarket data. Cron expressions supply candidate times. The [schedule code](../../../finance_mcp/components/tushare/collection/schedule.py) filters these by session and time zone. If you enable only evening jobs, load calendars and listings first.
 
 | Job in the preset | Coverage |
 | --- | --- |
@@ -52,10 +52,10 @@ All 13 schedules are enabled by default. One job can run several groups, and an 
 
 ## Read-only post-close audit
 
-Schedule the [audit](../../../finance_mcp/steps/tushare/audit.py) with system cron at 22:40 Beijing time every day. Saturday covers the US Friday session. Supply absolute paths for the installed Python, quote root and report directory. Check the data mount first. Keep reports outside the quote root and restrict access to operators. The audit reads local data, makes no provider requests, changes no quotes and starts no repairs.
+Schedule the [audit](../../../finance_mcp/audit.py) with system cron at 22:40 Beijing time every day. Saturday covers the US Friday session. Supply absolute paths for the installed Python, quote root and report directory. Check the data mount first. Keep reports outside the quote root and restrict access to operators. The audit reads local data, makes no provider requests, changes no quotes and starts no repairs.
 
 ```cron
-40 22 * * * /srv/finance/.finance-mcp/current/bin/python -m finance_mcp.steps.tushare.audit --root /srv/finance/.finance-mcp/workspace/resource/tushare --output /srv/finance/.finance-mcp/workspace/minute-audit --full
+40 22 * * * /srv/finance/.finance-mcp/current/bin/python -m finance_mcp.audit --root /srv/finance/.finance-mcp/workspace/resource/tushare --output /srv/finance/.finance-mcp/workspace/minute-audit --full
 ```
 
 The default checks historical stock and ETF minutes in Shanghai and Shenzhen. With `--full`, the two calendars operate independently. A run with no eligible sessions records `closed`. If one calendar is missing, the other market still runs.

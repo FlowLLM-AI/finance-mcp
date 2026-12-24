@@ -4,7 +4,7 @@
 
 Look up the logical name and accepted parameters, then check the collection group. A listed API can still require separate account privileges.
 
-Of 55 dedicated datasets, 53 use 21 collection groups. Request `rt_k` and `rt_etf_k` manually. The other 232 entries accept parameterized requests without dedicated schedules. Provider access depends on the account. Expand an entry to inspect parameters and storage.
+Of 55 dedicated datasets, 53 use 21 collection groups. Request `rt_k` and `rt_etf_k` manually. The other 231 entries accept parameterized requests without dedicated schedules. Provider access depends on the account. Expand an entry to inspect parameters and storage.
 
 [Download the 18-column CSV (Chinese)](../../data/tushare.csv) · [Schedule](schedule.md) · [Parameter definitions](../../../finance_mcp/components/tushare/catalog.yaml)
 
@@ -14,7 +14,7 @@ Of 55 dedicated datasets, 53 use 21 collection groups. Request `rt_k` and `rt_et
 
 `pages: true` enables automatic pagination. See [pagination and checks for all 25 datasets](limits.md).
 
-## Choosing among 232 general calls
+## Choosing among 231 general calls
 
 Each entry is counted once by its main request parameter. Check the allowed keys before calling. Publication times require separate observation.
 
@@ -25,7 +25,7 @@ Each entry is counted once by its main request parameter. Check the allowed keys
 | Reporting period | 24 | `balancesheet`, `balancesheet_vip` |
 | Announcement or publication | 18 | `anns_d`, `cb_call` |
 | Week, month, quarter or year | 15 | `broker_recommend`, `cn_cpi` |
-| Frequency | 6 | `ft_mins`, `hk_mins` |
+| Frequency | 5 | `ft_mins`, `hk_mins` |
 | Date or range | 27 | `aichain_data`, `cctv_news` |
 | Other filters | 22 | `aichain_ind`, `bse_mapping` |
 

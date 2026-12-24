@@ -12,6 +12,27 @@ Follow the data from an upstream response to a reproducible read. Decide first w
 
 Finance Watch calls the [news](../../finance_mcp/components/news/) and [market](../../finance_mcp/components/market/) providers directly for news, release calendars and prices. Watch schedules collection, deduplicates changes and persists them with the cursor through its ReMe backend. No running Finance MCP service or shared filesystem is required.
 
+## How jobs select components
+
+Each domain defines its provider contract in `base.py`. Configuration maps named instances to implementations. The Fed and ECB instances below share [RssNews](../../finance_mcp/components/news/backends/rolling.py) and keep independent collection progress.
+
+```yaml
+components:
+  news:
+    fed: {backend: rss}
+    ecb: {backend: rss}
+```
+
+For news and markets, a Step authorizes the entire batch, then resolves configured catalog names to [BaseNews](../../finance_mcp/components/news/base.py) or [BaseMarket](../../finance_mcp/components/market/base.py) instances. Callers choose sources or instruments. Deployment configuration selects the backend. Tushare uses a fixed `Ref(BaseTushare)` bound to [TusharePro](../../finance_mcp/components/tushare/pro.py) by default.
+
+| Location | Responsibility |
+| --- | --- |
+| News and market `providers/` | Fetch and parse upstream data independently of the application |
+| News and market `backends/` | Implement the base classes using application configuration and shared resources |
+| Each domain’s `store.py` | Publish, read and recover local data |
+| Tushare [collection](../../finance_mcp/components/tushare/collection/) and [pagination](../../finance_mcp/components/tushare/pagination/) | Plan partitions, resume downloads, check page boundaries and publish revisions |
+| Tushare [query](../../finance_mcp/components/tushare/query/), [quality](../../finance_mcp/components/tushare/quality/) and [audit](../../finance_mcp/components/tushare/audit/) | Read authorized views, share validation rules and generate read-only audit reports |
+
 ## Trace a read
 
 Run `finance-mcp news_read source=cls limit=5` in terminal B to trace a [service request](api.md). The following standalone SDK call prints 0 for an empty workspace.
@@ -44,7 +65,7 @@ asyncio.run(main())
 | `news_download`, `news_poll_cron` | [NewsDownload](../../finance_mcp/steps/news/download.py) | Append versions by Shanghai receipt day |
 | `market_download`, `market_minutes_cron` | [MarketDownload](../../finance_mcp/steps/market/download.py) | Daily Parquet by year, minutes by UTC day, keyed by `open_time` |
 
-The `schedules` section sets the time, the target `job` and an optional `init_job` for startup. Internal jobs validate fixed batches in `steps[].settings.batch`. Remote jobs validate request arguments. Both use the same collection logic. The Step’s `download()` fetches data into memory via the [HTTP helper](../../finance_mcp/utils/http.py). Its `execute()` checks the target, selects dates and writes through [directory locks and atomic replacement](../../finance_mcp/utils/files.py).
+The `schedules` section sets the time, the target `job` and an optional `init_job` for startup. Internal jobs validate fixed batches in `steps[].settings.batch`. Remote jobs validate request arguments. Both use the same collection logic. The Step checks the targets and selects dates. Providers fetch data in memory. The archive writer uses [directory locks and atomic replacement](../../finance_mcp/utils/files.py). An interrupted download waits for any active write before releasing its claim.
 
 A write replaces one file at a time. A long candle download saves batches of up to seven days. After an interruption, repeat the fixed range and let the writer merge it with saved rows.
 

@@ -3,9 +3,9 @@
 from datetime import datetime
 from math import isfinite
 
-from ...components.tushare.aliases import TAIL_DAY, TAIL_NEXT
-from ...components.tushare.intraday import inspect_bars
-from ...components.tushare.store import SHANGHAI
+from ....utils.dates import SHANGHAI
+from .aliases import TAIL_DAY, TAIL_NEXT
+from .intraday import inspect_bars
 from .minutes import minute_gaps
 
 # Two funds had no next-session quote. Check the first subsequent

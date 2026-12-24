@@ -23,14 +23,14 @@ Use one package per domain under both `components/` and `steps/`. The only Pytho
 
 Keep dependencies pointing from Steps to components to utilities. Keep helpers that interpret `ctx.caller`, `ctx.execution` or `ctx.response` with the Steps. Pass explicit values into reusable data code. Keep provider access separate from archive access so either can be used independently.
 
-Use plain Python modules for reusable functions and stores such as [Archive](finance_mcp/components/news/store.py) and [Series](finance_mcp/components/market/store.py). Use a FlowLLM `BaseComponent` when the application must configure and share an instance, as with [Tushare](finance_mcp/components/tushare/component.py). Register Steps and managed components with `@register`, export them through the package's `__all__` and select them in [default.yaml](finance_mcp/builtin/config/default.yaml) or a preset.
+Use plain Python modules for reusable functions and stores such as [Archive](finance_mcp/components/news/store.py) and [Series](finance_mcp/components/market/store.py). For news and market sources, keep standalone code in `providers/` and registered implementations in `backends/`. Define the contract in the domain's `base.py`. Export implementations in the discovery module's `__all__` and bind instances in [default.yaml](finance_mcp/builtin/config/default.yaml). Tushare Steps use `Ref(BaseTushare)` with [TusharePro](finance_mcp/components/tushare/pro.py) selected in the preset.
 
 ## Share provider code across applications
 
 Put provider requests, parsing and validation beside the domain they serve. Keep embedded imports independent of FlowLLM, workspace creation and local storage. The host decides when to poll and when to persist results.
 
-- **News and calendars** use [CLS](finance_mcp/components/news/cls.py) for time ranges and live changes, and [rolling](finance_mcp/components/news/rolling.py) for current news and calendar windows. [NewsDownload](finance_mcp/steps/news/download.py) saves records through `Archive`. The `news_read` Job reads the local archive.
-- **Market** uses [Binance](finance_mcp/components/market/binance.py) and [commodities](finance_mcp/components/market/commodities.py) for in-memory prices. [MarketDownload](finance_mcp/steps/market/download.py) coordinates publication through `Series` and [coverage checks](finance_mcp/components/market/coverage.py).
+- **News and calendars** use [CLS](finance_mcp/components/news/providers/cls.py) for time ranges and live changes, and [rolling](finance_mcp/components/news/providers/rolling.py) for current news and calendar windows. [NewsDownload](finance_mcp/steps/news/download.py) saves records through `Archive`. The `news_read` Job reads the local archive.
+- **Market** uses [Binance](finance_mcp/components/market/providers/binance.py) and [commodities](finance_mcp/components/market/providers/commodities.py) for in-memory prices. [MarketDownload](finance_mcp/steps/market/download.py) coordinates publication through `Series` and [coverage checks](finance_mcp/components/market/coverage.py).
 - **Finance Watch** imports providers directly. For example, `cls.read_changes` returns items and a candidate cursor. Watch commits them together through ReMe's configured backend. It does not invoke Finance MCP Jobs or read their workspace.
 
 Share the [market catalog](finance_mcp/components/market/catalog.json) and [news catalog](finance_mcp/components/news/catalog.json) with the [website](website/sources.mjs). Tushare retains its own [catalog](finance_mcp/components/tushare/catalog.yaml), quotas and storage. When provider contracts change, update embedded callers, package resources, tests and guides together.
@@ -38,7 +38,7 @@ Share the [market catalog](finance_mcp/components/market/catalog.json) and [news
 ## Preserve download and read semantics
 
 - Use explicit request models. Validate targets and caller permissions before I/O. Share download logic across direct Jobs and scheduled Steps. Declare timing and optional `init_job` in `schedules` and validate fixed batches with Step settings. Keep built-in schedules enabled and skip credential-dependent collection when credentials are missing. Test access with and without tokens.
-- In a download Step, let `execute()` coordinate the operation and `download()` call provider code. Use [file helpers](finance_mcp/utils/files.py) for locking and atomic replacement. Count overlapping records separately from new records.
+- In a download Step, authorize the entire batch before fetching. Let the component own partition claims, checkpoints and publication. Wait for in-flight writes before releasing a claim. Use [file helpers](finance_mcp/utils/files.py) for locking and atomic replacement. Count overlapping records separately from new records.
 - Preserve CLS IDs and row positions across edits. Only named consumers advance a stored daily cursor. Keep open Binance bars out of history. Partition minutes by UTC day and use Beijing time for official daily bars.
 - Publish validated Tushare partitions before updating the current revision. Keep [snapshot reads](docs/en/data.md) independent of FlowLLM startup and HTTP clients.
 

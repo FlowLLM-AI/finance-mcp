@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1120" height="420" viewBox="0 0 1120 420" fill="none" stroke-linecap="round" stroke-linejoin="round" role="img" aria-labelledby="title desc">
-  <title id="title">301 financial data entries</title>
-  <desc id="desc">287 Tushare APIs, 5 Price datasets, 7 News feeds, 2 Calendars</desc>
+  <title id="title">300 financial data entries</title>
+  <desc id="desc">286 Tushare APIs, 5 Price datasets, 7 News feeds, 2 Calendars</desc>
   <style>
     :root { --ink:#102345; --note:#4a6081; --line:#9ebef3; --face:#f1f7ff; --reflection:#fff; --blue:#2565f1; --purple:#7d51e8; --gold:#dd8200; --teal:#018f8d }
     @media (prefers-color-scheme:dark) {
@@ -118,7 +118,7 @@
   </g><g transform="translate(17 23)"><rect width="330" height="166" rx="22" fill="url(#case)" stroke="var(--line)" stroke-opacity=".64" stroke-width="1.5"/><g transform="translate(22 21)"><g transform="scale(1)" style="--symbol:var(--blue)" stroke-width="2">
     <rect width="48" height="48" rx="15" fill="var(--blue)" fill-opacity=".11"/>
     <g transform="translate(9 9) scale(1.25)" class="symbol" style="stroke:var(--symbol)"><path d="M4 4v3m0 9v4M2 7h4v9H2zM12 2v3m0 7v5M10 5h4v7h-4zM20 7v4m0 8v3m-2-11h4v8h-4z"/></g>
-  </g></g><text x="86" y="62" class="count" text-anchor="start">287</text><text x="179" y="58" class="" text-anchor="start" style="font-size:22px">Tushare APIs</text><text x="25" y="107" class="note" text-anchor="start" style="font-size:21px">Stocks, ETFs, indices</text><text x="25" y="137" class="note" text-anchor="start" style="font-size:21px">Macro data and rates</text></g>
+  </g></g><text x="86" y="62" class="count" text-anchor="start">286</text><text x="179" y="58" class="" text-anchor="start" style="font-size:22px">Tushare APIs</text><text x="25" y="107" class="note" text-anchor="start" style="font-size:21px">Stocks, ETFs, indices</text><text x="25" y="137" class="note" text-anchor="start" style="font-size:21px">Macro data and rates</text></g>
   <g transform="translate(773 23)"><rect width="330" height="166" rx="22" fill="url(#case)" stroke="var(--line)" stroke-opacity=".64" stroke-width="1.5"/><g transform="translate(22 21)"><g transform="scale(1)" style="--symbol:var(--purple)" stroke-width="2">
     <rect width="48" height="48" rx="15" fill="var(--purple)" fill-opacity=".11"/>
     <g transform="translate(9 9) scale(1.25)" class="symbol" style="stroke:var(--symbol)"><path d="M3 3v18h18M6 15l5-6 4 3 6-7"/></g>
@@ -130,5 +130,5 @@
   <g transform="translate(773 231)"><rect width="330" height="166" rx="22" fill="url(#case)" stroke="var(--line)" stroke-opacity=".64" stroke-width="1.5"/><g transform="translate(22 21)"><g transform="scale(1)" style="--symbol:var(--gold)" stroke-width="2">
     <rect width="48" height="48" rx="15" fill="var(--gold)" fill-opacity=".11"/>
     <g transform="translate(9 9) scale(1.25)" class="symbol" style="stroke:var(--symbol)"><path d="M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2zM7 3v5m10-5v5M3 11h18M7 16h2m5 0h2"/></g>
-  </g></g><text x="86" y="62" class="count" text-anchor="start">2</text><text x="126" y="58" class="" text-anchor="start" style="font-size:22px">Calendars</text><text x="25" y="107" class="note" text-anchor="start" style="font-size:21px">NBS releases</text><text x="25" y="137" class="note" text-anchor="start" style="font-size:21px">FOMC meetings</text></g><text x="560" y="388" class="" text-anchor="middle" style="font-size:26px">301 catalog entries</text>
+  </g></g><text x="86" y="62" class="count" text-anchor="start">2</text><text x="126" y="58" class="" text-anchor="start" style="font-size:22px">Calendars</text><text x="25" y="107" class="note" text-anchor="start" style="font-size:21px">NBS releases</text><text x="25" y="137" class="note" text-anchor="start" style="font-size:21px">FOMC meetings</text></g><text x="560" y="388" class="" text-anchor="middle" style="font-size:26px">300 catalog entries</text>
 </svg>

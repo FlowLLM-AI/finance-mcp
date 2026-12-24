@@ -3,7 +3,7 @@
 import json
 from collections import Counter
 
-from ...utils.files import atomic, read
+from ....utils.files import atomic, read
 
 IDENTITY = ("kind", "dataset", "market", "ts_code", "exchange", "trade_time", "minutes")
 

@@ -27,11 +27,11 @@ Finance MCP is an open-source service that collects financial news, release cale
 
 To replay the market at 10:05, start with the headlines received by then and check the minute bars for the stocks involved. Finance MCP keeps news revisions and helps you identify missing bars by symbol and time.
 
-<img src="https://raw.githubusercontent.com/flowllm-ai/finance-mcp/main/docs/figure/readme-catalog.svg" width="100%" alt="287 Tushare APIs, five price datasets, seven news feeds and two calendars.">
+<img src="https://raw.githubusercontent.com/flowllm-ai/finance-mcp/main/docs/figure/readme-catalog.svg" width="100%" alt="286 Tushare APIs, five price datasets, seven news feeds and two calendars.">
 
 ## Why use Finance MCP?
 
-- **Find the right source.** Search the [301 catalog entries](https://flowllm-ai.github.io/finance-mcp/docs/en/sources/) by instrument, institution or API name. Check update intervals, time zones and access requirements.
+- **Find the right source.** Search the [300 catalog entries](https://flowllm-ai.github.io/finance-mcp/docs/en/sources/) by instrument, institution or API name. Check update intervals, time zones and access requirements.
 - **Spot gaps.** [Check downloads](https://flowllm-ai.github.io/finance-mcp/docs/en/downloads/) for missing BTC minutes. Resume interrupted Tushare minute downloads using batches that pass validation again.
 - **Turn data issues into automated checks.** Some complete sets of 15-minute bars overstated volume about 100-fold. Finance MCP checks those sessions against daily totals. The [field guide](https://flowllm-ai.github.io/finance-mcp/docs/en/tushare/pitfalls/) documents examples, evidence and limits.
 - **Give agents context.** The bundled [Agent Skill](https://flowllm-ai.github.io/finance-mcp/docs/en/agents/) explains how to query and verify data. The [field notes](https://flowllm-ai.github.io/finance-mcp/docs/en/field-notes/) walk through revisions, trading days and backtest cutoffs.
@@ -176,7 +176,7 @@ asyncio.run(main())
 | [Oil, gold and silver](https://flowllm-ai.github.io/finance-mcp/docs/en/commodities/) | `wti_daily` · `metals_daily` · `metals_spot` | WTI uses observation dates. Gold and silver snapshots need no key. Daily bars require `GOLD_API_KEY`. |
 | [News](https://flowllm-ai.github.io/finance-mcp/docs/en/news/) and [calendars](https://flowllm-ai.github.io/finance-mcp/docs/en/calendars/) | `cls` · `fed` · `nbs_calendar` · `fomc_calendar` | A planned date does not confirm publication. Of the seven news feeds, only CLS accepts historical date ranges. |
 
-**Tushare accounts for 287 API names.** 55 have dedicated collection rules and 232 take parameters on demand. The [API catalog](https://flowllm-ai.github.io/finance-mcp/docs/en/tushare/catalog/) lists definitions. Access depends on your account.
+**Tushare accounts for 286 API names.** 55 have dedicated collection rules and 231 take parameters on demand. The [API catalog](https://flowllm-ai.github.io/finance-mcp/docs/en/tushare/catalog/) lists definitions. Access depends on your account.
 
 ### 2. Schedule downloads and check for gaps
 

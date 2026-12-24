@@ -1,27 +1,15 @@
 """Shared Binance spot candle validation and live quotes."""
 
 import re
-from datetime import UTC, datetime, timedelta, timezone
+from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
 
-from ...utils.http import ProviderError, request
+from ....utils.dates import SHANGHAI
+from ....utils.http import ProviderError, request
+from ..catalog import BINANCE_COLUMNS, SYMBOL_PATTERN
 
-SYMBOL_PATTERN = r"^[A-Z0-9]{2,32}$"
 URL = "https://data-api.binance.vision/api/v3/klines"
 MINUTE_MS = 60_000
-SHANGHAI = timezone(timedelta(hours=8))
-COLUMNS: tuple[str, ...] = (
-    "open_time",
-    "open",
-    "high",
-    "low",
-    "close",
-    "volume",
-    "quote_volume",
-    "trade_count",
-    "taker_buy_volume",
-    "taker_buy_quote_volume",
-)
 
 
 def candle_values(row, expected: int, duration_ms: int = MINUTE_MS) -> tuple:
@@ -62,7 +50,7 @@ async def current_day(symbol: str) -> dict[str, datetime | Decimal | int | str]:
         raise ProviderError("incomplete_klines")
     midnight = datetime.now(SHANGHAI).replace(hour=0, minute=0, second=0, microsecond=0)
     values = candle_values(rows[0], int(midnight.timestamp()) * 1000, duration_ms=86_400_000)
-    candle = dict(zip(COLUMNS, (midnight, *values[1:]), strict=True))
+    candle = dict(zip(BINANCE_COLUMNS, (midnight, *values[1:]), strict=True))
     return {"symbol": symbol, "closed": False, **candle}
 
 
@@ -98,5 +86,5 @@ async def history(symbol: str, start: datetime, end: datetime, *, daily: bool):
         for i, row in enumerate(rows):
             stamp, *values = candle_values(row, cursor + i * duration, duration)
             opened = datetime.fromtimestamp(stamp // 1000, zone)
-            records.append(dict(zip(COLUMNS, (opened, *values), strict=True)))
+            records.append(dict(zip(BINANCE_COLUMNS, (opened, *values), strict=True)))
     return records

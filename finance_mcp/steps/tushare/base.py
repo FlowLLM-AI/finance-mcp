@@ -1,29 +1,14 @@
 """Common request models, authorization and per-batch validation."""
 
-import json
-import os
-from hashlib import sha256
+from datetime import date
 from typing import Literal
 
-from flowllm import BaseStep, FlowError, Ref, Request
-from pydantic import AwareDatetime, Field
+from flowllm import FlowError, Ref, Request
+from pydantic import AwareDatetime, Field, field_validator
 
-from ...components import Tushare
-from ...components.tushare.api import API_REGISTRY, CATALOG
-from ...components.tushare.store import partition_key
-
-
-def partition(name, day, params):
-    spec = API_REGISTRY.get(name)
-    if spec and spec.mode == "financial" and set(params) == {"ts_code"}:
-        if not isinstance(params["ts_code"], str):
-            raise ValueError("Financial downloads require one ts_code")
-        return partition_key(name, params["ts_code"])
-    base = "static" if spec and spec.mode == "static" else day
-    if not params:
-        return base
-    suffix = sha256(json.dumps(params, sort_keys=True).encode()).hexdigest()[:16]
-    return f"{base}-{suffix}"
+from ...components.tushare.api import CATALOG
+from ...components.tushare.base import BaseTushare
+from ..shared.collection import DataStep
 
 
 class Selection(Request):
@@ -46,16 +31,27 @@ class Batch(Request):
     days: int = Field(default=1, ge=1, le=3660)
     params: dict[str, str | int | float | bool | list[str] | list[int]] = Field(default_factory=dict)
 
+    @field_validator("day")
+    @classmethod
+    def calendar_day(cls, value):
+        if value is not None:
+            date.fromisoformat(value)
+        return value
 
-class MarketStep(BaseStep):
-    supports_targets = True
-    tushare = Ref(Tushare)
+    @field_validator("datasets")
+    @classmethod
+    def distinct_datasets(cls, names):
+        return list(dict.fromkeys(names))
+
+
+class TushareStep(DataStep):
+    tushare = Ref(BaseTushare)
 
     def skip_unconfigured_schedule(self, ctx):
-        if os.getenv("TUSHARE_TOKEN"):
+        if self.tushare.configured:
             return False
         ctx.response.metadata["skipped"] = "missing_tushare_token"
-        ctx.response.answer = []
+        ctx.response.answer = ctx.values.get("tushare_results", [])
         return True
 
     def check(self, ctx, name):
@@ -72,8 +68,11 @@ class MarketStep(BaseStep):
 
     def finish(self, ctx, results):
         response = ctx.response
-        response.answer = results
-        failures = [item for item in results if "error" in item]
+        batch = ctx.values.setdefault("tushare_results", [])
+        batch.extend(results)
+        response.answer = batch
+        failures = [item for item in batch if "error" in item]
         if failures:
+            response.metadata["completed"] = [item for item in batch if "error" not in item]
             response.metadata["failures"] = failures
             raise FlowError("collection_failed", "One or more partitions failed")

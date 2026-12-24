@@ -23,6 +23,14 @@ from finance_mcp.components.news import cls, rolling
 assert 'flowllm' not in sys.modules
 assert 'finance_mcp.steps' not in sys.modules
 assert not any(name.startswith('finance_mcp.components.') and name.endswith('.store') for name in sys.modules)
+from finance_mcp import Market, Snapshot
+from finance_mcp.components.tushare.quality.minutes import grid
+from finance_mcp.components.tushare.audit.runner import audit_day
+from finance_mcp.components.tushare.query.reader import PartitionView
+from finance_mcp.components.market.store import Series
+assert len(grid("20240103", "1min")) == 241
+assert 'flowllm' not in sys.modules
+assert 'finance_mcp.steps' not in sys.modules
 """
     root = Path(finance_mcp.__file__).parents[1]
     subprocess.run([sys.executable, "-c", script, str(root)], cwd=tmp_path, check=True)
@@ -56,7 +64,7 @@ async def test_invalid_live_queries_do_not_request_a_provider(monkeypatch):
     monkeypatch.setattr(cls, "request", fetch)
     monkeypatch.setattr(binance, "request", fetch)
     monkeypatch.setattr(commodities, "request", fetch)
-    monkeypatch.setattr(rolling, "request", fetch)
+    monkeypatch.setattr("finance_mcp.utils.http.request", fetch)
     start = datetime(2026, 12, 19, tzinfo=UTC)
     end = start + timedelta(minutes=5)
     with pytest.raises(ValueError, match="Unsupported"):

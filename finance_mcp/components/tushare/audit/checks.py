@@ -4,14 +4,14 @@ from datetime import datetime
 
 import polars as pl
 
-from ...components.tushare.api import API_REGISTRY
-from ...components.tushare.intraday import daily_units, inspect_bars, turnover_context
-from ...components.tushare.live import live_view
-from ...components.tushare.quality import PREMARKET_INPUTS, inspect_partition
-from ...components.tushare.store import digest
-from ...components.tushare.views import US_TABLES as US_TABLES
-from ...utils.files import read
-from .minutes import minute_gaps, minute_requirements, slots
+from ....utils.files import read
+from ..api import API_REGISTRY
+from ..quality.intraday import daily_units, inspect_bars, turnover_context
+from ..quality.minutes import minute_gaps, minute_requirements, slots
+from ..quality.partition import PREMARKET_INPUTS, inspect_partition
+from ..query.live import live_view
+from ..query.views import US_TABLES as US_TABLES
+from ..store import digest
 
 
 def premarket(store, day, report):

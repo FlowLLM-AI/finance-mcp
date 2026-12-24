@@ -4,7 +4,7 @@ from collections import Counter
 from datetime import datetime
 from math import isfinite
 
-from .store import source
+from ..store import source
 
 PRICE_TABLES = frozenset(
     {"hk_daily", "hk_daily_adj", "us_daily", "us_daily_adj", "us_etf_daily", "index_global"}
@@ -248,3 +248,17 @@ def inspect_partition(store, dataset, day, info, frame, allowed, reference_as_of
         quality, rows = _prices(frame)
     report: dict = dict(info, quality=quality)
     return report, rows
+
+
+def complete(info):
+    return bool(
+        info
+        and info.get("status") != "conflicted"
+        and not info.get("excluded_rows")
+        and not info.get("collapsed_rows")
+        and not info.get("quality", {}).get("flagged")
+        and not info.get("quality", {}).get("withheld")
+        and info.get("expected") != 0
+        and info.get("missing", []) == []
+        and not info.get("unexpected")
+    )

@@ -26,7 +26,7 @@ jobs:
 
 ## 21 个下载组对应哪些开关
 
-13 个定时任务默认全部开启。一个任务可以执行多个下载组，同一组也可以在盘前采集、盘后复查。配置中的 cron 表达式给出候选时点，[调度代码](../../../finance_mcp/steps/tushare/schedule.py)再按交易日历和时区筛选。若只启用盘后任务，需确保本地日历和名单已就绪。
+13 个定时任务默认全部开启。一个任务可以执行多个下载组，同一组也可以在盘前采集、盘后复查。配置中的 cron 表达式给出候选时点，[调度代码](../../../finance_mcp/components/tushare/collection/schedule.py)再按交易日历和时区筛选。若只启用盘后任务，需确保本地日历和名单已就绪。
 
 | 配置中的 Job | 下载范围 |
 | --- | --- |
@@ -52,10 +52,10 @@ jobs:
 
 ## 盘后只读巡检
 
-在服务器的系统 cron 中安排[巡检](../../../finance_mcp/steps/tushare/audit.py)，每天北京时间 22:40 运行。周六也要检查美股周五的数据。替换为实际的 Python、行情根目录和报告目录绝对路径。先检查数据盘挂载，报告只允许维护者读取，放在行情根目录之外。巡检只读本地数据，不调用 Tushare、不改行情、不自动补数。
+在服务器的系统 cron 中安排[巡检](../../../finance_mcp/audit.py)，每天北京时间 22:40 运行。周六也要检查美股周五的数据。替换为实际的 Python、行情根目录和报告目录绝对路径。先检查数据盘挂载，报告只允许维护者读取，放在行情根目录之外。巡检只读本地数据，不调用 Tushare、不改行情、不自动补数。
 
 ```cron
-40 22 * * * /srv/finance/.finance-mcp/current/bin/python -m finance_mcp.steps.tushare.audit --root /srv/finance/.finance-mcp/workspace/resource/tushare --output /srv/finance/.finance-mcp/workspace/minute-audit --full
+40 22 * * * /srv/finance/.finance-mcp/current/bin/python -m finance_mcp.audit --root /srv/finance/.finance-mcp/workspace/resource/tushare --output /srv/finance/.finance-mcp/workspace/minute-audit --full
 ```
 
 不带 `--full` 时只查沪深股票和 ETF 历史分钟。加上后，按两地交易日历分别安排以下检查。两边都无需检查时记录 `closed`，一边日历缺失时继续检查另一边。

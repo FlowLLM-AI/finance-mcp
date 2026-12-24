@@ -27,11 +27,11 @@ Finance MCP 是一个开源金融数据服务。它定时采集财经快讯、�
 
 例如，复盘上午 10:05 的市场时，先查当时收到的快讯，再核对相关股票的分钟线。Finance MCP 会保留快讯的修订记录，也能告诉你哪些证券缺了哪一分钟。
 
-<img src="docs/figure/readme-catalog.svg" width="100%" alt="287 个 Tushare 接口、5 个行情数据集、7 个新闻源和 2 份日历。">
+<img src="docs/figure/readme-catalog.svg" width="100%" alt="286 个 Tushare 接口、5 个行情数据集、7 个新闻源和 2 份日历。">
 
 ## 为什么用 Finance MCP？
 
-- **找到合适的数据。** 在[数据目录](https://flowllm-ai.github.io/finance-mcp/docs/zh/sources/)中按标的、机构或接口名搜索 301 项数据与接口，查看更新频率、时间口径和访问条件。
+- **找到合适的数据。** 在[数据目录](https://flowllm-ai.github.io/finance-mcp/docs/zh/sources/)中按标的、机构或接口名搜索 300 项数据与接口，查看更新频率、时间口径和访问条件。
 - **知道哪里缺数据。** [检查下载结果](https://flowllm-ai.github.io/finance-mcp/docs/zh/downloads/)，找出漏掉的 BTC 分钟线。Tushare 历史分钟下载中断后，可以复用已校验的小批次。
 - **把真实的数据问题变成自动检查。** 有些 15 分钟线一根没少，成交量却放大了约 100 倍。Finance MCP 用日线复核这些历史记录，在[避坑手册](https://flowllm-ai.github.io/finance-mcp/docs/zh/tushare/pitfalls/)里记录样本、验证方法和适用范围。
 - **让 Agent 用对数据。** 内置 [Agent Skill](https://flowllm-ai.github.io/finance-mcp/docs/zh/agents/) 说明如何查询和校验。[数据使用经验](https://flowllm-ai.github.io/finance-mcp/docs/zh/field-notes/)用具体案例解释快讯修订、跨日行情和回测时点。
@@ -176,7 +176,7 @@ asyncio.run(main())
 | [原油、黄金和白银](https://flowllm-ai.github.io/finance-mcp/docs/zh/commodities/) | `wti_daily` · `metals_daily` · `metals_spot` | WTI 看实际报价日。金银快照免密钥，日线需要 `GOLD_API_KEY`。 |
 | [新闻](https://flowllm-ai.github.io/finance-mcp/docs/zh/news/)与[发布日历](https://flowllm-ai.github.io/finance-mcp/docs/zh/calendars/) | `cls` · `fed` · `nbs_calendar` · `fomc_calendar` | 预告日期不能当作实际发布时间。7 个新闻源里，只有财联社支持按日期补采。 |
 
-**其中 287 项是 Tushare 接口名。** 55 项有专用采集规则，232 项按参数请求。[接口清单](https://flowllm-ai.github.io/finance-mcp/docs/zh/tushare/catalog/)列出支持的参数，实际访问范围取决于账号权限。
+**其中 286 项是 Tushare 接口名。** 55 项有专用采集规则，231 项按参数请求。[接口清单](https://flowllm-ai.github.io/finance-mcp/docs/zh/tushare/catalog/)列出支持的参数，实际访问范围取决于账号权限。
 
 ### 2. 定时采集，检查缺口
 

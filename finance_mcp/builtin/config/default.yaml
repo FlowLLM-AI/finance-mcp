@@ -1,5 +1,23 @@
 presets: [tushare]
 
+components:
+  news:
+    cls: {backend: cls}
+    nbs: {backend: rss}
+    fed: {backend: rss}
+    ecb: {backend: rss}
+    hkma: {backend: hkma}
+    chinanews: {backend: rss}
+    coindesk: {backend: rss}
+    nbs_calendar: {backend: calendar}
+    fomc_calendar: {backend: calendar}
+  market:
+    binance_1min: {backend: binance}
+    binance_daily: {backend: binance}
+    wti_daily: {backend: wti}
+    metals_daily: {backend: metals}
+    metals_spot: {backend: metals}
+
 skill:
   templates:
     $version:

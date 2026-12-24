@@ -8,10 +8,8 @@ from decimal import Decimal
 from io import BytesIO
 from pathlib import Path
 
-from flowllm import FlowError
-
 from ...utils.dates import DAY, SHANGHAI
-from ...utils.files import atomic, checked, lock_directory, read
+from ...utils.files import StorageError, atomic, checked, lock_directory, read
 from ...utils.http import ProviderError
 from .catalog import CATALOG
 
@@ -51,6 +49,12 @@ class Series:
         self.folder = checked(root, dataset, symbol)
         self.state = checked(root, ".state", dataset, symbol)
         self.pending = checked(root, ".pending", dataset, symbol + ".json")
+
+    def checkpoint(self, operation):
+        return read(checked(self.state, operation + ".json"), {}) or {}
+
+    def record(self, operation, state):
+        atomic(checked(self.state, operation + ".json"), state)
 
     def partition(self, day):
         return day.strftime("%Y" if self.daily else "%Y/%Y%m%d")
@@ -118,7 +122,7 @@ class Series:
                 previous, meta, valid = self._load(part, recover=True)
                 old = {r[self.key]: r for r in previous}
                 if not valid and not (self.minute and len(batch) == 1440):
-                    raise FlowError("damaged_partition")
+                    raise StorageError("damaged_partition")
                 added = len(batch.keys() - old.keys())
                 edits = sum(old[k] != batch[k] for k in old.keys() & batch.keys())
                 inserted += added
@@ -172,7 +176,7 @@ class Series:
                     with lock_directory(self.folder):
                         rows, meta, valid = self._load(part)
                     if not valid and not verify:
-                        raise FlowError("damaged_partition")
+                        raise StorageError("damaged_partition")
                     for row in rows if valid else []:
                         key = row[self.key]
                         if isinstance(key, datetime) and not start <= key < end:
@@ -182,7 +186,7 @@ class Series:
                     _, info = self.paths(part)
                     meta = read(info, {})
                     if meta and not verify:
-                        raise FlowError("damaged_partition")
+                        raise StorageError("damaged_partition")
             yield day, by_day[day], part, meta, valid
             day += DAY
 

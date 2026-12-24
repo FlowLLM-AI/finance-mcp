@@ -55,6 +55,18 @@ class ApiSpec:
         return CATALOG[self.name].get("pages", False)
 
 
+def _daily(name: str, market: MarketName, fields: tuple[str, ...] = ()) -> ApiSpec:
+    """One record per security and trading day."""
+    return ApiSpec(
+        name,
+        market,
+        "daily",
+        date_param="trade_date",
+        request_fields=fields,
+        sort_fields=_TRADE_DATE_SORT_FIELDS,
+    )
+
+
 API_SPECS: tuple[ApiSpec, ...] = (
     ApiSpec("trade_cal", "a_stock", "static", sort_fields=("exchange", "cal_date")),
     ApiSpec(
@@ -130,36 +142,25 @@ API_SPECS: tuple[ApiSpec, ...] = (
         index_param="ts_code",
         sort_fields=_TRADE_DATE_SORT_FIELDS,
     ),
-    ApiSpec(
-        "daily",
-        "a_stock",
-        "daily",
-        date_param="trade_date",
-        request_fields=DAILY_FIELDS,
-        sort_fields=_TRADE_DATE_SORT_FIELDS,
-    ),
-    ApiSpec("adj_factor", "a_stock", "daily", date_param="trade_date", sort_fields=_TRADE_DATE_SORT_FIELDS),
-    ApiSpec("daily_basic", "a_stock", "daily", date_param="trade_date", sort_fields=_TRADE_DATE_SORT_FIELDS),
-    ApiSpec("bak_basic", "a_stock", "daily", date_param="trade_date", sort_fields=_TRADE_DATE_SORT_FIELDS),
-    ApiSpec("bak_daily", "a_stock", "daily", date_param="trade_date", sort_fields=_TRADE_DATE_SORT_FIELDS),
-    ApiSpec("stk_limit", "a_stock", "daily", date_param="trade_date", sort_fields=_TRADE_DATE_SORT_FIELDS),
-    ApiSpec("stk_factor", "a_stock", "daily", date_param="trade_date", sort_fields=_TRADE_DATE_SORT_FIELDS),
-    ApiSpec(
-        "margin_detail", "a_stock", "daily", date_param="trade_date", sort_fields=_TRADE_DATE_SORT_FIELDS
-    ),
-    ApiSpec("moneyflow", "a_stock", "daily", date_param="trade_date", sort_fields=_TRADE_DATE_SORT_FIELDS),
+    _daily("daily", "a_stock", DAILY_FIELDS),
+    _daily("adj_factor", "a_stock"),
+    _daily("daily_basic", "a_stock"),
+    _daily("bak_basic", "a_stock"),
+    _daily("bak_daily", "a_stock"),
+    _daily("stk_limit", "a_stock"),
+    _daily("stk_factor", "a_stock"),
+    _daily("margin_detail", "a_stock"),
+    _daily("moneyflow", "a_stock"),
     ApiSpec(
         "fina_indicator_vip",
         "a_stock",
         "daily",
         date_param="ann_date",
-        request_fields=tuple(FINA_INDICATOR_FIELDS),
+        request_fields=FINA_INDICATOR_FIELDS,
         sort_fields=("ts_code", "ann_date", "end_date", "update_flag"),
     ),
-    ApiSpec(
-        "stk_premarket", "a_stock", "daily", date_param="trade_date", sort_fields=_TRADE_DATE_SORT_FIELDS
-    ),
-    ApiSpec("cyq_perf", "a_stock", "daily", date_param="trade_date", sort_fields=_TRADE_DATE_SORT_FIELDS),
+    _daily("stk_premarket", "a_stock"),
+    _daily("cyq_perf", "a_stock"),
     ApiSpec(
         "stk_auction",
         "a_stock",
@@ -197,24 +198,10 @@ API_SPECS: tuple[ApiSpec, ...] = (
         index_param="index_code",
         sort_fields=("index_code", "con_code", "trade_date"),
     ),
-    ApiSpec("sw_daily", "a_index", "daily", date_param="trade_date", sort_fields=_TRADE_DATE_SORT_FIELDS),
-    ApiSpec("fund_daily", "a_etf", "daily", date_param="trade_date", sort_fields=_TRADE_DATE_SORT_FIELDS),
-    ApiSpec(
-        "fund_adj",
-        "a_etf",
-        "daily",
-        date_param="trade_date",
-        request_fields=FUND_ADJ_FIELDS,
-        sort_fields=_TRADE_DATE_SORT_FIELDS,
-    ),
-    ApiSpec(
-        "etf_share_size",
-        "a_etf",
-        "daily",
-        date_param="trade_date",
-        request_fields=ETF_SHARE_SIZE_FIELDS,
-        sort_fields=_TRADE_DATE_SORT_FIELDS,
-    ),
+    _daily("sw_daily", "a_index"),
+    _daily("fund_daily", "a_etf"),
+    _daily("fund_adj", "a_etf", FUND_ADJ_FIELDS),
+    _daily("etf_share_size", "a_etf", ETF_SHARE_SIZE_FIELDS),
     ApiSpec("stk_mins", "a_stock", "mins", sort_fields=_MINUTE_SORT_FIELDS),
     ApiSpec(
         "stk_mins_1min",
@@ -252,29 +239,9 @@ API_SPECS: tuple[ApiSpec, ...] = (
         "static",
         sort_fields=("ts_code",),
     ),
-    ApiSpec(
-        "us_etf_daily",
-        "us",
-        "daily",
-        date_param="trade_date",
-        request_fields=US_ETF_DAILY_FIELDS,
-        sort_fields=_TRADE_DATE_SORT_FIELDS,
-    ),
-    ApiSpec(
-        "us_daily",
-        "us",
-        "daily",
-        date_param="trade_date",
-        request_fields=US_DAILY_FIELDS,
-        sort_fields=_TRADE_DATE_SORT_FIELDS,
-    ),
-    ApiSpec(
-        "us_daily_adj",
-        "us",
-        "daily",
-        date_param="trade_date",
-        sort_fields=_TRADE_DATE_SORT_FIELDS,
-    ),
+    _daily("us_etf_daily", "us", US_ETF_DAILY_FIELDS),
+    _daily("us_daily", "us", US_DAILY_FIELDS),
+    _daily("us_daily_adj", "us"),
     ApiSpec(
         "us_adjfactor",
         "us",
@@ -296,27 +263,9 @@ API_SPECS: tuple[ApiSpec, ...] = (
         request_variants=_LIST_STATUS_VARIANTS,
         sort_fields=_TS_CODE_SORT_FIELDS,
     ),
-    ApiSpec(
-        "hk_daily",
-        "hk",
-        "daily",
-        date_param="trade_date",
-        sort_fields=_TRADE_DATE_SORT_FIELDS,
-    ),
-    ApiSpec(
-        "hk_daily_adj",
-        "hk",
-        "daily",
-        date_param="trade_date",
-        sort_fields=_TRADE_DATE_SORT_FIELDS,
-    ),
-    ApiSpec(
-        "hk_adjfactor",
-        "hk",
-        "daily",
-        date_param="trade_date",
-        sort_fields=_TRADE_DATE_SORT_FIELDS,
-    ),
+    _daily("hk_daily", "hk"),
+    _daily("hk_daily_adj", "hk"),
+    _daily("hk_adjfactor", "hk"),
     ApiSpec(
         "hk_fina_indicator",
         "hk",

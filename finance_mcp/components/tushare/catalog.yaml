@@ -186,7 +186,6 @@ p_get: {docs: [449], live: false, params: [name]}
 p_list: {docs: [446], live: false, params: [name]}
 pledge_detail: {docs: [111], live: false, params: [ann_date, end_date, start_date, ts_code]}
 pledge_stat: {docs: [110], live: false, params: [end_date, ts_code]}
-pro_bar: {docs: [146, 109], live: false, params: [adj, adjfactor, asset, end_date, factors, freq, ma, start_date, ts_code]}
 repo_daily: {date: trade_date, docs: [256], live: false, params: [end_date, start_date, trade_date, ts_code]}
 report_rc: {docs: [292], live: false, params: [end_date, report_date, start_date, ts_code]}
 repurchase: {docs: [124], live: false, params: [ann_date, end_date, start_date]}

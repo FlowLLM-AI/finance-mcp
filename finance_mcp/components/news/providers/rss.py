@@ -7,7 +7,8 @@ from urllib.parse import urlsplit
 
 import lxml.etree as etree
 
-from ...utils.dates import SHANGHAI
+from ....utils import http
+from ....utils.dates import SHANGHAI
 
 
 def article(key, title, url, published, summary=""):
@@ -43,3 +44,8 @@ def rss(content):
             published.astimezone(SHANGHAI),
             item.findtext("description", ""),
         )
+
+
+async def download(source, url):
+    content = await http.request("GET", url, raw=True, follow_redirects=True)
+    return list(rss(content))

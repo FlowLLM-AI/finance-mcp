@@ -10,9 +10,7 @@ description = "A unified financial data infrastructure for AI agents."
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
-authors = [
-    { name = "EconML team of Alibaba Tongyi Lab", email = "jinli.yl@alibaba-inc.com" },
-]
+authors = [{ name = "EconML team of Alibaba Tongyi Lab" }]
 keywords = [
     "finance", "financial-data", "mcp", "mcp-server", "market-data", "ai-agents",
     "binance", "flowllm", "python-sdk", "agent-skills",
@@ -42,7 +40,6 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-bar = ["tushare>=1.4.29,<2"]
 dev = [
     "build==1.6.1",
     "pre-commit==4.7.0",

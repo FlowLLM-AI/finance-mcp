@@ -6,7 +6,8 @@ from datetime import datetime, timedelta
 from functools import lru_cache
 from zoneinfo import ZoneInfo
 
-from ...components.tushare.store import SHANGHAI
+from ....utils.dates import SHANGHAI
+from ..api import API_REGISTRY
 
 NEW_YORK = ZoneInfo("America/New_York")
 PREOPEN = {"adj_factor", "stk_limit", "stk_premarket", "stock_st", "suspend_d"}
@@ -159,3 +160,53 @@ async def guard(store, endpoint, params):
     ):
         resume = now.replace(hour=15, minute=10, second=0, microsecond=0)
         await asyncio.sleep((resume - now).total_seconds())
+
+
+def plan(store, datasets, now, *, window, day, count, params):
+    """Yield requests lazily so later entries see prior calendar and roster updates."""
+    end = datetime.strptime(day, "%Y%m%d") if day else now
+    if window == "open":
+        for day in scheduled_days(store, "open", now, count):
+            for name in datasets:
+                if name not in {"margin_detail", "etf_share_size"}:
+                    yield name, day, params
+        if "etf_share_size" in datasets and (now.hour, now.minute) == (9, 15):
+            for day in scheduled_days(store, "open", now, 2)[1:]:
+                if not store.info("etf_share_size", day):
+                    yield "etf_share_size", day, params
+        if "margin_detail" in datasets:
+            for day in scheduled_days(store, "margin", now, 1):
+                yield "margin_detail", day, params
+        return
+    if window:
+        days = scheduled_days(store, window, now, count)
+    else:
+        days = [(end - timedelta(days=i)).strftime("%Y%m%d") for i in range(count)]
+    if days and window == "close" and all(API_REGISTRY[n].mode == "mins" for n in datasets):
+        # Retain failed dates even when they age out of the two-day refresh.
+        for path in sorted(store.checked(".pending").glob("????????")):
+            if path.name.isdigit() and path.name not in days:
+                days.append(path.name)
+    for i, day in enumerate(days):
+        for name in datasets:
+            spec = API_REGISTRY.get(name)
+            if window == "close" and i >= count and not store.checked(".pending", day, name).exists():
+                continue
+            if not spec:
+                yield name, day, params
+                continue
+            if i and spec.mode in ("static", "financial"):
+                continue
+            if window == "reference" and name == "index_weight":
+                yield name, month_end(calendar(store), end), {}
+            elif window == "reference" and name in ("sw_daily", "fina_indicator_vip"):
+                for j in range(7):
+                    yield name, (end - timedelta(days=j)).strftime("%Y%m%d"), {}
+            elif spec.mode == "financial" and not params:
+                source = spec.market + "_basic"
+                codes = store.snapshot([source]).table(source, columns=["ts_code"])["ts_code"]
+                existing = store.checked(spec.market, name).glob("*.parquet")
+                for code in sorted(set(codes) | {path.stem for path in existing}):
+                    yield name, day, {"ts_code": code}
+            else:
+                yield name, day, params

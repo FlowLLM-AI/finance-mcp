@@ -4,8 +4,11 @@ import calendar
 import re
 from datetime import date, datetime
 
-from ...utils.dates import SHANGHAI
-from .catalog import SOURCES
+from lxml import html
+
+from ....utils import http
+from ....utils.dates import SHANGHAI
+from ..catalog import SOURCES
 
 
 def schedule(source, key, title, stamp):
@@ -59,3 +62,10 @@ def fomc_calendar(page):
             # Record the decision day as a US calendar date, with no invented time.
             stamp = date(year, months[name[:3]], int(days[2] or days[1]))
             yield schedule("fomc_calendar", f"fomc-{year}-{index}", "FOMC meeting: final day", stamp)
+
+
+async def download(source, url):
+    raw = await http.request("GET", url, raw=True, follow_redirects=True)
+    page = html.fromstring(raw.decode("utf-8-sig"))
+    parse = nbs_calendar if source == "nbs_calendar" else fomc_calendar
+    return list(parse(page))

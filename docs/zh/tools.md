@@ -73,7 +73,7 @@ finance-mcp tushare_read dataset=daily 'partition="20261218"' 'columns=["ts_code
 finance-mcp tushare_realtime 'datasets=["rt_k"]' 'params={"ts_code":"600000.SH"}'
 ```
 
-- `tushare_catalog` 读取随包提供的[接口目录](../../finance_mcp/components/tushare/catalog.yaml)。`docs` 对应 [Tushare 文档](https://tushare.pro/document/2)的页面编号。287 个逻辑名称包含频率变体和 VIP 接口。55 项使用专用规则，其余使用通用参数转发。目录不代表当前账号全部可用。`pro_bar` 需另装 `python -m pip install '.[bar]'`。
+- `tushare_catalog` 读取随包提供的[接口目录](../../finance_mcp/components/tushare/catalog.yaml)。`docs` 对应 [Tushare 文档](https://tushare.pro/document/2)的页面编号。286 个逻辑名称包含频率变体和 VIP 接口。55 项使用专用规则，其余使用通用参数转发。目录不代表当前账号全部可用。
 - 历史下载的 `day` 是上海日期，`days` 向前计数并包含当日。静态资料只下载一次。实时查询只允许当天。历史分钟线以日线证券为准，沪深逐代码逐时间点检查，排除北交所。ETF 还需 `etf_basic` 和 `fund_daily`。已完成的小批次可在中断后复用。失败详情见 `metadata.failures`。
 - [本地文件与版本](tushare/storage.md)按市场、交易日和接口组织。读取用 `static`、日期或返回的 `day`。可指定 `columns`、`offset` 和 `limit`（最多 2,000 行）。
 - 默认配置通过 `presets: [tushare]` 加载 Tushare。自定义 `presets` 会替换默认列表。要同时启用运维功能和 Tushare，请写 `presets: [tushare, operations]`。

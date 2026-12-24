@@ -73,7 +73,7 @@ finance-mcp tushare_read dataset=daily 'partition="20261218"' 'columns=["ts_code
 finance-mcp tushare_realtime 'datasets=["rt_k"]' 'params={"ts_code":"600000.SH"}'
 ```
 
-- `tushare_catalog` lists the bundled [catalog](../../finance_mcp/components/tushare/catalog.yaml). The `docs` field contains [Tushare documentation](https://tushare.pro/document/2) page IDs. Its 287 logical names include frequency variants and VIP calls. There are 55 specialized contracts and a generic adapter for the remaining entries. Availability depends on the account. Install `python -m pip install '.[bar]'` to use `pro_bar`.
+- `tushare_catalog` lists the bundled [catalog](../../finance_mcp/components/tushare/catalog.yaml). The `docs` field contains [Tushare documentation](https://tushare.pro/document/2) page IDs. Its 286 logical names include frequency variants and VIP calls. There are 55 specialized contracts and a generic adapter for the remaining entries. Availability depends on the account.
 - Historical `days` counts backwards from `day` inclusive in Shanghai time. Static tables run once. Real-time calls accept today only. Historical minute collection checks exact symbol and timestamp grids for Shanghai and Shenzhen, excluding Beijing listings. ETF checks also require `etf_basic` and `fund_daily`. Complete chunks survive an interruption. Inspect `metadata.failures` after a failed batch.
 - [Files](tushare/storage.md) are grouped by market, session and API. Read with `static`, the date or the returned `day`. Set `columns`, `offset` and `limit` (up to 2,000 rows).
 - The default configuration loads `presets: [tushare]`. A custom `presets` list replaces that default. Use `presets: [tushare, operations]` to load both.

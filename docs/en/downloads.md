@@ -13,7 +13,7 @@ A catalog entry tells you an API exists. Check the local workspace and the accou
 | [Commodities](commodities.md) | Save observations and five-minute snapshots | Respect the quote date. Missed spot samples cannot be reconstructed |
 | [Tushare](tushare/overview.md) | 53 scheduled datasets across 13 jobs | Check trading dates, prerequisite tables, account limits and failed batches |
 
-[Check all 19 default jobs](configuration.md). Starting the service can consume provider quotas. Tushare’s other 232 API names take parameters on demand.
+[Check all 19 default jobs](configuration.md). Starting the service can consume provider quotas. Tushare’s other 231 API names take parameters on demand.
 
 ## Walk through a BTC gap
 

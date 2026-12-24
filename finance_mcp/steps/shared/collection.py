@@ -1,15 +1,48 @@
 """Scheduling, observations and partial failures for collection Steps."""
 
 import json
+from abc import ABC, abstractmethod
 from datetime import datetime
 from typing import Generic, TypeVar
 
-from flowllm import FlowError, Request, Settings
+from flowllm import BaseComponent, BaseStep, FlowError, Request, Settings
 
 from ...utils.dates import SHANGHAI
-from ...utils.files import checked, lock_directory
+from ...utils.files import StorageError, checked, lock_directory
 
 T = TypeVar("T", bound=Request)
+
+
+C = TypeVar("C", bound=BaseComponent)
+
+
+class DataStep(BaseStep, ABC):
+    supports_targets = True
+
+    async def execute(self, ctx):
+        try:
+            await self.run(ctx)
+        except StorageError as error:
+            raise FlowError(error.code) from error
+
+    @abstractmethod
+    async def run(self, ctx) -> None:
+        """Execute an authorized operation with storage errors mapped at the boundary."""
+
+
+async def providers(ctx, base: type[C], names) -> dict[str, C]:
+    """Resolve the whole authorized batch before the first upstream call."""
+    kind = base.component_type
+    configured = ctx.app.graph.names(kind)
+    result = {}
+    for key in dict.fromkeys(names):
+        if key not in configured:
+            raise FlowError("not_found")
+        instance = await ctx.app.graph.get(kind, key)
+        if not isinstance(instance, base):
+            raise FlowError("invalid_config", f"Expected {base.__name__} for {kind}.{key}")
+        result[key] = instance
+    return result
 
 
 class FixedBatch(Settings, Generic[T]):

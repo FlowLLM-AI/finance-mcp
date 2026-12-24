@@ -15,17 +15,18 @@ from flowllm.core import Caller
 from flowllm.services import Access
 
 from finance_mcp import FinanceMcpApp, Market
-from finance_mcp.components import Tushare
-from finance_mcp.components.tushare import component as tushare
-from finance_mcp.components.tushare.aliases import historical_codes
+from finance_mcp.components.tushare import pro as tushare
 from finance_mcp.components.tushare.api import API_REGISTRY, CATALOG
+from finance_mcp.components.tushare.collection import batches, publication, schedule
+from finance_mcp.components.tushare.collection.publication import validate
+from finance_mcp.components.tushare.collection.realtime import LiveSession
 from finance_mcp.components.tushare.fields import DAILY_FIELDS
-from finance_mcp.components.tushare.store import SHANGHAI
+from finance_mcp.components.tushare.pro import TusharePro
+from finance_mcp.components.tushare.quality import minutes
+from finance_mcp.components.tushare.quality.aliases import historical_codes
+from finance_mcp.components.tushare.quality.minutes import grid, minute_gaps
 from finance_mcp.steps.shared import collection
-from finance_mcp.steps.tushare import download, minutes, schedule
-from finance_mcp.steps.tushare.download import validate
-from finance_mcp.steps.tushare.minutes import grid, minute_gaps
-from finance_mcp.steps.tushare.realtime import LiveSettings, ScheduledRealtime
+from finance_mcp.utils.dates import SHANGHAI
 from finance_mcp.utils.files import atomic
 
 from .scheduling import tick
@@ -44,7 +45,7 @@ async def app(tmp_path, monkeypatch):
 
 
 @pytest.fixture
-async def client(app) -> Tushare:
+async def client(app) -> TusharePro:
     return await app.graph.get("tushare", "default")
 
 
@@ -75,9 +76,10 @@ async def test_catalog_and_permissions(app, monkeypatch):
     assert "tushare_catalog" in public
     assert not {"tushare_download", "tushare_read", "tushare_realtime", "tushare_coverage"} & public.keys()
     assert API_REGISTRY.keys() <= CATALOG.keys()
-    assert all(name not in CATALOG for name in ["p_save", "p_delete"])
+    assert all(name not in CATALOG for name in ["p_save", "p_delete", "pro_bar"])
     for req in [
         {"datasets": ["daily", "../x"]},
+        {"datasets": ["daily", "pro_bar"]},
         {"datasets": ["daily"], "params": {"token": "secret"}},
         {"datasets": ["rt_k"]},
     ]:
@@ -364,7 +366,7 @@ async def test_stock_basic_includes_unlisted(app, client, monkeypatch):
     provider.side_effect = [unlisted]
     result = await app.call("tushare_download", datasets=[name], params={"list_status": "UN"})
     assert result.success, result
-    provider.assert_awaited_once_with(name, {"list_status": "UN"}, fields, paginated=False)
+    provider.assert_awaited_once_with(name, {"list_status": "UN"}, fields, paginated=False, guard=None)
     assert client.store.snapshot([name]).table(name).height == 2
 
     provider.side_effect = [pd.DataFrame(), unlisted]
@@ -427,7 +429,7 @@ async def test_index_empty_codes_and_explicit_override(app, client, monkeypatch)
     result = await app.call("tushare_download", datasets=[name], params={"ts_code": "000016.SH"})
     assert result.success
     assert "empty_codes" not in result.answer[0]
-    provider.assert_awaited_once_with(name, {"ts_code": "000016.SH"}, (), paginated=True)
+    provider.assert_awaited_once_with(name, {"ts_code": "000016.SH"}, (), paginated=True, guard=None)
     assert client.store.info(name) == original
 
 
@@ -436,7 +438,7 @@ async def test_index_empty_codes_and_explicit_override(app, client, monkeypatch)
 )
 def test_invalid_index_codes(groups):
     with pytest.raises(ValueError, match="index_codes"):
-        Tushare(settings={"index_codes": groups})
+        TusharePro(settings={"index_codes": groups})
 
 
 @pytest.mark.parametrize(("freq", "size"), [("1min", 241), ("5min", 49), ("15min", 17)])
@@ -531,17 +533,14 @@ async def test_live_window(app, client, monkeypatch):
     row.update(open=11, high=11, low=11)
     provider = AsyncMock(return_value=pd.DataFrame([row]))
     monkeypatch.setattr(client, "query", provider)
-    step = ScheduledRealtime()
-    step.settings = LiveSettings(market="a_stock")
-    vars(step)["tushare"] = client
-    step.day = DAY
+    session = LiveSession(client, "a_stock", DAY)
     deadline = datetime(2024, 1, 3, 9, 45, 57, tzinfo=SHANGHAI)
     monkeypatch.setattr(
-        "finance_mcp.steps.tushare.realtime.datetime",
+        "finance_mcp.components.tushare.collection.realtime.datetime",
         SimpleNamespace(now=lambda tz: datetime(2024, 1, 3, 9, 45, 1, tzinfo=tz)),
     )
-    assert (await step.poll("rt_min", "0945", [CODE], deadline))[0]["dataset"] == "rt_min_0945"
-    assert not await step.poll("rt_min", "0945", [CODE], deadline)
+    assert (await session.poll("rt_min", "0945", [CODE], deadline))[0]["dataset"] == "rt_min_0945"
+    assert not await session.poll("rt_min", "0945", [CODE], deadline)
     provider.assert_awaited_once_with(
         "rt_min", {"ts_code": CODE, "freq": "1MIN"}, API_REGISTRY["rt_min"].request_fields
     )
@@ -775,16 +774,16 @@ def test_historical_minutes_use_pinned_daily_revision_and_keep_unconfirmed_funds
     codes = ["601360.SH", "001872.SZ", "000022.SZ"]
     source = pd.DataFrame([_daily_quote(c, day) for c in codes])
     store.publish("daily", day, source)
-    targets, first = minutes.minute_codes(store, "a_stock", day)
+    targets, first, _ = minutes.minute_requirements(store, "a_stock", day, "1min", {})
     assert targets == ["000022.SZ", "601313.SH"]
     source.loc[1, "vol"] += 1
     store.publish("daily", day, source)
-    targets, second = minutes.minute_codes(store, "a_stock", day)
+    targets, second, _ = minutes.minute_requirements(store, "a_stock", day, "1min", {})
     assert targets == ["000022.SZ", "001872.SZ", "601313.SH"]
     assert second != first
     store.publish("etf_basic", "static", pd.DataFrame({"ts_code": ["160641.SZ"], "list_date": ["20250708"]}))
     store.publish("fund_daily", day, pd.DataFrame({"ts_code": ["160641.SZ"]}))
-    assert minutes.minute_codes(store, "a_etf", day)[0] == ["160641.SZ"]
+    assert minutes.minute_requirements(store, "a_etf", day, "1min", {})[0] == ["160641.SZ"]
 
 
 @pytest.mark.parametrize(
@@ -844,10 +843,10 @@ def test_fund_daily_variant_requires_listed_minute_symbol(tmp_path, source, symb
     quote = _daily_quote(source, day)
     store.publish("fund_daily", day, pd.DataFrame([quote]))
     store.publish("etf_basic", "static", pd.DataFrame({"ts_code": ["510300.SH"]}))
-    assert minutes.minute_codes(store, "a_etf", day)[0] == []
+    assert minutes.minute_requirements(store, "a_etf", day, "1min", {})[0] == []
     store.publish("etf_basic", "static", pd.DataFrame({"ts_code": [symbol]}))
     details = {}
-    assert minutes.minute_codes(store, "a_etf", day, details=details)[0] == [symbol]
+    assert minutes.minute_requirements(store, "a_etf", day, "1min", details)[0] == [symbol]
     assert details["aliases"] == {source: symbol}
     assert details["expected_volume"] == {symbol: 12300}
     assert details["raw_expected"] == 0
@@ -947,7 +946,7 @@ async def test_minute_download_keeps_historical_code_and_checks_volume(
     cached = tmp_path / "batch.parquet"
     bad = await query(datasets[0], {"ts_code": old, "freq": "1min"}, ())
     bad.assign(freq="1min").to_parquet(cached)
-    assert minutes.read_batch(cached, day, "1min", [old], before["expected_volume"]) is None
+    assert batches.read_batch(cached, day, "1min", [old], before["expected_volume"]) is None
 
 
 @pytest.mark.parametrize("etf", [False, True])
@@ -968,8 +967,8 @@ async def test_minute_retry_reuses_only_complete_batches(
         (Market, "snapshot"),
         (pd, "read_parquet"),
         (pd, "concat"),
-        (minutes, "minute_gaps"),
-        (download, "validate"),
+        (batches, "minute_gaps"),
+        (publication, "validate"),
         (pd.DataFrame, "to_parquet"),
         (Market, "publish"),
         (Market, "observe"),
@@ -1003,7 +1002,7 @@ async def test_minute_retry_reuses_only_complete_batches(
     dataset = "etf_mins_1min" if etf else "stk_mins_1min"
     # A different cron timestamp must reuse the completed first batch.
     now = datetime(2024, 1, 3, 20, 30, tzinfo=SHANGHAI)
-    monkeypatch.setattr(download.Download, "plan", lambda self, req, now: iter([(dataset, DAY, {})]))
+    monkeypatch.setattr(schedule, "plan", lambda store, datasets, now, **kwargs: iter([(dataset, DAY, {})]))
     manager = app.job_manager
     job = manager.jobs["tushare_minutes_cron"]
     assert not (await tick(manager, job.name, due=now.isoformat())).success
@@ -1064,7 +1063,7 @@ async def test_custom_resource_dir(tmp_path, monkeypatch):
 async def test_all_catalog_routes(app, client, monkeypatch):
     provider = AsyncMock(return_value=pd.DataFrame())
     monkeypatch.setattr(client, "query", provider)
-    assert len(CATALOG) == 287
+    assert len(CATALOG) == 286
     for name, meta in CATALOG.items():
         spec = API_REGISTRY.get(name)
         assert meta["params"]
@@ -1078,8 +1077,9 @@ async def test_all_catalog_routes(app, client, monkeypatch):
         assert provider.call_args.args[0] == name
 
 
-async def test_malformed_page(app, monkeypatch):
-    monkeypatch.setattr(tushare, "request", AsyncMock(return_value={"code": 0, "data": None}))
+@pytest.mark.parametrize("payload", [{"code": 0, "data": None}, None, [], {}])
+async def test_malformed_page(app, monkeypatch, payload):
+    monkeypatch.setattr(tushare, "request", AsyncMock(return_value=payload))
     result = await app.call("tushare_download", datasets=["daily"], day=DAY)
     assert not result.success
     assert "Malformed" in result.metadata["failures"][0]["error"]
@@ -1386,12 +1386,11 @@ async def test_cold_start_repairs_missing_including_halted(app, client, monkeypa
     store.publish(
         "suspend_d", DAY, pd.DataFrame({"ts_code": [halted], "suspend_type": ["S"], "suspend_timing": [None]})
     )
-    step = ScheduledRealtime()
-    step.settings = LiveSettings(market="a_stock")
-    vars(step)["tushare"] = client
-    step.day = DAY
+    session = LiveSession(client, "a_stock", DAY)
     now = datetime(2024, 1, 3, 9, 33, 2, tzinfo=SHANGHAI)
-    monkeypatch.setattr("finance_mcp.steps.tushare.realtime.datetime", SimpleNamespace(now=lambda tz: now))
+    monkeypatch.setattr(
+        "finance_mcp.components.tushare.collection.realtime.datetime", SimpleNamespace(now=lambda tz: now)
+    )
 
     def history(code):
         return pd.DataFrame(
@@ -1410,7 +1409,7 @@ async def test_cold_start_repairs_missing_including_halted(app, client, monkeypa
             ]
         )
 
-    from finance_mcp.steps.tushare.realtime import valid
+    from finance_mcp.components.tushare.collection.realtime import valid
 
     codes = [CODE, halted]
     atomic(store.state("rt_min", DAY) / "universe.json", codes)
@@ -1420,9 +1419,9 @@ async def test_cold_start_repairs_missing_including_halted(app, client, monkeypa
     assert not (await app.call("tushare_coverage", **args)).answer["complete"]
     provider = AsyncMock(side_effect=lambda api, params, fields: history(params["ts_code"]))
     monkeypatch.setattr(client, "query", provider)
-    result = await step.repair("rt", "0933", codes, now.replace(second=55))
+    result = await session.repair("rt", "0933", codes, now.replace(second=55))
     assert result[0]["rows"] == 5
-    assert not await step.repair("rt", "0933", codes, now.replace(second=55))
+    assert not await session.repair("rt", "0933", codes, now.replace(second=55))
     assert provider.await_count == 2
     assert {call.args[1]["ts_code"] for call in provider.await_args_list} == set(codes)
     assert all(call.args[0] == "rt_min_daily" for call in provider.await_args_list)
@@ -1440,15 +1439,12 @@ async def test_cold_start_repairs_missing_including_halted(app, client, monkeypa
 
 
 async def test_partial_etf_minute_keeps_zero_volume_and_rejects_duplicates(app, client, monkeypatch):
-    step = ScheduledRealtime()
-    step.settings = LiveSettings(market="a_etf")
-    vars(step)["tushare"] = client
-    step.day = DAY
+    session = LiveSession(client, "a_etf", DAY)
     codes = ["589610.SH", "589910.SH", "510300.SH"]
     atomic(client.store.state("rt_etf_min", DAY) / "universe.json", codes)
     now = datetime(2024, 1, 3, 9, 30, 54, tzinfo=SHANGHAI)
     clock = SimpleNamespace(now=lambda tz: now)
-    monkeypatch.setattr("finance_mcp.steps.tushare.realtime.datetime", clock)
+    monkeypatch.setattr("finance_mcp.components.tushare.collection.realtime.datetime", clock)
     row = {
         "ts_code": codes[0],
         "trade_time": "2024-01-03 09:30:00",
@@ -1466,7 +1462,7 @@ async def test_partial_etf_minute_keeps_zero_volume_and_rejects_duplicates(app, 
         return pd.DataFrame([row, duplicate, duplicate, {**row, "ts_code": codes[2], "freq": "5MIN"}])
 
     monkeypatch.setattr(client, "query", quote)
-    [info] = await step.poll("rt_etf_min", "0930", codes, now.replace(second=57))
+    [info] = await session.poll("rt_etf_min", "0930", codes, now.replace(second=57))
     assert info["missing"] == sorted(codes[1:])
     assert info["rows"] == 1
     args = {"dataset": "rt_etf_min_0930", "partition": DAY}
@@ -1482,12 +1478,11 @@ async def test_partial_etf_minute_keeps_zero_volume_and_rejects_duplicates(app, 
 
 
 async def test_repeated_repair_keeps_previous_symbols(client, monkeypatch):
-    step = ScheduledRealtime()
-    step.settings = LiveSettings(market="a_stock")
-    vars(step)["tushare"] = client
-    step.day = DAY
+    session = LiveSession(client, "a_stock", DAY)
     now = datetime(2024, 1, 3, 9, 31, 2, tzinfo=SHANGHAI)
-    monkeypatch.setattr("finance_mcp.steps.tushare.realtime.datetime", SimpleNamespace(now=lambda tz: now))
+    monkeypatch.setattr(
+        "finance_mcp.components.tushare.collection.realtime.datetime", SimpleNamespace(now=lambda tz: now)
+    )
     codes = [CODE, "600001.SH"]
     for code in codes:
         data = pd.DataFrame(
@@ -1495,24 +1490,21 @@ async def test_repeated_repair_keeps_previous_symbols(client, monkeypatch):
         )
         data = data.assign(open=10, high=10, low=10)
         monkeypatch.setattr(client, "query", AsyncMock(return_value=data))
-        await step.repair("rt", "0931", codes, now.replace(second=55))
+        await session.repair("rt", "0931", codes, now.replace(second=55))
     name = "rt_min_daily_0931"
     assert client.store.snapshot([name]).table(name, DAY)["ts_code"].to_list() == codes
 
 
 async def test_realtime_complete_day_has_no_repairs(client, monkeypatch):
-    from finance_mcp.steps.tushare.realtime import SLOTS
+    from finance_mcp.components.tushare.quality.minutes import SLOTS
 
-    step = ScheduledRealtime()
-    step.settings = LiveSettings(market="a_stock")
-    vars(step)["tushare"] = client
-    step.day = DAY
+    session = LiveSession(client, "a_stock", DAY)
     provider = AsyncMock()
     monkeypatch.setattr(client, "query", provider)
     gaps = client.store.state("rt_min_daily", DAY) / "gaps.json"
     atomic(gaps, {slot: [] for slot in SLOTS})
     now = datetime.now(SHANGHAI)
-    [report] = await step.repair("rt", "1505", [CODE], now + timedelta(minutes=1))
+    [report] = await session.repair("rt", "1505", [CODE], now + timedelta(minutes=1))
     assert report["status"] == "complete"
     assert report["remaining"] == 0
     provider.assert_not_called()
@@ -1639,7 +1631,7 @@ async def test_scheduled_live_open_only_collects_minutes(tmp_path, monkeypatch, 
     now = datetime(2024, 1, 3, 9, 30, 6, tzinfo=SHANGHAI)
     clock = SimpleNamespace(now=lambda tz: now)
     monkeypatch.setattr(collection, "clock", lambda ctx: now)
-    monkeypatch.setattr("finance_mcp.steps.tushare.realtime.datetime", clock)
+    monkeypatch.setattr("finance_mcp.components.tushare.collection.realtime.datetime", clock)
     job = "tushare_etf_cron" if etf else "tushare_live_cron"
     api = "rt_etf_min" if etf else "rt_min"
     code = "589610.SH" if etf else CODE
@@ -1724,7 +1716,7 @@ async def test_unambiguous_view_filters_all_conflicts_before_paging(app, client)
 
 
 def test_realtime_invalid_quotes():
-    from finance_mcp.steps.tushare.realtime import valid
+    from finance_mcp.components.tushare.collection.realtime import valid
 
     now = datetime(2024, 1, 3, 10, 0, tzinfo=SHANGHAI)
     row = {
@@ -1743,13 +1735,13 @@ def test_realtime_invalid_quotes():
 
 
 async def test_final_gap_fails_job_and_can_recover(app, client, monkeypatch):
-    from finance_mcp.steps.tushare.realtime import SLOTS
+    from finance_mcp.components.tushare.quality.minutes import SLOTS
 
     store = client.store
     now = datetime(2024, 1, 3, 15, 5, 1, tzinfo=SHANGHAI)
     clock = SimpleNamespace(now=lambda tz: now)
     monkeypatch.setattr(collection, "clock", lambda ctx: now)
-    monkeypatch.setattr("finance_mcp.steps.tushare.realtime.datetime", clock)
+    monkeypatch.setattr("finance_mcp.components.tushare.collection.realtime.datetime", clock)
     store.publish("trade_cal", "static", pd.DataFrame({"cal_date": [DAY], "is_open": [1]}))
     atomic(store.state("rt_min", DAY) / "universe.json", [CODE])
     atomic(
@@ -1829,8 +1821,8 @@ async def test_shanghai_15min_retries_native_volume_and_preserves_old_revision(
     }
     codes, _, checks = minutes.minute_requirements(store, market, day, "15min", {})
     cached = store.state(target, day) / "partial" / "stale.parquet"
-    minutes.save_batch(cached, [inflated, untouched])
-    assert minutes.read_batch(cached, day, "15min", codes, checks) is None
+    batches.save_batch(cached, [inflated, untouched])
+    assert batches.read_batch(cached, day, "15min", codes, checks) is None
     calls = []
     fixed = False
 
@@ -2145,7 +2137,7 @@ def test_refresh_ignores_row_order_and_distinguishes_deleted_conflict(tmp_path):
 
 
 def test_premarket_only_reads_authorized_inputs(tmp_path, monkeypatch):
-    from finance_mcp.components.tushare.quality import inspect_partition
+    from finance_mcp.components.tushare.quality.partition import inspect_partition
 
     store = Market(tmp_path)
     row = pd.DataFrame(

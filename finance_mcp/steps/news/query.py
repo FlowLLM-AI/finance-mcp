@@ -2,17 +2,16 @@
 
 import asyncio
 
-from flowllm import BaseStep, register
+from flowllm import register
 
 from ...components.news.catalog import SOURCES
+from ..shared.collection import DataStep
 from .base import NewsQuery, allowed, archive
 
 
 @register("news_catalog")
-class NewsCatalog(BaseStep):
-    supports_targets = True
-
-    async def execute(self, ctx):
+class NewsCatalog(DataStep):
+    async def run(self, ctx):
         ctx.response.answer = {
             key: {
                 "interval_minutes": spec["interval_minutes"],
@@ -27,9 +26,8 @@ class NewsCatalog(BaseStep):
 
 
 @register("news_read")
-class NewsRead(BaseStep):
-    supports_targets = True
+class NewsRead(DataStep):
     input_model = NewsQuery
 
-    async def execute(self, ctx):
+    async def run(self, ctx):
         ctx.response.answer = await asyncio.to_thread(archive(ctx, ctx.request.source).query, ctx.request)

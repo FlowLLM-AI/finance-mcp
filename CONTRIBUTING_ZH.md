@@ -36,6 +36,8 @@
 
 在[行情目录](finance_mcp/components/market/catalog.json)或[新闻与日历目录](finance_mcp/components/news/catalog.json)中添加记录。采集代码和官网共用这两份定义。Tushare 继续维护独立的[接口定义](finance_mcp/components/tushare/catalog.yaml)和[说明表](docs/data/tushare.csv)。
 
+在[默认配置](finance_mcp/builtin/config/default.yaml)的 `components.news` 或 `components.market` 中用目录里的名称绑定后端。已有协议可以直接复用，例如 `fed: {backend: rss}`。新协议在 `providers/` 中实现独立取数函数，在 `backends/` 中继承 `BaseNews` 或 `BaseMarket`，用 `@register` 注册并从 `backends/__init__.py` 导出。
+
 | 项目 | 提交内容 |
 | --- | --- |
 | 来源 | 稳定的调用名、中英文名称、上游、单位、时区和时间精度 |
@@ -57,7 +59,7 @@ pip check
 | [行情组件](finance_mcp/components/market/)与[新闻组件](finance_mcp/components/news/) | 在内存中取数、解析和校验。各自的 `store.py` 负责存储、合并和读取。 |
 | [数据源 Step](finance_mcp/steps/) | 校验参数和权限、选择时间范围、组织下载与读取 |
 | [文件工具](finance_mcp/utils/files.py)和 [HTTP 工具](finance_mcp/utils/http.py) | 加锁、原子替换、数据源错误和重试 |
-| [Tushare 组件](finance_mcp/components/tushare/component.py) | [共享请求限流和行情存储](docs/zh/data.md) |
+| [Tushare 组件](finance_mcp/components/tushare/pro.py) | [共享请求限流和行情存储](docs/zh/data.md) |
 | [内置 Skill](finance_mcp/builtin/skills/finance-mcp_zh/SKILL.md) | CLI 调用步骤、必要提醒和 MCP 示例 |
 
 1. 参考[应用架构](docs/zh/architecture.md)定义请求模型、稳定的记录标识和时间边界。把网络取数和文件写入分开。

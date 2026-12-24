@@ -210,7 +210,6 @@
 ,p_list,通用,,,,,未安排专用下载,,,,p_list,否,,否,name,https://tushare.pro/document/2?doc_id=446,通用 · 其他条件
 ,pledge_detail,通用,,,,,未安排专用下载,,,,pledge_detail,否,,否,ann_date end_date start_date ts_code,https://tushare.pro/document/2?doc_id=111,通用 · 公告或发布日
 ,pledge_stat,通用,,,,,未安排专用下载,,,,pledge_stat,否,,否,end_date ts_code,https://tushare.pro/document/2?doc_id=110,通用 · 日期或区间
-,pro_bar,通用,,,,,未安排专用下载,,,依赖可选 Tushare SDK,pro_bar,否,,否,adj adjfactor asset end_date factors freq ma start_date ts_code,https://tushare.pro/document/2?doc_id=146 https://tushare.pro/document/2?doc_id=109,通用 · 频率
 ,repo_daily,通用,,,,,未安排专用下载,,,,repo_daily,否,trade_date,否,end_date start_date trade_date ts_code,https://tushare.pro/document/2?doc_id=256,通用 · 交易日
 ,report_rc,通用,,,,,未安排专用下载,,,,report_rc,否,,否,end_date report_date start_date ts_code,https://tushare.pro/document/2?doc_id=292,通用 · 日期或区间
 ,repurchase,通用,,,,,未安排专用下载,,,,repurchase,否,,否,ann_date end_date start_date,https://tushare.pro/document/2?doc_id=124,通用 · 公告或发布日

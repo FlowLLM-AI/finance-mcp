@@ -4,7 +4,7 @@
 
 A unified financial data infrastructure for AI agents.
 
-- [Find data](sources.md) Search 301 entries by instrument, provider or API name.
+- [Find data](sources.md) Search 300 entries by instrument, provider or API name.
 - [Manage downloads](downloads.md) Schedule updates, inspect missing dates and resume work.
 - [Interpret the data](field-notes.md) Check revisions, time zones and coverage before analysis.
 - [Investigate anomalies](tushare/pitfalls.md) Check identifiers, volume, nulls and conflicts against real cases.
@@ -13,7 +13,7 @@ A unified financial data infrastructure for AI agents.
 
 | Question | Starting point | Check before using |
 | --- | --- | --- |
-| Which markets can I collect? | [Tushare’s 287 APIs](tushare/catalog.md) · [Market guides](tushare/overview.md) | 55 dedicated rules and 232 on-demand APIs. Check provider access |
+| Which markets can I collect? | [Tushare’s 286 APIs](tushare/catalog.md) · [Market guides](tushare/overview.md) | 55 dedicated rules and 231 on-demand APIs. Check provider access |
 | What was BTC’s closing price? | [BTC minutes and daily bars](klines.md) | Compare closed bars on the same clock |
 | Why is yesterday’s price missing? | [WTI, gold and silver](commodities.md) | Check the observation date and history key |
 | When was this news available? | [News revisions](news.md) · [Release calendars](calendars.md) | Separate scheduled time, publication and receipt |

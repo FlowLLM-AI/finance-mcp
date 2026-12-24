@@ -330,8 +330,8 @@ test('Tushare ships all catalog entries, schedules, static diagrams and data', a
   const { parse: csv } = await import('csv-parse/sync')
   const [headers, ...records] = csv(read('data/tushare.csv'))
   assert.equal(headers.length, 18)
-  assert.equal(records.length, 287)
-  assert.equal(new Set(records.map(row => row[1])).size, 287)
+  assert.equal(records.length, 286)
+  assert.equal(new Set(records.map(row => row[1])).size, records.length)
   for (const lang of ['zh','en']) {
     const catalog = pages.get(`docs/${lang}/tushare/catalog/`)
     for (const row of records) assert.ok(catalog.ids.has('api-' + row[1]), row[1])
@@ -357,7 +357,7 @@ test('catalog search, filters, bookmarks and guide links agree with the static p
   for (const lang of ['zh','en']) {
     const rows = JSON.parse(read('data/'+lang+'.json'))
     const page = pages.get('docs/'+lang+'/sources/')
-    assert.equal(new Set(rows.map(r=>r.id)).size,301)
+    assert.equal(new Set(rows.map(r=>r.id)).size,300)
     for (const row of rows) {
       assert.ok(page.ids.has(row.id))
       const [guide,id] = row.guide.split('#')
@@ -367,10 +367,10 @@ test('catalog search, filters, bookmarks and guide links agree with the static p
     }
     assert.equal(matches(rows,{q:'daily'})[0].id,'daily')
     for (const q of ['btc','BTCUSDT','比特币','XAU','金价']) assert.equal(matches(rows,{q,group:'market'}).length,2,q)
-    for (const [group,count] of Object.entries({news:7,calendar:2,market:5,tushare:287})) {
+    for (const [group,count] of Object.entries({news:7,calendar:2,market:5,tushare:286})) {
       assert.equal(matches(rows,{group}).length,count)
     }
-    for (const [type,count] of Object.entries({live:13,dedicated:55,general:232})) {
+    for (const [type,count] of Object.entries({live:13,dedicated:55,general:231})) {
       assert.equal(matches(rows,{group:'tushare',type}).length,count)
     }
     assert.equal(matches(rows,{group:'tushare',market:'a_etf',type:'dedicated'}).length,11)

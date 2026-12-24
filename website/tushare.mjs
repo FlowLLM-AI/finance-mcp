@@ -25,7 +25,7 @@ export const entries = rows.map(row => {
   }
   return {id, name, group, market, path, endpoint, api, purpose, category}
 })
-if (new Set(entries.map(e=>e.name)).size !== Object.keys(catalog).length || entries.length !== 287 ||
+if (entries.length !== Object.keys(catalog).length || new Set(entries.map(e=>e.name)).size !== entries.length ||
     entries.filter(e=>e.id).length !== 55 || new Set(entries.map(e=>e.group).filter(Boolean)).size !== groups.length) {
   throw Error('Check Tushare API names and groups')
 }

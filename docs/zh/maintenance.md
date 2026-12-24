@@ -113,7 +113,7 @@ ssh -N -L 127.0.0.1:18080:127.0.0.1:8080 deploy@finance-node
 git status --short --branch
 git diff
 test "$(git symbolic-ref --short HEAD)" = main
-git add -- finance_mcp/components/tushare/aliases.py finance_mcp/steps/tushare/minutes.py \
+git add -- finance_mcp/components/tushare/quality/aliases.py finance_mcp/components/tushare/quality/minutes.py \
   finance_mcp/steps/tushare/query.py tests/test_tushare.py
 git diff --cached
 python -m pytest -q

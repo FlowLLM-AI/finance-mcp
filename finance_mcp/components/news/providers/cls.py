@@ -8,9 +8,9 @@ from datetime import datetime, timedelta
 from html import unescape
 from operator import itemgetter
 
-from ...utils.dates import SHANGHAI
-from ...utils.http import ProviderError, request
-from .catalog import SOURCES
+from ....utils.dates import SHANGHAI
+from ....utils.http import ProviderError, request
+from ..catalog import SOURCES
 
 URL = SOURCES["cls"]["url"]
 HEADERS = {"User-Agent": "Mozilla/5.0", "Referer": "https://www.cls.cn/telegraph"}

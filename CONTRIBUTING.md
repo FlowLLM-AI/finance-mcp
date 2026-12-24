@@ -36,6 +36,8 @@ Document the source, access and redistribution rights, coverage, field definitio
 
 Add an entry to the [market catalog](finance_mcp/components/market/catalog.json) or the [news and calendar catalog](finance_mcp/components/news/catalog.json). The package and website share these files. Tushare uses its own [catalog](finance_mcp/components/tushare/catalog.yaml) and [documentation table](docs/data/tushare.csv).
 
+Bind the catalog name under `components.news` or `components.market` in the [defaults](finance_mcp/builtin/config/default.yaml). Reuse an existing backend where possible, such as `fed: {backend: rss}`. For a new protocol, implement standalone access in `providers/`, subclass `BaseNews` or `BaseMarket` in `backends/`, apply `@register` and export the implementation from `backends/__init__.py`.
+
 | Item | Include in the change |
 | --- | --- |
 | Identity | Stable ID, English and Chinese names, provider, units, time zone and precision |
@@ -57,7 +59,7 @@ pip check
 | [Market](finance_mcp/components/market/) and [news](finance_mcp/components/news/) components | Fetch and normalize data in memory. Keep publication, merges and reads in each domain’s `store.py`. |
 | [Source Steps](finance_mcp/steps/) | Validate requests, check permissions, select windows and coordinate downloads and reads. |
 | [File](finance_mcp/utils/files.py) and [HTTP](finance_mcp/utils/http.py) helpers | Locks, atomic replacement, provider errors and retries |
-| [Tushare component](finance_mcp/components/tushare/component.py) | [Shared rate limit and market storage](docs/en/data.md) |
+| [Tushare component](finance_mcp/components/tushare/pro.py) | [Shared rate limit and market storage](docs/en/data.md) |
 | [Bundled Skill](finance_mcp/builtin/skills/finance-mcp/SKILL.md) | CLI workflows, operational cautions and an MCP example |
 
 1. Follow the [application architecture](docs/en/architecture.md). Define a request model, a stable record key and time boundaries. Keep the network fetch separate from writing files.

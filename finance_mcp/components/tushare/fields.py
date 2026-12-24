@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-FINA_INDICATOR_FIELDS: list[str] = [
+FINA_INDICATOR_FIELDS = (
     "ts_code",
     "ann_date",
     "end_date",
@@ -101,7 +101,7 @@ FINA_INDICATOR_FIELDS: list[str] = [
     "q_netprofit_qoq",
     "equity_yoy",
     "update_flag",
-]
+)
 
 
 RT_K_FIELDS = (

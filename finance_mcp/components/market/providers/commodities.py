@@ -6,8 +6,8 @@ import os
 from datetime import UTC, date, datetime, time
 from decimal import Decimal, InvalidOperation
 
-from ...utils.http import ProviderError, request
-from .catalog import CATALOG
+from ....utils.http import ProviderError, request
+from ..catalog import CATALOG
 
 WTI = "https://datahub.io/core/oil-prices/_r/-/data/wti-daily.csv"
 GOLD = "https://api.gold-api.com"

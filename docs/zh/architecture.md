@@ -12,6 +12,27 @@
 
 Finance Watch 直接调用[新闻组件](../../finance_mcp/components/news/)和[行情组件](../../finance_mcp/components/market/)，在内存中获取新闻、发布日历和行情。采集周期、去重、游标提交都由 Watch 管理，数据交给 ReMe 配置的存储后端。无需启动 Finance MCP 服务，也无需共享文件目录。
 
+## 组件怎么选
+
+`base.py` 定义一类数据源的接口。配置把实例名对应到具体实现。例如美联储和欧洲央行各有一个实例，两者共用 [RssNews](../../finance_mcp/components/news/backends/rolling.py)，各自保存采集进度。
+
+```yaml
+components:
+  news:
+    fed: {backend: rss}
+    ecb: {backend: rss}
+```
+
+新闻和行情的 Step 先检查整批目标的权限，再按目录中已配置的名称获取 [BaseNews](../../finance_mcp/components/news/base.py) 或 [BaseMarket](../../finance_mcp/components/market/base.py) 实例。请求只能选择来源或标的，后端由部署配置决定。Tushare 使用固定的 `Ref(BaseTushare)`，默认选用 [TusharePro](../../finance_mcp/components/tushare/pro.py)。
+
+| 位置 | 负责什么 |
+| --- | --- |
+| 新闻和行情的 `providers/` | 直接请求和解析上游数据，可在其他应用独立使用 |
+| 新闻和行情的 `backends/` | 实现基类，接入配置和共享资源 |
+| 各领域的 `store.py` | 存储、读取和恢复本地数据 |
+| Tushare 的 [collection](../../finance_mcp/components/tushare/collection/) 和 [pagination](../../finance_mcp/components/tushare/pagination/) | 安排分区、恢复下载、检查分页边界并发布版本 |
+| Tushare 的 [query](../../finance_mcp/components/tushare/query/)、[quality](../../finance_mcp/components/tushare/quality/) 和 [audit](../../finance_mcp/components/tushare/audit/) | 按权限读取视图，复用完整性检查，生成只读巡检报告 |
+
 ## 跟踪一次读取
 
 终端 B 执行 `finance-mcp news_read source=cls limit=5`，可沿着[服务请求](api.md)跟踪一次读取。下面的 SDK 示例可以单独运行。它在空工作区打印 0。
@@ -44,7 +65,7 @@ asyncio.run(main())
 | `news_download`、`news_poll_cron` | [NewsDownload](../../finance_mcp/steps/news/download.py) | 按北京时间收到日期追加版本 |
 | `market_download`、`market_minutes_cron` | [MarketDownload](../../finance_mcp/steps/market/download.py) | 日线按年、分钟线按 UTC 日保存 Parquet |
 
-`schedules` 声明时间、触发的 `job` 和可选的启动任务 `init_job`。内部任务从 `steps[].settings.batch` 校验固定批次，远程任务校验调用参数，两者共用采集逻辑。`download()` 通过 [HTTP 工具](../../finance_mcp/utils/http.py)把数据取到内存。`execute()` 检查目标权限、决定时间范围，调用[文件工具](../../finance_mcp/utils/files.py)加目录锁并原子替换文件。
+`schedules` 声明时间、触发的 `job` 和可选的启动任务 `init_job`。内部任务从 `steps[].settings.batch` 校验固定批次，远程任务校验调用参数，两者共用采集逻辑。Step 检查目标权限并选择日期，数据源负责取数，存储代码通过[文件工具](../../finance_mcp/utils/files.py)加锁并原子替换文件。取消下载时，已开始的写盘操作完成后才会释放占用。
 
 每次原子替换只涉及一个文件。长区间 K 线按每批最多 7 天保存。中途打断后，可再次下载同一固定区间，写入时会和已有记录合并。
 

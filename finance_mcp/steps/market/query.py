@@ -3,15 +3,16 @@
 import asyncio
 from dataclasses import asdict
 
-from flowllm import BaseStep, register
+from flowllm import register
 from pydantic import Field, model_validator
 
-from ...components.market import binance
-from ...components.market.catalog import CATALOG
+from ...components.market.base import BaseMarket
+from ...components.market.catalog import CATALOG, COLUMNS
 from ...components.market.coverage import coverage
+from ...components.market.history import bounds
 from ..shared import collection
 from ..shared.date_range import DateRange
-from .base import allowed, bounds, enabled, targets
+from .base import allowed, targets
 
 
 class Selection(DateRange):
@@ -26,39 +27,32 @@ class Query(Selection):
 
     @model_validator(mode="after")
     def validate_columns(self):
-        fields = {
-            "binance_1min": binance.COLUMNS,
-            "binance_daily": binance.COLUMNS,
-            "wti_daily": ("trade_date", "close"),
-            "metals_spot": ("quoted_at", "price"),
-            "metals_daily": ("trade_date", "open", "high", "low", "close"),
-        }
-        if self.columns and set(self.columns).difference(fields.get(self.dataset, ())):
+        if self.columns and set(self.columns).difference(COLUMNS.get(self.dataset, ())):
             raise ValueError("Unknown column")
         return self
 
 
 @register("market_catalog")
-class MarketCatalog(BaseStep):
-    supports_targets = True
-
-    async def execute(self, ctx):
+class MarketCatalog(collection.DataStep):
+    async def run(self, ctx):
         result = {}
         for name, spec in CATALOG.items():
             symbols = [s for s in spec.symbols if allowed(ctx, name, s)]
             if symbols:
-                result[name] = {**asdict(spec), "symbols": symbols, "enabled": enabled(name)}
+                result[name] = {**asdict(spec), "symbols": symbols}
+        for name, provider in (await collection.providers(ctx, BaseMarket, result)).items():
+            result[name]["enabled"] = provider.enabled
         ctx.response.answer = result
 
 
-class LocalMarket(BaseStep):
-    supports_targets = True
-
-    async def execute(self, ctx):
+class LocalMarket(collection.DataStep):
+    async def run(self, ctx):
         req = ctx.request
         (series,) = targets(ctx, [req.dataset], [req.symbol])
         latest = None if req.start or req.days else await asyncio.to_thread(series.latest)
-        start, end = bounds(series, req, collection.clock(ctx), latest, download=False)
+        start, end = bounds(
+            series, collection.clock(ctx), latest, start=req.start, end=req.end, days=req.days, download=False
+        )
         if isinstance(req, Query):
             answer = await asyncio.to_thread(series.query, start, end, req)
         else:

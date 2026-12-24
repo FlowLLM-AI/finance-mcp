@@ -1,23 +1,11 @@
-"""Resolve permitted market targets and closed time ranges."""
-
-import os
-import re
-from datetime import datetime, time
+"""Resolve permitted datasets and symbols before creating any provider requests."""
 
 from flowllm import FlowError
 
-from ...components.market import binance
-from ...components.market.catalog import CATALOG
-from ...components.market.store import Series, as_day
-from ...utils.dates import DAY, MINUTE
-
-
-def enabled(name):
-    if not name.startswith("metals_"):
-        return True
-    return os.getenv("FINANCE_METALS_ENABLED", "1") == "1" and (
-        name == "metals_spot" or bool(os.getenv("GOLD_API_KEY"))
-    )
+from ...components.market.base import BaseMarket
+from ...components.market.catalog import CATALOG, valid_symbol
+from ...components.market.store import Series
+from ..shared.collection import providers
 
 
 def allowed(ctx, name, symbol):
@@ -34,34 +22,18 @@ def targets(ctx, names, symbols=None, *, mode=None):
         if not spec or (mode == "live" and not spec.live) or (mode == "history" and spec.frequency == "spot"):
             raise FlowError("invalid_request", "Unknown dataset or unsupported operation")
         for symbol in dict.fromkeys(symbols or spec.symbols):
-            if not re.fullmatch(binance.SYMBOL_PATTERN, symbol) or (
-                not name.startswith("binance_") and symbol not in spec.symbols
-            ):
+            if not valid_symbol(name, symbol):
                 raise FlowError("invalid_request", "Invalid symbol")
             if not allowed(ctx, name, symbol):
                 raise FlowError("not_found")
-            if mode and not enabled(name):
-                raise FlowError("dataset_disabled", name)
             result.append((name, symbol))
     return [Series(ctx.app.paths.resource / "market", name, symbol) for name, symbol in result]
 
 
-def bounds(series, req, now, latest, *, download):
-    now = now.astimezone(series.zone)
-    today = datetime.combine(now.date(), time.min, series.zone)
-    stop = today if series.daily else now.replace(second=0, microsecond=0) if series.minute else now
-    if req.start:
-        start = datetime.combine(req.start, time.min, series.zone)
-        end = datetime.combine(req.end, time.min, series.zone)
-        return start, min(end, stop)
-    if req.days:
-        return stop - req.days * DAY, stop
-    if not download:
-        start = datetime.combine(as_day(latest), time.min, series.zone) if latest else today
-        return start, min(start + DAY, stop)
-    if series.minute:
-        return (latest - 4 * MINUTE if latest else stop - DAY), stop
-    start = today - 7 * DAY
-    if latest:
-        start = min(start, datetime.combine(as_day(latest), time.min, series.zone) - 6 * DAY)
-    return start, stop
+async def downloads(ctx, names, symbols, *, mode, scheduled):
+    selected = targets(ctx, names, symbols, mode=mode)
+    sources = await providers(ctx, BaseMarket, names)
+    for name, provider in sources.items():
+        if not scheduled and not provider.enabled:
+            raise FlowError("dataset_disabled", name)
+    return [(sources[item.dataset], item) for item in selected if sources[item.dataset].enabled]

@@ -1,7 +1,7 @@
 """Read scheduled minutes and their repairs without rewriting the feed."""
 
-from ...utils.files import read
-from .store import minute_amount
+from ....utils.files import read
+from ..store import minute_amount
 
 
 def live_view(store, api, day, slots, *, traded=False, audit=None):

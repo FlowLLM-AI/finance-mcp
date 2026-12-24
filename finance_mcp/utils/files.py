@@ -9,6 +9,27 @@ from contextlib import asynccontextmanager, contextmanager
 from pathlib import Path
 
 
+class StorageError(ValueError):
+    def __init__(self, code):
+        self.code = code
+        super().__init__(code)
+
+
+async def commit(write, /, *args, **kwargs):
+    """Keep the caller's claim until an in-flight disk mutation has finished."""
+    task = asyncio.create_task(asyncio.to_thread(write, *args, **kwargs))
+    try:
+        return await asyncio.shield(task)
+    except asyncio.CancelledError as cancelled:
+        # Keep the lock through repeated cancellation. A write failure must not resume the batch.
+        while not task.done():
+            try:
+                await asyncio.wait({task})
+            except asyncio.CancelledError:
+                continue
+        raise cancelled from task.exception()
+
+
 def atomic(path, data):
     path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as output:
@@ -51,9 +72,7 @@ def read(path, default=None):
 def checked(root: Path, *parts) -> Path:
     path = root.joinpath(*parts)
     if path.resolve() != path or not path.is_relative_to(root):
-        from flowllm import FlowError
-
-        raise FlowError("invalid_path")
+        raise StorageError("invalid_path")
     return path
 
 

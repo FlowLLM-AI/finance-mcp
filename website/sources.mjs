@@ -115,7 +115,6 @@ function localizedRecords(t) {
     const fields = api.params.slice(0,6).join(', ')
     const note = [
       number ? '' : t('No dedicated schedule. Supply parameters on request.','按参数请求，无专用定时任务。'),
-      id==='pro_bar' ? t('Install the optional bar extra.','另需安装可选依赖 .[bar]。') : '',
       t('Provider API '+endpoint,purpose || '上游调用 '+endpoint), fields
     ].filter(Boolean).join(' · ')
     rows.push({id,group:'tushare',title:t(...title),scope:kind+' · '+scope,access:t('Account permissions','按账号权限'),

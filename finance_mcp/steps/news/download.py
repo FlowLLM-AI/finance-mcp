@@ -4,13 +4,13 @@ import asyncio
 import sqlite3
 from datetime import datetime, time, timedelta
 
-from flowllm import BaseStep, FlowError, register
+from flowllm import FlowError, register
 from pydantic import Field
 
-from ...components.news import cls, rolling
+from ...components.news.base import BaseNews, NewsWindow
 from ...components.news.catalog import SOURCES
 from ...utils.dates import SHANGHAI
-from ...utils.files import collecting
+from ...utils.files import collecting, commit
 from ...utils.http import ProviderError
 from ..shared import collection
 from ..shared.date_range import DateRange
@@ -22,8 +22,7 @@ class NewsBatch(DateRange):
 
 
 @register("news_download")
-class NewsDownload(BaseStep):
-    supports_targets = True
+class NewsDownload(collection.DataStep):
     input_model = NewsBatch
 
     async def due(self, ctx, key, now):
@@ -41,25 +40,25 @@ class NewsDownload(BaseStep):
             for row in events["items"]
         )
 
-    async def download(self, store, req, now):
-        if store.source != "cls":
-            return await rolling.download(store.source)
+    async def download(self, provider, store, req, now):
+        start, end, recent = None, now, None
         if req.start:
-            return await cls.download(
-                datetime.combine(req.start, time.min, SHANGHAI),
-                min(now, datetime.combine(req.end, time.min, SHANGHAI)),
-            )
-        if req.days:
-            start = now.date() - timedelta(days=req.days - 1)
-            return await cls.download(datetime.combine(start, time.min, SHANGHAI), now)
-        return await cls.download(end=now, recent=await asyncio.to_thread(store.recent))
+            start = datetime.combine(req.start, time.min, SHANGHAI)
+            end = min(now, datetime.combine(req.end, time.min, SHANGHAI))
+        elif req.days:
+            day = now.date() - timedelta(days=req.days - 1)
+            start = datetime.combine(day, time.min, SHANGHAI)
+        elif provider.supports_history:
+            recent = await asyncio.to_thread(store.recent)
+        return await provider.fetch(NewsWindow(start, end, recent))
 
-    async def execute(self, ctx):
+    async def run(self, ctx):
         req, scheduled = collection.resolve_batch(ctx, self.settings)
         now = collection.clock(ctx)
         stores = [archive(ctx, key) for key in dict.fromkeys(req.sources)]
+        providers = await collection.providers(ctx, BaseNews, req.sources)
         explicit = bool(req.start or req.days)
-        if explicit and any(not SOURCES[store.source]["history"] for store in stores):
+        if explicit and any(not provider.supports_history for provider in providers.values()):
             raise FlowError("history_unavailable", "Rolling feeds only expose their current window")
         results = []
         for store in stores:
@@ -75,8 +74,8 @@ class NewsDownload(BaseStep):
                         and datetime.fromisoformat(last) >= now.replace(second=0, microsecond=0)
                     ):
                         continue
-                    batch = await self.download(store, req, now)
-                    result.update(await asyncio.to_thread(store.save, batch, manual_range=explicit))
+                    batch = await self.download(providers[store.source], store, req, now)
+                    result.update(await commit(store.save, batch, manual_range=explicit))
             except (ProviderError, OSError, ValueError, FlowError, sqlite3.Error) as exc:
                 result.update(collection.failure(exc))
             results.append(result)
