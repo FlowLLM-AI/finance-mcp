@@ -6,7 +6,7 @@ For a file received on Saturday morning in Shanghai, start with Friday’s US tr
 
 Run four hourly checks ending five minutes before the regular New York open, at 18:25–21:25 or 19:25–22:25 Beijing time. Use `us_tradecal` and XNYS closing times, including early closes. From the actual close refresh seven sessions hourly until six hours after the regular close (04:00 or 05:00 the next morning). On mainland trading days combine checks after 09:00 into one at 15:10. Saturday morning data belongs to Friday.
 
-At 15:15 refresh US financials from 20100101 through yesterday. Exclude ETFs. A proxy check on 2026-12-20 found 6,981 `us_etf_basic` rows with pagination versus 6,000 without it.
+At 15:15 refresh US financials from 20100101 through yesterday. Exclude ETFs. Keep the [previous version](storage.md) of each financial history. A proxy check on 2026-12-20 found 6,981 `us_etf_basic` rows with pagination versus 6,000 without it.
 
 Refresh full histories for seven global indices every two hours. Skip 10:00, 12:00 and 14:00 on mainland trading days. Track each index’s latest session separately.
 

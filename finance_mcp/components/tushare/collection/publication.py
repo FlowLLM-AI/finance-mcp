@@ -138,7 +138,14 @@ def publish(store, name, day, result, frame, *, full, window, now, details, chec
             locks.enter_context(lock_directory(store.state(source, session)))
             if (store.info(source, session) or {}).get("revision") != revision:
                 raise ValueError(f"Changed {source} reference on {session}")
-        info = store.publish(result["dataset"], result["day"], frame, started=now.isoformat(), **details)
+        info = store.publish(
+            result["dataset"],
+            result["day"],
+            frame,
+            started=now.isoformat(),
+            full_refresh=full,
+            **details,
+        )
     # The partition claim covers every generation of this frequency's partials.
     if checkpoint:
         for path in checkpoint.glob("*.parquet"):

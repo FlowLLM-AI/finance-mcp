@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 from ....utils.files import atomic, commit
 from ....utils.frames import concat_frames
 from ....utils.http import ProviderError
-from ..api import API_REGISTRY, CATALOG
+from ..api import API_REGISTRY, CATALOG, is_financial_history
 from ..quality.minutes import grid
 from ..store import partition
 from . import batches, publication, schedule
@@ -90,7 +90,7 @@ class History:
             if str(args.get(date, day)) != day:
                 raise ValueError(f"{date} must match day")
             args[date] = day
-        if spec and spec.mode == "financial" and set(params) == {"ts_code"}:
+        if is_financial_history(spec, params):
             args.update(start_date="20100101", end_date=day)
         if spec and spec.mode == "mins":
             if not args.get("ts_code"):
@@ -129,7 +129,10 @@ class History:
         ):
             return dict(result, status="closed")
         details = {}
-        if spec and spec.mode == "financial" and set(params) == {"ts_code"}:
+        # A single financial ticker owns an entire history partition. Other
+        # parameterized requests write to independent query partitions.
+        financial_history = is_financial_history(spec, params)
+        if financial_history:
             previous = await asyncio.to_thread(store.info, name, part) or {}
             if previous.get("cutoff", "") > day:
                 raise ValueError("Cannot replace a newer financial history with an earlier cutoff")
@@ -180,7 +183,7 @@ class History:
             day,
             result,
             frame,
-            full=not params,
+            full=not params or financial_history,
             window=self.window,
             now=self.now,
             details=details,

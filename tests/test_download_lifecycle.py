@@ -49,7 +49,8 @@ async def test_hk_job_preserves_completed_partitions(app, hour, fail):
             )
         if fail and name == "hk_daily":
             raise ValueError("Unavailable")
-        return pd.DataFrame([{"ts_code": "00001.HK", "trade_date": query["trade_date"], "close": 3.0}])
+        field = "cum_adjfactor" if name == "hk_adjfactor" else "close"
+        return pd.DataFrame([{"ts_code": "00001.HK", "trade_date": query["trade_date"], field: 3.0}])
 
     client.fetch = fetch
     result = await tick(app.job_manager, "tushare_hk_daily_cron", due=now.isoformat() + "+08:00")
@@ -141,7 +142,8 @@ async def test_missing_roster_keeps_prior_hk_step_results(app, monkeypatch):
     client.store.publish("hk_tradecal", "static", pd.DataFrame({"cal_date": days, "is_open": 1}))
 
     async def fetch(name, params, **kwargs):
-        return pd.DataFrame([{"ts_code": "00001.HK", "trade_date": params["trade_date"]}])
+        field = "cum_adjfactor" if name == "hk_adjfactor" else "close"
+        return pd.DataFrame([{"ts_code": "00001.HK", "trade_date": params["trade_date"], field: 1.0}])
 
     monkeypatch.setattr(client, "fetch", fetch)
     result = await tick(app.job_manager, "tushare_hk_daily_cron", due=now.isoformat())

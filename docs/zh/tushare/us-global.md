@@ -14,7 +14,7 @@
 
 | 编号 | API | 用途和条件 |
 | --- | --- | --- |
-| 02 | [`us_fina_indicator`](https://tushare.pro/document/2?doc_id=393) | 美股财务指标，每天全量刷新，不留备份，代码来自 us_basic 和已有文件 |
+| 02 | [`us_fina_indicator`](https://tushare.pro/document/2?doc_id=393) | 美股财务指标，每天全量刷新，保留上一版，代码来自 us_basic 和已有文件 |
 | 04 | [`us_basic`](https://tushare.pro/document/2?doc_id=252) | 美股名单，不限状态，保留同一代码不同上市记录 |
 | 05 | [`us_etf_basic`](https://tushare.pro/document/2?doc_id=504) | 美股 ETF 名单，按每页 1,000 行取全量，独立保存，不进入财务下载 |
 | 08 | [`us_tradecal`](https://tushare.pro/document/2?doc_id=253) | 美股及美股 ETF 共用的交易日历，核对起止日期和缺日 |

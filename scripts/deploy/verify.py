@@ -19,6 +19,12 @@ from finance_mcp import FinanceMcpApp, Market, __version__
 
 
 def check_storage():
+    subprocess.run(
+        [sys.executable, "-m", "finance_mcp.audit", "--help"],
+        stdout=subprocess.DEVNULL,
+        check=True,
+        timeout=15,
+    )
     with TemporaryDirectory() as temp:
         store = Market(temp)
         day = "20240103"

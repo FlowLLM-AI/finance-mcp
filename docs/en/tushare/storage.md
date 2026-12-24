@@ -13,8 +13,8 @@ Files live under `<workspace.root>/<workspace.resource_dir>/tushare/`. The defau
 | Dataset | Example | Retention |
 | --- | --- | --- |
 | Reference and daily | `a_stock/stock_basic.parquet`, `a_stock/2026/20261218/daily.parquet` | Current and six previous distinct revisions |
-| Overseas financials | `us/us_fina_indicator/AAPL.parquet` | One per symbol |
-| Historical minutes | `a_etf/2026/20261218/etf_mins_5min.parquet` | One per day and frequency |
+| Overseas financials | `us/us_fina_indicator/AAPL.parquet` | Current and previous version per symbol |
+| Historical minutes | `a_etf/2026/20261218/etf_mins_5min.parquet` | Current and previous version per day and frequency |
 | Live minutes | `a_stock/realtime/20261218/rt_min/0945.parquet` | Separate windows for original bars and repairs |
 
 Hong Kong and US financial files keep the original `ts_code`. The delisted `00013!.HK` and the later `00013.HK` identify different issuers and use separate files, `00013!.HK.parquet` and `00013.HK.parquet`. Keep embedded markers in US symbols such as `PVILF!AA` too. Pass the original symbol without the file extension when reading.
@@ -95,6 +95,20 @@ finance-mcp tushare_read dataset=fund_daily 'partition="20200225"' view=quality 
 Validated files are replaced atomically. Unchanged data creates no revision. Empty results leave good data intact. Use the returned partition for custom queries. Import snapshots with `from finance_mcp import Market, Snapshot`. Pins expire with retained files. Archive copies for long-term reproduction.
 
 `.state` holds hashes, checkpoints and gaps. `.pending` tracks failed minute days beyond the two-session window. `.observations` records batch results. Inspect `metadata.failures` before retrying failed partitions.
+
+Manual and scheduled full refreshes use the same publication checks. The collector compares the result with the published partition under its lock.
+
+- Mainland stock and fund daily quotes and stock and ETF rosters must retain all published symbols. US listings are identified by symbol and listing date, so names and delisting dates can change. Overseas financial histories must retain every report key.
+- Check each mainland, fund, Hong Kong and US adjustment factor table against its own previous version for the session. Include the exchange for US factors. Factor and price tables can cover different symbols, as shown in [T17](pitfalls.md).
+- Mainland stock and fund daily prices require a finite value in each of the open, high, low and close columns. Each factor table requires a finite factor. Individual nulls are allowed. Missing or entirely unusable columns block publication and fail coverage checks on older files.
+- Historical minutes check the published symbols independently for each session and frequency. Only code substitutions verified against that session are allowed. A shortened daily roster cannot shrink an existing minute partition.
+- First publications require independent coverage checks. For overseas financials, passing only `ts_code` refreshes the entire history of that security. Other parameterized queries write to separate partitions.
+
+During publication, `publishing.json` and `previous.parquet` hold recovery information. A failed write rolls back the file and its metadata together. After an interruption, retrying the same partition restores or finishes the swap using verified digests. Unverifiable files are left for inspection.
+
+Find the preceding financial or historical minute revision by digest in `.state/<dataset>/<partition>/retained.parquet`. The financial schedule enumerates tickers only in the data directory.
+
+For a repaired partition with identical values and types, the collector preserves the file and its evidence and recomputes coverage. When the data or repair evidence changes, the previous file is archived at `repairs/<revision>.parquet` under the partition state directory. Each repair record is stored by metadata digest at `repairs/<revision>/<event>.json`. Multiple repairs can share the same file without overwriting earlier evidence. These records survive ordinary backup rotation.
 
 Historical minute retries reuse checkpoints across runs for the same date, frequency, symbol batch and dependency revisions. Retries revalidate timestamps and applicable volume totals, then fetch damaged batches again. If a daily partition or ETF roster changes before publication, the download fails and the previous minute partition stays in place. A successful publication clears partial batches for that date and frequency.
 

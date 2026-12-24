@@ -6,9 +6,6 @@ from math import isfinite
 
 from ..store import source
 
-PRICE_TABLES = frozenset(
-    {"hk_daily", "hk_daily_adj", "us_daily", "us_daily_adj", "us_etf_daily", "index_global"}
-)
 PREMARKET_INPUTS = (
     "stock_basic",
     "suspend_d",
@@ -19,12 +16,6 @@ PREMARKET_INPUTS = (
     "stk_premarket",
 )
 OHLC = ("open", "high", "low", "close")
-
-
-def supports_quality(dataset, day):
-    if dataset == "index_global":
-        return day == "static"
-    return (dataset == "stk_premarket" or dataset in PRICE_TABLES) and len(day) == 8 and day.isdigit()
 
 
 def _prices(frame):

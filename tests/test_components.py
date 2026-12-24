@@ -26,7 +26,18 @@ class ReplayTushare(BaseTushare):
         return await self.query(name, params, guard=guard)
 
     async def query(self, endpoint, params, fields=(), *, paginated=False, guard=None):
-        return pd.DataFrame([{"ts_code": "600000.SH", "trade_date": params["trade_date"], "close": 8.0}])
+        return pd.DataFrame(
+            [
+                {
+                    "ts_code": "600000.SH",
+                    "trade_date": params["trade_date"],
+                    "open": 8.0,
+                    "high": 8.0,
+                    "low": 8.0,
+                    "close": 8.0,
+                }
+            ]
+        )
 
 
 @register("replay")

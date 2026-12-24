@@ -2,7 +2,7 @@
 
 [中文](../../zh/tushare/pitfalls.md)
 
-Check the session and instrument first, then missing rows and fields, then values. Initial checks used Finance MCP 0.2.3 on December 21–23, 2026. Additional checks on December 24 used the 0.2.5 archive and historical endpoints. Sessions use the local exchange date. Schedules use Beijing time. Entitlements, request time and archive versions can change the results.
+Check the session and instrument first, then missing rows and fields, then values. Examples use archive and historical endpoint checks from December 21–24, 2026. Sessions use the local exchange date. Schedules use Beijing time. Entitlements, request time and archive versions can change the results.
 
 | Symptom | Start here | Decision |
 | --- | --- | --- |
@@ -334,9 +334,17 @@ The December 18 margin table still lacked one exchange at 08:35 on the next trad
 
 The sample returned reports for `AAPL` and `AMD`, but empty responses for `BRK.A` and `BRK.B`. Track symbols with punctuation separately. A single empty response cannot establish why data is unavailable.
 
-**Action** Reconcile the union of the roster and existing filenames. Count successful responses, empty results and failures separately. Keep existing files on empty results. Financial files retain only the current version, so historical availability needs separate evidence.
+**Action** Reconcile the union of the roster and existing filenames. Count successful responses, empty results and failures separately. Keep existing files on empty results. The store retains the previous financial file. Keep separate evidence for point-in-time backtests.
 
 ## Cross-table checks
+
+### T35 A shortened daily roster can hide missing minute bars
+
+`daily` · `stk_mins_1min` · `stk_mins` · `us_fina_indicator`
+
+**Reproduction** On a copy of the 2026-12-24 archive, a simulated daily response returned one of 5,573 symbols. Its 241, 49 and 17 timestamps were complete. Checking only timestamps would miss the other symbols. Publication checks preserved the 1,256,333, 255,437 and 88,621 rows of the 1-, 5- and 15-minute partitions respectively. A simulated one-report response for AAPL also left all 67 records intact.
+
+**Action** Inspect `metadata.failures`, check the daily table and roster for the same session, then retry failed frequencies. Compare complete report keys for financial histories. If the provider withdrew records, save the original file, metadata and provider evidence for a separate review. Keep the partition in place during investigation.
 
 ### T17 More adjustment factors than quotes
 

@@ -8,7 +8,8 @@ from ..api import API_REGISTRY
 from ..quality.aliases import TAIL_DAY
 from ..quality.funds import fund_close
 from ..quality.minutes import SLOTS, minute_coverage
-from ..quality.partition import PREMARKET_INPUTS, complete, inspect_partition, supports_quality
+from ..quality.partition import PREMARKET_INPUTS, complete, inspect_partition
+from ..quality.revisions import validate_values
 from ..store import source
 from .live import live_view
 from .views import AUCTIONS, US_TABLES, classified, consensus, unambiguous
@@ -38,7 +39,12 @@ class PartitionView:
         return self.view == "quality" and self.api == "fund_daily" and self.day == TAIL_DAY
 
     def inspect(self, coverage):
-        return (coverage or self.view == "quality") and supports_quality(self.dataset, self.day)
+        spec = API_REGISTRY.get(self.dataset)
+        return (
+            (coverage or self.view == "quality")
+            and spec is not None
+            and spec.review_for(self.day) in {"prices", "premarket"}
+        )
 
     def references(self, coverage):
         """Validate the selection and declare required and optional sources before reading."""
@@ -105,6 +111,11 @@ class PartitionView:
                 # Hashed single-symbol queries do not represent the full market.
                 if spec and spec.mode == "mins" and self.dated:
                     info = minute_coverage(store, spec.market, self.dataset, self.day, info)
+                elif spec and spec.value_fields and self.dated:
+                    import pandas as pd
+
+                    with store.pinned_path(self.dataset, self.day, info["revision"]) as path:
+                        validate_values(pd.read_parquet(path, columns=list(spec.value_fields)), spec)
                 else:
                     store.resolve(self.dataset, self.day, info["revision"])
         except (ValueError, KeyError, FileNotFoundError):

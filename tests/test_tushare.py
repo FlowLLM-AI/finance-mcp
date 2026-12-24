@@ -1555,7 +1555,7 @@ async def test_margin_schedule_uses_previous_open_day(app, client, monkeypatch):
 
     async def query(endpoint, params, *args, **kwargs):
         if endpoint in {"adj_factor", "stk_limit"}:
-            return pd.DataFrame({"ts_code": [CODE], "trade_date": [params["trade_date"]]})
+            return pd.DataFrame({"ts_code": [CODE], "trade_date": [params["trade_date"]], "adj_factor": 1.0})
         return pd.DataFrame()
 
     provider = AsyncMock(side_effect=query)
@@ -2481,6 +2481,9 @@ async def test_fund_tail_references_preserve_sources_and_require_confirmation(ap
                 "vol": 229.0,
                 "amount": 229.0,
                 "pre_close": pre,
+                "open": 10.0,
+                "high": 10.0,
+                "low": 10.0,
                 "close": 10.0,
             }
         )

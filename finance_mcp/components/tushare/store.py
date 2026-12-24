@@ -35,10 +35,10 @@ def partition_key(dataset: str, value: str) -> str:
 
 
 def partition(name, day, params):
-    from .api import API_REGISTRY
+    from .api import API_REGISTRY, is_financial_history
 
     spec = API_REGISTRY.get(name)
-    if spec and spec.mode == "financial" and set(params) == {"ts_code"}:
+    if is_financial_history(spec, params):
         if not isinstance(params["ts_code"], str):
             raise ValueError("Financial downloads require one ts_code")
         return partition_key(name, params["ts_code"])
@@ -131,7 +131,11 @@ class Market:
             if exc.errno not in {errno.ENOENT, errno.ENOTEMPTY}:
                 raise
 
-    def publish(self, dataset, day, frame, *, started=None, **details) -> dict:
+    def publish(self, dataset, day, frame, *, started=None, full_refresh=False, **details) -> dict:
+        """Check the pinned predecessor, then commit the data and its metadata together."""
+        from .api import API_REGISTRY
+        from .quality.revisions import review_revision
+
         if frame.empty:
             raise ValueError("Empty partition")
         path = self.file(dataset, day)
@@ -139,25 +143,20 @@ class Market:
         data = frame.to_parquet(index=False, compression="zstd")
         revision = hashlib.sha256(data).hexdigest()
         now = datetime.now(SHANGHAI)
+        spec = API_REGISTRY.get(source(dataset))
+        backups = spec.backups if spec else 6
         with lock_directory(state):
-            previous = self.info(dataset, day) or {}
+            old, previous = self._recover(path, state, backups)
             if started and previous.get("started", "") > started:
                 raise ValueError("Superseded batch")
-            old = digest(path)
-            changed = old != revision
-            if previous and self.track_revisions(dataset, str(day)):
-                if old != previous["revision"]:
-                    raise ValueError("Previous quote revision is missing or corrupt")
-                if changed:
-                    from .api import API_REGISTRY
-                    from .quality.revisions import compare_quotes
+            if old != previous.get("revision") or (previous and not old):
+                raise ValueError(f"Missing or corrupt prior partition {dataset}/{day}")
 
-                    # The publication lock pins the actual predecessor until both
-                    # files are replaced. Re-entering pinned_path would deadlock.
-                    keys = list(API_REGISTRY[dataset].sort_fields)
-                    details["refresh"] = compare_quotes(path, frame, keys, old)
-                elif "refresh" in previous:
-                    details["refresh"] = previous["refresh"]
+            revision, archive = review_revision(
+                path, frame, spec, str(day), previous, revision, details, full_refresh=full_refresh
+            )
+            if archive:
+                self._archive_repair(path, state, old, previous)
             info = dict(
                 dataset=dataset,
                 day=str(day),
@@ -167,46 +166,108 @@ class Market:
                 observed_at=now.isoformat(),
                 **details,
             )
-            # Keep the previous inode available until both replacements succeed.
-            rollback = state / "previous.parquet"
-            if changed and old:
-                rollback.unlink(missing_ok=True)
-                os.link(path, rollback)
-            try:
-                if changed:
-                    atomic(path, data)
+            if old == revision:
                 atomic(state / "info.json", info)
-            except OSError:
-                if changed and old:
-                    os.replace(rollback, path)
-                    rollback.unlink(missing_ok=True)
-                elif changed:
-                    path.unlink(missing_ok=True)
-                raise
-            if changed and old:
-                if old == previous.get("revision") and self.keep_history(dataset):
-                    stamp = now.strftime("%Y%m%d%H%M%S%f")
-                    os.replace(rollback, path.with_suffix(f".before-{stamp}-{old[:8]}.parquet"))
-                    for backup in sorted(path.parent.glob(f"{path.stem}.before-*.parquet"))[:-6]:
-                        backup.unlink()
-                else:
-                    rollback.unlink()
-            return dict(info, changed=changed)
+                return dict(info, changed=False)
+
+            self._replace(path, state, data, info, previous, backups)
+            return dict(info, changed=True)
 
     @staticmethod
-    def track_revisions(dataset, day):
-        from .quality.partition import supports_quality
-
-        return supports_quality(dataset, day) or (
-            dataset == "us_adjfactor" and len(day) == 8 and day.isdigit()
-        )
+    def _replace(path, state, data, info, previous, backups):
+        """Publish metadata last. Keep both old files until their replacements are durable."""
+        rollback = state / "previous.parquet"
+        journal = state / "publishing.json"
+        old = previous.get("revision")
+        if old:
+            rollback.unlink(missing_ok=True)
+            os.link(path, rollback)
+        atomic(journal, previous or {"creating": info["revision"]})
+        try:
+            atomic(path, data)
+            atomic(state / "info.json", info)
+        except (OSError, TypeError, ValueError):
+            # Directory fsync can fail *after* either rename has become visible.
+            if old:
+                os.replace(rollback, path)
+                rollback.unlink(missing_ok=True)
+                os.replace(journal, state / "info.json")
+            else:
+                path.unlink(missing_ok=True)
+                (state / "info.json").unlink(missing_ok=True)
+                journal.unlink()
+            raise
+        if old:
+            Market._retain(path, rollback, old, info, backups)
+        journal.unlink()
 
     @staticmethod
-    def keep_history(dataset):
-        from .api import API_REGISTRY
+    def _recover(path, state, backups):
+        """Finish an interrupted swap under the partition lock, never adopt unverified bytes."""
+        current = digest(path)
+        metadata = state / "info.json"
+        info = read(metadata) or {}
+        journal = state / "publishing.json"
+        pending = read(journal)
+        if not pending:
+            return current, info
+        old = pending.get("revision")
+        rollback = state / "previous.parquet"
+        if current == info.get("revision"):
+            # The transaction either committed or stopped before replacing data.
+            if old and current != old and rollback.exists():
+                if digest(rollback) != old:
+                    raise ValueError("Corrupt rollback file")
+                Market._retain(path, rollback, old, info, backups)
+            else:
+                rollback.unlink(missing_ok=True)
+        elif current == old:
+            # The rollback itself stopped between restoring the data and metadata.
+            if old:
+                os.replace(journal, metadata)
+                return current, pending
+            if info.get("revision") != pending.get("creating"):
+                raise ValueError("Unexpected first publication")
+            metadata.unlink()
+            info = {}
+        elif old and info.get("revision") == old and digest(rollback) == old:
+            os.replace(rollback, path)
+            current = old
+        elif not old and not info and current == pending.get("creating"):
+            path.unlink()
+            current = None
+        else:
+            raise ValueError("Cannot recover interrupted publication")
+        journal.unlink()
+        return current, info
 
-        spec = API_REGISTRY.get(source(dataset))
-        return not spec or spec.mode not in {"financial", "mins", "realtime"}
+    @staticmethod
+    def _retain(path, rollback, old, info, backups):
+        if not backups:
+            rollback.unlink()
+        elif backups == 1:
+            # The financial scheduler enumerates *.parquet as ticker names.
+            os.replace(rollback, rollback.with_name("retained.parquet"))
+        else:
+            stamp = datetime.fromisoformat(info["observed_at"]).strftime("%Y%m%d%H%M%S%f")
+            os.replace(rollback, path.with_suffix(f".before-{stamp}-{old[:8]}.parquet"))
+            for backup in sorted(path.parent.glob(f"{path.stem}.before-*.parquet"))[:-backups]:
+                backup.unlink()
+
+    def _archive_repair(self, path, state, revision, previous):
+        folder = self.checked(state, "repairs")
+        folder.mkdir(exist_ok=True)
+        saved = folder / f"{revision}.parquet"
+        if not saved.exists():
+            os.link(path, saved)
+        elif digest(saved) != revision:
+            raise ValueError("Corrupt archived repair")
+        # Identical repaired bytes can have different provenance. Retries of the
+        # same event are idempotent, a later repair gets its own metadata.
+        event = hashlib.sha256(json.dumps(previous, sort_keys=True).encode()).hexdigest()
+        record = self.checked(folder, revision, f"{event}.json")
+        if not record.exists():
+            atomic(record, previous)
 
     def info(self, dataset, day="static"):
         return read(self.state(dataset, day) / "info.json")
@@ -217,9 +278,14 @@ class Market:
         path = self.file(dataset, day)
         if digest(path) == revision:
             return path
-        rollback = self.state(dataset, day) / "previous.parquet"
-        if digest(rollback) == revision:
-            return rollback
+        state = self.state(dataset, day)
+        for candidate in (
+            state / "previous.parquet",
+            state / "retained.parquet",
+            self.checked(state, "repairs", f"{revision}.parquet"),
+        ):
+            if digest(candidate) == revision:
+                return candidate
         for backup in path.parent.glob(f"{path.stem}.before-*-{revision[:8]}.parquet"):
             if digest(backup) == revision:
                 return backup

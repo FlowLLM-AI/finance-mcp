@@ -6,13 +6,13 @@ A 股开市不代表港股也开市。遇到 `hk_daily` 缺一天，先查 `hk_t
 
 名单和日历每天 06:25、07:25、08:25 及 09:15 更新，A 股休市日末批推迟至 09:25。保留上市、退市和暂停上市名单。按 `hk_tradecal` 在交易日 17:00–22:00 逐小时回查最近 7 个交易日。
 
-每天 22:00 批次末尾按名单和已有财务文件的证券并集，逐只重拉 20100101 至当天的财务历史。只留当前版，空表保留原文件。
+每天 22:00 批次末尾按名单和已有财务文件的证券并集，逐只重拉 20100101 至当天的财务历史。空表或历史报告缺失时保留原文件。成功换版后，上一版保留在[分区状态目录](storage.md)。
 
 ## 数据集
 
 | 编号 | API | 用途和条件 |
 | --- | --- | --- |
-| 01 | [`hk_fina_indicator`](https://tushare.pro/document/2?doc_id=388) | 港股财务指标，每天全量一次，不留备份，代码来自 hk_basic 和已有文件 |
+| 01 | [`hk_fina_indicator`](https://tushare.pro/document/2?doc_id=388) | 港股财务指标，每天全量一次，保留上一版，代码来自 hk_basic 和已有文件 |
 | 03 | [`hk_basic`](https://tushare.pro/document/2?doc_id=191) | 港股名单，合并上市 L、退市 D、暂停上市 P |
 | 07 | [`hk_tradecal`](https://tushare.pro/document/2?doc_id=250) | 港股交易日历，核对起止日期和缺日 |
 | 38 | [`hk_daily`](https://tushare.pro/document/2?doc_id=192) | 港股日线 |
