@@ -155,7 +155,7 @@ async def test_preexisting_short_daily_cannot_shrink_any_minute_frequency(app, m
     assert (await app.call("tushare_download", datasets=jobs, day=DAY)).success
 
 
-@pytest.mark.parametrize("origin", ["native", "legacy"])
+@pytest.mark.parametrize("origin", ["native", "validated_staging"])
 def test_origin_alone_does_not_archive_a_repair(tmp_path, origin):
     store = Market(tmp_path)
     frame = pd.DataFrame({"ts_code": CODES})

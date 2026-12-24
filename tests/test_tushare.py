@@ -1693,9 +1693,10 @@ async def test_scheduled_live_open_only_collects_minutes(tmp_path, monkeypatch, 
         manager = service.job_manager
         result = await tick(manager, job, "scheduled")
         assert result.success, result
-        assert [r["dataset"] for r in result.answer] == [api + "_0930"]
+        window = api + "_0930"
+        assert [r["dataset"] for r in result.answer] == [window]
         assert result.answer[0]["missing"] == []
-        assert not store.info("rt_etf_k_0930" if etf else "rt_k_0930", DAY)
+        assert list(store.root.rglob(f"{DAY}/info.json")) == [store.state(window, DAY) / "info.json"]
 
 
 async def test_classified_auction_combines_feeds_without_overwriting(app, client):
