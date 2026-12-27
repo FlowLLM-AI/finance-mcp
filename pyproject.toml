@@ -28,7 +28,7 @@ classifiers = [
 ]
 
 dependencies = [
-    "reme-ai>=0.5.0,<0.6",
+    "reme-ai[core]>=0.5.0,<0.6",
     "httpx>=0.29.0",
     "lxml>=5.3,<7",
     "polars>=1.40,<2",
@@ -41,6 +41,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = [
+    "fastmcp>=4.2.9,<5",
     "build==1.6.1",
     "pre-commit==4.7.0",
     "pre-commit-hooks==6.0.0",

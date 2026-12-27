@@ -44,7 +44,7 @@ Finance MCP 是一个开源金融数据服务。它定时采集财经快讯、�
 
 ### 安装
 
-Finance MCP 支持 Linux 和 macOS，需要 Python 3.11 及以上版本。用 `python -m pip install finance-mcp` 安装已发布的版本。安装包包含三个金融插件，自动安装 `reme-ai` 0.5.x 依赖。使用当前源码时，在仓库根目录执行以下命令。
+Finance MCP 支持 Linux 和 macOS，需要 Python 3.11 及以上版本。用 `python -m pip install finance-mcp` 安装已发布的版本。安装包包含三个金融插件，自动安装 `reme-ai[core]>=0.5.0,<0.6` 依赖。使用当前源码时，在仓库根目录执行以下命令。
 
 ```sh
 python -m pip install .

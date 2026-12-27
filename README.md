@@ -44,7 +44,7 @@ To replay the market at 10:05, start with the headlines received by then and che
 
 ### Install
 
-Finance MCP runs on Python 3.11+ on Linux and macOS. Install the published package with `python -m pip install finance-mcp`. The package includes all three financial plugins and depends on `reme-ai` 0.5.x. To install this checkout, run the following command in the repository root.
+Finance MCP runs on Python 3.11+ on Linux and macOS. Install the published package with `python -m pip install finance-mcp`. The package includes all three financial plugins and depends on `reme-ai[core]>=0.5.0,<0.6`. To install this checkout, run the following command in the repository root.
 
 ```sh
 python -m pip install .

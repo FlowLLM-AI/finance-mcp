@@ -6,7 +6,7 @@
 
 ## 1. 在仓库根目录安装 Finance MCP
 
-安装时会自动安装 `reme-ai` 0.5.x 并注册新闻、行情与 Tushare 三个插件。
+安装时会自动安装 `reme-ai[core]>=0.5.0,<0.6` 并注册新闻、行情与 Tushare 三个插件。
 
 <!-- example setup -->
 

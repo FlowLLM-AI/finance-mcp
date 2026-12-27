@@ -6,7 +6,7 @@ Check which sources are available, then read up to five saved CLS headlines. Use
 
 ## 1. Install Finance MCP from the repository root
 
-The installer brings in `reme-ai` 0.5.x and registers the news, market and Tushare plugins.
+The installer brings in `reme-ai[core]>=0.5.0,<0.6` and registers the news, market and Tushare plugins.
 
 <!-- example setup -->
 
