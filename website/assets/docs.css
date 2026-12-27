@@ -1,10 +1,12 @@
-body { --offset:calc(var(--bar) + 40px) }
-.docs { max-width:1470px; display:grid; grid-template-columns:235px minmax(0,1fr) 200px; gap:clamp(32px,4vw,64px); margin:auto; padding:44px 4% 80px; align-items:start }
+body { --offset:calc(var(--bar) + 32px) }
+.docs { max-width:var(--frame); display:grid; grid-template-columns:clamp(214px,17.5vw,260px) minmax(0,1fr) clamp(174px,15vw,220px); gap:clamp(25px,3vw,48px); margin:auto; padding:32px var(--gutter) 76px; align-items:start }
 .sidebar,aside { font-size:14px; color:var(--muted); line-height:1.45; overflow-wrap:anywhere }
 .docs .sidebar,aside { position:sticky; top:var(--offset); max-height:calc(100vh - var(--offset) - 24px); overflow-y:auto; scrollbar-width:thin; scrollbar-color:var(--border) transparent; overscroll-behavior:contain }
+.docs .sidebar { margin-left:-12px; padding:0 16px 12px 0; border-right:1px solid var(--border) }
+aside { padding-top:5px }
 aside strong { display:block; font-size:13px; font-weight:600; color:var(--ink); padding:20px 12px 7px }
 aside strong:first-child { padding-top:0 }
-.sidebar details+details { margin-top:15px; padding-top:15px; border-top:1px solid var(--border) }
+.sidebar details+details { margin-top:13px; padding-top:13px; border-top:1px solid var(--border) }
 .sidebar summary { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:4px 12px 8px; list-style:none; color:var(--ink); cursor:pointer; font-weight:620 }
 .sidebar summary::-webkit-details-marker { display:none }
 .sidebar summary:hover { color:var(--link) }
@@ -14,15 +16,15 @@ aside strong:first-child { padding-top:0 }
 #drawer .sidebar a { padding-block:10px }
 .sidebar a,aside a { display:block; padding:6px 12px; border-radius:7px }
 .sidebar a:hover { background:var(--hover) }
-.sidebar a[aria-current] { background:color-mix(in srgb,var(--link) 11%,transparent); color:var(--link) }
+.sidebar a[aria-current] { font-weight:600; background:color-mix(in srgb,var(--link) 11%,transparent); color:var(--link) }
 aside a:not(.source) { border-radius:0; border-left:1px solid var(--border); font-size:13px; padding-block:5px }
 aside a[aria-current] { border-color:var(--link); color:var(--link) }
 .source { font-size:13px; margin-top:23px; color:var(--muted); display:inline-flex; align-items:center; gap:6px }
 article { font-size:16px; color:var(--body); line-height:1.77; overflow-wrap:anywhere; min-width:0 }
 article:lang(zh) { line-height:1.92 }
 article h1,article h2,article h3,article h4 { line-height:1.24; color:var(--ink); letter-spacing:-.035em; font-weight:630; text-wrap:pretty }
-article h1 { font-size:clamp(35px,3.5vw,48px); margin:12px 0 24px; letter-spacing:-.046em }
-article h2 { font-size:27px; margin:48px 0 16px; padding-top:31px; border-top:1px solid var(--border); scroll-margin-top:-16px }
+article h1 { font-size:clamp(32px,3vw,42px); margin:10px 0 20px; letter-spacing:-.035em }
+article h2 { font-size:26px; margin:36px 0 15px; padding-top:25px; border-top:1px solid var(--border); scroll-margin-top:-16px }
 article h3 { font-size:21px; margin:32px 0 12px }
 article[data-page="tushare/pitfalls.md"] h3 + p { margin:6px 0 12px; color:var(--muted); line-height:2 }
 article[data-page="tushare/pitfalls.md"] h3 + p code { color:var(--link); white-space:nowrap }
@@ -34,7 +36,8 @@ article :is(ul,ol) { padding-left:24px }
 article li { margin:7px 0; padding-left:3px }
 article li::marker { color:var(--link) }
 article .source + .source { margin-left:16px }
-aside .source + .source { margin-top:5px }
+aside .source { display:flex; width:fit-content }
+aside .source + .source { margin-top:2px }
 article a:not(.source) { color:var(--link) }
 article a:hover { text-decoration:underline; text-underline-offset:4px }
 article blockquote { margin:22px 0; border-left:3px solid var(--accent); padding:2px 22px; background:var(--hover) }
@@ -62,17 +65,14 @@ tr:hover { background:var(--hover) }
 @media(min-width:1151px) {
   article>.source { display:none }
 }
-@media(min-width:1550px) {
-  .docs { padding-inline:56px }
-}
 @media(max-width:1150px) {
   .docs { grid-template-columns:210px minmax(0,1fr) }
   aside { display:none }
 }
-@media(max-width:960px) {
-  .docs { display:block; padding:33px 5% 56px; max-width:720px }
+@media(max-width:959px) {
+  .docs { display:block; padding:25px var(--gutter) 56px; max-width:828px }
   .docs .sidebar { display:none }
-  article h1 { font-size:34px }
+  article h1 { font-size:clamp(28px,6vw,34px) }
   article h2 { font-size:24px; margin-top:38px }
   article p { margin:14px 0 }
   .pager a { font-size:14px; padding:13px }
@@ -88,12 +88,12 @@ tr:hover { background:var(--hover) }
   .stackable td::before { content:attr(data-label); position:absolute; left:12px; width:29%; color:var(--muted); font-weight:500; font-size:12px }
   .stackable td:first-child { background:var(--surface); font-weight:600 }
 }
-.doc-title { padding-top:4px }
+.doc-title { line-height:1.3; padding-top:3px }
 .doc-title h1 { margin-bottom:16px }
 .doc-title .eyebrow { display:inline-flex; align-items:center; gap:8px; text-decoration:none }
 .doc-title .eyebrow::before { content:""; width:19px; height:2px; background:currentColor }
 .doc-title+p { font-size:1.1em; line-height:1.72; color:var(--ink); text-wrap:pretty; margin:0 0 22px }
-.docs article { min-width:0; overflow-wrap:anywhere }
+.docs article { width:100%; max-width:860px; justify-self:center; min-width:0; overflow-wrap:anywhere }
 .docs [data-page="index.md"] h1,.docs [data-page="field-notes.md"] h1,.docs [data-page="downloads.md"] h1 {
   background:var(--gradient); background-clip:text; color:transparent; width:fit-content; padding-right:3px
 }

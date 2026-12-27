@@ -5,14 +5,14 @@ function navigation(page, peers, alternate, link) {
   const { t, root } = page
   const tabs = peers.filter((p, i) => p.file && p.tab !== peers[i - 1]?.tab).map(p =>
     `<a href="${link(p.key)}" ${p.tab === page.tab ? 'aria-current="true"' : ''}>${escape(p.tabTitle)}</a>`).join('')
-  const search = t('Search', '搜索数据和文档')
+  const search = t('Search docs', '搜索文档')
   const scope = t('Search data and docs','搜索数据和文档')
   const language = t('Switch to Simplified Chinese', '切换到英文')
   return `<a class="skip" href="#main">${t('Skip to content', '跳到正文')}</a>
     <header class="navbar"><div class="nav-inner">
       <a class="brand" href="${link('home')}"><img width="31" height="31" alt="" src="${root}${page.brand.mark}">Finance MCP</a>
-      <button class="search-btn" type="button" aria-label="${scope}" aria-haspopup="dialog">
-        ${icon('search')}<span>${search}</span><kbd>⌘ K</kbd></button>
+      <div class="search-area"><button class="search-btn" type="button" aria-label="${scope}" aria-haspopup="dialog">
+        ${icon('search')}<span>${search}</span><kbd>⌘ K</kbd></button></div>
       <nav class="tabs" aria-label="${t('Documentation', '文档导航')}">${tabs}</nav>
       <div class="tools">
         <a class="locale" ${alternate} aria-label="${language}" title="${language}">${icon('language')}</a>
@@ -113,6 +113,7 @@ export function renderPage(page, peers, other) {
   <link rel="icon" type="image/svg+xml" href="${root}${page.brand.mark}">
   <link rel="alternate" ${alternate}>
   <link rel="preload" href="${root}assets/geist.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="${root}assets/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
   <script>try { if (localStorage.getItem('theme') === 'dark') document.documentElement.dataset.theme = 'dark' } catch {}</script>
   <link rel="stylesheet" href="${root}assets/base.css">
   <link rel="stylesheet" href="${root}assets/${file ? 'docs' : 'landing'}.css">

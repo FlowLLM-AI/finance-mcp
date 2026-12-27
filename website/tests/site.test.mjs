@@ -21,6 +21,7 @@ function inspect(path) {
   const page = { path, refs: [], blocks: [], sections: [], ids: new Set(), sidebar: new Set(), pager: new Set(), tabs: new Set() }
   page.activeTabs = []
   page.groups = []
+  page.sectionLinks = []
   const base = new URL(path, site)
   function visit(node, nav) {
     const attrs = Object.fromEntries((node.attrs ?? []).map(({ name, value }) => [name, value]))
@@ -31,7 +32,10 @@ function inspect(path) {
     }
     if (node.tagName === 'svg') assert.equal(attrs.fill, 'none', `Inline SVG in ${path}`)
     if (node.tagName === 'nav') nav = attrs.class
-    if (nav === 'sidebar' && node.tagName === 'summary') page.groups.push(textContent(node))
+    if (nav === 'sidebar' && node.tagName === 'summary') {
+      assert.equal(node.parentNode.tagName, 'details', path)
+      page.groups.push(textContent(node))
+    }
     if (node.tagName === 'meta' && attrs.name === 'description') page.description = attrs.content
     if (node.tagName === 'meta' && attrs.name === 'keywords') page.keywords = attrs.content
     if (node.tagName === 'h2') page.sections.push(page.blocks.length)
@@ -57,6 +61,7 @@ function inspect(path) {
           page.switchTo = [to, attrs.hreflang]
         }
         if (node.tagName === 'a' && nav) page[nav].add(to)
+        if (nav === 'sidebar' && node.tagName === 'a') page.sectionLinks.push(to)
         if (nav === 'tabs' && attrs['aria-current']) page.activeTabs.push(to)
       }
     }
@@ -308,6 +313,7 @@ test('navigation stays within tabs and search spans the entire language', () => 
       assert.deepEqual(page.groups, [...groups, ...groups], page.path)
       assert.deepEqual(page.sidebar, paths, page.path)
       const ordered = [...page.sidebar]
+      assert.deepEqual(page.sectionLinks, [...ordered, ...ordered], page.path)
       const i = ordered.indexOf(page.path)
       assert.deepEqual([...page.pager], [ordered[i - 1], ordered[i + 1]].filter(Boolean), page.path)
       for (const path of page.pager) assert.ok(paths.has(path), `${page.path} links to another tab via pager`)

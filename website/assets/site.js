@@ -18,7 +18,25 @@ function setMenu(open) {
   toggle.setAttribute('aria-expanded', String(open))
 }
 toggle.onclick = () => setMenu(drawer.hidden)
-matchMedia('(max-width:960px)').onchange = () => setMenu(false)
+matchMedia('(max-width:959px)').onchange = () => setMenu(false)
+
+// Share collapsed groups between the drawer and desktop within the active tab.
+const groups = all('main .sidebar details')
+const mobileGroups = all('#drawer .sidebar details')
+groups.forEach((group, i) => {
+  const pair = [group, mobileGroups[i]]
+  const key = 'sidebar:' + root.dataset.tab + ':' + i
+  let closed = false
+  try { closed = sessionStorage.getItem(key) === 'closed' } catch {}
+  const showCurrent = !!group.querySelector('[aria-current]')
+  for (const item of pair) {
+    item.open = !closed || showCurrent
+    item.ontoggle = () => {
+      for (const other of pair) other.open = item.open
+      try { sessionStorage.setItem(key, item.open ? 'open' : 'closed') } catch {}
+    }
+  }
+})
 
 let timer
 document.addEventListener('click', async event => {

@@ -21,8 +21,8 @@ h1 span,h2 em { background:var(--gradient); color:transparent; background-clip:t
 .actions a:first-child { background:linear-gradient(110deg,#53f4cc,#52ceff); color:#101f3f; border-color:transparent; box-shadow:0 8px 28px #3285f12e }
 [data-theme=light] .actions a:first-child { background:linear-gradient(110deg,#0779ed,#315dff 60%,#5846ec); color:white }
 .actions a:hover,.skill-links a:hover { transform:translateY(-2px); box-shadow:0 8px 24px #176de224 }
-.flow { position:relative; width:102%; margin-left:1%; min-width:0 }
-main img { display:block; width:100%; height:auto }
+.flow { position:relative; width:100%; min-width:0 }
+main img { display:block; width:100%; height:auto; object-fit:contain }
 .area { position:absolute; left:var(--x); width:var(--w); top:var(--y); height:var(--h); border-radius:9% / 22%; transition:box-shadow .2s }
 .area:hover,.area:focus-visible { box-shadow:0 0 0 1.5px #488dffbf,0 7px 22px #246afa24 }
 #motion { position:absolute; right:1%; bottom:0; display:flex; align-items:center; gap:6px; padding:7px 10px; font-size:12px; color:var(--muted); border-radius:20px }
@@ -66,18 +66,18 @@ h3 { font-size:21px; font-weight:630; line-height:1.45; letter-spacing:-.025em }
 }
 @media(max-width:920px) {
   .hero::before { display:none }
-  .hero .wrap { grid-template-columns:minmax(0,1fr); gap:16px; padding:49px 0 28px; min-height:0 }
+  .hero .wrap { grid-template-columns:minmax(0,1fr); gap:12px; padding:26px 0 28px; min-height:0 }
   .hero .headline { text-align:center }
   .hero p { margin-inline:auto; max-width:34em }
-  h1 { font-size:min(11vw,80px) }
-  .flow { width:100%; max-width:640px; margin:auto }
-  .actions { justify-content:center }
+  h1 { font-size:min(10vw,64px); margin:16px 0 10px }
+  .flow { width:100%; max-width:clamp(410px,57svh,500px); margin:auto }
+  .actions { justify-content:center; margin-top:22px }
   .runbook { grid-template-columns:minmax(0,1fr) }
 }
 @media(max-width:540px) {
   .area { left:var(--mx); width:var(--mw); top:var(--my); height:var(--mh); border-radius:12% / 22% }
-  .hero .wrap { padding-top:32px; width:92% }
-  .hero .headline { text-align:left; margin:0 2% }
+  .hero .wrap { padding-top:28px; width:calc(100% - 2 * var(--gutter)) }
+  .hero .headline { text-align:left; margin:0 }
   .hero p { margin-inline:0 }
   .hero .tagline { font-size:21px; max-width:15em }
   .hero .lede { font-size:15px; width:auto; margin-top:11px }
@@ -149,4 +149,9 @@ summary { cursor:pointer }
 .install .routes { margin-bottom:14px }
 @media (max-width:850px) {
   #replay { grid-template-columns:minmax(0,1fr); gap:25px }
+}
+
+@media(max-width:360px) {
+  .actions { display:grid; grid-template-columns:1fr }
+  .actions a { width:100% }
 }
