@@ -15,15 +15,15 @@ Start with what an agent needs to discover, download, verify and read. Document 
 | Question | Owner | Examples |
 | --- | --- | --- |
 | What runs, when, and who can invoke it? | [Jobs and plugin manifests](finance_mcp/plugins/) | Bind Steps, declare service access and configure schedules. |
-| What should happen for this request? | [Steps](finance_mcp/plugins/) | Declare input models, validate targets, select windows, coordinate reads and writes, and report results or partial failures. |
-| How does a provider or dataset work across requests? | [Components](finance_mcp/plugins/) | Fetch and normalize upstream data, enforce provider quotas, merge revisions, publish partitions and check coverage. |
+| What should happen for this request? | [Steps](finance_mcp/plugins/news/steps/) | Declare input models, validate targets, select windows, coordinate reads and writes, and report results or partial failures. |
+| How does a provider or dataset work across requests? | [Components](finance_mcp/plugins/news/components/) | Fetch and normalize upstream data, enforce provider quotas, merge revisions, publish partitions and check coverage. |
 | Can the code work without knowing the provider or dataset? | [Utilities](finance_mcp/core/) | HTTP retries, time zones, file locks and atomic replacement. |
 
 Keep each domain under `finance_mcp/plugins/<domain>/`. Its `plugin.yaml` lists local modules under `components/` and `steps/`. Put upstream adapters in `providers/`, archive access in `data/` and catalog resources in `resources/`. Shared Step behavior belongs to [core/steps](finance_mcp/core/steps/). Keep package imports lightweight.
 
 Keep dependencies pointing from Steps to components to utilities. A Step declares `input_model`, reads `ctx.request` and `ctx.execution`, and returns the business result from `execute(self, ctx)`. Use `ctx.values` for intermediate data and `ctx.metadata` for extra response details, such as partial download failures. Pass explicit values into reusable data code. Keep provider access separate from archive access so either can be used independently.
 
-Use plain Python modules for reusable functions and stores such as [Archive](finance_mcp/plugins/news/data/store.py) and [Series](finance_mcp/plugins/market/data/store.py). For news and market sources, keep standalone code in `providers/` and registered implementations in `backends/`. Define the contract in the domain's `base.py`. Register implementations with `@register`, list their defining modules in `backends` and bind instances in the owning [plugin manifest](finance_mcp/plugins/). Tushare Steps use `Ref(BaseTushare)` with [TusharePro](finance_mcp/plugins/tushare/components/pro.py) selected in the plugin manifest.
+Use plain Python modules for reusable functions and stores such as [Archive](finance_mcp/plugins/news/data/store.py) and [Series](finance_mcp/plugins/market/data/store.py). For news and market sources, keep standalone code in `providers/` and registered implementations in `components/backends/`. Define the contract in the domain's `components/base.py`. Register implementations with `@register`, list their defining modules in `backends` and bind instances in the owning [plugin manifest](finance_mcp/plugins/). Tushare Steps use `Ref(BaseTushare)` with [TusharePro](finance_mcp/plugins/tushare/components/pro.py) selected in the plugin manifest.
 
 ## Share provider code across applications
 

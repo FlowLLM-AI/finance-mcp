@@ -11,8 +11,8 @@
 | 想改变什么 | 从哪里开始 |
 | --- | --- |
 | 哪些任务可见、何时运行 | [插件清单](../../finance_mcp/plugins/) |
-| 可用的来源和日期范围 | 任务对应的 [Step](../../finance_mcp/plugins/) |
-| 如何解析上游结果、如何发布分区 | 对应领域的[组件](../../finance_mcp/plugins/) |
+| 可用的来源和日期范围 | 任务对应的 [Step](../../finance_mcp/plugins/news/steps/) |
+| 如何解析上游结果、如何发布分区 | 对应领域的[来源](../../finance_mcp/plugins/news/providers/)和[存储](../../finance_mcp/plugins/news/data/) |
 
 ## 谁负责存储？
 
@@ -22,7 +22,7 @@
 
 ## 组件怎么选
 
-`base.py` 定义一类数据源的接口。配置把实例名对应到具体实现。例如美联储和欧洲央行各有一个实例，两者共用 [RssNews](../../finance_mcp/plugins/news/components/backends/rolling.py)，各自保存采集进度。若两个插件都有名为 `fed` 的组件，引用时使用全名 `finance-news.fed`，数据源和归档仍用 `fed`。同一 Step 里每个数据源只绑定一次。
+`components/base.py` 定义一类数据源的接口。配置把实例名对应到具体实现。例如美联储和欧洲央行各有一个实例，两者共用 [RssNews](../../finance_mcp/plugins/news/components/backends/rolling.py)，各自保存采集进度。若两个插件都有名为 `fed` 的组件，引用时使用全名 `finance-news.fed`，数据源和归档仍用 `fed`。同一 Step 里每个数据源只绑定一次。
 
 ```yaml
 components:
@@ -40,8 +40,8 @@ components:
 | 位置 | 负责什么 |
 | --- | --- |
 | 新闻和行情的 `providers/` | 直接请求和解析上游数据，可在其他应用独立使用 |
-| 新闻和行情的 `backends/` | 实现基类，接入配置和共享资源 |
-| 各领域的 `store.py` | 存储、读取和恢复本地数据 |
+| 新闻和行情的 `components/backends/` | 实现基类，接入配置和共享资源 |
+| 各领域的 `data/store.py` | 存储、读取和恢复本地数据 |
 | Tushare 的 [collection](../../finance_mcp/plugins/tushare/collection/) 和 [pagination](../../finance_mcp/plugins/tushare/pagination/) | 安排分区、恢复下载、检查分页边界并发布版本 |
 | Tushare 的 [query](../../finance_mcp/plugins/tushare/query/)、[quality](../../finance_mcp/plugins/tushare/quality/) 和 [audit](../../finance_mcp/plugins/tushare/audit/) | 读取已发布的视图，复用完整性检查，生成只读巡检报告 |
 
@@ -99,6 +99,6 @@ from finance_mcp.plugins.news.providers import cls, rolling
 
 ## 新增数据源
 
-请求和解析放在 `components/`，存储操作放在对应的 `store.py`。复用 `steps/` 里的操作。在插件清单列出定义新后端的模块，并把对应来源加入相关 Step 的引用。
+请求和解析放在 `providers/`，存储操作放在对应的 `data/store.py`。复用 `steps/` 里的操作。在插件清单列出定义新后端的模块，并把对应来源加入相关 Step 的引用。
 
 [开发与测试](../../CONTRIBUTING_ZH.md) · [任务参考](tools.md) · [文档首页](index.md)
