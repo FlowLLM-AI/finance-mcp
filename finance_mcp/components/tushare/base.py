@@ -4,8 +4,8 @@ from abc import ABC, abstractmethod
 from functools import cached_property
 from typing import TYPE_CHECKING, Annotated, Literal
 
-from flowllm import BaseComponent, FlowError, Settings
 from pydantic import Field, StringConstraints
+from reme.app import BaseComponent, FlowError, Settings
 
 from .store import Market
 

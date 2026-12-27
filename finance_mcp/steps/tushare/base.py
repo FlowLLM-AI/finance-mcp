@@ -3,8 +3,8 @@
 from datetime import date
 from typing import Literal
 
-from flowllm import FlowError, Ref, Request
 from pydantic import AwareDatetime, Field, field_validator
+from reme.app import FlowError, Ref, Request
 
 from ...components.tushare.api import CATALOG
 from ...components.tushare.base import BaseTushare

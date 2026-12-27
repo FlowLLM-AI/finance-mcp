@@ -78,7 +78,7 @@ For the full CLI response, add `--json`. Check `success` before using `answer`. 
 | `invalid_cls_news` | The source returned an invalid article or timestamp. The download did not write this batch |
 | `provider_busy` or `provider_unreachable` | Check source connectivity. Retry later with a small, fixed range |
 | `incomplete_cls_page` or `incomplete_klines` | The provider returned an incomplete page or minute sequence. Verify the requested period and retry it |
-| HTTP 401 | Authentication is enabled. Check `FLOWLLM_TOKEN` for the CLI or the Bearer token for HTTP and MCP |
+| HTTP 401 | Authentication is enabled. Check `FINANCE_MCP_TOKEN` for the CLI or the Bearer token for HTTP and MCP |
 | HTTP 404 or missing MCP tool | Check the plugin selection, job name, `expose` and MCP prefix |
 
 Check `finance-mcp help name=news_read` and [schedule settings](configuration.md).

@@ -3,8 +3,8 @@
 import re
 from datetime import date
 
-from flowllm import Request
 from pydantic import Field, field_validator, model_validator
+from reme.app import Request
 
 
 class DateRange(Request):

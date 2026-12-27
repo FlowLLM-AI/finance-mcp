@@ -13,7 +13,7 @@ import httpx
 import pandas as pd
 import pytest
 import yaml
-from flowllm.app.config import parse
+from reme.app.config import parse
 
 from finance_mcp import FinanceMcpApp, load_skill
 from finance_mcp.components.market import binance

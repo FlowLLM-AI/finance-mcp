@@ -49,12 +49,7 @@ Bind the catalog name under `defaults.components` in the [news](finance_mcp/plug
 
 Use Python 3.11+ on Linux or macOS. Run these commands from the repository root.
 
-If the required FlowLLM version is not on PyPI yet, build the same wheel used by development CI first. Release CI resolves all runtime dependencies from PyPI.
-
-```sh
-export PIP_FIND_LINKS="$(mktemp -d)"
-bash .github/scripts/stage-flowllm.sh "$PIP_FIND_LINKS"
-```
+Import application and plugin APIs from `reme.app`. Development and release builds both install `reme-ai` through [pyproject.toml](pyproject.toml). See the [FlowLLM guide](https://flowllm-ai.github.io/flowllm/) for framework examples.
 
 ```sh
 python -m pip install -e '.[dev]'

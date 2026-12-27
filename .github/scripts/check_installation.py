@@ -1,5 +1,6 @@
 """Check the installed distribution from outside the checkout, before installing dev tools."""
 
+from importlib.metadata import distribution
 from importlib.resources import files
 from pathlib import Path
 
@@ -22,6 +23,7 @@ def main() -> None:
         if load_skill(language) != body.strip():
             raise ValueError(f"Incorrect bundled skill for {language}")
     for path in (
+        SOURCE / "__init__.pyi",
         SOURCE / "py.typed",
         SOURCE / "components/tushare/catalog.yaml",
         SOURCE / "components/market/catalog.json",
@@ -36,6 +38,15 @@ def main() -> None:
 
     settings = FinanceMcpApp.plan({}, managed=True).config
     expected = {"news": (6, 2), "market": (10, 4), "tushare": (18, 13)}
+    plugins = {
+        entry.name: entry.value
+        for entry in distribution("finance-mcp").entry_points
+        if entry.group == "finance_mcp.plugins"
+    }
+    if plugins != {f"finance-{name}": f"finance_mcp.plugins.{name}" for name in expected}:
+        raise ValueError("Incorrect Finance MCP plugin registration")
+    if settings.service.token_env != "FINANCE_MCP_TOKEN":
+        raise ValueError("Unexpected service credential name")
     if {path.parent.name for path in manifests} != expected.keys():
         raise ValueError("Unexpected set of bundled plugins")
     expected_schedules = set()

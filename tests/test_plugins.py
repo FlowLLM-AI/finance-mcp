@@ -23,7 +23,7 @@ BUILTIN = {"version", "help", "health_check"}
 
 @pytest.mark.parametrize("selected", [items for n in range(4) for items in combinations(PUBLIC, n)])
 async def test_independent_plugins_and_public_jobs(selected, tmp_path, monkeypatch):
-    monkeypatch.setenv("FLOWLLM_TOKEN", "test-only")
+    monkeypatch.setenv("FINANCE_MCP_TOKEN", "test-only")
     request = AsyncMock()
     monkeypatch.setattr(http, "request", request)
     plugins = ["finance-" + key for key in selected]
@@ -103,7 +103,7 @@ async def test_news_schedules_with_shared_dependency(override, fetch_count, time
     info = root / "brief-1.0.dist-info"
     info.mkdir(parents=True)
     (info / "METADATA").write_text("Metadata-Version: 2.1\nName: brief\nVersion: 1.0\n")
-    (info / "entry_points.txt").write_text("[flowllm.plugins]\nbrief = brief\n")
+    (info / "entry_points.txt").write_text("[finance_mcp.plugins]\nbrief = brief\n")
     plugin = root / "brief"
     plugin.mkdir()
     (plugin / "plugin.yaml").write_text("requires:\n  - finance-news\n")

@@ -3,8 +3,8 @@
 import asyncio
 from dataclasses import asdict
 
-from flowllm import register
 from pydantic import Field, model_validator
+from reme.app import register
 
 from ...components.market.catalog import CATALOG, COLUMNS
 from ...components.market.coverage import coverage

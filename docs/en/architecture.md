@@ -4,7 +4,9 @@
 
 Follow the data from an upstream response to a reproducible read. Decide first whether the service or an embedding application owns scheduling and persistence.
 
-[FinanceMcpApp](../../finance_mcp/app.py) assembles the FlowLLM application. After `finance-mcp start`, the remote CLI, HTTP and MCP share the server workspace. The SDK and `run …` run in process. All four interfaces use the same jobs and steps for input validation and data access.
+[FinanceMcpApp](../../finance_mcp/app.py) inherits from `reme.app.Application`. The name `finance-mcp` selects the `finance_mcp.plugins` entry point group. The [default configuration](../../finance_mcp/builtin/config/default.yaml) enables all three financial plugins. To check just the news plugin without starting collection, run `finance-mcp config check 'plugins=["finance-news"]'`.
+
+After `finance-mcp start`, the remote CLI, HTTP and MCP share the server workspace. The SDK and `run …` run in process. All four interfaces use the same jobs and steps for input validation and data access.
 
 | If you need to change… | Start with… |
 | --- | --- |
@@ -16,7 +18,7 @@ Follow the data from an upstream response to a reproducible read. Decide first w
 
 ![Service and embedded storage](../figure/embedded.svg)
 
-Finance Watch calls the [news](../../finance_mcp/components/news/) and [market](../../finance_mcp/components/market/) providers directly for news, release calendars and prices. Watch schedules collection, deduplicates changes and persists them with the cursor through its ReMe backend. No running Finance MCP service or shared filesystem is required.
+ReMe's optional Auto Finance plugin calls the [news](../../finance_mcp/components/news/) and [market](../../finance_mcp/components/market/) providers directly for news, release calendars and prices. It schedules collection, deduplicates changes and tracks each source's cursor through ReMe. No running Finance MCP service or shared filesystem is required.
 
 ## How jobs select components
 
@@ -64,7 +66,7 @@ asyncio.run(main())
 
 1. [default.yaml](../../finance_mcp/builtin/config/default.yaml) selects the plugins. The [news manifest](../../finance_mcp/plugins/news/plugin.yaml) lists the modules containing `@register` classes and binds `news_read` to `NewsRead`.
 2. [NewsRead](../../finance_mcp/steps/news/query.py) reads a validated `NewsQuery` from `ctx.request`. The archive selects one visible version per article. Only `news_read_changes` with a named consumer updates `cursors.json`.
-3. The Step returns a dictionary containing `items`. FlowLLM wraps this answer with `success` and `metadata`.
+3. The Step returns a dictionary containing `items`. The framework wraps this answer with `success` and `metadata`.
 
 ## Trace a download
 

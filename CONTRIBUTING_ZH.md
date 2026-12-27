@@ -49,12 +49,7 @@
 
 在 Linux 或 macOS 上使用 Python 3.11 及以上版本。在仓库根目录运行以下命令。
 
-若所需的 FlowLLM 版本尚未发布到 PyPI，先构建与开发自测相同的 wheel。发布流程始终从 PyPI 解析运行依赖。
-
-```sh
-export PIP_FIND_LINKS="$(mktemp -d)"
-bash .github/scripts/stage-flowllm.sh "$PIP_FIND_LINKS"
-```
+应用和插件从 `reme.app` 导入框架接口。开发环境与发布检查都按 [pyproject.toml](pyproject.toml) 安装 `reme-ai`。应用开发示例见 [FlowLLM 框架手册](https://flowllm-ai.github.io/flowllm/zh/)。
 
 ```sh
 python -m pip install -e '.[dev]'

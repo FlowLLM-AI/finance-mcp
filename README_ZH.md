@@ -44,7 +44,7 @@ Finance MCP 是一个开源金融数据服务。它定时采集财经快讯、�
 
 ### 安装
 
-Finance MCP 基于 FlowLLM 0.4.7，支持 Linux 和 macOS，需要 Python 3.11 及以上版本。安装已发布的稳定版可用 `python -m pip install finance-mcp`。若 PyPI 尚未提供 FlowLLM 0.4.7，请先[构建依赖包](https://flowllm-ai.github.io/finance-mcp/zh/contributing/#准备开发环境)。然后在仓库根目录安装当前源码。
+Finance MCP 支持 Linux 和 macOS，需要 Python 3.11 及以上版本。用 `python -m pip install finance-mcp` 安装已发布的版本。安装包包含三个金融插件，自动安装 `reme-ai` 0.5.x 依赖。使用当前源码时，在仓库根目录执行以下命令。
 
 ```sh
 python -m pip install .
@@ -171,7 +171,7 @@ finance-mcp news_read source=cls start=2026-12-15 end=2026-12-16 as_of=2026-12-1
 <details>
 <summary>下载并核对 Tushare A 股日线</summary>
 
-将[运维配置示例](https://github.com/FlowLLM-AI/finance-mcp/blob/main/docs/examples/operations.yaml)保存为 `operations.yaml`，仅保留下文的 Tushare 操作。在服务端设置 `TUSHARE_TOKEN`，并在两个终端设置相同的 `FLOWLLM_TOKEN`。用 `finance-mcp start config=operations.yaml` 启动。把示例日期统一换成一个已收盘交易日。下载会消耗额度。
+将[运维配置示例](https://github.com/FlowLLM-AI/finance-mcp/blob/main/docs/examples/operations.yaml)保存为 `operations.yaml`，仅保留下文的 Tushare 操作。在服务端设置 `TUSHARE_TOKEN`，并在两个终端设置相同的 `FINANCE_MCP_TOKEN`。用 `finance-mcp start config=operations.yaml` 启动。把示例日期统一换成一个已收盘交易日。下载会消耗额度。
 
 ```sh
 finance-mcp tushare_catalog

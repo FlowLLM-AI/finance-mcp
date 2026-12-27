@@ -4,8 +4,6 @@ import json
 from datetime import datetime
 from unittest.mock import AsyncMock
 
-from flowllm import FlowLLM
-
 from finance_mcp import FinanceMcpApp
 from finance_mcp.components.news import cls, rolling
 from finance_mcp.utils import http
@@ -111,7 +109,7 @@ async def test_cls_backfill_does_not_move_the_poll_cursor_or_skip_startup(tmp_pa
         assert (await tick(manager, job, "init")).answer == []
 
 
-async def test_nbs_without_calendar_uses_hourly_polling_in_another_app(tmp_path, monkeypatch):
+async def test_nbs_without_calendar_uses_hourly_polling(tmp_path, monkeypatch):
     fetch = AsyncMock(return_value=[])
     monkeypatch.setattr(rolling, "download", fetch)
     job = "news_poll_cron"
@@ -120,7 +118,7 @@ async def test_nbs_without_calendar_uses_hourly_polling_in_another_app(tmp_path,
         "refs": {"providers": ["nbs"]},
         "settings": {"batch": {"sources": ["nbs"]}},
     }
-    async with FlowLLM(
+    async with FinanceMcpApp(
         plugins=["finance-news"],
         workspace={"root": str(tmp_path)},
         jobs={"finance-news." + job: {"steps": [step]}},

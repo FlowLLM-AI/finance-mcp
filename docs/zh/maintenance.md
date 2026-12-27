@@ -65,7 +65,9 @@ bash scripts/deploy/install.sh
 | 文件 | 首次检查 |
 | --- | --- |
 | `config.yaml` | 参考[配置模板](../../scripts/deploy/config.example.yaml)。`workspace.resource_dir` 相对于 `workspace.root`。使用 NAS 时先挂载并检查实际文件系统、权限和剩余空间，避免挂载丢失后写入本地盘。 |
-| `.env` | 参考[凭据模板](../../scripts/deploy/.env.example)。自动生成 `FLOWLLM_TOKEN`。金银日线需要 `GOLD_API_KEY`。Tushare 在远端配置 `TUSHARE_TOKEN`、可信的 `TUSHARE_BASE_URL` 和匹配额度的 `TUSHARE_RPM`。优先使用 HTTPS。 |
+| `.env` | 参考[凭据模板](../../scripts/deploy/.env.example)。安装脚本在新建该文件时生成 `FINANCE_MCP_TOKEN`。金银日线需要 `GOLD_API_KEY`。Tushare 在远端配置 `TUSHARE_TOKEN`、可信的 `TUSHARE_BASE_URL` 和匹配额度的 `TUSHARE_RPM`。优先使用 HTTPS。 |
+
+部署脚本要求在远端 `.env` 中填写非空令牌，仅监听本机也一样。例如，若 `config.yaml` 中 `service.token_env` 的值为 `DESK_TOKEN`，就在远端 `.env` 中设置 `DESK_TOKEN`。仅在 SSH 会话中设置该变量无法通过校验。远程 CLI 仍读取 `FINANCE_MCP_TOKEN`。
 
 本机的 Tushare 凭据不会自动复制。远端也使用每行一个 `KEY=value` 的格式。使用 NAS 时，启动前先确认挂载点。先验证一个小分区的下载、覆盖和读取，并按[下载指南](tushare/overview.md)检查定时任务。
 
@@ -87,7 +89,7 @@ bash scripts/deploy/manage.sh verify
 ssh -N -L 127.0.0.1:18080:127.0.0.1:8080 deploy@finance-node
 ```
 
-客户端使用 `http://127.0.0.1:18080`，MCP 路径为 `/mcp`。通过安全渠道给客户端配置远端的 `FLOWLLM_TOKEN`，详见[鉴权与调度](configuration.md)。改过端口时同步调整隧道。
+客户端使用 `http://127.0.0.1:18080`，MCP 路径为 `/mcp`。通过安全渠道将客户端的 `FINANCE_MCP_TOKEN` 设为服务端实际使用的令牌，详见[鉴权与调度](configuration.md)。改过端口时同步调整隧道。
 
 重新连接后，选一个变更前已保存的日期再读一次，对照证券代码、行数和版本。如果意外返回空结果，先检查挂载和[工作区路径](workspace.md)，确认后再决定是否补采。
 
@@ -103,7 +105,9 @@ ssh -N -L 127.0.0.1:18080:127.0.0.1:8080 deploy@finance-node
 | `update` | 在服务运行且任务空闲时部署 `origin/main` 上的最新代码 |
 | `stop` / `start` | 维护存储前停止，确认挂载恢复后启动 |
 
-更新和重启都会先校验当前配置，校验失败时原服务继续运行。新进程验收通过后才快进代码并切换 `current`。新进程启动失败时会尝试重启旧环境。此操作不回滚数据和配置。遇到失败先检查 `status`、`service.log` 和 `logs/`，核对端口、令牌和挂载。恢复可用配置后重新验收。代码目录有本地改动或分支分叉时，先保留并处理差异。
+`install`、`update`、`start` 和 `restart` 都会在切换版本、启动进程或停止当前服务前校验生效的配置和令牌。校验失败时，原服务继续运行。本地 `status` 和 `stop` 需要能定位工作区，跳过令牌校验。
+
+更新时，脚本会在新进程通过验收后切换 `current` 并快进代码。若新进程启动失败，脚本会尝试使用原有配置和数据重启旧环境。遇到失败先检查 `status`、`service.log` 和 `logs/`，核对端口、令牌和挂载。恢复可用配置后重新验收。代码目录有本地改动或分支分叉时，先保留并处理差异。
 
 脚本后台启动进程，不注册开机自启。机器重启后先确认挂载，再运行 `start` 和 `verify`。
 

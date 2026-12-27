@@ -1,1 +1,1 @@
-"""FlowLLM discovers steps from each domain package."""
+"""Financial operations bound by each plugin manifest."""

@@ -1,6 +1,6 @@
 """Finance MCP application entry point."""
 
-from flowllm import Application
+from reme.app import Application
 
 from ._version import __version__
 

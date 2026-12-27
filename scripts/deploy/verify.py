@@ -12,6 +12,7 @@ import httpx
 import pandas as pd
 import psutil
 from fastmcp import Client
+from remote import private_settings
 
 from finance_mcp import FinanceMcpApp, Market, __version__
 
@@ -42,10 +43,18 @@ def check_storage():
                     raise RuntimeError(f"Temporary partition failed verification: {dataset}")
 
 
-async def verify(supervisor=None):
-    settings = FinanceMcpApp.plan({"config": "config.yaml"}, managed=True).config
-    service = settings.service
-    token = os.environ[service.token_env]
+def check_config():
+    private = private_settings()
+    os.environ.update(private)
+    service = FinanceMcpApp.plan({"config": "config.yaml"}, managed=True).config.service
+    # A private deployment requires authentication even on loopback.
+    token = private.get(service.token_env, "")
+    if not token.strip():
+        raise ValueError(f"Set {service.token_env} in the private .env")
+    return service, token
+
+
+async def verify(service, token, supervisor=None):
     url = service.client_url
     deadline = time.monotonic() + (60 if supervisor else 5)
     async with httpx.AsyncClient(base_url=url, trust_env=False, timeout=5) as client:
@@ -91,4 +100,6 @@ async def verify(supervisor=None):
 
 
 if __name__ == "__main__":
-    asyncio.run(verify(int(sys.argv[1]) if len(sys.argv) > 1 else None))
+    service, token = check_config()
+    if sys.argv[1:] != ["--check"]:
+        asyncio.run(verify(service, token, int(sys.argv[1]) if len(sys.argv) > 1 else None))

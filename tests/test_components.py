@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock
 
 import pandas as pd
 import pytest
-from flowllm import register
+from reme.app import register
 
 from finance_mcp import FinanceMcpApp
 from finance_mcp.components.market.base import BaseMarket

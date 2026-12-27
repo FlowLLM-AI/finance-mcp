@@ -1,6 +1,6 @@
 """Continuous and historical CLS news."""
 
-from flowllm import register
+from reme.app import register
 
 from ..base import BaseNews
 from ..providers import cls

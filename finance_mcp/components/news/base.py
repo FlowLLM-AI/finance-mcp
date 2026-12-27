@@ -4,7 +4,7 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from datetime import datetime
 
-from flowllm import BaseComponent
+from reme.app import BaseComponent
 
 from .catalog import SOURCES
 
@@ -22,7 +22,7 @@ class BaseNews(BaseComponent, ABC):
 
     @property
     def key(self) -> str:
-        """The catalog key stays local even when FlowLLM qualifies a shared component name."""
+        """The catalog key stays local even when the application qualifies a shared component name."""
         return self.name.rsplit(".", 1)[-1]
 
     async def _start(self):

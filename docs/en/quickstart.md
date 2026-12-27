@@ -6,7 +6,7 @@ Check which sources are available, then read up to five saved CLS headlines. Use
 
 ## 1. Install Finance MCP from the repository root
 
-If the required FlowLLM version is not on PyPI yet, [build its wheel](../../CONTRIBUTING.md#set-up-a-development-environment) first.
+The installer brings in `reme-ai` 0.5.x and registers the news, market and Tushare plugins.
 
 <!-- example setup -->
 

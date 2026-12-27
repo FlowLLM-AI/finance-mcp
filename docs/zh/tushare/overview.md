@@ -18,7 +18,7 @@
 
 按[快速开始](../quickstart.md)安装，在终端 A 启动服务前设置 `TUSHARE_TOKEN`。可选的 `TUSHARE_BASE_URL` 指向独立的[代理脚本](../../../scripts/tushare_proxy.py)。默认开启 13 个 Tushare 定时任务，未配置上游令牌时跳过采集。读取本地分区无需上游令牌。
 
-保存 [operations.yaml](../../examples/operations.yaml)，仅保留下文的 Tushare 操作。两端设置相同的 `FLOWLLM_TOKEN`，用 `finance-mcp start config=operations.yaml` 启动服务，再在终端 B 执行下列命令。将三处日期换成同一个已收盘交易日。
+保存 [operations.yaml](../../examples/operations.yaml)，仅保留下文的 Tushare 操作。两端设置相同的 `FINANCE_MCP_TOKEN`，用 `finance-mcp start config=operations.yaml` 启动服务，再在终端 B 执行下列命令。将三处日期换成同一个已收盘交易日。
 
 ```bash
 finance-mcp tushare_catalog

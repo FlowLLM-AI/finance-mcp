@@ -1,6 +1,6 @@
 """Validate the full batch against the configured data sources before any requests."""
 
-from flowllm import FlowError, Ref
+from reme.app import FlowError, Ref
 
 from ...components.market.base import BaseMarket
 from ...components.market.catalog import CATALOG, valid_symbol

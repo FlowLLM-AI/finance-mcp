@@ -25,7 +25,7 @@ def initialize(home):
             continue
         text = (SCRIPTS / sample).read_text()
         if name == ".env":
-            text = text.replace("FLOWLLM_TOKEN=", f"FLOWLLM_TOKEN={secrets.token_hex(32)}")
+            text = text.replace("FINANCE_MCP_TOKEN=", f"FINANCE_MCP_TOKEN={secrets.token_hex(32)}")
         with path.open("x") as stream:
             stream.write(text)
 
@@ -35,8 +35,8 @@ def environment():
     for key in (
         "PYTHONPATH",
         "PYTHONHOME",
-        "FLOWLLM_URL",
-        "FLOWLLM_TOKEN",
+        "FINANCE_MCP_URL",
+        "FINANCE_MCP_TOKEN",
         "GOLD_API_KEY",
         "FINANCE_METALS_ENABLED",
         "TUSHARE_TOKEN",
@@ -45,6 +45,12 @@ def environment():
     ):
         env.pop(key, None)
     env["PYTHONNOUSERSITE"] = "1"
+    return env
+
+
+def private_settings():
+    """Keep private settings distinct from values inherited over SSH."""
+    settings = {}
     path = Path(".env")
     if path.is_symlink() or path.stat().st_mode & 0o077:
         raise ValueError("Run chmod 600 on the private .env")
@@ -54,11 +60,8 @@ def environment():
         key, sep, value = line.partition("=")
         if not sep or not key.isidentifier():
             raise ValueError("Expected one literal KEY=value per line in the private .env")
-        if value:
-            env[key] = value
-    if not env.get("FLOWLLM_TOKEN", "").strip():
-        raise ValueError("Set FLOWLLM_TOKEN in the private .env")
-    return env
+        settings[key] = value
+    return {key: value for key, value in settings.items() if value}
 
 
 def cli(python, *args, **kwargs):
@@ -66,7 +69,7 @@ def cli(python, *args, **kwargs):
 
 
 def check_config(python):
-    cli(python, "config", "check", stdout=subprocess.DEVNULL)
+    run(python, SCRIPTS / "verify.py", "--check", env=environment(), timeout=60)
 
 
 def stop(python):
@@ -91,7 +94,7 @@ def start(python):
     with Path("service.log").open("a") as log:
         process = subprocess.Popen(
             [python, "-m", "finance_mcp", "start", "config=config.yaml"],
-            env=environment(),
+            env=environment() | private_settings(),
             stdin=subprocess.DEVNULL,
             stdout=log,
             stderr=log,
@@ -168,7 +171,6 @@ def deploy(code, update):
         git(code, "merge-base", "--is-ancestor", "HEAD", revision)
     if not update:
         initialize(Path.cwd())
-    environment()
     release = build(code, revision)
     # A cached environment can outlive changes to the private deployment settings.
     check_config(release / "bin/python")
@@ -238,7 +240,7 @@ def main(action, root):
         elif action == "verify":
             verify(python)
         elif action in {"start", "restart", "stop"}:
-            if action == "restart":
+            if action != "stop":
                 check_config(python)
             if action != "start":
                 stop(python)

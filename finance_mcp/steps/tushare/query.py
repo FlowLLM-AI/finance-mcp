@@ -2,7 +2,7 @@
 
 import asyncio
 
-from flowllm import FlowError, register
+from reme.app import FlowError, register
 
 from ...components.tushare.api import CATALOG
 from ...components.tushare.query.reader import InvalidColumns, PartitionView

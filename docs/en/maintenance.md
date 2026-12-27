@@ -65,7 +65,9 @@ Maintain two private files on the server. Use mode `600`. Installation creates m
 | File | Initial checks |
 | --- | --- |
 | `config.yaml` | See the [configuration template](../../scripts/deploy/config.example.yaml). The service resolves `workspace.resource_dir` relative to `workspace.root`. For NAS storage, mount it first and verify the backing filesystem, permissions and free space to avoid writing to local disk after a mount failure. |
-| `.env` | See the [credentials template](../../scripts/deploy/.env.example). Installation generates `FLOWLLM_TOKEN`. Before downloading, set `TUSHARE_TOKEN`, a trusted `TUSHARE_BASE_URL` and a `TUSHARE_RPM` within your quota on the server. Prefer HTTPS. |
+| `.env` | See the [credentials template](../../scripts/deploy/.env.example). The installer generates `FINANCE_MCP_TOKEN` when it creates this file. Before downloading, set `TUSHARE_TOKEN`, a trusted `TUSHARE_BASE_URL` and a `TUSHARE_RPM` within your quota on the server. Prefer HTTPS. |
+
+The deployment scripts require a nonempty token in the remote `.env`, even on loopback. For example, if `service.token_env` in `config.yaml` selects `DESK_TOKEN`, set `DESK_TOKEN` in the remote `.env`. A value inherited over SSH cannot satisfy this check. The client still reads `FINANCE_MCP_TOKEN`.
 
 Daily metals require `GOLD_API_KEY` on the server. Local Tushare credentials stay local. Use one literal `KEY=value` per line on the server too. If using NAS, verify the mount before startup. Test a small partition with download, coverage and read jobs and review schedules in the [download guide](tushare/overview.md).
 
@@ -87,7 +89,7 @@ Open a tunnel in another terminal to keep the service on loopback.
 ssh -N -L 127.0.0.1:18080:127.0.0.1:8080 deploy@finance-node
 ```
 
-Use `http://127.0.0.1:18080` and MCP path `/mcp`. Configure the client with the remote `FLOWLLM_TOKEN` through a secure channel. See [authentication and scheduling](configuration.md). Adjust the tunnel if the port changed.
+Use `http://127.0.0.1:18080` and MCP path `/mcp`. Use a secure channel to set the client’s `FINANCE_MCP_TOKEN` to the server’s selected token. See [authentication and scheduling](configuration.md). Adjust the tunnel if the port changed.
 
 After reconnecting, repeat a read for a known date and compare its symbol, row count and revision with the values recorded before the change. If the result is unexpectedly empty, verify the mounted disk and [workspace path](workspace.md) before downloading again.
 
@@ -103,7 +105,9 @@ Run `bash scripts/deploy/manage.sh <action>` locally. Run one maintenance operat
 | `update` | Deploy the latest `origin/main` when the service is running and jobs are idle |
 | `stop` / `start` | Stop before storage maintenance and start after verifying mounts |
 
-Updates and restarts validate the current configuration before stopping the service. A failed check leaves the running service in place. The checkout fast-forwards and `current` switches after successful startup verification. If candidate startup fails, the script attempts to restart the previous environment. Configuration and data remain unchanged by this rollback. Check `status`, `service.log` and `logs/`, then inspect ports, credentials and mounts. Restore working settings and verify again. Preserve and resolve any checkout changes or branch divergence before retrying.
+`install`, `update`, `start` and `restart` validate the effective configuration and token before switching releases, starting a process or stopping the current service. If validation fails, the current service keeps running. Local `status` and `stop` need the workspace location and skip the token check.
+
+During an update, the scripts verify the new process before switching `current` and advancing the checkout. If startup fails, they try the previous environment with the same configuration and data. Check `status`, `service.log` and `logs/`, then inspect ports, credentials and mounts. Restore working settings and verify again. Preserve and resolve any checkout changes or branch divergence before retrying.
 
 The scripts start a background process without registering a boot service. After reboot, check mounts before running `start` and `verify`.
 

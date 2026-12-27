@@ -13,7 +13,7 @@ license-files = ["LICENSE"]
 authors = [{ name = "EconML team of Alibaba Tongyi Lab" }]
 keywords = [
     "finance", "financial-data", "mcp", "mcp-server", "market-data", "ai-agents",
-    "binance", "flowllm", "python-sdk", "agent-skills",
+    "binance", "reme-ai", "python-sdk", "agent-skills",
 ]
 classifiers = [
     "Intended Audience :: Developers",
@@ -28,7 +28,7 @@ classifiers = [
 ]
 
 dependencies = [
-    "flowllm>=0.4.7,<0.5",
+    "reme-ai>=0.5.0,<0.6",
     "httpx>=0.29.0",
     "lxml>=5.3,<7",
     "polars>=1.40,<2",
@@ -56,7 +56,7 @@ dev = [
 [project.scripts]
 finance-mcp = "finance_mcp.app:FinanceMcpApp.cli"
 
-[project.entry-points."flowllm.plugins"]
+[project.entry-points."finance_mcp.plugins"]
 finance-news = "finance_mcp.plugins.news"
 finance-market = "finance_mcp.plugins.market"
 finance-tushare = "finance_mcp.plugins.tushare"

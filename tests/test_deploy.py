@@ -52,6 +52,8 @@ def remote(monkeypatch, tmp_path):
 
 
 def test_private_settings_are_preserved_and_permissions_checked(remote, tmp_path, monkeypatch):
+    monkeypatch.setenv("FINANCE_MCP_TOKEN", "inherited")
+    monkeypatch.setenv("FINANCE_MCP_URL", "https://example.org")
     monkeypatch.setenv("TUSHARE_TOKEN", "inherited")
     monkeypatch.setenv("GOLD_API_KEY", "inherited")
     config = tmp_path / "config.yaml"
@@ -59,32 +61,58 @@ def test_private_settings_are_preserved_and_permissions_checked(remote, tmp_path
     remote.initialize(tmp_path)
     settings = tmp_path / ".env"
     settings.chmod(0o600)
-    token = remote.environment()["FLOWLLM_TOKEN"]
+    inherited = remote.environment()
+    assert not {"FINANCE_MCP_TOKEN", "FINANCE_MCP_URL", "TUSHARE_TOKEN", "GOLD_API_KEY"} & inherited.keys()
+    private = remote.private_settings()
+    token = private["FINANCE_MCP_TOKEN"]
     assert token
-    assert "TUSHARE_TOKEN" not in remote.environment()
-    assert "GOLD_API_KEY" not in remote.environment()
+    assert token != "inherited"
     settings.write_text(settings.read_text() + "GOLD_API_KEY=private\n")
-    assert remote.environment()["GOLD_API_KEY"] == "private"
+    assert remote.private_settings()["GOLD_API_KEY"] == "private"
     remote.initialize(tmp_path)
     assert config.read_text() == "workspace: {root: custom}\n"
-    assert remote.environment()["FLOWLLM_TOKEN"] == token
+    assert remote.private_settings()["FINANCE_MCP_TOKEN"] == token
     settings.chmod(0o644)
     with pytest.raises(ValueError, match="chmod 600"):
-        remote.environment()
+        remote.private_settings()
 
 
-@pytest.mark.parametrize("failure", ["config", "startup", "merge"])
-def test_failed_candidate_preserves_previous_release(remote, tmp_path, monkeypatch, failure):
+def test_candidate_checks_effective_token_in_private_file(remote, tmp_path, monkeypatch, capfd):
+    remote.initialize(tmp_path)
+    settings = tmp_path / ".env"
+    settings.chmod(0o600)
+    (tmp_path / "config.yaml").write_text("plugins: []\n")
+    remote.check_config(sys.executable)
+
+    # Only the selected variable counts, even if the shell provides a nonempty value.
+    monkeypatch.setenv("CUSTOM_TOKEN", "inherited")
+    (tmp_path / "base.yaml").write_text("plugins: []\nservice:\n  token_env: CUSTOM_TOKEN\n")
+    (tmp_path / "config.yaml").write_text("extends: [base.yaml]\n")
+    for value in ("FINANCE_MCP_TOKEN=unused", "CUSTOM_TOKEN=   "):
+        settings.write_text(value + "\n")
+        with pytest.raises(subprocess.CalledProcessError):
+            remote.check_config(sys.executable)
+        assert "Set CUSTOM_TOKEN in the private .env" in capfd.readouterr().err
+
+    settings.write_text("CUSTOM_TOKEN=private-only\n")
+    remote.check_config(sys.executable)
+    assert "private-only" not in capfd.readouterr().out
+
+
+@pytest.mark.parametrize(
+    ("update", "failure"), [(False, "config"), (True, "config"), (True, "startup"), (True, "merge")]
+)
+def test_failed_candidate_preserves_previous_release(remote, tmp_path, monkeypatch, update, failure):
     old, new = tmp_path / "old", tmp_path / "releases/new"
     new.mkdir(parents=True)
     (new / ".ready").touch()
     current = Path("current")
-    current.symlink_to(old)
+    if update:
+        current.symlink_to(old)
     calls = []
 
-    def cli(python, *args, **kwargs):
+    def check_config(python):
         assert python == new / "bin/python"
-        assert args == ("config", "check")
         assert not calls
         if failure == "config":
             raise RuntimeError("invalid config")
@@ -108,37 +136,44 @@ def test_failed_candidate_preserves_previous_release(remote, tmp_path, monkeypat
         return replies.get(args, "")
 
     monkeypatch.setattr(remote, "git", git)
-    monkeypatch.setattr(remote, "cli", cli)
-    monkeypatch.setattr(remote, "environment", dict)
+    monkeypatch.setattr(remote, "check_config", check_config)
     monkeypatch.setattr(remote, "stop", calls.append)
     monkeypatch.setattr(remote, "start", start)
     errors = {"config": "invalid config", "startup": "unhealthy", "merge": "merge failed"}
     with pytest.raises(RuntimeError, match=errors[failure]):
-        remote.deploy(tmp_path, update=True)
+        remote.deploy(tmp_path, update=update)
     if failure == "config":
         assert not calls
     else:
         candidate = [new / "bin/python"] * (1 if failure == "startup" else 2)
         assert calls == [current / "bin/python", *candidate, current / "bin/python"]
-    assert current.resolve() == old
+    assert current.resolve() == old if update else not current.is_symlink()
     assert not Path("current.next").is_symlink()
 
 
-def test_restart_checks_config_before_stopping(remote, tmp_path, monkeypatch):
+@pytest.mark.parametrize("action", ["start", "restart", "stop", "status"])
+def test_local_actions_check_only_before_starting(remote, tmp_path, monkeypatch, action):
     python = tmp_path / ".finance-mcp/current/bin/python"
     python.parent.mkdir(parents=True)
     python.touch()
 
-    def cli(executable, *args, **kwargs):
+    def reject(executable):
         assert executable == python
-        assert args == ("config", "check")
-        raise RuntimeError("invalid config")
+        raise ValueError("missing token")
 
+    calls = []
     monkeypatch.setattr(remote.os, "umask", lambda _: None)
-    monkeypatch.setattr(remote, "cli", cli)
-    monkeypatch.setattr(remote, "stop", lambda _: pytest.fail("stopped a running service"))
-    with pytest.raises(RuntimeError, match="invalid config"):
-        remote.main("restart", str(tmp_path))
+    monkeypatch.setattr(remote, "check_config", reject)
+    monkeypatch.setattr(remote, "run", lambda *_args, **_kwargs: calls.append("status"))
+    monkeypatch.setattr(remote, "stop", lambda _: calls.append("stop"))
+    monkeypatch.setattr(remote, "start", lambda _: calls.append("start"))
+    if action in {"start", "restart"}:
+        with pytest.raises(ValueError, match="missing token"):
+            remote.main(action, str(tmp_path))
+        assert not calls
+    else:
+        remote.main(action, str(tmp_path))
+        assert calls == [action]
 
 
 def test_deployment_storage_probe(monkeypatch):

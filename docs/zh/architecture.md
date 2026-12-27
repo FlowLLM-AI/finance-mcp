@@ -4,7 +4,9 @@
 
 从上游响应追到本地读取，先确定谁负责调度和存储。服务模式和嵌入模式复用取数函数，数据归各自的应用管理。
 
-[FinanceMcpApp](../../finance_mcp/app.py) 负责组装 FlowLLM 应用。运行 `finance-mcp start` 后，远程 CLI、HTTP 和 MCP 共用服务端工作区。Python SDK 和 `run …` 在当前进程执行。四种入口都由 Job 定义工作内容，再由 Step 校验参数并读写数据。
+[FinanceMcpApp](../../finance_mcp/app.py) 继承 `reme.app.Application`。应用名 `finance-mcp` 对应插件入口组 `finance_mcp.plugins`。[默认配置](../../finance_mcp/builtin/config/default.yaml) 启用全部三个金融插件。用 `finance-mcp config check 'plugins=["finance-news"]'` 可单独检查新闻插件，检查时不会启动采集。
+
+运行 `finance-mcp start` 后，远程 CLI、HTTP 和 MCP 共用服务端工作区。Python SDK 和 `run …` 在当前进程执行。四种入口都由 Job 定义工作内容，再由 Step 校验参数并读写数据。
 
 | 想改变什么 | 从哪里开始 |
 | --- | --- |
@@ -16,7 +18,7 @@
 
 ![服务模式和嵌入模式的数据归属](../figure/embedded.svg)
 
-Finance Watch 直接调用[新闻组件](../../finance_mcp/components/news/)和[行情组件](../../finance_mcp/components/market/)，在内存中获取新闻、发布日历和行情。采集周期、去重、游标提交都由 Watch 管理，数据交给 ReMe 配置的存储后端。无需启动 Finance MCP 服务，也无需共享文件目录。
+ReMe 的可选插件 Auto Finance 直接调用[新闻组件](../../finance_mcp/components/news/)和[行情组件](../../finance_mcp/components/market/)，在内存中获取新闻、发布日历和行情。插件自行安排采集、去重，并通过 ReMe 记录每个来源的游标。无需启动 Finance MCP 服务，也无需共享文件目录。
 
 ## 组件怎么选
 
@@ -64,7 +66,7 @@ asyncio.run(main())
 
 1. [default.yaml](../../finance_mcp/builtin/config/default.yaml) 选择插件。[新闻插件清单](../../finance_mcp/plugins/news/plugin.yaml) 列出直接定义 `@register` 类的模块，并把 `news_read` 绑定到 `NewsRead`。
 2. [NewsRead](../../finance_mcp/steps/news/query.py) 从 `ctx.request` 读取校验后的 `NewsQuery`。存储层按新闻选取一个可见版本。只有 `news_read_changes` 的具名读者模式会更新 `cursors.json`。
-3. Step 返回含 `items` 的字典。FlowLLM 将它放入 `answer`，并附上 `success` 和 `metadata`。
+3. Step 返回含 `items` 的字典。框架将它放入 `answer`，并附上 `success` 和 `metadata`。
 
 ## 跟踪一次下载
 

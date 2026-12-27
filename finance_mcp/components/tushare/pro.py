@@ -6,7 +6,7 @@ import time
 from datetime import datetime
 from hashlib import sha256
 
-from flowllm import register
+from reme.app import register
 
 from ...utils.dates import SHANGHAI
 from ...utils.files import atomic, lock_directory, read

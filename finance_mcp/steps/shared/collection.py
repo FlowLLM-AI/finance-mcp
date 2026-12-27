@@ -5,7 +5,7 @@ from abc import ABC, abstractmethod
 from datetime import datetime
 from typing import Generic, TypeVar
 
-from flowllm import BaseStep, FlowError, Request, Settings
+from reme.app import BaseStep, FlowError, Request, Settings
 
 from ...utils.dates import SHANGHAI
 from ...utils.files import StorageError, checked, lock_directory

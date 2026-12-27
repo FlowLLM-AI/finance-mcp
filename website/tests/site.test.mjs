@@ -177,8 +177,9 @@ test('the client reference covers the same read from both getting-started pages'
       assert.ok(guide.refs.some(([to]) => to === api), path)
       assert.ok(guide.blocks.includes(cli), path)
     }
-    assert.match(http, /curl --json .*"limit":5.*FLOWLLM_URL.*jobs\/news_read/)
-    assert.match(mcp, /FLOWLLM_URL[\s\S]*FLOWLLM_TOKEN[\s\S]*client.call_tool\("news_read".*"limit": 5/)
+    assert.match(read(home + 'readme/index.html'), /TUSHARE_TOKEN[\s\S]*FINANCE_MCP_TOKEN/)
+    assert.match(http, /curl --json .*"limit":5.*FINANCE_MCP_URL.*jobs\/news_read/)
+    assert.match(mcp, /FINANCE_MCP_URL[\s\S]*FINANCE_MCP_TOKEN[\s\S]*client.call_tool\("news_read".*"limit": 5/)
     assert.ok(sdk.includes('async with FinanceMcpApp()') && sdk.includes('app.call("news_read", source="cls", limit=5)'))
   }
 })
@@ -264,7 +265,7 @@ test('HTTP download examples post to the authenticated job route', () => {
     const { blocks } = pages.get(`docs/${lang}/api/`)
     const commands = blocks.filter(code => code.startsWith('curl') && code.includes('market_download'))
     assert.equal(commands.length, 1)
-    assert.match(commands[0], /Authorization: Bearer \$FLOWLLM_TOKEN/)
+    assert.match(commands[0], /Authorization: Bearer \$FINANCE_MCP_TOKEN/)
     assert.match(commands[0], /\/jobs\/market_download"$/)
   }
 })

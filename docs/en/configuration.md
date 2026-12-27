@@ -10,8 +10,8 @@ For a remote server, see [SSH deployment and maintenance](maintenance.md).
 
 | Setting | Where it belongs | What it controls |
 | --- | --- | --- |
-| `FLOWLLM_URL` | CLI client | Service root, without `/jobs` or `/mcp` |
-| `FLOWLLM_TOKEN` | Service and authorized client | Access to the service and its jobs |
+| `FINANCE_MCP_URL` | CLI client | Service root, without `/jobs` or `/mcp` |
+| `FINANCE_MCP_TOKEN` | Service and authorized client | Access to the service and its jobs |
 | `TUSHARE_TOKEN`, `GOLD_API_KEY` | Process collecting data | Requests to the respective upstream provider |
 
 ## Startup options and client addresses
@@ -25,7 +25,7 @@ For a remote server, see [SSH deployment and maintenance](maintenance.md).
 | `service.mcp.enabled` | `true` | Set to `false` to disable MCP while retaining CLI and HTTP |
 | `service.mcp.path` | `/mcp` | Path for MCP clients |
 | `service.mcp.prefix` | Empty | Prefix MCP tools only. CLI and HTTP keep the original name |
-| `service.token_env` | `FLOWLLM_TOKEN` | Server environment variable holding the service token |
+| `service.token_env` | `FINANCE_MCP_TOKEN` | Server variable holding the service token. If a deployment overrides this name, the remote CLI still expects the same value in `FINANCE_MCP_TOKEN` |
 
 For example, stop the previous service and use port 8090 in terminal A.
 
@@ -34,19 +34,19 @@ For example, stop the previous service and use port 8090 in terminal A.
 finance-mcp start service.host=127.0.0.1 service.port=8090 workspace.root=.finance-mcp
 ```
 
-In terminal B, set `FLOWLLM_URL` to the service root without `/mcp` or a job name. This changes the client destination only.
+In terminal B, set `FINANCE_MCP_URL` to the service root without `/mcp` or a job name. This changes the client destination only.
 
 ```sh
-export FLOWLLM_URL=http://127.0.0.1:8090
+export FINANCE_MCP_URL=http://127.0.0.1:8090
 finance-mcp health_check
 finance-mcp news_read source=cls limit=5
 ```
 
-MCP now connects to `http://127.0.0.1:8090/mcp`. Send HTTP requests to `http://127.0.0.1:8090/jobs/news_read`. Before returning to the defaults, run `finance-mcp daemon stop` from the launch directory and `unset FLOWLLM_URL` on the client.
+MCP now connects to `http://127.0.0.1:8090/mcp`. Send HTTP requests to `http://127.0.0.1:8090/jobs/news_read`. Before returning to the defaults, run `finance-mcp daemon stop` from the launch directory and `unset FINANCE_MCP_URL` on the client.
 
 ## When a token is required
 
-Loopback clients can call public jobs without a token until you set `FLOWLLM_TOKEN`. Once configured, all remote calls, including health checks, require the same token. Configure authentication before binding to a non-loopback address.
+For a direct `finance-mcp start`, loopback clients can call public jobs without a token until you set the selected server variable (default `FINANCE_MCP_TOKEN`). [SSH deployment](maintenance.md) always requires a token in the server’s private `.env`. Once configured, all remote calls, including health checks, require the same token. Configure authentication before binding to a non-loopback address.
 
 Generate a private value once with `openssl rand -hex 32` and use it in both terminals. The CLI reads `.env` in the launch directory. Exported values take precedence and an explicit `--env-file` overrides both. Keep tokens out of YAML, Skills and source control.
 
@@ -54,16 +54,16 @@ Generate a private value once with `openssl rand -hex 32` and use it in both ter
 
 ```sh
 # Optional on loopback. Authentication is required for non-loopback listeners.
-export FLOWLLM_TOKEN="<same-private-token>"
+export FINANCE_MCP_TOKEN="<same-private-token>"
 finance-mcp start service.host=127.0.0.1 service.port=8080
 ```
 
 **Terminal B verifies CLI and HTTP**
 
 ```sh
-export FLOWLLM_TOKEN="<same-private-token>"
+export FINANCE_MCP_TOKEN="<same-private-token>"
 finance-mcp news_read source=cls limit=5
-curl -H "Authorization: Bearer $FLOWLLM_TOKEN" --json '{"source":"cls","limit":5}' http://127.0.0.1:8080/jobs/news_read
+curl -H "Authorization: Bearer $FINANCE_MCP_TOKEN" --json '{"source":"cls","limit":5}' http://127.0.0.1:8080/jobs/news_read
 ```
 
 In your MCP client, select Streamable HTTP, connect to `http://127.0.0.1:8080/mcp` and supply the same Bearer token. A missing or invalid token returns HTTP 401. The embedded SDK runs outside service authentication.
@@ -144,7 +144,7 @@ finance-mcp config check config=app.yaml
 finance-mcp start config=app.yaml
 ```
 
-`on_start: true` runs the scheduled job immediately. A job name such as `market_daily_init` selects a separate startup job. To practice the manual examples, save the [operator example](../examples/operations.yaml) as `operations.yaml` and keep only the required jobs. Use `finance-mcp run config=operations.yaml news_download 'sources=["cls"]'` locally, or set `FLOWLLM_TOKEN` before starting a service with `finance-mcp start config=operations.yaml`. Review `finance-mcp help` before invoking commands that spend quota.
+`on_start: true` runs the scheduled job immediately. A job name such as `market_daily_init` selects a separate startup job. To practice the manual examples, save the [operator example](../examples/operations.yaml) as `operations.yaml` and keep only the required jobs. Use `finance-mcp run config=operations.yaml news_download 'sources=["cls"]'` locally, or set `FINANCE_MCP_TOKEN` before starting a service with `finance-mcp start config=operations.yaml`. Review `finance-mcp help` before invoking commands that spend quota.
 
 ## Check or stop the service
 

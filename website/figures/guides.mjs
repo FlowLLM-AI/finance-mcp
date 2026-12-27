@@ -29,11 +29,11 @@ function calendar() {
 
 function embedded() {
   return guide('Who stores the data?','plug',
-    'Finance Watch handles its own scheduling, deduplication and cursor updates.',
+    'Auto Finance handles its own scheduling, deduplication and cursor updates.',
     mid(153,99,'Application','heading')+mid(480,99,'Collection','heading')+mid(810,99,'Storage','heading')+
     chain(125,[['cli','Finance MCP','Scheduled jobs'],['download','Collect and check','News and market data'],
       ['folder','Local partitions','Workspace resources']])+
-    chain(258,[['agent','Finance Watch','Embedded calls','blue'],['code','Shared providers','Fetch in memory','blue'],
+    chain(258,[['agent','Auto Finance','Embedded calls','blue'],['code','Shared providers','Fetch in memory','blue'],
       ['store','ReMe backend','Chosen by the host','blue']]),450)
 }
 

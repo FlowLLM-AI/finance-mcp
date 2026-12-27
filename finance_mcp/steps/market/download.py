@@ -3,8 +3,8 @@
 import asyncio
 from typing import Literal
 
-from flowllm import FlowError, Settings, register
 from pydantic import Field
+from reme.app import FlowError, Settings, register
 
 from ...components.market.history import History
 from ..shared import collection

@@ -18,13 +18,13 @@ Follow the [quickstart](quickstart.md) to install. Skip this step for an existin
 # HTTP  http://127.0.0.1:8080
 # MCP   http://127.0.0.1:8080/mcp
 # Optional on loopback. Uncomment and replace the token to enable authentication.
-# export FLOWLLM_TOKEN="<your-private-token>"
+# export FINANCE_MCP_TOKEN="<your-private-token>"
 
 # Host and port are optional. For these defaults, run finance-mcp start.
 finance-mcp start service.host=127.0.0.1 service.port=8080
 ```
 
-By default, the catalog and news examples need no token. Set `FLOWLLM_TOKEN` for an authenticated service and `FLOWLLM_URL` for a custom address. Manual downloads, live quotes and Tushare partition jobs must be explicitly [published](configuration.md) by the operator.
+By default, the catalog and news examples need no token. Set `FINANCE_MCP_TOKEN` for an authenticated service and `FINANCE_MCP_URL` for a custom address. Manual downloads, live quotes and Tushare partition jobs must be explicitly [published](configuration.md) by the operator.
 
 ## Choose CLI or MCP
 

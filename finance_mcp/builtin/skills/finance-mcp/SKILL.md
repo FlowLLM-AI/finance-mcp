@@ -15,7 +15,7 @@ finance-mcp help
 finance-mcp help name=news_read_changes
 ```
 
-Use `FLOWLLM_URL` to override `http://127.0.0.1:8080`. Keep `FLOWLLM_TOKEN` in the environment. Never print credentials. To run locally, use `finance-mcp start` in the workspace parent. Startup contacts providers and may consume quota. Stop only your own instance with `finance-mcp daemon stop` from that directory.
+Use `FINANCE_MCP_URL` to override `http://127.0.0.1:8080`. Keep `FINANCE_MCP_TOKEN` in the environment. Never print credentials. To run locally, use `finance-mcp start` in the workspace parent. Startup contacts providers and may consume quota. Stop only your own instance with `finance-mcp daemon stop` from that directory.
 
 ## Read saved data
 

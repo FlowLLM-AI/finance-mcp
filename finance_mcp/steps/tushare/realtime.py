@@ -2,7 +2,7 @@
 
 from typing import Literal
 
-from flowllm import FlowError, Settings, register
+from reme.app import FlowError, Settings, register
 
 from ...components.tushare.collection.realtime import LiveSession, snapshot
 from ..shared import collection

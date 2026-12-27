@@ -3,8 +3,8 @@
 from datetime import date
 from functools import cached_property
 
-from flowllm import FlowError, Ref, Request
 from pydantic import AwareDatetime, Field, model_validator
+from reme.app import FlowError, Ref, Request
 
 from ...components.news.base import BaseNews
 from ...components.news.catalog import SOURCES

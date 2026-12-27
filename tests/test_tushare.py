@@ -35,7 +35,7 @@ CODE = "600000.SH"
 
 @pytest.fixture
 async def app(tmp_path, monkeypatch):
-    monkeypatch.delenv("FLOWLLM_TOKEN", raising=False)
+    monkeypatch.delenv("FINANCE_MCP_TOKEN", raising=False)
     monkeypatch.setenv("TUSHARE_TOKEN", "synthetic")
     monkeypatch.setenv("TUSHARE_RPM", "60000")
     async with FinanceMcpApp(workspace={"root": str(tmp_path)}) as instance:
@@ -1047,7 +1047,7 @@ def test_tushare_plugin_with_operations():
         {"schedules": {"finance-tushare.tushare_live_cron": {"enabled": False}}},
         managed=True,
     ).config
-    assert {"tushare_download", "machine_status", "news_read"} <= settings.jobs.keys()
+    assert {"tushare_download", "manage_service", "news_read"} <= settings.jobs.keys()
     assert not settings.jobs["tushare_download"].expose
     assert settings.jobs["tushare_daily_cron"].enabled
     assert settings.jobs["tushare_daily_cron"].steps

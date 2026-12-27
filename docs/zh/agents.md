@@ -18,13 +18,13 @@
 # HTTP  http://127.0.0.1:8080
 # MCP   http://127.0.0.1:8080/mcp
 # Optional on loopback. Uncomment and replace the token to enable authentication.
-# export FLOWLLM_TOKEN="<your-private-token>"
+# export FINANCE_MCP_TOKEN="<your-private-token>"
 
 # Host and port are optional. For these defaults, run finance-mcp start.
 finance-mcp start service.host=127.0.0.1 service.port=8080
 ```
 
-目录和新闻示例默认无需令牌。开启鉴权后，在终端 B 设置 `FLOWLLM_TOKEN`。自定义地址使用 `FLOWLLM_URL`。手动下载、实时报价和 Tushare 分区任务需由部署者[显式开放](configuration.md)。
+目录和新闻示例默认无需令牌。开启鉴权后，在终端 B 设置 `FINANCE_MCP_TOKEN`。自定义地址使用 `FINANCE_MCP_URL`。手动下载、实时报价和 Tushare 分区任务需由部署者[显式开放](configuration.md)。
 
 ## 选择 CLI 或 MCP
 

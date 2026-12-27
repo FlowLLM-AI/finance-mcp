@@ -18,7 +18,7 @@ Start with daily bars for one completed A-share session, then choose a view for 
 
 Follow the [quickstart](../quickstart.md) and set `TUSHARE_TOKEN` before starting the service in terminal A. Optionally point `TUSHARE_BASE_URL` at a separate [proxy](../../../scripts/tushare_proxy.py). All 13 Tushare schedules are enabled by default and skip collection without a provider token. Reading local partitions needs no provider token.
 
-Save [operations.yaml](../../examples/operations.yaml) and keep only the Tushare operations below. Set `FLOWLLM_TOKEN` in both terminals, then start the service with `finance-mcp start config=operations.yaml`. Run these commands in terminal B. Replace all three dates with the same completed session.
+Save [operations.yaml](../../examples/operations.yaml) and keep only the Tushare operations below. Set `FINANCE_MCP_TOKEN` in both terminals, then start the service with `finance-mcp start config=operations.yaml`. Run these commands in terminal B. Replace all three dates with the same completed session.
 
 ```bash
 finance-mcp tushare_catalog

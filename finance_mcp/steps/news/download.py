@@ -4,8 +4,8 @@ import asyncio
 import sqlite3
 from datetime import datetime, time, timedelta
 
-from flowllm import FlowError, register
 from pydantic import Field
+from reme.app import FlowError, register
 
 from ...components.news.base import NewsWindow
 from ...components.news.catalog import SOURCES

@@ -4,14 +4,10 @@ import asyncio
 import json
 import os
 import sys
-from pathlib import Path
 
-import flowllm
 import httpx
 import yaml
 from fastmcp import Client
-
-import finance_mcp
 
 
 async def test_reader_continues_over_mcp_after_http_worker_restart(tmp_path, unused_tcp_port):
@@ -35,25 +31,22 @@ async def test_reader_continues_over_mcp_after_http_worker_restart(tmp_path, unu
         },
     }
     (tmp_path / "test.yaml").write_text(yaml.safe_dump(config))
-    paths = [str(Path(finance_mcp.__file__).parents[1]), str(Path(flowllm.__file__).parents[1])]
-    if os.environ.get("PYTHONPATH"):
-        paths.insert(0, os.environ["PYTHONPATH"])
-    env = dict(os.environ, FLOWLLM_TOKEN="test-only", PYTHONPATH=os.pathsep.join(paths))
     url = f"http://127.0.0.1:{unused_tcp_port}"
+    env = dict(os.environ, FINANCE_MCP_TOKEN="test-only", FINANCE_MCP_URL=url)
     headers = {"Authorization": "Bearer test-only"}
     async with httpx.AsyncClient(base_url=url, headers=headers, trust_env=False) as http:
         process = await asyncio.create_subprocess_exec(
             sys.executable, "-m", "finance_mcp", "start", "config=test.yaml", env=env, cwd=tmp_path
         )
 
-        async def cli(*args, success=True):
+        async def cli(*args, success=True, cwd=tmp_path):
             command = await asyncio.create_subprocess_exec(
                 sys.executable,
                 "-m",
                 "finance_mcp",
                 *args,
                 env=env,
-                cwd=tmp_path,
+                cwd=cwd,
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
             )
@@ -92,7 +85,10 @@ async def test_reader_continues_over_mcp_after_http_worker_restart(tmp_path, unu
             args = {"source": "cls", "consumer": "desk", "limit": 1}
             assert (await http.post("/jobs/news_read", json=args)).status_code == 422
             assert (await call("news_read", source="cls"))["items"] == items[::-1]
-            via_cli = await cli("news_read_changes", "--url", url, "source=cls", 'cursor=""', "limit=1")
+            # A remote client has no access to the daemon state in the server's workspace.
+            client_dir = tmp_path / "client"
+            client_dir.mkdir()
+            via_cli = await cli("news_read_changes", "source=cls", 'cursor=""', "limit=1", cwd=client_dir)
             assert via_cli is not None
             assert via_cli["items"] == items[:1]
             await cli("run", "config=test.yaml", "news_download", 'sources=["not-a-provider"]', success=False)

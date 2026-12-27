@@ -8,7 +8,7 @@ Keep one repository, distribution and CLI named `finance-mcp`. The Python packag
 
 Start with what an agent needs to discover, download, verify and read. Document the source, units, time zone, revision rules and limits. Reuse the existing news, market or Tushare operations when a new source fits their contract.
 
-[FinanceMcpApp](finance_mcp/app.py) assembles the application. FlowLLM handles CLI, HTTP, MCP and SDK dispatch, authentication, scheduling and worker lifecycle. Keep one implementation of each operation across these entry points.
+[FinanceMcpApp](finance_mcp/app.py) assembles the application. `reme.app.Application` handles CLI, HTTP, MCP and SDK dispatch, authentication, scheduling and worker lifecycle. Keep one implementation of each operation across these entry points.
 
 ## Choose where code belongs
 
@@ -27,11 +27,11 @@ Use plain Python modules for reusable functions and stores such as [Archive](fin
 
 ## Share provider code across applications
 
-Put provider requests, parsing and validation beside the domain they serve. Keep embedded imports independent of FlowLLM, workspace creation and local storage. The host decides when to poll and when to persist results.
+Put provider requests, parsing and validation beside the domain they serve. Keep embedded imports independent of `reme.app`, workspace creation and local storage. The host decides when to poll and when to persist results.
 
 - **News and calendars** use [CLS](finance_mcp/components/news/providers/cls.py) for time ranges and live changes, and [rolling](finance_mcp/components/news/providers/rolling.py) for current news and calendar windows. [NewsDownload](finance_mcp/steps/news/download.py) saves records through `Archive`. Use `news_read` for snapshots and `news_read_changes` to consume revisions using an explicit cursor or a named consumer.
 - **Market** uses [Binance](finance_mcp/components/market/providers/binance.py) and [commodities](finance_mcp/components/market/providers/commodities.py) for in-memory prices. [MarketDownload](finance_mcp/steps/market/download.py) coordinates publication through `Series` and [coverage checks](finance_mcp/components/market/coverage.py).
-- **Finance Watch** imports providers directly. For example, `cls.read_changes` returns items and a candidate cursor. Watch commits them together through ReMe's configured backend. It does not invoke Finance MCP Jobs or read their workspace.
+- **Auto Finance** imports providers directly. For example, `cls.read_changes` returns items and a candidate cursor. The plugin persists its own progress through ReMe's configured backend. It does not invoke Finance MCP Jobs or read their workspace.
 
 Share the [market catalog](finance_mcp/components/market/catalog.json) and [news catalog](finance_mcp/components/news/catalog.json) with the [website](website/sources.mjs). Tushare retains its own [catalog](finance_mcp/components/tushare/catalog.yaml), quotas and storage. When provider contracts change, update embedded callers, package resources, tests and guides together.
 
@@ -40,7 +40,7 @@ Share the [market catalog](finance_mcp/components/market/catalog.json) and [news
 - Use explicit request models. Validate configured targets and request fields before I/O. Share download logic across direct Jobs and scheduled Steps. Declare timing and optional `on_start` in `schedules` and validate fixed batches with Step settings. Keep built-in schedules enabled and skip credential-dependent collection when credentials are missing. Use `expose: false` for internal Jobs. A valid service token allows access to all exposed Jobs. Test access with and without tokens.
 - In a download Step, validate the entire batch before fetching. Let the component own partition claims, checkpoints and publication. Wait for in-flight writes before releasing a claim. Use [file helpers](finance_mcp/utils/files.py) for locking and atomic replacement. Count overlapping records separately from new records.
 - Preserve CLS IDs and row positions across edits. Only named consumers advance a stored daily cursor. Keep open Binance bars out of history. Partition minutes by UTC day and use Beijing time for official daily bars.
-- Publish validated Tushare partitions before updating the current revision. Keep [snapshot reads](docs/en/data.md) independent of FlowLLM startup and HTTP clients.
+- Publish validated Tushare partitions before updating the current revision. Keep [snapshot reads](docs/en/data.md) independent of application startup and HTTP clients.
 
 ## Deliver changes
 

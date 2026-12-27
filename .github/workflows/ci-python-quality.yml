@@ -39,11 +39,6 @@ jobs:
           echo "$ACTIONLINT_SHA256  $RUNNER_TEMP/$archive" | sha256sum --check
           tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" actionlint
           "$RUNNER_TEMP/actionlint"
-      - name: Make the development FlowLLM wheel available to pip
-        if: github.event_name != 'release'
-        run: |
-          bash .github/scripts/stage-flowllm.sh "$RUNNER_TEMP/wheels"
-          echo "PIP_FIND_LINKS=$RUNNER_TEMP/wheels" >> "$GITHUB_ENV"
       - name: Install development tools
         run: python -m pip install '.[dev]'
       - run: pre-commit run --all-files --show-diff-on-failure

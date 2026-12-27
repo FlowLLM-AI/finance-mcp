@@ -78,7 +78,7 @@ finance-mcp tushare_realtime 'datasets=["rt_k"]' 'params={"ts_code":"600000.SH"}
 | `invalid_cls_news` | 数据源返回了无效的快讯或时间戳，本批快讯未写入 |
 | `provider_busy` 或 `provider_unreachable` | 检查能否连接数据源，稍后用较短的固定日期范围重试 |
 | `incomplete_cls_page` 或 `incomplete_klines` | 快讯页或分钟序列不完整，核对数据源是否覆盖所选时段，再重试该区间 |
-| HTTP 401 | 服务已启用鉴权，检查 CLI 的 `FLOWLLM_TOKEN` 或 HTTP、MCP 的 Bearer Token |
+| HTTP 401 | 服务已启用鉴权，检查 CLI 的 `FINANCE_MCP_TOKEN` 或 HTTP、MCP 的 Bearer Token |
 | HTTP 404 或 MCP 缺少工具 | 检查插件选择、任务名、`expose` 和 MCP 前缀 |
 
 查看 `finance-mcp help name=news_read` 和[定时配置](configuration.md)。

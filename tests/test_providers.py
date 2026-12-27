@@ -3,12 +3,10 @@
 import subprocess
 import sys
 from datetime import UTC, datetime, timedelta
-from pathlib import Path
 from unittest.mock import AsyncMock
 
 import pytest
 
-import finance_mcp
 from finance_mcp.components.market import binance, commodities
 from finance_mcp.components.news import cls, rolling
 
@@ -17,10 +15,9 @@ def test_embedded_providers_load_without_application_or_storage(tmp_path):
     # The main test process has already imported the service during test collection.
     script = """
 import sys
-sys.path.insert(0, sys.argv[1])
 from finance_mcp.components.market import binance, commodities
 from finance_mcp.components.news import cls, rolling
-assert 'flowllm' not in sys.modules
+assert 'reme.app' not in sys.modules
 assert 'finance_mcp.steps' not in sys.modules
 assert not any(name.startswith('finance_mcp.components.') and name.endswith('.store') for name in sys.modules)
 from finance_mcp import Market, Snapshot
@@ -29,11 +26,10 @@ from finance_mcp.components.tushare.audit.runner import audit_day
 from finance_mcp.components.tushare.query.reader import PartitionView
 from finance_mcp.components.market.store import Series
 assert len(grid("20240103", "1min")) == 241
-assert 'flowllm' not in sys.modules
+assert 'reme.app' not in sys.modules
 assert 'finance_mcp.steps' not in sys.modules
 """
-    root = Path(finance_mcp.__file__).parents[1]
-    subprocess.run([sys.executable, "-c", script, str(root)], cwd=tmp_path, check=True)
+    subprocess.run([sys.executable, "-I", "-c", script], cwd=tmp_path, check=True)
     assert not (tmp_path / ".finance-mcp").exists()
 
 

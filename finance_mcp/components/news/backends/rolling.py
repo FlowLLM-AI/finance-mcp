@@ -2,7 +2,7 @@
 
 from types import ModuleType
 
-from flowllm import register
+from reme.app import register
 
 from ..base import BaseNews
 from ..providers import calendar, hkma, rolling, rss

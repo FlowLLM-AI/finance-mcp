@@ -10,7 +10,7 @@ In **terminal A**, start the service and leave it running.
 finance-mcp start
 ```
 
-In **terminal B**, call `news_read` via CLI, MCP or HTTP to read articles saved on the server. The default address is `http://127.0.0.1:8080` and local calls need no token. For a custom address or authentication, follow the [configuration guide](configuration.md) to set `FLOWLLM_URL` and `FLOWLLM_TOKEN`. The Python SDK can read local files on its own.
+In **terminal B**, call `news_read` via CLI, MCP or HTTP to read articles saved on the server. The default address is `http://127.0.0.1:8080` and local calls need no token. For a custom address or authentication, follow the [configuration guide](configuration.md) to set `FINANCE_MCP_URL` and `FINANCE_MCP_TOKEN`. The Python SDK can read local files on its own.
 
 A new workspace returns an empty `items` list. `news_read` never advances a cursor. For new items and corrections use `news_read_changes` with either `consumer=desk` or `'cursor=""'`. The [subscription guide](news.md) covers both options.
 
@@ -46,8 +46,8 @@ from fastmcp import Client
 
 
 async def main():
-    url = os.getenv("FLOWLLM_URL") or "http://127.0.0.1:8080"
-    token = os.getenv("FLOWLLM_TOKEN") or None
+    url = os.getenv("FINANCE_MCP_URL") or "http://127.0.0.1:8080"
+    token = os.getenv("FINANCE_MCP_TOKEN") or None
     async with Client(url.rstrip("/") + "/mcp", auth=token) as client:
         print([tool.name for tool in await client.list_tools()])
         result = await client.call_tool("news_read", {"source": "cls", "limit": 5})
@@ -65,13 +65,13 @@ POST a JSON object to `/jobs/<job>`. Include only job arguments in the body.
 
 ```sh
 # Default local service
-curl --json '{"source":"cls","limit":5}' "${FLOWLLM_URL:-http://127.0.0.1:8080}/jobs/news_read"
+curl --json '{"source":"cls","limit":5}' "${FINANCE_MCP_URL:-http://127.0.0.1:8080}/jobs/news_read"
 
 # For authenticated services, use this command instead
-# curl -H "Authorization: Bearer $FLOWLLM_TOKEN" --json '{"source":"cls","limit":5}' "${FLOWLLM_URL:-http://127.0.0.1:8080}/jobs/news_read"
+# curl -H "Authorization: Bearer $FINANCE_MCP_TOKEN" --json '{"source":"cls","limit":5}' "${FINANCE_MCP_URL:-http://127.0.0.1:8080}/jobs/news_read"
 ```
 
-For authenticated calls, add `-H "Authorization: Bearer $FLOWLLM_TOKEN"` to curl. Check `success` first. Read `answer.items` on success or `metadata.error.code` on failure.
+For authenticated calls, add `-H "Authorization: Bearer $FINANCE_MCP_TOKEN"` to curl. Check `success` first. Read `answer.items` on success or `metadata.error.code` on failure.
 
 ## Python SDK
 
@@ -95,14 +95,14 @@ asyncio.run(main())
 
 ## Switch to a candle download
 
-For a remote download, enable `finance-market.market_download` in [the service configuration](configuration.md) and set `FLOWLLM_TOKEN` on both server and client. Use an authenticated MCP client. The SDK can call this job internally.
+For a remote download, enable `finance-market.market_download` in [the service configuration](configuration.md) and set `FINANCE_MCP_TOKEN` on both server and client. Use an authenticated MCP client. The SDK can call this job internally.
 
 ```sh
 finance-mcp market_download 'datasets=["binance_daily"]' days=1
 ```
 
 ```sh
-curl -H "Authorization: Bearer $FLOWLLM_TOKEN" --json '{"datasets":["binance_daily"],"days":1}' "${FLOWLLM_URL:-http://127.0.0.1:8080}/jobs/market_download"
+curl -H "Authorization: Bearer $FINANCE_MCP_TOKEN" --json '{"datasets":["binance_daily"],"days":1}' "${FINANCE_MCP_URL:-http://127.0.0.1:8080}/jobs/market_download"
 ```
 
 In the MCP or SDK example above, replace the call and print statement with the corresponding lines below.

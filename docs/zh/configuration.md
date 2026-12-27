@@ -10,8 +10,8 @@
 
 | 配置项 | 放在哪里 | 控制什么 |
 | --- | --- | --- |
-| `FLOWLLM_URL` | CLI 客户端 | 服务根地址，省略 `/jobs` 和 `/mcp` |
-| `FLOWLLM_TOKEN` | 服务端与获授权的客户端 | 访问服务及其任务的权限 |
+| `FINANCE_MCP_URL` | CLI 客户端 | 服务根地址，省略 `/jobs` 和 `/mcp` |
+| `FINANCE_MCP_TOKEN` | 服务端与获授权的客户端 | 访问服务及其任务的权限 |
 | `TUSHARE_TOKEN`、`GOLD_API_KEY` | 实际采集数据的进程 | 访问对应上游数据源的权限 |
 
 ## 启动参数和客户端地址
@@ -25,7 +25,7 @@
 | `service.mcp.enabled` | `true` | 设为 `false` 可停用 MCP，保留 CLI 和 HTTP |
 | `service.mcp.path` | `/mcp` | MCP 客户端连接路径 |
 | `service.mcp.prefix` | 空 | 只给 MCP 工具名加前缀，CLI 和 HTTP 仍用原名 |
-| `service.token_env` | `FLOWLLM_TOKEN` | 服务端用于读取服务令牌的环境变量名 |
+| `service.token_env` | `FINANCE_MCP_TOKEN` | 服务端读取令牌的环境变量名。部署文件若改用其他变量，远程 CLI 仍需在 `FINANCE_MCP_TOKEN` 中设置相同的值 |
 
 例如，先停止之前的服务，再在终端 A 改用 8090 端口。
 
@@ -34,19 +34,19 @@
 finance-mcp start service.host=127.0.0.1 service.port=8090 workspace.root=.finance-mcp
 ```
 
-终端 B 把 `FLOWLLM_URL` 设为服务根地址，不带 `/mcp` 或任务名。该变量只改变客户端连接地址。
+终端 B 把 `FINANCE_MCP_URL` 设为服务根地址，不带 `/mcp` 或任务名。该变量只改变客户端连接地址。
 
 ```sh
-export FLOWLLM_URL=http://127.0.0.1:8090
+export FINANCE_MCP_URL=http://127.0.0.1:8090
 finance-mcp health_check
 finance-mcp news_read source=cls limit=5
 ```
 
-MCP 地址相应变为 `http://127.0.0.1:8090/mcp`，HTTP 调用地址为 `http://127.0.0.1:8090/jobs/news_read`。切回默认示例前，在启动目录执行 `finance-mcp daemon stop`，在客户端执行 `unset FLOWLLM_URL`。
+MCP 地址相应变为 `http://127.0.0.1:8090/mcp`，HTTP 调用地址为 `http://127.0.0.1:8090/jobs/news_read`。切回默认示例前，在启动目录执行 `finance-mcp daemon stop`，在客户端执行 `unset FINANCE_MCP_URL`。
 
 ## 什么时候需要 token
 
-默认仅监听本机，未设置令牌时本机客户端可直接调用公开任务。配置 `FLOWLLM_TOKEN` 后，所有远程调用都必须提供同一令牌，包括健康检查。监听非回环地址前请设置鉴权。
+直接运行 `finance-mcp start` 时默认仅监听本机，未设置令牌时本机客户端可直接调用公开任务。[SSH 部署脚本](maintenance.md)始终要求在远端私有 `.env` 中设置令牌。设置服务端选定的令牌变量（默认 `FINANCE_MCP_TOKEN`）后，所有远程调用都必须提供同一令牌，包括健康检查。监听非回环地址前请设置鉴权。
 
 用 `openssl rand -hex 32` 生成一个私有值，在两个终端使用同一个值。CLI 读取启动目录中的 `.env`，已导出的环境变量优先，显式指定的 `--env-file` 优先级最高。不要把令牌写入 YAML、Skill 或版本库。
 
@@ -54,16 +54,16 @@ MCP 地址相应变为 `http://127.0.0.1:8090/mcp`，HTTP 调用地址为 `http:
 
 ```sh
 # Optional on loopback. Authentication is required for non-loopback listeners.
-export FLOWLLM_TOKEN="<same-private-token>"
+export FINANCE_MCP_TOKEN="<same-private-token>"
 finance-mcp start service.host=127.0.0.1 service.port=8080
 ```
 
 **终端 B 验证 CLI 和 HTTP**
 
 ```sh
-export FLOWLLM_TOKEN="<same-private-token>"
+export FINANCE_MCP_TOKEN="<same-private-token>"
 finance-mcp news_read source=cls limit=5
-curl -H "Authorization: Bearer $FLOWLLM_TOKEN" --json '{"source":"cls","limit":5}' http://127.0.0.1:8080/jobs/news_read
+curl -H "Authorization: Bearer $FINANCE_MCP_TOKEN" --json '{"source":"cls","limit":5}' http://127.0.0.1:8080/jobs/news_read
 ```
 
 MCP 客户端选择 Streamable HTTP，连接 `http://127.0.0.1:8080/mcp`，把同一令牌填入 Bearer Token。缺少令牌或令牌错误会返回 HTTP 401。SDK 在进程内执行，不经过服务鉴权。
@@ -144,7 +144,7 @@ finance-mcp config check config=app.yaml
 finance-mcp start config=app.yaml
 ```
 
-`on_start: true` 表示启动时执行一次当前任务。填写 `market_daily_init` 这样的名称可指定独立启动任务。要试用手动操作示例，请把[运维配置示例](../examples/operations.yaml)另存为 `operations.yaml`，只保留需要的任务。本地可执行 `finance-mcp run config=operations.yaml news_download 'sources=["cls"]'`。提供远程调用时，先设置 `FLOWLLM_TOKEN`，再执行 `finance-mcp start config=operations.yaml`。消耗配额前可用 `finance-mcp help` 核对开放的命令。
+`on_start: true` 表示启动时执行一次当前任务。填写 `market_daily_init` 这样的名称可指定独立启动任务。要试用手动操作示例，请把[运维配置示例](../examples/operations.yaml)另存为 `operations.yaml`，只保留需要的任务。本地可执行 `finance-mcp run config=operations.yaml news_download 'sources=["cls"]'`。提供远程调用时，先设置 `FINANCE_MCP_TOKEN`，再执行 `finance-mcp start config=operations.yaml`。消耗配额前可用 `finance-mcp help` 核对开放的命令。
 
 ## 查看状态与停止服务
 

@@ -1,5 +1,5 @@
 # Optional examples for an operator. Keep only jobs you intend to expose.
-# Set FLOWLLM_TOKEN before using this file on a running service.
+# Set FINANCE_MCP_TOKEN before using this file on a running service.
 extends:
   - default
 jobs:

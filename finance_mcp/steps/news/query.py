@@ -2,7 +2,7 @@
 
 import asyncio
 
-from flowllm import register
+from reme.app import register
 
 from ...components.news.catalog import SOURCES
 from .base import ByConsumer, ByCursor, NewsQuery, NewsStep

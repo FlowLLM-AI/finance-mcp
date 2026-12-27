@@ -15,7 +15,7 @@ finance-mcp help
 finance-mcp help name=news_read_changes
 ```
 
-默认连接 `http://127.0.0.1:8080`，用 `FLOWLLM_URL` 更换地址。将 `FLOWLLM_TOKEN` 放在环境变量中，禁止输出凭据。本机启动时，在工作区父目录运行 `finance-mcp start`。启动会联网并可能消耗额度。只在原目录用 `finance-mcp daemon stop` 停止自己启动的实例。
+默认连接 `http://127.0.0.1:8080`，用 `FINANCE_MCP_URL` 更换地址。将 `FINANCE_MCP_TOKEN` 放在环境变量中，禁止输出凭据。本机启动时，在工作区父目录运行 `finance-mcp start`。启动会联网并可能消耗额度。只在原目录用 `finance-mcp daemon stop` 停止自己启动的实例。
 
 ## 读取已保存的数据
 

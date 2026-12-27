@@ -44,7 +44,7 @@ To replay the market at 10:05, start with the headlines received by then and che
 
 ### Install
 
-Finance MCP uses FlowLLM 0.4.7 and runs on Linux or macOS with Python 3.11+. For the latest published release, run `python -m pip install finance-mcp`. If FlowLLM 0.4.7 is not yet available on PyPI, [build its wheel](https://flowllm-ai.github.io/finance-mcp/contributing/#set-up-a-development-environment) first. Then install this checkout from the repository root.
+Finance MCP runs on Python 3.11+ on Linux and macOS. Install the published package with `python -m pip install finance-mcp`. The package includes all three financial plugins and depends on `reme-ai` 0.5.x. To install this checkout, run the following command in the repository root.
 
 ```sh
 python -m pip install .
@@ -171,7 +171,7 @@ A duplicate bar can hide a missing minute in the row count. Check each Shanghai 
 <details>
 <summary>Download and verify daily A-share prices from Tushare</summary>
 
-Save the [operator example](https://github.com/FlowLLM-AI/finance-mcp/blob/main/docs/examples/operations.yaml) as `operations.yaml` and retain only the Tushare operations below. Set `TUSHARE_TOKEN` on the server and the same `FLOWLLM_TOKEN` in both terminals. Start with `finance-mcp start config=operations.yaml`. Use a completed trading date throughout. Downloads consume quota.
+Save the [operator example](https://github.com/FlowLLM-AI/finance-mcp/blob/main/docs/examples/operations.yaml) as `operations.yaml` and retain only the Tushare operations below. Set `TUSHARE_TOKEN` on the server and the same `FINANCE_MCP_TOKEN` in both terminals. Start with `finance-mcp start config=operations.yaml`. Use a completed trading date throughout. Downloads consume quota.
 
 ```sh
 finance-mcp tushare_catalog

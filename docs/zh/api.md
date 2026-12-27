@@ -10,7 +10,7 @@
 finance-mcp start
 ```
 
-**终端 B** 通过 CLI、MCP 或 HTTP 调用 `news_read`，读取服务端已保存的快讯。默认地址为 `http://127.0.0.1:8080`，本机无需令牌。自定义地址或开启鉴权时，按[服务配置](configuration.md)设置 `FLOWLLM_URL` 和 `FLOWLLM_TOKEN`。Python SDK 可以直接读取本地文件。
+**终端 B** 通过 CLI、MCP 或 HTTP 调用 `news_read`，读取服务端已保存的快讯。默认地址为 `http://127.0.0.1:8080`，本机无需令牌。自定义地址或开启鉴权时，按[服务配置](configuration.md)设置 `FINANCE_MCP_URL` 和 `FINANCE_MCP_TOKEN`。Python SDK 可以直接读取本地文件。
 
 新工作区会返回空的 `items` 列表。`news_read` 不会推进阅读进度。需要增量或修订时，使用 `news_read_changes` 并指定 `consumer=desk` 或 `'cursor=""'` 其中之一。详情见[订阅指南](news.md)。
 
@@ -46,8 +46,8 @@ from fastmcp import Client
 
 
 async def main():
-    url = os.getenv("FLOWLLM_URL") or "http://127.0.0.1:8080"
-    token = os.getenv("FLOWLLM_TOKEN") or None
+    url = os.getenv("FINANCE_MCP_URL") or "http://127.0.0.1:8080"
+    token = os.getenv("FINANCE_MCP_TOKEN") or None
     async with Client(url.rstrip("/") + "/mcp", auth=token) as client:
         print([tool.name for tool in await client.list_tools()])
         result = await client.call_tool("news_read", {"source": "cls", "limit": 5})
@@ -65,13 +65,13 @@ asyncio.run(main())
 
 ```sh
 # Default local service
-curl --json '{"source":"cls","limit":5}' "${FLOWLLM_URL:-http://127.0.0.1:8080}/jobs/news_read"
+curl --json '{"source":"cls","limit":5}' "${FINANCE_MCP_URL:-http://127.0.0.1:8080}/jobs/news_read"
 
 # For authenticated services, use this command instead
-# curl -H "Authorization: Bearer $FLOWLLM_TOKEN" --json '{"source":"cls","limit":5}' "${FLOWLLM_URL:-http://127.0.0.1:8080}/jobs/news_read"
+# curl -H "Authorization: Bearer $FINANCE_MCP_TOKEN" --json '{"source":"cls","limit":5}' "${FINANCE_MCP_URL:-http://127.0.0.1:8080}/jobs/news_read"
 ```
 
-启用鉴权时给 curl 加上 `-H "Authorization: Bearer $FLOWLLM_TOKEN"`。先检查 `success`，成功后读取 `answer.items`，失败时查看 `metadata.error.code`。
+启用鉴权时给 curl 加上 `-H "Authorization: Bearer $FINANCE_MCP_TOKEN"`。先检查 `success`，成功后读取 `answer.items`，失败时查看 `metadata.error.code`。
 
 ## Python SDK
 
@@ -95,14 +95,14 @@ asyncio.run(main())
 
 ## 换成下载 K 线
 
-远程下载需要在[服务配置](configuration.md)中开放 `finance-market.market_download`，并在服务端和客户端设置相同的 `FLOWLLM_TOKEN`。MCP 客户端带令牌。SDK 可直接在进程内调用此任务。
+远程下载需要在[服务配置](configuration.md)中开放 `finance-market.market_download`，并在服务端和客户端设置相同的 `FINANCE_MCP_TOKEN`。MCP 客户端带令牌。SDK 可直接在进程内调用此任务。
 
 ```sh
 finance-mcp market_download 'datasets=["binance_daily"]' days=1
 ```
 
 ```sh
-curl -H "Authorization: Bearer $FLOWLLM_TOKEN" --json '{"datasets":["binance_daily"],"days":1}' "${FLOWLLM_URL:-http://127.0.0.1:8080}/jobs/market_download"
+curl -H "Authorization: Bearer $FINANCE_MCP_TOKEN" --json '{"datasets":["binance_daily"],"days":1}' "${FINANCE_MCP_URL:-http://127.0.0.1:8080}/jobs/market_download"
 ```
 
 在上面的 MCP 或 SDK 示例中，只需替换调用和打印结果的两行。

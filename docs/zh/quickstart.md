@@ -6,7 +6,7 @@
 
 ## 1. 在仓库根目录安装 Finance MCP
 
-若 PyPI 尚未提供所需的 FlowLLM 版本，请先[构建依赖包](../../CONTRIBUTING_ZH.md#准备开发环境)。
+安装时会自动安装 `reme-ai` 0.5.x 并注册新闻、行情与 Tushare 三个插件。
 
 <!-- example setup -->
 
