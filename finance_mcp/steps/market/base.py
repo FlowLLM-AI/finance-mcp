@@ -29,7 +29,7 @@ class MarketStep(DataStep):
             for symbol in dict.fromkeys(symbols or spec.symbols):
                 if not valid_symbol(name, symbol):
                     raise FlowError("invalid_request", "Invalid symbol")
-                series = Series(ctx.app.paths.resource / "market", name, symbol)
+                series = Series(ctx.paths.resource / "market", name, symbol)
                 result.append((providers[name], series))
         return result
 

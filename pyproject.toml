@@ -54,7 +54,7 @@ dev = [
 ]
 
 [project.scripts]
-finance-mcp = "finance_mcp.app:FinanceMcpApp.cli"
+finance-mcp = "finance_mcp:FinanceMcpApp.cli"
 
 [project.entry-points."finance_mcp.plugins"]
 finance-news = "finance_mcp.plugins.news"

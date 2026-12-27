@@ -78,4 +78,4 @@ class NewsStep(DataStep):
     def archive(self, ctx, key):
         if not self.has_source(key):
             raise FlowError("not_found")
-        return Archive(ctx.app.paths.resource / "news", key)
+        return Archive(ctx.paths.resource / "news", key)

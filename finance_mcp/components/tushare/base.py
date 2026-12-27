@@ -34,7 +34,7 @@ class BaseTushare(BaseComponent, ABC):
     def store(self) -> Market:
         if self.app is None:
             raise FlowError("not_started")
-        path = self.app.paths.resource / "tushare"
+        path = self.paths.resource / "tushare"
         if path.resolve() != path:
             raise FlowError("invalid_path")
         return Market(path)

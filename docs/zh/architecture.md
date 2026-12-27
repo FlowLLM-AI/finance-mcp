@@ -4,7 +4,7 @@
 
 从上游响应追到本地读取，先确定谁负责调度和存储。服务模式和嵌入模式复用取数函数，数据归各自的应用管理。
 
-[FinanceMcpApp](../../finance_mcp/app.py) 继承 `reme.app.Application`。应用名 `finance-mcp` 对应插件入口组 `finance_mcp.plugins`。[默认配置](../../finance_mcp/builtin/config/default.yaml) 启用全部三个金融插件。用 `finance-mcp config check 'plugins=["finance-news"]'` 可单独检查新闻插件，检查时不会启动采集。
+[FinanceMcpApp](../../finance_mcp/core/application.py) 继承 `reme.app.Application`。应用名 `finance-mcp` 对应插件入口组 `finance_mcp.plugins`。[默认配置](../../finance_mcp/builtin/config/default.yaml) 启用全部三个金融插件。用 `finance-mcp config check 'plugins=["finance-news"]'` 可单独检查新闻插件，检查时不会启动采集。
 
 运行 `finance-mcp start` 后，远程 CLI、HTTP 和 MCP 共用服务端工作区。Python SDK 和 `run …` 在当前进程执行。四种入口都由 Job 定义工作内容，再由 Step 校验参数并读写数据。
 

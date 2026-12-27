@@ -8,7 +8,7 @@ Keep one repository, distribution and CLI named `finance-mcp`. The Python packag
 
 Start with what an agent needs to discover, download, verify and read. Document the source, units, time zone, revision rules and limits. Reuse the existing news, market or Tushare operations when a new source fits their contract.
 
-[FinanceMcpApp](finance_mcp/app.py) assembles the application. `reme.app.Application` handles CLI, HTTP, MCP and SDK dispatch, authentication, scheduling and worker lifecycle. Keep one implementation of each operation across these entry points.
+[FinanceMcpApp](finance_mcp/core/application.py) assembles the application. `reme.app.Application` handles CLI, HTTP, MCP and SDK dispatch, authentication, scheduling and worker lifecycle. Keep one implementation of each operation across these entry points.
 
 ## Choose where code belongs
 

@@ -58,7 +58,7 @@ python -m pip check
 
 | 文件或目录 | 负责什么 |
 | --- | --- |
-| [应用入口](finance_mcp/app.py)和[插件清单](finance_mcp/plugins/) | 后端模块、任务说明、开放范围和调度 |
+| [应用入口](finance_mcp/core/application.py)和[插件清单](finance_mcp/plugins/) | 后端模块、任务说明、开放范围和调度 |
 | [行情组件](finance_mcp/components/market/)与[新闻组件](finance_mcp/components/news/) | 在内存中取数、解析和校验。各自的 `store.py` 负责存储、合并和读取。 |
 | [数据源 Step](finance_mcp/steps/) | 校验参数和已配置的目标、选择时间范围、组织下载与读取 |
 | [文件工具](finance_mcp/utils/files.py)和 [HTTP 工具](finance_mcp/utils/http.py) | 加锁、原子替换、数据源错误和重试 |

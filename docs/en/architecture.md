@@ -4,7 +4,7 @@
 
 Follow the data from an upstream response to a reproducible read. Decide first whether the service or an embedding application owns scheduling and persistence.
 
-[FinanceMcpApp](../../finance_mcp/app.py) inherits from `reme.app.Application`. The name `finance-mcp` selects the `finance_mcp.plugins` entry point group. The [default configuration](../../finance_mcp/builtin/config/default.yaml) enables all three financial plugins. To check just the news plugin without starting collection, run `finance-mcp config check 'plugins=["finance-news"]'`.
+[FinanceMcpApp](../../finance_mcp/core/application.py) inherits from `reme.app.Application`. The name `finance-mcp` selects the `finance_mcp.plugins` entry point group. The [default configuration](../../finance_mcp/builtin/config/default.yaml) enables all three financial plugins. To check just the news plugin without starting collection, run `finance-mcp config check 'plugins=["finance-news"]'`.
 
 After `finance-mcp start`, the remote CLI, HTTP and MCP share the server workspace. The SDK and `run …` run in process. All four interfaces use the same jobs and steps for input validation and data access.
 

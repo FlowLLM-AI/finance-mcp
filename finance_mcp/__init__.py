@@ -8,8 +8,8 @@ from .builtin import load_skill
 __all__ = ["FinanceMcpApp", "Market", "Snapshot", "__version__", "load_skill"]
 
 if TYPE_CHECKING:
-    from .app import FinanceMcpApp
     from .components.tushare.store import Market, Snapshot
+    from .core.application import FinanceMcpApp
 else:
 
     def __getattr__(name: str):
@@ -18,7 +18,7 @@ else:
 
             return getattr(store, name)
         if name == "FinanceMcpApp":
-            from .app import FinanceMcpApp
+            from .core.application import FinanceMcpApp
 
             return FinanceMcpApp
         raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

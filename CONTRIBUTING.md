@@ -58,7 +58,7 @@ python -m pip check
 
 | File or directory | What to change |
 | --- | --- |
-| [Application](finance_mcp/app.py) and [plugin manifests](finance_mcp/plugins/) | Backend modules, job descriptions, visibility and schedules |
+| [Application](finance_mcp/core/application.py) and [plugin manifests](finance_mcp/plugins/) | Backend modules, job descriptions, visibility and schedules |
 | [Market](finance_mcp/components/market/) and [news](finance_mcp/components/news/) components | Fetch and normalize data in memory. Keep publication, merges and reads in each domain’s `store.py`. |
 | [Source Steps](finance_mcp/steps/) | Validate requests and configured targets, select windows and coordinate downloads and reads. |
 | [File](finance_mcp/utils/files.py) and [HTTP](finance_mcp/utils/http.py) helpers | Locks, atomic replacement, provider errors and retries |
