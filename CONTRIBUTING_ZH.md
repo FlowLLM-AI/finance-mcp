@@ -51,6 +51,8 @@
 
 应用和插件从 `reme.app` 导入框架接口。开发环境与发布检查都按 [pyproject.toml](pyproject.toml) 安装 `reme-ai`。应用开发示例见 [FlowLLM 框架手册](https://flowllm-ai.github.io/flowllm/zh/)。
 
+如果软件源中还没有兼容的 `reme-ai`，请先安装本地构建的 ReMe 0.5 wheel。常规 CI 会从[固定的 ReMe 提交](.github/actions/reme/action.yml)构建候选 wheel，供 pip 解析依赖。发布检查仅使用软件源中的版本。
+
 ```sh
 python -m pip install -e '.[dev]'
 python -m pip check
