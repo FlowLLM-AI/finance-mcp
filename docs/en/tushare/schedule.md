@@ -12,11 +12,13 @@ The stock and ETF live rows show 241 bar times and the 15:05 final check. The [l
 
 ## Adjust a schedule
 
-Schedules use provider quota when `TUSHARE_TOKEN` is set and skip otherwise. Check calendars and listings first. Merge this override into your workspace configuration and restart to disable only live stock collection.
+Schedules use provider quota when `TUSHARE_TOKEN` is set and skip otherwise. Check calendars and listings first. To disable only live stock collection, save this file as `schedule.yaml`. Verify it offline with `finance-mcp config check config=schedule.yaml`. Stop the current service and use `finance-mcp start config=schedule.yaml` to apply it. The other 18 schedules remain enabled.
 
 ```yaml
+extends:
+  - default
 schedules:
-  tushare_live_cron:
+  finance-tushare.tushare_live_cron:
     enabled: false
 ```
 

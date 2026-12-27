@@ -32,6 +32,7 @@ finance-mcp start service.host=127.0.0.1 service.port=8080
 
 ```sh
 finance-mcp health_check
+finance-mcp version
 finance-mcp news_catalog
 finance-mcp news_read source=cls limit=5
 ```
@@ -45,7 +46,7 @@ finance-mcp news_read source=cls limit=5
 
 > 下载最新财联社快讯，摘要最近 5 条，附上发布时间和原文链接，保留我的阅读进度。
 
-检查调用记录。先调用 `news_download`，再调用 `news_read source=cls limit=5`，省略 `consumer`。只能读取时，直接查询已保存的数据。
+检查调用记录，先调用 `news_download`，再用 `news_read source=cls limit=5` 读取归档并保留进度。默认配置下跳过下载，直接请求最近**已保存**的文章。
 
 ## 查看当前服务
 

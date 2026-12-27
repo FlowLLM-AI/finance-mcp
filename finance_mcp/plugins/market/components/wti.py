@@ -1,7 +1,7 @@
 from reme.app import register
 
-from ...providers import commodities
-from ..base import BaseMarket
+from ..providers import commodities
+from .base import BaseMarket
 
 
 @register("wti")

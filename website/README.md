@@ -10,6 +10,8 @@ The navigation links to `docs/{en,zh}/` and its `tushare/` subdirectory. The con
 2. Register each new page once in [navigation.mjs](navigation.mjs). The build checks for duplicates, missing pages and broken links.
 3. For diagrams, edit [art.mjs](art.mjs) or [figures/](figures/), run `npm run figures --prefix website` from the repository root and commit the generated SVGs. Keep time zones and units in the surrounding text.
 
+The bundled [English](../finance_mcp/builtin/skills/finance-mcp/SKILL.md) and [Chinese](../finance_mcp/builtin/skills/finance-mcp_zh/SKILL.md) Skills are the installation sources. Keep `skills/` as a symlink. Check Job arguments and deployment examples from the repository root with `python .github/scripts/check_examples.py` in the [development environment](../CONTRIBUTING.md).
+
 ## Check and publish
 
 Use Node.js 22 and run the following commands at the repository root.

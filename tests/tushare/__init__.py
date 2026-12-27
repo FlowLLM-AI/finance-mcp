@@ -1,0 +1,1 @@
+"""Offline Tushare plugin tests."""

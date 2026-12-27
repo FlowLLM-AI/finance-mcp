@@ -1,1 +1,1 @@
-"""Registered market backends and their shared base."""
+"""Configured market components and their shared provider contract."""

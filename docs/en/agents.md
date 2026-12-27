@@ -32,6 +32,7 @@ Try a read-only query in terminal B. Look for saved articles in `items`. An empt
 
 ```sh
 finance-mcp health_check
+finance-mcp version
 finance-mcp news_catalog
 finance-mcp news_read source=cls limit=5
 ```
@@ -45,7 +46,7 @@ If the service allows downloads, try this request.
 
 > Download the latest CLS news. Summarize five articles with timestamps and source links. Preserve my reading position.
 
-Check the call log for `news_download` followed by `news_read source=cls limit=5` without `consumer`. With read-only access, query saved data directly.
+Look for `news_download` followed by `news_read source=cls limit=5`. The read uses the archive and leaves progress unchanged. On the default service, skip the download and request the latest **saved** articles.
 
 ## Inspect the installed service
 

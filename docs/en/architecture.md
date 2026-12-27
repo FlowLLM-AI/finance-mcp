@@ -22,7 +22,7 @@ Applications can call the [news](../../finance_mcp/plugins/news/providers/) and 
 
 ## How jobs select components
 
-Each domain defines its provider contract in `components/base.py`. Configuration maps named instances to implementations. The Fed and ECB instances below share [RssNews](../../finance_mcp/plugins/news/components/backends/rolling.py) and keep independent collection progress. If two plugins define a component named `fed`, the component reference becomes `finance-news.fed`. The data source and its archive still use `fed`. Bind each source only once per Step.
+Each domain defines its provider contract in `components/base.py`. Configuration maps named instances to implementations. The Fed and ECB instances below share [RssNews](../../finance_mcp/plugins/news/components/rolling.py) and keep independent collection progress. If two plugins define a component named `fed`, the component reference becomes `finance-news.fed`. The data source and its archive still use `fed`. Bind each source only once per Step.
 
 ```yaml
 components:
@@ -40,7 +40,7 @@ A managed Tushare account keeps its quota and request logs in `<workspace>/<reso
 | Location | Responsibility |
 | --- | --- |
 | News and market `providers/` | Fetch and parse upstream data independently of the application |
-| News and market `components/backends/` | Implement the base classes using application configuration and shared resources |
+| News and market `components/` | Implement the base classes using application configuration and shared resources |
 | Each domain’s `data/store.py` | Publish, read and recover local data |
 | Tushare [collection](../../finance_mcp/plugins/tushare/collection/) and [pagination](../../finance_mcp/plugins/tushare/pagination/) | Plan partitions, resume downloads, check page boundaries and publish revisions |
 | Tushare [query](../../finance_mcp/plugins/tushare/query/), [quality](../../finance_mcp/plugins/tushare/quality/) and [audit](../../finance_mcp/plugins/tushare/audit/) | Read published views, share validation rules and generate read-only audit reports |

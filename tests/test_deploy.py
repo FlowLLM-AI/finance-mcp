@@ -13,7 +13,10 @@ SCRIPTS = Path(__file__).resolve().parents[1] / "scripts/deploy"
 
 
 def test_check_sends_only_templates_and_helpers(tmp_path):
-    scripts = shutil.copytree(SCRIPTS, tmp_path / "scripts/deploy")
+    scripts = tmp_path / "scripts/deploy"
+    scripts.mkdir(parents=True)
+    for name in ("manage.sh", "config.example.yaml", ".env.example", "remote.py", "verify.py"):
+        shutil.copyfile(SCRIPTS / name, scripts / name)
     (scripts / ".env").write_text("LOCAL_ONLY=private\n")
     (tmp_path / ".env").write_text(
         "DEPLOY_USER=operator\nDEPLOY_HOST=example.org\nDEPLOY_PORT=2222\n"
@@ -52,17 +55,24 @@ def remote(monkeypatch, tmp_path):
 
 
 def test_private_settings_are_preserved_and_permissions_checked(remote, tmp_path, monkeypatch):
-    monkeypatch.setenv("FINANCE_MCP_TOKEN", "inherited")
-    monkeypatch.setenv("FINANCE_MCP_URL", "https://example.org")
-    monkeypatch.setenv("TUSHARE_TOKEN", "inherited")
-    monkeypatch.setenv("GOLD_API_KEY", "inherited")
+    local_keys = {
+        "FINANCE_MCP_TOKEN",
+        "FINANCE_MCP_URL",
+        "FINANCE_METALS_ENABLED",
+        "TUSHARE_TOKEN",
+        "TUSHARE_RPM",
+        "TUSHARE_BASE_URL",
+        "GOLD_API_KEY",
+    }
+    for key in local_keys:
+        monkeypatch.setenv(key, "inherited")
     config = tmp_path / "config.yaml"
     config.write_text("workspace: {root: custom}\n")
     remote.initialize(tmp_path)
     settings = tmp_path / ".env"
     settings.chmod(0o600)
     inherited = remote.environment()
-    assert not {"FINANCE_MCP_TOKEN", "FINANCE_MCP_URL", "TUSHARE_TOKEN", "GOLD_API_KEY"} & inherited.keys()
+    assert local_keys.isdisjoint(inherited)
     private = remote.private_settings()
     token = private["FINANCE_MCP_TOKEN"]
     assert token

@@ -16,7 +16,9 @@ Start with daily bars for one completed A-share session, then choose a view for 
 
 ## Download and verify one session
 
-Follow the [quickstart](../quickstart.md) and set `TUSHARE_TOKEN` before starting the service in terminal A. Optionally point `TUSHARE_BASE_URL` at a separate [proxy](../../../scripts/tushare_proxy.py). All 13 Tushare schedules are enabled by default and skip collection without a provider token. Reading local partitions needs no provider token.
+Follow the [quickstart](../quickstart.md) and set `TUSHARE_TOKEN` before starting the service in terminal A. All 13 Tushare schedules are enabled by default and skip collection without a provider token. Reading local partitions needs no provider token.
+
+Direct requests use the [default endpoint](../configuration.md). For a separate [relay](../../../scripts/tushare_proxy.py), install `httpx python-dotenv starlette uvicorn` in its own environment. The relay’s private `.env` beside the script names the upstream endpoint. The collector’s `TUSHARE_BASE_URL` points to the relay’s `/tushare` route. Both use the same `TUSHARE_TOKEN`. Anyone who knows that token can submit upstream requests through the relay. Restrict access and use HTTPS across networks.
 
 Save [operations.yaml](../../examples/operations.yaml) and keep only the Tushare operations below. Set `FINANCE_MCP_TOKEN` in both terminals, then start the service with `finance-mcp start config=operations.yaml`. Run these commands in terminal B. Replace all three dates with the same completed session.
 

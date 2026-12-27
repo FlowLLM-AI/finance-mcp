@@ -12,11 +12,13 @@
 
 ## 如何调整
 
-配置 `TUSHARE_TOKEN` 后按计划采集并使用账号额度。缺少令牌时自动跳过。首次使用请先确认交易日历与名单已就绪。把下面的配置合并到工作区配置并重启，可单独关闭股票盘中任务。
+配置 `TUSHARE_TOKEN` 后按计划采集并使用账号额度。缺少令牌时自动跳过。首次使用请先确认交易日历与名单已就绪。只关闭股票盘中采集时，将下方内容保存为 `schedule.yaml`。先运行 `finance-mcp config check config=schedule.yaml` 离线核对，再停止当前服务并执行 `finance-mcp start config=schedule.yaml`。其余 18 个定时任务仍会运行。
 
 ```yaml
+extends:
+  - default
 schedules:
-  tushare_live_cron:
+  finance-tushare.tushare_live_cron:
     enabled: false
 ```
 

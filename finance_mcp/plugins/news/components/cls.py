@@ -2,8 +2,8 @@
 
 from reme.app import register
 
-from ...providers import cls
-from ..base import BaseNews
+from ..providers import cls
+from .base import BaseNews
 
 
 @register("cls")

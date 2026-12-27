@@ -36,7 +36,7 @@
 
 在[行情目录](finance_mcp/plugins/market/resources/catalog.json)或[新闻与日历目录](finance_mcp/plugins/news/resources/catalog.json)中添加记录。采集代码和官网共用这两份定义。Tushare 继续维护独立的[接口定义](finance_mcp/plugins/tushare/resources/catalog.yaml)和[说明表](docs/data/tushare.csv)。在接口定义中修改请求信息后，运行 `npm run catalog --prefix website` 更新说明表中的六个派生列。
 
-在[新闻插件](finance_mcp/plugins/news/plugin.yaml)或[行情插件](finance_mcp/plugins/market/plugin.yaml)的 `defaults.components` 中以目录名称绑定实例，并加入对应 Step 的 `refs`。优先复用已有后端，例如 `fed: {backend: rss}`。新协议在 `providers/` 中实现独立取数函数，在 `backends/` 中继承 `BaseNews` 或 `BaseMarket`，用 `@register` 声明后端，把定义它的模块加入清单的 `backends`。
+在[新闻插件](finance_mcp/plugins/news/plugin.yaml)或[行情插件](finance_mcp/plugins/market/plugin.yaml)的 `defaults.components` 中以目录名称绑定实例，并加入对应 Step 的 `refs`。优先复用已有后端，例如 `fed: {backend: rss}`。新协议在 `providers/` 中实现独立取数函数，在 `components/base.py` 同级模块中继承 `BaseNews` 或 `BaseMarket`，用 `@register` 声明后端，把定义它的模块（例如 `components.cls`）加入清单的 `backends`。
 
 | 项目 | 提交内容 |
 | --- | --- |
@@ -92,10 +92,13 @@ finance-mcp daemon stop
 回到仓库根目录运行以下检查。
 
 ```sh
-python -m pytest -q
+python -m pytest tests -q --cov
+python .github/scripts/check_examples.py
 python -m pyright
 pre-commit run --all-files
 ```
+
+单独验证 Tushare 采集、审计与发布时运行 `python -m pytest tests/tushare -q`。[示例检查脚本](.github/scripts/check_examples.py)离线校验文档中的请求和部署配置。[代理测试](tests/test_proxy.py)只向内存中的模拟服务转发。
 
 验证业务行为时使用合成数据。修改阅读进度逻辑后，先通过 HTTP 读一条快讯，重启 Worker，再通过 MCP 确认同一读者能读到下一条。请核对[代码检查](.github/workflows/ci-python-quality.yml)自动修改的内容。
 
@@ -103,7 +106,7 @@ pre-commit run --all-files
 
 根目录的 README 和贡献指南使用 `_ZH.md` 后缀标记中文版本。`docs/en/` 和 `docs/zh/` 下的指南路径一致，两版互相链接、示例保持同步。[站点构建脚本](website/build.mjs)直接读取这些文件，[官网首页](website/landing.mjs)还会从快速开始和四种接入方式两页提取示例。
 
-新增页面时，新增页面只在[导航定义](website/navigation.mjs)登记一次。修改图表时更新[生成脚本](website/figures/)，在仓库根目录运行 `npm run figures --prefix website`。图中所有文字使用英文。按[网站指南](website/README.md)构建、测试和预览，检查明暗主题、手机宽度和减少动态效果的设置。
+新增页面时，只需在[导航定义](website/navigation.mjs)登记一次。修改图表时更新[生成脚本](website/figures/)，在仓库根目录运行 `npm run figures --prefix website`。图中所有文字使用英文。按[网站指南](website/README.md)构建、测试和预览，检查明暗主题、手机宽度和减少动态效果的设置。
 
 [文档检查](.github/workflows/ci-docs.yml)验证 PR，[部署流程](.github/workflows/deploy-docs.yml)从 `main` 发布网站。
 
@@ -119,6 +122,6 @@ python .github/scripts/check_distributions.py
 
 发布前，在最后一条命令中用 `--tag` 指定计划使用的发布标签。推送到 `main` 会运行检查并部署文档改动。发布 GitHub Release 才会启动发包流程。
 
-[安装检查](.github/scripts/check_installation.py)核对随包安装的配置、数据目录和两份内置 Skill。[发布流程](.github/workflows/release-python.yml)核对标签，把已测试的文件附到 GitHub Release，正式版还会上传到 PyPI。
+[安装检查](.github/scripts/check_installation.py)核对随包安装的注册模块、配置、数据目录和两份内置 Skill，并逐个验证插件能否独立加载。[发布流程](.github/workflows/release-python.yml)核对标签，把已测试的文件附到 GitHub Release，正式版还会上传到 PyPI。
 
 在 [PR](.github/PULL_REQUEST_TEMPLATE.md) 中说明用户能看到的变化、验证结果和未测试的部分。另见[开发约定](AGENTS.md)和[文档首页](docs/zh/index.md)。

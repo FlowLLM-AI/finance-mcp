@@ -1,4 +1,5 @@
-# Optional examples for an operator. Keep only jobs you intend to expose.
+# The default schedules remain active on service startup.
+# Keep only jobs every authorized client may call. Use local run for a one-off operation.
 # Set FINANCE_MCP_TOKEN before using this file on a running service.
 extends:
   - default

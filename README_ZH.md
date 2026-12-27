@@ -96,7 +96,7 @@ finance-mcp news_read source=cls limit=5
 
 使用 MCP 时，连接 `http://127.0.0.1:8080/mcp`，调用 `news_read`，参数为 `{"source":"cls","limit":5}`。
 
-CLI、HTTP 和 MCP 读取服务端保存的数据。Python SDK 直接读取指定的本地工作区。
+CLI 默认通过 HTTP 读取服务端文件，MCP 使用同一个服务端工作区。Python SDK 和 `finance-mcp run` 使用本地文件。跨机器补采前请先确认目标工作区。
 
 [对照四种调用示例](https://flowllm-ai.github.io/finance-mcp/zh/#examples) · [接口参考](https://flowllm-ai.github.io/finance-mcp/docs/zh/api/)
 

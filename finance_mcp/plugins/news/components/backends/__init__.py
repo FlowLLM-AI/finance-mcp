@@ -1,1 +1,0 @@
-"""Configurable news providers."""

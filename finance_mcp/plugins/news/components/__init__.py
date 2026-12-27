@@ -1,1 +1,1 @@
-"""Registered news backends and their shared base."""
+"""Configured news components and their shared provider contract."""

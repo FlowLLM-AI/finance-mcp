@@ -1,7 +1,7 @@
 backends:
-  - components.backends.binance
-  - components.backends.metals
-  - components.backends.wti
+  - components.binance
+  - components.metals
+  - components.wti
   - steps.download
   - steps.realtime
   - steps.query

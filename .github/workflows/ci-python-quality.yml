@@ -43,3 +43,4 @@ jobs:
         run: python -m pip install '.[dev]'
       - run: pre-commit run --all-files --show-diff-on-failure
       - run: python -m pyright
+      - run: python -I .github/scripts/check_examples.py

@@ -78,7 +78,17 @@ MCP 客户端选择 Streamable HTTP，连接 `http://127.0.0.1:8080/mcp`，把�
 
 ## 配置上游密钥
 
-在启动目录的私有 `.env` 或启动服务的环境变量中设置 `GOLD_API_KEY` 和 `TUSHARE_TOKEN`。重启默认沿用初始参数和环境。需要重新读取环境变量或更新后的 `.env` 时，请先停止再启动服务。用 `finance-mcp market_catalog` 检查 `metals_daily.enabled`。
+在实际采集数据的进程中配置上游凭据。服务读取启动目录下的私有 `.env` 和启动终端的环境变量。本地 `run` 使用自己的环境，SDK 直接读取当前进程的环境变量。
+
+| 变量 | 未设置时的行为 |
+| --- | --- |
+| `GOLD_API_KEY` | 不采集金银日线。用 `finance-mcp market_catalog` 查看 `metals_daily.enabled` |
+| `FINANCE_METALS_ENABLED` | 默认采集现货快照。设置为 `0` 可同时关闭现货和金银日线 |
+| `TUSHARE_TOKEN` | 定时任务跳过 Tushare 采集，已有本地文件仍可读取 |
+| `TUSHARE_RPM` | 同一令牌和资源目录共享每分钟 300 次的额度。请按[账号配额](tushare/limits.md)调整 |
+| `TUSHARE_BASE_URL` | 默认请求 `https://api.tushare.pro`。改用其他地址时，上游令牌也会发送到该地址，请仅使用可信地址 |
+
+重启工作进程会沿用守护进程的环境。修改环境文件或终端变量后，先执行 `finance-mcp daemon stop` 再启动服务。使用 SSH 管理的部署请执行 [`manage.sh restart`](maintenance.md)。
 
 ## 定时下载
 

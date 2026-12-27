@@ -66,6 +66,6 @@ components:
 | [离线](../../finance_mcp/plugins/tushare/collection/history.py) 和 [实时](../../finance_mcp/plugins/tushare/collection/realtime.py) | 选择范围、重试和发布，按[分钟网格](../../finance_mcp/plugins/tushare/quality/minutes.py)检查历史完整性 |
 | [独立代理](../../scripts/tushare_proxy.py) | 在单独进程中转发请求，服务通过环境变量选择地址 |
 
-添加接口时同步核对 [CSV](../data/tushare.csv)、配置与[测试](../../tests/test_tushare.py)。[数据指南](tushare/overview.md)列出仓库与网站共用的文档。
+添加接口时同步核对 [CSV](../data/tushare.csv)、配置与[测试](../../tests/tushare/)。[数据指南](tushare/overview.md)列出仓库与网站共用的文档。
 
 [任务与调度](tools.md) · [应用架构](architecture.md) · [文档首页](index.md)

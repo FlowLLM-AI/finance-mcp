@@ -45,6 +45,7 @@ dev = [
     "pre-commit==4.7.0",
     "pre-commit-hooks==6.0.0",
     "pyright==1.1.414",
+    "python-dotenv>=1,<2",
     "pytest==9.2.0",
     "pytest-asyncio==1.5.0",
     "pytest-cov==7.1.0",
@@ -105,7 +106,7 @@ show_missing = true
 skip_covered = true
 
 [tool.pyright]
-include = ["finance_mcp", "tests", "scripts/deploy", ".github/scripts"]
+include = ["finance_mcp", "tests", "scripts", ".github/scripts"]
 pythonVersion = "3.11"
 typeCheckingMode = "standard"
 

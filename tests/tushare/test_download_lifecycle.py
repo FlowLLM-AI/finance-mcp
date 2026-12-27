@@ -8,21 +8,14 @@ from unittest.mock import AsyncMock
 import pandas as pd
 import pytest
 
-from finance_mcp import FinanceMcpApp, Market
+from finance_mcp import Market
 from finance_mcp.core.dates import SHANGHAI
 from finance_mcp.core.files import atomic
 from finance_mcp.plugins.tushare.collection import batches
 from finance_mcp.plugins.tushare.data.store import partition
 from finance_mcp.plugins.tushare.quality.minutes import grid
 
-from .scheduling import tick
-
-
-@pytest.fixture
-async def app(tmp_path, monkeypatch):
-    monkeypatch.setenv("TUSHARE_TOKEN", "synthetic")
-    async with FinanceMcpApp(workspace={"root": str(tmp_path)}) as service:
-        yield service
+from ..scheduling import tick
 
 
 @pytest.mark.parametrize(

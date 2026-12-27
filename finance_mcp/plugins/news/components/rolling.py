@@ -4,8 +4,8 @@ from types import ModuleType
 
 from reme.app import register
 
-from ...providers import calendar, hkma, rolling, rss
-from ..base import BaseNews
+from ..providers import calendar, hkma, rolling, rss
+from .base import BaseNews
 
 
 class RollingNews(BaseNews):

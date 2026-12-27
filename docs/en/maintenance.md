@@ -65,7 +65,7 @@ Maintain two private files on the server. Use mode `600`. Installation creates m
 | File | Initial checks |
 | --- | --- |
 | `config.yaml` | See the [configuration template](../../scripts/deploy/config.example.yaml). The service resolves `workspace.resource_dir` relative to `workspace.root`. For NAS storage, mount it first and verify the backing filesystem, permissions and free space to avoid writing to local disk after a mount failure. |
-| `.env` | See the [credentials template](../../scripts/deploy/.env.example). The installer generates `FINANCE_MCP_TOKEN` when it creates this file. Before downloading, set `TUSHARE_TOKEN`, a trusted `TUSHARE_BASE_URL` and a `TUSHARE_RPM` within your quota on the server. Prefer HTTPS. |
+| `.env` | See the [credentials template](../../scripts/deploy/.env.example). The installer generates `FINANCE_MCP_TOKEN` when it creates this file. For Tushare collection set `TUSHARE_TOKEN` on the server. Adjust `TUSHARE_RPM` to your quota. Leave `TUSHARE_BASE_URL` unset for the default provider or use a trusted HTTPS endpoint. See [provider settings](configuration.md). |
 
 The deployment scripts require a nonempty token in the remote `.env`, even on loopback. For example, if `service.token_env` in `config.yaml` selects `DESK_TOKEN`, set `DESK_TOKEN` in the remote `.env`. A value inherited over SSH cannot satisfy this check. The client still reads `FINANCE_MCP_TOKEN`.
 

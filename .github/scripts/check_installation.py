@@ -13,7 +13,15 @@ SOURCE = Path(__file__).resolve().parents[2] / "finance_mcp"
 
 def main() -> None:
     installed = files("finance_mcp")
-    manifests = list(SOURCE.glob("plugins/*/plugin.yaml"))
+    manifests = {
+        path: yaml.safe_load(path.read_text(encoding="utf-8"))
+        for path in SOURCE.glob("plugins/*/plugin.yaml")
+    }
+    modules = [
+        path.parent.joinpath(*name.split(".")).with_suffix(".py")
+        for path, manifest in manifests.items()
+        for name in manifest["backends"]
+    ]
     skills = SOURCE / "builtin/skills"
     for language, directory in (("en", "finance-mcp"), ("zh", "finance-mcp_zh")):
         bundled = installed.joinpath("builtin", "skills", directory)
@@ -25,11 +33,12 @@ def main() -> None:
     for path in (
         SOURCE / "__init__.py",
         SOURCE / "py.typed",
-        SOURCE / "components/tushare/catalog.yaml",
-        SOURCE / "components/market/catalog.json",
-        SOURCE / "components/news/catalog.json",
+        SOURCE / "plugins/tushare/resources/catalog.yaml",
+        SOURCE / "plugins/market/resources/catalog.json",
+        SOURCE / "plugins/news/resources/catalog.json",
         SOURCE / "builtin/config/default.yaml",
         *manifests,
+        *modules,
         *skills.glob("*/SKILL.md"),
     ):
         relative = path.relative_to(SOURCE)
@@ -49,11 +58,29 @@ def main() -> None:
         raise ValueError("Unexpected service credential name")
     if {path.parent.name for path in manifests} != expected.keys():
         raise ValueError("Unexpected set of bundled plugins")
+    builtin = FinanceMcpApp.plan({"plugins": []}, managed=True).config
     expected_schedules = set()
-    for path in manifests:
-        defaults = yaml.safe_load(path.read_text(encoding="utf-8"))["defaults"]
+    for path, manifest in manifests.items():
+        domain = path.parent.name
+        entry = f"finance-{domain}"
+        isolated = FinanceMcpApp.plan({"plugins": [entry]}, managed=True)
+        if set(isolated.plugins.loaded) != {entry}:
+            raise ValueError(f"Expected only {entry} to load")
+        registered = {
+            backend.__module__
+            for kind in (domain, "step")
+            for backend in isolated.registry.backends(kind).values()
+            if backend.__module__.startswith("finance_mcp.")
+        }
+        if registered != {f"{plugins[entry]}.{name}" for name in manifest["backends"]}:
+            raise ValueError(f"Registered modules differ from {path}")
+        defaults = manifest["defaults"]
         jobs, schedules = defaults["jobs"], defaults["schedules"]
-        if (len(jobs), len(schedules)) != expected[path.parent.name]:
+        if set(isolated.config.jobs) != builtin.jobs.keys() | jobs.keys():
+            raise ValueError(f"Single-plugin jobs differ from {path}")
+        if isolated.config.schedules.keys() != schedules.keys():
+            raise ValueError(f"Single-plugin schedules differ from {path}")
+        if (len(jobs), len(schedules)) != expected[domain]:
             raise ValueError(f"Unexpected jobs or schedules in {path}")
         expected_schedules.update(schedules)
         for name, job in jobs.items():

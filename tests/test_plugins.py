@@ -2,14 +2,15 @@
 
 import asyncio
 from itertools import combinations
+from pathlib import Path
 from unittest.mock import AsyncMock
 
 import pytest
 
 from finance_mcp import FinanceMcpApp
 from finance_mcp.core import http
-from finance_mcp.plugins.news.components.backends.cls import ClsNews
-from finance_mcp.plugins.news.components.backends.rolling import RollingNews
+from finance_mcp.plugins.news.components.cls import ClsNews
+from finance_mcp.plugins.news.components.rolling import RollingNews
 from finance_mcp.plugins.news.resources.catalog import SOURCES
 
 PUBLIC = {
@@ -60,6 +61,40 @@ def test_default_selection_and_explicit_exposure():
     assert {name for name, job in override.jobs.items() if job.expose} == BUILTIN.union(
         *PUBLIC.values(), {"news_download"}
     )
+
+
+@pytest.mark.parametrize("example", ["docs/examples/operations.yaml", "scripts/deploy/config.example.yaml"])
+def test_service_examples_expose_only_intended_jobs(example, tmp_path, monkeypatch):
+    path = Path(__file__).resolve().parents[1] / example
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("FINANCE_MCP_TOKEN", "test-only")
+    default = FinanceMcpApp.plan({}, managed=True).config
+    plan = FinanceMcpApp.plan({"config": str(path)}, managed=True)
+    cfg = plan.config
+    assert cfg.plugins == default.plugins
+    assert cfg.schedules == default.schedules
+    assert cfg.service.token_env == "FINANCE_MCP_TOKEN"
+    assert (cfg.service.host, cfg.service.port) == ("127.0.0.1", 8080)
+    assert cfg.workspace.root is not None
+    exposed = BUILTIN.union(*PUBLIC.values())
+    if path.name == "operations.yaml":
+        exposed.update(
+            {
+                "news_download",
+                "market_download",
+                "market_realtime",
+                "tushare_download",
+                "tushare_read",
+                "tushare_coverage",
+                "tushare_realtime",
+            }
+        )
+    else:
+        assert Path(cfg.workspace.root) == tmp_path / "workspace"
+        assert cfg.workspace.resource_dir == "resource"
+    assert {name for name, job in cfg.jobs.items() if job.enabled and job.expose} == exposed
+    assert set(plan.mcp_tools) == exposed
+    assert not Path(cfg.workspace.root).exists()
 
 
 @pytest.mark.parametrize("language", ["en", "zh"])

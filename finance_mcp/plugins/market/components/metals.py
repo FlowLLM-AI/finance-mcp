@@ -3,9 +3,9 @@ import os
 
 from reme.app import register
 
-from ...data.store import admit_gold
-from ...providers import commodities
-from ..base import BaseMarket
+from ..data.store import admit_gold
+from ..providers import commodities
+from .base import BaseMarket
 
 
 @register("metals")

@@ -36,7 +36,7 @@ Document the source, access and redistribution rights, coverage, field definitio
 
 Add an entry to the [market catalog](finance_mcp/plugins/market/resources/catalog.json) or the [news and calendar catalog](finance_mcp/plugins/news/resources/catalog.json). The package and website share these files. Tushare uses its own [catalog](finance_mcp/plugins/tushare/resources/catalog.yaml) and [documentation table](docs/data/tushare.csv). Edit request metadata in the catalog and run `npm run catalog --prefix website` to refresh the six derived columns in the table.
 
-Bind the catalog name under `defaults.components` in the [news](finance_mcp/plugins/news/plugin.yaml) or [market](finance_mcp/plugins/market/plugin.yaml) manifest and add it to the Step’s `refs`. Reuse an existing backend where possible, such as `fed: {backend: rss}`. For a new protocol, implement standalone access in `providers/`, subclass `BaseNews` or `BaseMarket` in `backends/`, apply `@register` and list its defining module in the manifest’s `backends`.
+Bind the catalog name under `defaults.components` in the [news](finance_mcp/plugins/news/plugin.yaml) or [market](finance_mcp/plugins/market/plugin.yaml) manifest and add it to the Step’s `refs`. Reuse an existing backend where possible, such as `fed: {backend: rss}`. For a new protocol, implement standalone access in `providers/`, subclass `BaseNews` or `BaseMarket` next to `components/base.py`, apply `@register` and list the defining module (for example, `components.cls`) in the manifest’s `backends`.
 
 | Item | Include in the change |
 | --- | --- |
@@ -92,10 +92,13 @@ finance-mcp daemon stop
 Return to the repository root to run these checks.
 
 ```sh
-python -m pytest -q
+python -m pytest tests -q --cov
+python .github/scripts/check_examples.py
 python -m pyright
 pre-commit run --all-files
 ```
+
+Run `python -m pytest tests/tushare -q` for the Tushare collection, audit and publication tests. The [example checker](.github/scripts/check_examples.py) validates documented requests and deployment snippets offline. [Proxy tests](tests/test_proxy.py) forward only to an in-memory provider.
 
 Use synthetic records for behavior tests. For cursor changes, read one article over HTTP, restart the worker and verify that the same reader gets the next article over MCP. Review any edits from the [quality checks](.github/workflows/ci-python-quality.yml).
 
@@ -119,6 +122,6 @@ python .github/scripts/check_distributions.py
 
 Before publishing, pass the planned release tag to the last command with `--tag`. Pushing to `main` runs CI and deploys documentation changes. Publishing a GitHub Release starts the package release.
 
-The [installation check](.github/scripts/check_installation.py) compares packaged files with the configuration, catalogs and both Skill editions. The [release workflow](.github/workflows/release-python.yml) checks the tag, attaches the tested files to GitHub Releases and publishes stable releases to PyPI.
+The [installation check](.github/scripts/check_installation.py) compares bundled modules, configuration, catalogs and both Skill editions to the checkout, then loads each plugin independently. The [release workflow](.github/workflows/release-python.yml) checks the tag, attaches the tested files to GitHub Releases and publishes stable releases to PyPI.
 
 In the [pull request](.github/PULL_REQUEST_TEMPLATE.md), describe user-visible changes and verification, including anything you could not test. See [development conventions](AGENTS.md) and the [documentation index](docs/en/index.md).

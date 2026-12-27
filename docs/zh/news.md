@@ -44,11 +44,11 @@ finance-mcp news_read_changes source=cls consumer=desk limit=2
 finance-mcp news_read_changes source=cls 'cursor=""' limit=20
 ```
 
-普通查询按北京时间的发布日期筛选，起日包含、结束日排除。`days` 包含当天。每个 ID 只取截止 `as_of` 时本地已收到的最后一版，按发布时间倒序，默认 50 条，最多 2,000 条。没有当时的记录会提示 `insufficient_history`。
+普通查询按北京时间的发布日期筛选，起日包含、结束日排除。`days` 按北京时间向前计数，传入 `as_of` 时包含该时间所在的日期，否则包含今天。即使文章在截止时间前已发布，之后才补采到的版本也不可见。每个 ID 只取截止 `as_of` 时本地已收到的最后一版，按发布时间倒序，默认 50 条，最多 2,000 条。没有当时的记录会提示 `insufficient_history`。
 
 ![读者 desk 先读 A 和 B，再读 C](../figure/news-cursor.svg)
 
-订阅按收到顺序返回每次修订。使用 `consumer`（1–128 字符）时，每次读到非空批次后立即推进。同一名称在各来源分别保存进度，重启后仍可续读。需保证下游处理成功才确认时，传空字符串 `cursor` 开始，处理后自行保存 `next_cursor`。两种方式互斥，均不能与日期、日程过滤或历史截止时间混用。
+订阅按收到顺序返回每次修订。使用 `consumer`（1–128 字符）时，每次读到非空批次后立即推进。工作区按来源和读者名分别保存进度，重启后仍可续读。同一来源下使用相同读者名的客户端会共享进度。需要独立阅读时请使用不同的名称。需保证下游处理成功才确认时，传空字符串 `cursor` 开始，处理后自行保存 `next_cursor`。两种方式互斥，均不能与日期、日程过滤或历史截止时间混用。
 
 按北京时间收到日期追加到 `resource/news/<source>/YYYY/YYYYMMDD.jsonl`。`first_seen_at` 表示第一次看到该 ID，`received_at` 表示收到这个版本。`.state/<source>/` 保存抓取进度、读者位置和可从 JSONL 重建的 `index.sqlite3` 索引，`.observations/` 保存每日记录。
 

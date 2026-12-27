@@ -93,7 +93,8 @@ def create_app(url: str, token: str) -> Starlette:
             return Response(status_code=502)
         except (ValueError, RecursionError):
             return Response(status_code=400)
-        if result.is_redirect or "application/json" not in result.headers.get("content-type", ""):
+        media_type = result.headers.get("content-type", "").partition(";")[0].strip().lower()
+        if result.is_redirect or media_type != "application/json":
             return Response(status_code=502)
         return Response(result.content, status_code=result.status_code, media_type="application/json")
 

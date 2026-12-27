@@ -36,6 +36,8 @@ For news and market data, `start=2026-12-15 end=2026-12-16` selects December 15.
 
 Use `days` (1–3660) or `start` inclusive and `end` exclusive in `YYYY-MM-DD` format. For partially failed batches, inspect `metadata.completed` and `metadata.failures`. See [news](news.md) and [market data](klines.md) for time zones, pagination and examples.
 
+`news_read` and `news_read_changes` return 50 records by default, up to 2,000. `market_read` returns 2,000 rows by default, up to 10,000. `offset` starts at zero. Check `versions` across pages if a scheduled update may have changed a file.
+
 ## Historical and real-time Tushare data
 
 Set up both credentials in the [first Tushare query](tushare/overview.md) and check [account limits](tushare/limits.md). These additional calls request several historical datasets, minute bars and live quotes. Run only the jobs you have published and need. Each provider request uses quota.

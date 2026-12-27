@@ -17,8 +17,16 @@ def test_embedded_providers_load_without_application_or_storage(tmp_path):
 import sys
 from finance_mcp.plugins.market.providers import binance, commodities
 from finance_mcp.plugins.news.providers import cls, rolling
-assert 'reme.app' not in sys.modules
-assert not any(name.startswith('finance_mcp.') and '.steps' in name for name in sys.modules)
+
+
+def assert_runtime_unloaded():
+    assert 'reme.app' not in sys.modules
+    for name in sys.modules:
+        if name.startswith('finance_mcp.'):
+            assert not {'steps', 'components'}.intersection(name.split('.')), name
+
+
+assert_runtime_unloaded()
 assert not any(name.startswith('finance_mcp.plugins.') and name.endswith('.store') for name in sys.modules)
 from finance_mcp import Market, Snapshot
 from finance_mcp.plugins.tushare.quality.minutes import grid
@@ -26,8 +34,7 @@ from finance_mcp.plugins.tushare.audit.runner import audit_day
 from finance_mcp.plugins.tushare.query.reader import PartitionView
 from finance_mcp.plugins.market.data.store import Series
 assert len(grid("20240103", "1min")) == 241
-assert 'reme.app' not in sys.modules
-assert not any(name.startswith('finance_mcp.') and '.steps' in name for name in sys.modules)
+assert_runtime_unloaded()
 """
     subprocess.run([sys.executable, "-I", "-c", script], cwd=tmp_path, check=True)
     assert not (tmp_path / ".finance-mcp").exists()

@@ -96,7 +96,7 @@ Keep the service running and run `finance-mcp health_check` in your agent’s te
 
 For MCP, connect to `http://127.0.0.1:8080/mcp` and call `news_read` with `{"source":"cls","limit":5}`.
 
-CLI, HTTP and MCP read the server’s files. The Python SDK reads a local workspace directly.
+The CLI normally reads the server’s files over HTTP. MCP uses the same workspace. The Python SDK and `finance-mcp run` use local files. Check the workspace before filling gaps on a different machine.
 
 [Compare the four clients](https://flowllm-ai.github.io/finance-mcp/#examples) · [API reference](https://flowllm-ai.github.io/finance-mcp/docs/en/api/)
 

@@ -32,8 +32,8 @@ finance-mcp news_read_changes source=cls 'cursor=""' limit=5
 finance-mcp news_read_changes source=cls consumer=desk limit=5
 ```
 
-- `news_read` 按发布时间倒序返回 `items`，每篇保留一版，不推进进度。回测用带时区的 `as_of` 排除后来收到的修订。另查公告确认日历事件是否已发生。
-- `news_read_changes` 按本地接收顺序返回修订。不加日期筛选，进度模式二选一。传空 `cursor` 开始，处理成功后保存 `next_cursor`，或传 `consumer` 让服务端随读取推进进度。
+- `news_read` 按发布时间倒序返回 `items`，每篇保留一版，不推进进度。回测用带时区的 `as_of` 排除后来收到的文章和修订。出现 `insufficient_history` 时说明本地观测历史不足。另查公告确认日历事件是否已发生。
+- `news_read_changes` 按本地接收顺序返回修订。不加日期筛选，进度模式二选一。传空 `cursor` 开始，处理成功后保存 `next_cursor`，或传 `consumer` 让服务端在返回非空批次时推进进度。独立读者使用不同的名称。
 
 ### 市场行情
 

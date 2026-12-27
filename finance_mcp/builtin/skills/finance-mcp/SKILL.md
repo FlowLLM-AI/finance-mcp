@@ -32,8 +32,8 @@ finance-mcp news_read_changes source=cls 'cursor=""' limit=5
 finance-mcp news_read_changes source=cls consumer=desk limit=5
 ```
 
-- `news_read` returns one version per article in `items`, newest publication first. It preserves progress. Use a timezone-aware `as_of` to exclude later corrections. Verify calendar announcements separately.
-- `news_read_changes` follows local receipt order. Omit date filters and choose one mode. Start with an empty `cursor` and save `next_cursor` after processing, or pass a `consumer` to advance that reader on each read.
+- `news_read` returns one version per article in `items`, newest publication first. It preserves progress. Use a timezone-aware `as_of` to exclude later arrivals and corrections. Report `insufficient_history` as a gap in local observations. Verify calendar announcements separately.
+- `news_read_changes` follows local receipt order. Omit date filters and choose one mode. Start with an empty `cursor` and save `next_cursor` after processing, or pass a `consumer` to advance that reader on a nonempty batch. Use a distinct name for each independent reader.
 
 ### Market prices
 

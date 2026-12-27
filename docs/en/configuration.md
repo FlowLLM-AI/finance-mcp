@@ -78,7 +78,17 @@ Set `workspace.root` to the workspace root and `workspace.resource_dir` to a rel
 
 ## Configure provider keys
 
-Keep `GOLD_API_KEY` and `TUSHARE_TOKEN` in the private launch directory’s `.env` or export them in the launching shell. A restart reuses the initial arguments and environment. To load new shell values or an edited `.env`, stop the service and start again. Check `metals_daily.enabled` with `finance-mcp market_catalog`.
+Set provider credentials in the collecting process. The service reads them from its launch directory’s private `.env` or the launching shell. A local `run` uses its own environment. The SDK reads process variables directly.
+
+| Variable | Effect when unset |
+| --- | --- |
+| `GOLD_API_KEY` | Daily metal bars are disabled. Check `metals_daily.enabled` with `finance-mcp market_catalog` |
+| `FINANCE_METALS_ENABLED` | Spot sampling is on. Set `0` to disable both spot and daily metals |
+| `TUSHARE_TOKEN` | Scheduled Tushare requests skip collection. Local files remain readable |
+| `TUSHARE_RPM` | 300 requests per minute for the same token and resource directory. Adjust to your [account quota](tushare/limits.md) |
+| `TUSHARE_BASE_URL` | `https://api.tushare.pro`. Only override with a trusted endpoint, which receives the provider token |
+
+A worker restart reuses the supervisor’s environment. To load edited files or shell values, run `finance-mcp daemon stop` and start the service again. Managed SSH deployments use [`manage.sh restart`](maintenance.md).
 
 ## Schedule downloads
 

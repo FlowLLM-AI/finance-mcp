@@ -36,6 +36,8 @@
 
 使用 `days`（1–3660）或一组 `YYYY-MM-DD` 日期，包含 `start`，排除 `end`。批次部分失败时查看 `metadata.completed` 和 `metadata.failures`。时区、分页及示例见[新闻](news.md)和[行情](klines.md)。
 
+`news_read` 和 `news_read_changes` 默认返回 50 条，最多 2,000 条。`market_read` 默认返回 2,000 行，最多 10,000 行，`offset` 从 0 开始。分页期间如有定时更新，请对比各页的 `versions`，确认文件版本一致。
+
 ## Tushare 历史与实时行情
 
 先按 [Tushare 首次查询](tushare/overview.md)配置上游和服务端令牌，检查账号[权限和限流](tushare/limits.md)。下面的补充示例分别请求多个历史数据集、分钟线和实时行情。仅在开放对应任务后按需执行，调用会消耗额度。

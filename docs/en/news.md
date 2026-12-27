@@ -44,11 +44,11 @@ finance-mcp news_read_changes source=cls consumer=desk limit=2
 finance-mcp news_read_changes source=cls 'cursor=""' limit=20
 ```
 
-Filter by Shanghai publication date, including the start and excluding the end. `days` includes today. For each ID the last version received by `as_of` wins. Results are newest first, default 50, maximum 2,000. A cutoff before local observations returns `insufficient_history`.
+Filter by Shanghai publication date, including the start and excluding the end. `days` ends on the Shanghai calendar date of `as_of` when supplied, or today otherwise. A backfilled story published before the cutoff is still excluded if it arrived later. For each ID the last version received by `as_of` wins. Results are newest first, default 50, maximum 2,000. A cutoff before local observations returns `insufficient_history`.
 
 ![Reader desk gets A and B, then C](../figure/news-cursor.svg)
 
-Subscriptions return every revision in receipt order. A `consumer` (1–128 characters) advances as soon as a nonempty batch is read. Each source saves its own position for that name, which survives a restart. For acknowledgement after processing, start with an empty `cursor` and persist `next_cursor` after success. Choose one mode and omit date, schedule and cutoff filters.
+Subscriptions return every revision in receipt order. A `consumer` (1–128 characters) advances as soon as a nonempty batch is read. The position is stored per source and name in the workspace and survives a restart. Clients using the same name and source share progress. Choose a separate name for each independent reader. For acknowledgement after processing, start with an empty `cursor` and persist `next_cursor` after success. Choose one mode and omit date, schedule and cutoff filters.
 
 Rows append to `resource/news/<source>/YYYY/YYYYMMDD.jsonl` by Shanghai receipt day. `first_seen_at` belongs to the ID, `received_at` to this version. `.state/<source>/` holds fetch state, reader positions and an `index.sqlite3` lookup index rebuildable from JSONL. Daily collection logs live in `.observations/`.
 

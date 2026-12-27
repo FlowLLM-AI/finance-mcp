@@ -1,6 +1,6 @@
 backends:
-  - components.backends.cls
-  - components.backends.rolling
+  - components.cls
+  - components.rolling
   - steps.download
   - steps.query
 

@@ -66,6 +66,6 @@ Only collection needs `TUSHARE_TOKEN`. The default `TUSHARE_RPM` is 300 requests
 | [Offline](../../finance_mcp/plugins/tushare/collection/history.py) and [live](../../finance_mcp/plugins/tushare/collection/realtime.py) | Plan, retry and publish downloads. Validate historical timestamps using [minute grids](../../finance_mcp/plugins/tushare/quality/minutes.py) |
 | [Standalone proxy](../../scripts/tushare_proxy.py) | Forward calls independently when selected through the environment |
 
-When adding an API, update the [CSV](../data/tushare.csv), plugin manifest and [tests](../../tests/test_tushare.py). The [guide](tushare/overview.md) is shared between the repository and website.
+When adding an API, update the [CSV](../data/tushare.csv), plugin manifest and [tests](../../tests/tushare/). The [guide](tushare/overview.md) is shared between the repository and website.
 
 [Jobs and schedules](tools.md) · [Application architecture](architecture.md) · [Documentation](index.md)
