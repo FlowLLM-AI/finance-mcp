@@ -1,10 +1,10 @@
 backends:
-  - finance_mcp.components.market.backends.binance
-  - finance_mcp.components.market.backends.metals
-  - finance_mcp.components.market.backends.wti
-  - finance_mcp.steps.market.download
-  - finance_mcp.steps.market.realtime
-  - finance_mcp.steps.market.query
+  - components.backends.binance
+  - components.backends.metals
+  - components.backends.wti
+  - steps.download
+  - steps.realtime
+  - steps.query
 
 defaults:
   components:

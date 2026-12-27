@@ -6,14 +6,14 @@ import pandas as pd
 import polars as pl
 import pytest
 
-from finance_mcp.components.tushare.audit.checks import US_TABLES, live_minutes
-from finance_mcp.components.tushare.audit.reports import finish_run, save_report
-from finance_mcp.components.tushare.audit.runner import audit_day, run
-from finance_mcp.components.tushare.quality.intraday import daily_units
-from finance_mcp.components.tushare.quality.minutes import grid, slots
-from finance_mcp.components.tushare.store import Market, digest
-from finance_mcp.utils.dates import SHANGHAI
-from finance_mcp.utils.files import atomic, read
+from finance_mcp.core.dates import SHANGHAI
+from finance_mcp.core.files import atomic, read
+from finance_mcp.plugins.tushare.audit.checks import US_TABLES, live_minutes
+from finance_mcp.plugins.tushare.audit.reports import finish_run, save_report
+from finance_mcp.plugins.tushare.audit.runner import audit_day, run
+from finance_mcp.plugins.tushare.data.store import Market, digest
+from finance_mcp.plugins.tushare.quality.intraday import daily_units
+from finance_mcp.plugins.tushare.quality.minutes import grid, slots
 
 DAY = "20170330"
 

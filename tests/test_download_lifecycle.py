@@ -9,11 +9,11 @@ import pandas as pd
 import pytest
 
 from finance_mcp import FinanceMcpApp, Market
-from finance_mcp.components.tushare.collection import batches
-from finance_mcp.components.tushare.quality.minutes import grid
-from finance_mcp.components.tushare.store import partition
-from finance_mcp.utils.dates import SHANGHAI
-from finance_mcp.utils.files import atomic
+from finance_mcp.core.dates import SHANGHAI
+from finance_mcp.core.files import atomic
+from finance_mcp.plugins.tushare.collection import batches
+from finance_mcp.plugins.tushare.data.store import partition
+from finance_mcp.plugins.tushare.quality.minutes import grid
 
 from .scheduling import tick
 
@@ -115,7 +115,7 @@ async def test_cancel_during_commit_keeps_partition_claim(app, client, monkeypat
 
 async def test_snapshot_respects_in_flight_claim_and_deduplicates(app, client, monkeypatch):
     now = datetime(2026, 12, 17, 10, tzinfo=SHANGHAI)
-    monkeypatch.setattr("finance_mcp.steps.shared.collection.clock", lambda ctx: now)
+    monkeypatch.setattr("finance_mcp.core.steps.collection.clock", lambda ctx: now)
     day = now.strftime("%Y%m%d")
     params = {"ts_code": "600000.SH"}
     key = partition("rt_k", day, params)

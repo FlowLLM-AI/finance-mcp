@@ -9,12 +9,13 @@ from unittest.mock import AsyncMock
 import httpx
 import pytest
 
-from finance_mcp.components.market import binance, commodities, store
-from finance_mcp.components.market.coverage import coverage
-from finance_mcp.components.market.store import Series
-from finance_mcp.steps.shared import collection
-from finance_mcp.utils.dates import SHANGHAI
-from finance_mcp.utils.http import ProviderError
+from finance_mcp.core.dates import SHANGHAI
+from finance_mcp.core.http import ProviderError
+from finance_mcp.core.steps import collection
+from finance_mcp.plugins.market.data import store
+from finance_mcp.plugins.market.data.coverage import coverage
+from finance_mcp.plugins.market.data.store import Series
+from finance_mcp.plugins.market.providers import binance, commodities
 
 from .scheduling import tick
 

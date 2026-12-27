@@ -6,7 +6,7 @@ Look up the logical name and accepted parameters, then check the collection grou
 
 Of 55 dedicated datasets, 53 use 21 collection groups. Request `rt_k` and `rt_etf_k` manually. The other 231 entries accept parameterized requests without dedicated schedules. Provider access depends on the account. Expand an entry to inspect parameters and storage.
 
-[Download the 18-column CSV (Chinese)](../../data/tushare.csv) · [Schedule](schedule.md) · [Parameter definitions](../../../finance_mcp/components/tushare/catalog.yaml)
+[Download the 18-column CSV (Chinese)](../../data/tushare.csv) · [Schedule](schedule.md) · [Parameter definitions](../../../finance_mcp/plugins/tushare/resources/catalog.yaml)
 
 ## Find an API
 

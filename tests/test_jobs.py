@@ -16,10 +16,10 @@ import yaml
 from reme.app.config import parse
 
 from finance_mcp import FinanceMcpApp, load_skill
-from finance_mcp.components.market import binance
-from finance_mcp.components.news import cls
-from finance_mcp.steps.shared import collection
-from finance_mcp.utils import http
+from finance_mcp.core import http
+from finance_mcp.core.steps import collection
+from finance_mcp.plugins.market.providers import binance
+from finance_mcp.plugins.news.providers import cls
 
 
 def test_bundled_skill_locales():

@@ -4,9 +4,9 @@
 
 A manual request and a scheduled run may ask for the same partition. Follow how the Tushare component coordinates account limits, write ownership and published revisions.
 
-The [plugin manifest](../../finance_mcp/plugins/tushare/plugin.yaml) registers one [Tushare component](../../finance_mcp/components/tushare/pro.py) per application instance. Manual and scheduled downloads share a rate limit. Reads and coverage checks use the same local market store. The catalog reads bundled metadata only.
+The [plugin manifest](../../finance_mcp/plugins/tushare/plugin.yaml) registers one [Tushare component](../../finance_mcp/plugins/tushare/components/pro.py) per application instance. Manual and scheduled downloads share a rate limit. Reads and coverage checks use the same local market store. The catalog reads bundled metadata only.
 
-To follow `daily` through the code, find its parameters in the [API catalog](../../finance_mcp/components/tushare/catalog.yaml), then locate `tushare_download` and `tushare_daily_cron` in the plugin manifest. Compare the two entry points with the [same partition read](tushare/overview.md) after publication.
+To follow `daily` through the code, find its parameters in the [API catalog](../../finance_mcp/plugins/tushare/resources/catalog.yaml), then locate `tushare_download` and `tushare_daily_cron` in the plugin manifest. Compare the two entry points with the [same partition read](tushare/overview.md) after publication.
 
 ## Bind the component
 
@@ -50,9 +50,9 @@ components:
 
 ## Trace a download
 
-1. The [Step](../../finance_mcp/steps/tushare/download.py) validates the requested datasets and uses the injected `Ref(BaseTushare)` component.
-2. [Historical collection](../../finance_mcp/components/tushare/collection/history.py) and [live capture](../../finance_mcp/components/tushare/collection/realtime.py) use the component’s `query()` method. Each page and retry counts against the same account quota.
-3. [Market](../../finance_mcp/components/tushare/store.py) writes a versioned Parquet file under `<workspace.root>/<workspace.resource_dir>/tushare/` and stores hashes under `.state/`. See [retention rules](tushare/storage.md). Reading and verifying saved partitions requires no provider token.
+1. The [Step](../../finance_mcp/plugins/tushare/steps/download.py) validates the requested datasets and uses the injected `Ref(BaseTushare)` component.
+2. [Historical collection](../../finance_mcp/plugins/tushare/collection/history.py) and [live capture](../../finance_mcp/plugins/tushare/collection/realtime.py) use the component’s `query()` method. Each page and retry counts against the same account quota.
+3. [Market](../../finance_mcp/plugins/tushare/data/store.py) writes a versioned Parquet file under `<workspace.root>/<workspace.resource_dir>/tushare/` and stores hashes under `.state/`. See [retention rules](tushare/storage.md). Reading and verifying saved partitions requires no provider token.
 
 Only collection needs `TUSHARE_TOKEN`. The default `TUSHARE_RPM` is 300 requests per minute. Processes using the same token and resource directory share the quota. Divide it separately across workspaces.
 
@@ -60,10 +60,10 @@ Only collection needs `TUSHARE_TOKEN`. The default `TUSHARE_RPM` is 300 requests
 
 | Source | Responsibility |
 | --- | --- |
-| [Component](../../finance_mcp/components/tushare/pro.py) | `TusharePro(BaseTushare)` handles credentials, quotas and [pagination](../../finance_mcp/components/tushare/pagination/). [api.py](../../finance_mcp/components/tushare/api.py), [fields.py](../../finance_mcp/components/tushare/fields.py) and [catalog.yaml](../../finance_mcp/components/tushare/catalog.yaml) describe each request |
-| [Schedule](../../finance_mcp/components/tushare/collection/schedule.py) | Filter candidate times, resolve session dates and check protected hours before pages and retries |
-| [Base Step](../../finance_mcp/steps/tushare/base.py) and [queries](../../finance_mcp/steps/tushare/query.py) | Validate requests, datasets and partitions, list datasets, read files and verify revisions |
-| [Offline](../../finance_mcp/components/tushare/collection/history.py) and [live](../../finance_mcp/components/tushare/collection/realtime.py) | Plan, retry and publish downloads. Validate historical timestamps using [minute grids](../../finance_mcp/components/tushare/quality/minutes.py) |
+| [Component](../../finance_mcp/plugins/tushare/components/pro.py) | `TusharePro(BaseTushare)` handles credentials, quotas and [pagination](../../finance_mcp/plugins/tushare/pagination/). [api.py](../../finance_mcp/plugins/tushare/resources/api.py), [fields.py](../../finance_mcp/plugins/tushare/resources/fields.py) and [catalog.yaml](../../finance_mcp/plugins/tushare/resources/catalog.yaml) describe each request |
+| [Schedule](../../finance_mcp/plugins/tushare/collection/schedule.py) | Filter candidate times, resolve session dates and check protected hours before pages and retries |
+| [Base Step](../../finance_mcp/plugins/tushare/steps/base.py) and [queries](../../finance_mcp/plugins/tushare/steps/query.py) | Validate requests, datasets and partitions, list datasets, read files and verify revisions |
+| [Offline](../../finance_mcp/plugins/tushare/collection/history.py) and [live](../../finance_mcp/plugins/tushare/collection/realtime.py) | Plan, retry and publish downloads. Validate historical timestamps using [minute grids](../../finance_mcp/plugins/tushare/quality/minutes.py) |
 | [Standalone proxy](../../scripts/tushare_proxy.py) | Forward calls independently when selected through the environment |
 
 When adding an API, update the [CSV](../data/tushare.csv), plugin manifest and [tests](../../tests/test_tushare.py). The [guide](tushare/overview.md) is shared between the repository and website.

@@ -6,11 +6,11 @@ from datetime import datetime
 import pandas as pd
 import pytest
 
-from finance_mcp.components.tushare.audit.runner import _turnover_overlap, audit_day, run
-from finance_mcp.components.tushare.quality.intraday import compare_intervals
-from finance_mcp.components.tushare.quality.minutes import grid
-from finance_mcp.components.tushare.store import Market, digest
-from finance_mcp.utils.dates import SHANGHAI
+from finance_mcp.core.dates import SHANGHAI
+from finance_mcp.plugins.tushare.audit.runner import _turnover_overlap, audit_day, run
+from finance_mcp.plugins.tushare.data.store import Market, digest
+from finance_mcp.plugins.tushare.quality.intraday import compare_intervals
+from finance_mcp.plugins.tushare.quality.minutes import grid
 
 DAY = "20170330"
 NOW = datetime(2017, 3, 30, 22, 40, tzinfo=SHANGHAI)
@@ -176,7 +176,7 @@ def test_older_daily_reference_and_strict_volume_are_not_silently_accepted(store
     bars = pd.read_parquet(store.file(name, DAY)).reset_index(drop=True)
     bars.loc[0, "vol"] += 1
     store.publish(name, DAY, bars)
-    from finance_mcp.components.tushare.audit import runner as audit
+    from finance_mcp.plugins.tushare.audit import runner as audit
 
     original = audit.compare_intervals
 

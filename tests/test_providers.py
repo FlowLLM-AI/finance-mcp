@@ -7,27 +7,27 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from finance_mcp.components.market import binance, commodities
-from finance_mcp.components.news import cls, rolling
+from finance_mcp.plugins.market.providers import binance, commodities
+from finance_mcp.plugins.news.providers import cls, rolling
 
 
 def test_embedded_providers_load_without_application_or_storage(tmp_path):
     # The main test process has already imported the service during test collection.
     script = """
 import sys
-from finance_mcp.components.market import binance, commodities
-from finance_mcp.components.news import cls, rolling
+from finance_mcp.plugins.market.providers import binance, commodities
+from finance_mcp.plugins.news.providers import cls, rolling
 assert 'reme.app' not in sys.modules
-assert 'finance_mcp.steps' not in sys.modules
-assert not any(name.startswith('finance_mcp.components.') and name.endswith('.store') for name in sys.modules)
+assert not any(name.startswith('finance_mcp.') and '.steps' in name for name in sys.modules)
+assert not any(name.startswith('finance_mcp.plugins.') and name.endswith('.store') for name in sys.modules)
 from finance_mcp import Market, Snapshot
-from finance_mcp.components.tushare.quality.minutes import grid
-from finance_mcp.components.tushare.audit.runner import audit_day
-from finance_mcp.components.tushare.query.reader import PartitionView
-from finance_mcp.components.market.store import Series
+from finance_mcp.plugins.tushare.quality.minutes import grid
+from finance_mcp.plugins.tushare.audit.runner import audit_day
+from finance_mcp.plugins.tushare.query.reader import PartitionView
+from finance_mcp.plugins.market.data.store import Series
 assert len(grid("20240103", "1min")) == 241
 assert 'reme.app' not in sys.modules
-assert 'finance_mcp.steps' not in sys.modules
+assert not any(name.startswith('finance_mcp.') and '.steps' in name for name in sys.modules)
 """
     subprocess.run([sys.executable, "-I", "-c", script], cwd=tmp_path, check=True)
     assert not (tmp_path / ".finance-mcp").exists()
@@ -60,7 +60,7 @@ async def test_invalid_live_queries_do_not_request_a_provider(monkeypatch):
     monkeypatch.setattr(cls, "request", fetch)
     monkeypatch.setattr(binance, "request", fetch)
     monkeypatch.setattr(commodities, "request", fetch)
-    monkeypatch.setattr("finance_mcp.utils.http.request", fetch)
+    monkeypatch.setattr("finance_mcp.core.http.request", fetch)
     start = datetime(2026, 12, 19, tzinfo=UTC)
     end = start + timedelta(minutes=5)
     with pytest.raises(ValueError, match="Unsupported"):

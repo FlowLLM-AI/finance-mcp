@@ -19,7 +19,7 @@ from finance_mcp import FinanceMcpApp, Market, __version__
 
 def check_storage():
     subprocess.run(
-        [sys.executable, "-m", "finance_mcp.audit", "--help"],
+        [sys.executable, "-m", "finance_mcp.plugins.tushare.audit.cli", "--help"],
         stdout=subprocess.DEVNULL,
         check=True,
         timeout=15,

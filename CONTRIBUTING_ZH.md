@@ -34,7 +34,7 @@
 
 ## 开发一个新数据源
 
-在[行情目录](finance_mcp/components/market/catalog.json)或[新闻与日历目录](finance_mcp/components/news/catalog.json)中添加记录。采集代码和官网共用这两份定义。Tushare 继续维护独立的[接口定义](finance_mcp/components/tushare/catalog.yaml)和[说明表](docs/data/tushare.csv)。在接口定义中修改请求信息后，运行 `npm run catalog --prefix website` 更新说明表中的六个派生列。
+在[行情目录](finance_mcp/plugins/market/resources/catalog.json)或[新闻与日历目录](finance_mcp/plugins/news/resources/catalog.json)中添加记录。采集代码和官网共用这两份定义。Tushare 继续维护独立的[接口定义](finance_mcp/plugins/tushare/resources/catalog.yaml)和[说明表](docs/data/tushare.csv)。在接口定义中修改请求信息后，运行 `npm run catalog --prefix website` 更新说明表中的六个派生列。
 
 在[新闻插件](finance_mcp/plugins/news/plugin.yaml)或[行情插件](finance_mcp/plugins/market/plugin.yaml)的 `defaults.components` 中以目录名称绑定实例，并加入对应 Step 的 `refs`。优先复用已有后端，例如 `fed: {backend: rss}`。新协议在 `providers/` 中实现独立取数函数，在 `backends/` 中继承 `BaseNews` 或 `BaseMarket`，用 `@register` 声明后端，把定义它的模块加入清单的 `backends`。
 
@@ -59,10 +59,10 @@ python -m pip check
 | 文件或目录 | 负责什么 |
 | --- | --- |
 | [应用入口](finance_mcp/core/application.py)和[插件清单](finance_mcp/plugins/) | 后端模块、任务说明、开放范围和调度 |
-| [行情组件](finance_mcp/components/market/)与[新闻组件](finance_mcp/components/news/) | 在内存中取数、解析和校验。各自的 `store.py` 负责存储、合并和读取。 |
-| [数据源 Step](finance_mcp/steps/) | 校验参数和已配置的目标、选择时间范围、组织下载与读取 |
-| [文件工具](finance_mcp/utils/files.py)和 [HTTP 工具](finance_mcp/utils/http.py) | 加锁、原子替换、数据源错误和重试 |
-| [Tushare 组件](finance_mcp/components/tushare/pro.py) | [共享请求限流和行情存储](docs/zh/data.md) |
+| [行情组件](finance_mcp/plugins/market/)与[新闻组件](finance_mcp/plugins/news/) | 在内存中取数、解析和校验。各自的 `store.py` 负责存储、合并和读取。 |
+| [数据源 Step](finance_mcp/plugins/) | 校验参数和已配置的目标、选择时间范围、组织下载与读取 |
+| [文件工具](finance_mcp/core/files.py)和 [HTTP 工具](finance_mcp/core/http.py) | 加锁、原子替换、数据源错误和重试 |
+| [Tushare 组件](finance_mcp/plugins/tushare/components/pro.py) | [共享请求限流和行情存储](docs/zh/data.md) |
 | [内置 Skill](finance_mcp/builtin/skills/finance-mcp_zh/SKILL.md) | CLI 调用步骤、必要提醒和 MCP 示例 |
 
 1. 参考[应用架构](docs/zh/architecture.md)定义请求模型、稳定的记录标识和时间边界。把网络取数和文件写入分开。

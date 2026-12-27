@@ -5,7 +5,7 @@ import { escape, icon } from './ui.mjs'
 import { schedule, track, timeLabel, clock, marketForGroup } from './assets/timeline.mjs'
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8')
-const catalog = yaml(read('finance_mcp/components/tushare/catalog.yaml'))
+const catalog = yaml(read('finance_mcp/plugins/tushare/resources/catalog.yaml'))
 const defaults = yaml(read('finance_mcp/plugins/tushare/plugin.yaml'), {merge: true}).defaults
 const csvPath = new URL('../docs/data/tushare.csv', import.meta.url)
 const [header, ...rows] = parse(readFileSync(csvPath, 'utf8'))

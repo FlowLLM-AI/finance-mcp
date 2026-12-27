@@ -78,9 +78,9 @@ namespaces = false
 [tool.setuptools.package-data]
 finance_mcp = [
     "py.typed",
-    "components/tushare/catalog.yaml",
-    "components/market/catalog.json",
-    "components/news/catalog.json",
+    "plugins/tushare/resources/catalog.yaml",
+    "plugins/market/resources/catalog.json",
+    "plugins/news/resources/catalog.json",
     "builtin/config/*.yaml",
     "plugins/*/plugin.yaml",
     "builtin/skills/*/SKILL.md",

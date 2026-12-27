@@ -1,8 +1,8 @@
 backends:
-  - finance_mcp.components.tushare.pro
-  - finance_mcp.steps.tushare.download
-  - finance_mcp.steps.tushare.realtime
-  - finance_mcp.steps.tushare.query
+  - components.pro
+  - steps.download
+  - steps.realtime
+  - steps.query
 
 defaults:
   components:

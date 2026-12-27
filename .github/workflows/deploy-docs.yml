@@ -14,9 +14,9 @@ on:
       - CONTRIBUTING_ZH.md
       - finance_mcp/builtin/**
       - finance_mcp/plugins/*/plugin.yaml
-      - finance_mcp/components/market/catalog.json
-      - finance_mcp/components/news/catalog.json
-      - finance_mcp/components/tushare/**
+      - finance_mcp/plugins/market/resources/catalog.json
+      - finance_mcp/plugins/news/resources/catalog.json
+      - finance_mcp/plugins/tushare/**
       - pyproject.toml
   workflow_dispatch:
 

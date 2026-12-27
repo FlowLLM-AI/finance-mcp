@@ -14,19 +14,19 @@ import pytest
 from reme.app import FlowError
 
 from finance_mcp import FinanceMcpApp, Market
-from finance_mcp.components.tushare import pro as tushare
-from finance_mcp.components.tushare.api import API_REGISTRY, CATALOG
-from finance_mcp.components.tushare.collection import batches, publication, schedule
-from finance_mcp.components.tushare.collection.publication import validate
-from finance_mcp.components.tushare.collection.realtime import LiveSession
-from finance_mcp.components.tushare.fields import DAILY_FIELDS
-from finance_mcp.components.tushare.pro import TusharePro
-from finance_mcp.components.tushare.quality import minutes
-from finance_mcp.components.tushare.quality.aliases import historical_codes
-from finance_mcp.components.tushare.quality.minutes import grid, minute_gaps
-from finance_mcp.steps.shared import collection
-from finance_mcp.utils.dates import SHANGHAI
-from finance_mcp.utils.files import atomic
+from finance_mcp.core.dates import SHANGHAI
+from finance_mcp.core.files import atomic
+from finance_mcp.core.steps import collection
+from finance_mcp.plugins.tushare.collection import batches, publication, schedule
+from finance_mcp.plugins.tushare.collection.publication import validate
+from finance_mcp.plugins.tushare.collection.realtime import LiveSession
+from finance_mcp.plugins.tushare.components import pro as tushare
+from finance_mcp.plugins.tushare.components.pro import TusharePro
+from finance_mcp.plugins.tushare.quality import minutes
+from finance_mcp.plugins.tushare.quality.aliases import historical_codes
+from finance_mcp.plugins.tushare.quality.minutes import grid, minute_gaps
+from finance_mcp.plugins.tushare.resources.api import API_REGISTRY, CATALOG
+from finance_mcp.plugins.tushare.resources.fields import DAILY_FIELDS
 
 from .scheduling import tick
 
@@ -581,7 +581,7 @@ async def test_live_window(app, client, monkeypatch):
     session = LiveSession(client, client.store, "a_stock", DAY)
     deadline = datetime(2024, 1, 3, 9, 45, 57, tzinfo=SHANGHAI)
     monkeypatch.setattr(
-        "finance_mcp.components.tushare.collection.realtime.datetime",
+        "finance_mcp.plugins.tushare.collection.realtime.datetime",
         SimpleNamespace(now=lambda tz: datetime(2024, 1, 3, 9, 45, 1, tzinfo=tz)),
     )
     assert (await session.poll("rt_min", "0945", [CODE], deadline))[0]["dataset"] == "rt_min_0945"
@@ -1429,7 +1429,7 @@ async def test_cold_start_repairs_missing_including_halted(app, client, monkeypa
     session = LiveSession(client, client.store, "a_stock", DAY)
     now = datetime(2024, 1, 3, 9, 33, 2, tzinfo=SHANGHAI)
     monkeypatch.setattr(
-        "finance_mcp.components.tushare.collection.realtime.datetime", SimpleNamespace(now=lambda tz: now)
+        "finance_mcp.plugins.tushare.collection.realtime.datetime", SimpleNamespace(now=lambda tz: now)
     )
 
     def history(code):
@@ -1449,7 +1449,7 @@ async def test_cold_start_repairs_missing_including_halted(app, client, monkeypa
             ]
         )
 
-    from finance_mcp.components.tushare.collection.realtime import valid
+    from finance_mcp.plugins.tushare.collection.realtime import valid
 
     codes = [CODE, halted]
     atomic(store.state("rt_min", DAY) / "universe.json", codes)
@@ -1484,7 +1484,7 @@ async def test_partial_etf_minute_keeps_zero_volume_and_rejects_duplicates(app, 
     atomic(client.store.state("rt_etf_min", DAY) / "universe.json", codes)
     now = datetime(2024, 1, 3, 9, 30, 54, tzinfo=SHANGHAI)
     clock = SimpleNamespace(now=lambda tz: now)
-    monkeypatch.setattr("finance_mcp.components.tushare.collection.realtime.datetime", clock)
+    monkeypatch.setattr("finance_mcp.plugins.tushare.collection.realtime.datetime", clock)
     row = {
         "ts_code": codes[0],
         "trade_time": "2024-01-03 09:30:00",
@@ -1521,7 +1521,7 @@ async def test_repeated_repair_keeps_previous_symbols(client, monkeypatch):
     session = LiveSession(client, client.store, "a_stock", DAY)
     now = datetime(2024, 1, 3, 9, 31, 2, tzinfo=SHANGHAI)
     monkeypatch.setattr(
-        "finance_mcp.components.tushare.collection.realtime.datetime", SimpleNamespace(now=lambda tz: now)
+        "finance_mcp.plugins.tushare.collection.realtime.datetime", SimpleNamespace(now=lambda tz: now)
     )
     codes = [CODE, "600001.SH"]
     for code in codes:
@@ -1536,7 +1536,7 @@ async def test_repeated_repair_keeps_previous_symbols(client, monkeypatch):
 
 
 async def test_realtime_complete_day_has_no_repairs(client, monkeypatch):
-    from finance_mcp.components.tushare.quality.minutes import SLOTS
+    from finance_mcp.plugins.tushare.quality.minutes import SLOTS
 
     session = LiveSession(client, client.store, "a_stock", DAY)
     provider = AsyncMock()
@@ -1645,7 +1645,7 @@ async def test_late_margin_reports_exchange_counts_without_overwriting(app, clie
 
 
 def test_publication_rolls_back_metadata_failure(tmp_path, monkeypatch):
-    from finance_mcp.components.tushare import store
+    from finance_mcp.plugins.tushare.data import store
 
     original = store.atomic
     market = Market(tmp_path)
@@ -1676,7 +1676,7 @@ async def test_scheduled_live_open_only_collects_minutes(app, client, monkeypatc
     now = datetime(2024, 1, 3, 9, 30, 6, tzinfo=SHANGHAI)
     clock = SimpleNamespace(now=lambda tz: now)
     monkeypatch.setattr(collection, "clock", lambda ctx: now)
-    monkeypatch.setattr("finance_mcp.components.tushare.collection.realtime.datetime", clock)
+    monkeypatch.setattr("finance_mcp.plugins.tushare.collection.realtime.datetime", clock)
     store = client.store
     store.publish("trade_cal", "static", pd.DataFrame({"cal_date": [DAY], "is_open": [1]}))
     store.publish(
@@ -1755,7 +1755,7 @@ async def test_unambiguous_view_filters_all_conflicts_before_paging(app, client)
 
 
 def test_realtime_invalid_quotes():
-    from finance_mcp.components.tushare.collection.realtime import valid
+    from finance_mcp.plugins.tushare.collection.realtime import valid
 
     now = datetime(2024, 1, 3, 10, 0, tzinfo=SHANGHAI)
     row = {
@@ -1774,13 +1774,13 @@ def test_realtime_invalid_quotes():
 
 
 async def test_final_gap_fails_job_and_can_recover(app, client, monkeypatch):
-    from finance_mcp.components.tushare.quality.minutes import SLOTS
+    from finance_mcp.plugins.tushare.quality.minutes import SLOTS
 
     store = client.store
     now = datetime(2024, 1, 3, 15, 5, 1, tzinfo=SHANGHAI)
     clock = SimpleNamespace(now=lambda tz: now)
     monkeypatch.setattr(collection, "clock", lambda ctx: now)
-    monkeypatch.setattr("finance_mcp.components.tushare.collection.realtime.datetime", clock)
+    monkeypatch.setattr("finance_mcp.plugins.tushare.collection.realtime.datetime", clock)
     store.publish("trade_cal", "static", pd.DataFrame({"cal_date": [DAY], "is_open": [1]}))
     atomic(store.state("rt_min", DAY) / "universe.json", [CODE])
     atomic(
@@ -2176,7 +2176,7 @@ def test_refresh_ignores_row_order_and_distinguishes_deleted_conflict(tmp_path):
 
 
 def test_premarket_only_reads_authorized_inputs(tmp_path, monkeypatch):
-    from finance_mcp.components.tushare.quality.partition import inspect_partition
+    from finance_mcp.plugins.tushare.quality.partition import inspect_partition
 
     store = Market(tmp_path)
     row = pd.DataFrame(

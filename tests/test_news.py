@@ -5,10 +5,10 @@ from datetime import datetime
 from unittest.mock import AsyncMock
 
 from finance_mcp import FinanceMcpApp
-from finance_mcp.components.news import cls, rolling
-from finance_mcp.utils import http
-from finance_mcp.utils.dates import SHANGHAI
-from finance_mcp.utils.http import ProviderError
+from finance_mcp.core import http
+from finance_mcp.core.dates import SHANGHAI
+from finance_mcp.core.http import ProviderError
+from finance_mcp.plugins.news.providers import cls, rolling
 
 from .scheduling import tick
 

@@ -10,11 +10,11 @@ import pandas as pd
 import pytest
 
 from finance_mcp import Market
-from finance_mcp.components.tushare.api import API_REGISTRY
-from finance_mcp.components.tushare.collection.history import History
-from finance_mcp.components.tushare.quality.minutes import grid
-from finance_mcp.components.tushare.store import digest
-from finance_mcp.utils.dates import SHANGHAI
+from finance_mcp.core.dates import SHANGHAI
+from finance_mcp.plugins.tushare.collection.history import History
+from finance_mcp.plugins.tushare.data.store import digest
+from finance_mcp.plugins.tushare.quality.minutes import grid
+from finance_mcp.plugins.tushare.resources.api import API_REGISTRY
 
 DAY = "20240103"
 CODES = ["600000.SH", "000001.SZ"]
@@ -319,7 +319,7 @@ def test_repeated_repairs_share_bytes_but_keep_both_events(tmp_path):
 @pytest.mark.parametrize("existing", [False, True])
 @pytest.mark.parametrize("stage", ["before_data", "after_data", "after_metadata"])
 def test_interrupted_publication_recovers_on_retry(tmp_path, monkeypatch, existing, stage):
-    from finance_mcp.components.tushare import store as storage
+    from finance_mcp.plugins.tushare.data import store as storage
 
     store = Market(tmp_path)
     name = "stock_basic"

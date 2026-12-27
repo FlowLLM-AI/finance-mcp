@@ -1,8 +1,8 @@
 backends:
-  - finance_mcp.components.news.backends.cls
-  - finance_mcp.components.news.backends.rolling
-  - finance_mcp.steps.news.download
-  - finance_mcp.steps.news.query
+  - components.backends.cls
+  - components.backends.rolling
+  - steps.download
+  - steps.query
 
 defaults:
   components:

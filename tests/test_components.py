@@ -10,11 +10,11 @@ import pytest
 from reme.app import register
 
 from finance_mcp import FinanceMcpApp
-from finance_mcp.components.market.base import BaseMarket
-from finance_mcp.components.market.catalog import CATALOG
-from finance_mcp.components.news.base import BaseNews
-from finance_mcp.components.news.catalog import SOURCES
-from finance_mcp.components.tushare.base import BaseTushare
+from finance_mcp.plugins.market.components.base import BaseMarket
+from finance_mcp.plugins.market.resources.catalog import CATALOG
+from finance_mcp.plugins.news.components.base import BaseNews
+from finance_mcp.plugins.news.resources.catalog import SOURCES
+from finance_mcp.plugins.tushare.components.base import BaseTushare
 
 __all__ = ["ReplayMarket", "ReplayNews", "ReplaySpot", "ReplayTushare"]
 

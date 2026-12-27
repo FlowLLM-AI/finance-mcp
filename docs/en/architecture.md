@@ -11,18 +11,18 @@ After `finance-mcp start`, the remote CLI, HTTP and MCP share the server workspa
 | If you need to change… | Start with… |
 | --- | --- |
 | Which jobs are visible or when they run | [Plugin manifests](../../finance_mcp/plugins/) |
-| Which sources and dates are valid | The [Step](../../finance_mcp/steps/) for that job |
-| How a provider response is parsed or a partition is published | The domain [component](../../finance_mcp/components/) |
+| Which sources and dates are valid | The [Step](../../finance_mcp/plugins/) for that job |
+| How a provider response is parsed or a partition is published | The domain [component](../../finance_mcp/plugins/) |
 
 ## Who stores the data?
 
 ![Service and embedded storage](../figure/embedded.svg)
 
-ReMe's optional Auto Finance plugin calls the [news](../../finance_mcp/components/news/) and [market](../../finance_mcp/components/market/) providers directly for news, release calendars and prices. It schedules collection, deduplicates changes and tracks each source's cursor through ReMe. No running Finance MCP service or shared filesystem is required.
+Applications can call the [news](../../finance_mcp/plugins/news/providers/) and [market](../../finance_mcp/plugins/market/providers/) providers directly. The caller owns scheduling, deduplication and storage. ReMe’s optional Auto Finance plugin ships its own collectors and keeps its cursors in ReMe. It requires no Finance MCP installation or shared workspace.
 
 ## How jobs select components
 
-Each domain defines its provider contract in `base.py`. Configuration maps named instances to implementations. The Fed and ECB instances below share [RssNews](../../finance_mcp/components/news/backends/rolling.py) and keep independent collection progress. If two plugins define a component named `fed`, the component reference becomes `finance-news.fed`. The data source and its archive still use `fed`. Bind each source only once per Step.
+Each domain defines its provider contract in `base.py`. Configuration maps named instances to implementations. The Fed and ECB instances below share [RssNews](../../finance_mcp/plugins/news/components/backends/rolling.py) and keep independent collection progress. If two plugins define a component named `fed`, the component reference becomes `finance-news.fed`. The data source and its archive still use `fed`. Bind each source only once per Step.
 
 ```yaml
 components:
@@ -33,7 +33,7 @@ components:
       backend: rss
 ```
 
-A Step declares `Ref(BaseNews, many=True)` or `Ref(BaseMarket, many=True)`. Its manifest lists the bound providers. Before starting I/O, the Step checks the whole request against those providers and validates ranges and symbols. Tushare uses `Ref(BaseTushare)` with the default [TusharePro](../../finance_mcp/components/tushare/pro.py) instance.
+A Step declares `Ref(BaseNews, many=True)` or `Ref(BaseMarket, many=True)`. Its manifest lists the bound providers. Before starting I/O, the Step checks the whole request against those providers and validates ranges and symbols. Tushare uses `Ref(BaseTushare)` with the default [TusharePro](../../finance_mcp/plugins/tushare/components/pro.py) instance.
 
 A managed Tushare account keeps its quota and request logs in `<workspace>/<resource_dir>/tushare`. For a standalone account, choose a directory explicitly with `TusharePro(store=Market(account_dir))`. Start the provider before passing it to `FinanceMcpApp(borrowed={"tushare": {"default": provider}})`. Applications sharing the provider share its quota. Each application reads and writes partitions in its own workspace. The host closes the provider.
 
@@ -42,8 +42,8 @@ A managed Tushare account keeps its quota and request logs in `<workspace>/<reso
 | News and market `providers/` | Fetch and parse upstream data independently of the application |
 | News and market `backends/` | Implement the base classes using application configuration and shared resources |
 | Each domain’s `store.py` | Publish, read and recover local data |
-| Tushare [collection](../../finance_mcp/components/tushare/collection/) and [pagination](../../finance_mcp/components/tushare/pagination/) | Plan partitions, resume downloads, check page boundaries and publish revisions |
-| Tushare [query](../../finance_mcp/components/tushare/query/), [quality](../../finance_mcp/components/tushare/quality/) and [audit](../../finance_mcp/components/tushare/audit/) | Read published views, share validation rules and generate read-only audit reports |
+| Tushare [collection](../../finance_mcp/plugins/tushare/collection/) and [pagination](../../finance_mcp/plugins/tushare/pagination/) | Plan partitions, resume downloads, check page boundaries and publish revisions |
+| Tushare [query](../../finance_mcp/plugins/tushare/query/), [quality](../../finance_mcp/plugins/tushare/quality/) and [audit](../../finance_mcp/plugins/tushare/audit/) | Read published views, share validation rules and generate read-only audit reports |
 
 ## Trace a read
 
@@ -67,17 +67,17 @@ asyncio.run(main())
 ```
 
 1. [default.yaml](../../finance_mcp/builtin/config/default.yaml) selects the plugins. The [news manifest](../../finance_mcp/plugins/news/plugin.yaml) lists the modules containing `@register` classes and binds `news_read` to `NewsRead`.
-2. [NewsRead](../../finance_mcp/steps/news/query.py) reads a validated `NewsQuery` from `ctx.request`. The archive selects one visible version per article. Only `news_read_changes` with a named consumer updates `cursors.json`.
+2. [NewsRead](../../finance_mcp/plugins/news/steps/query.py) reads a validated `NewsQuery` from `ctx.request`. The archive selects one visible version per article. Only `news_read_changes` with a named consumer updates `cursors.json`.
 3. The Step returns a dictionary containing `items`. The framework wraps this answer with `success` and `metadata`.
 
 ## Trace a download
 
 | Job | Step | Storage and merge key |
 | --- | --- | --- |
-| `news_download`, `news_poll_cron` | [NewsDownload](../../finance_mcp/steps/news/download.py) | Append versions by Shanghai receipt day |
-| `market_download`, `market_minutes_cron` | [MarketDownload](../../finance_mcp/steps/market/download.py) | Daily Parquet by year, minutes by UTC day, keyed by `open_time` |
+| `news_download`, `news_poll_cron` | [NewsDownload](../../finance_mcp/plugins/news/steps/download.py) | Append versions by Shanghai receipt day |
+| `market_download`, `market_minutes_cron` | [MarketDownload](../../finance_mcp/plugins/market/steps/download.py) | Daily Parquet by year, minutes by UTC day, keyed by `open_time` |
 
-The `schedules` section sets the time, the target `job` and an optional `on_start` for startup. Internal jobs validate fixed batches in `steps[].settings.batch`. Remote jobs validate request arguments. Both use the same collection logic. The Step checks the targets and selects dates. Providers fetch data in memory. The archive writer uses [directory locks and atomic replacement](../../finance_mcp/utils/files.py). An interrupted download waits for any active write before releasing its claim.
+The `schedules` section sets the time, the target `job` and an optional `on_start` for startup. Internal jobs validate fixed batches in `steps[].settings.batch`. Remote jobs validate request arguments. Both use the same collection logic. The Step checks the targets and selects dates. Providers fetch data in memory. The archive writer uses [directory locks and atomic replacement](../../finance_mcp/core/files.py). An interrupted download waits for any active write before releasing its claim.
 
 A failed startup collection records the error and waits for the next scheduled run. For a partial failure, inspect `metadata.completed` and `metadata.failures`. Successfully published data remains available.
 
@@ -86,8 +86,8 @@ A write replaces one file at a time. A long candle download saves batches of up 
 ## Embed providers in another application
 
 ```python
-from finance_mcp.components.market import binance, commodities
-from finance_mcp.components.news import cls, rolling
+from finance_mcp.plugins.market.providers import binance, commodities
+from finance_mcp.plugins.news.providers import cls, rolling
 ```
 
 | Call | Result |

@@ -7,10 +7,10 @@ from unittest.mock import AsyncMock
 import pytest
 
 from finance_mcp import FinanceMcpApp
-from finance_mcp.components.news.backends.cls import ClsNews
-from finance_mcp.components.news.backends.rolling import RollingNews
-from finance_mcp.components.news.catalog import SOURCES
-from finance_mcp.utils import http
+from finance_mcp.core import http
+from finance_mcp.plugins.news.components.backends.cls import ClsNews
+from finance_mcp.plugins.news.components.backends.rolling import RollingNews
+from finance_mcp.plugins.news.resources.catalog import SOURCES
 
 PUBLIC = {
     "news": {"news_catalog", "news_read", "news_read_changes"},

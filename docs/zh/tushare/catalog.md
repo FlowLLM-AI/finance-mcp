@@ -6,7 +6,7 @@
 
 55 项专用数据集中，53 项分成 21 个下载组，`rt_k` 和 `rt_etf_k` 仅主动查询。其余 231 项支持按参数请求，不安排专用定时任务。点开接口查看请求字段和存储路径。
 
-[下载完整 CSV · 18 列](../../data/tushare.csv) · [执行时间线](schedule.md) · [上游参数定义](../../../finance_mcp/components/tushare/catalog.yaml)
+[下载完整 CSV · 18 列](../../data/tushare.csv) · [执行时间线](schedule.md) · [上游参数定义](../../../finance_mcp/plugins/tushare/resources/catalog.yaml)
 
 ## 接口查询
 

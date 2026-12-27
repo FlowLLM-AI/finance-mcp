@@ -6,8 +6,8 @@ import { renderRecords, categories } from './assets/records.mjs'
 import { escape, icon } from './ui.mjs'
 
 const read = name => readFileSync(new URL('../finance_mcp/' + name, import.meta.url), 'utf8')
-const news = JSON.parse(read('components/news/catalog.json'))
-const market = JSON.parse(read('components/market/catalog.json'))
+const news = JSON.parse(read('plugins/news/resources/catalog.json'))
+const market = JSON.parse(read('plugins/market/resources/catalog.json'))
 const scheduled = ['news', 'market'].flatMap(kind => {
   const { jobs, schedules } = parse(read(`plugins/${kind}/plugin.yaml`), { merge: true }).defaults
   return Object.entries(schedules).filter(([,timer]) => timer.enabled !== false)
