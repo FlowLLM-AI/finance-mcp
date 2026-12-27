@@ -35,6 +35,8 @@ components:
 
 新闻和行情的 Step 声明 `Ref(BaseNews, many=True)` 或 `Ref(BaseMarket, many=True)`，清单列出绑定的来源。取数前先检查整批请求的来源、区间和标的。Tushare 通过 `Ref(BaseTushare)` 注入默认的 [TusharePro](../../finance_mcp/components/tushare/pro.py) 实例。
 
+托管的 Tushare 账号将额度和请求记录保存在 `<workspace>/<resource_dir>/tushare`。独立创建账号时，用 `TusharePro(store=Market(account_dir))` 明确指定目录。先启动实例，再通过 `FinanceMcpApp(borrowed={"tushare": {"default": provider}})` 借用。多个应用共用该账号的额度，各自在自己的工作区读写数据分区。宿主负责关闭实例。
+
 | 位置 | 负责什么 |
 | --- | --- |
 | 新闻和行情的 `providers/` | 直接请求和解析上游数据，可在其他应用独立使用 |

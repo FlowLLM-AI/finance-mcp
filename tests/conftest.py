@@ -14,4 +14,4 @@ async def app(tmp_path, monkeypatch):
 
 @pytest.fixture
 async def client(app):
-    return await app.graph.get("tushare", "default")
+    return await app.component("tushare")

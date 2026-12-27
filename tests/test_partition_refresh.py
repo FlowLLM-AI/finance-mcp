@@ -62,7 +62,7 @@ async def test_financial_key_loss_keeps_prior_history_and_cutoff(app, client, mo
     provider = AsyncMock(return_value=frame.assign(end_date=["20230630", "20230930"]))
     monkeypatch.setattr(client, "fetch", provider)
     history = History(
-        client, datetime.now(SHANGHAI), "us_financial" if code == "AAPL" else "hk_financial", True
+        client, store, datetime.now(SHANGHAI), "us_financial" if code == "AAPL" else "hk_financial", True
     )
     (failed,) = await history.collect_day(name, DAY, params)
     assert "financial keys" in failed["error"]
@@ -216,7 +216,7 @@ async def test_factor_refresh_protects_original_keys(client, monkeypatch, name, 
     original = store.info(name, DAY)
     provider = AsyncMock()
     monkeypatch.setattr(client, "fetch", provider)
-    history = History(client, datetime.now(SHANGHAI), window, window is not None)
+    history = History(client, store, datetime.now(SHANGHAI), window, window is not None)
     for bad in (
         frame.tail(1),
         frame.assign(ts_code=["NEW", frame.ts_code.iloc[1]]),

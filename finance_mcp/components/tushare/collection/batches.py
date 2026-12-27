@@ -37,8 +37,7 @@ def save_batch(path, frames):
     return frame
 
 
-async def download(client, spec, day, freq, target, details, *, guard):
-    store = client.store
+async def download(client, store, spec, day, freq, target, details, *, guard):
     references = {}
     pending, dependency, volumes = await asyncio.to_thread(
         minute_requirements, store, spec.market, day, freq, details, references=references

@@ -35,6 +35,8 @@ components:
 
 A Step declares `Ref(BaseNews, many=True)` or `Ref(BaseMarket, many=True)`. Its manifest lists the bound providers. Before starting I/O, the Step checks the whole request against those providers and validates ranges and symbols. Tushare uses `Ref(BaseTushare)` with the default [TusharePro](../../finance_mcp/components/tushare/pro.py) instance.
 
+A managed Tushare account keeps its quota and request logs in `<workspace>/<resource_dir>/tushare`. For a standalone account, choose a directory explicitly with `TusharePro(store=Market(account_dir))`. Start the provider before passing it to `FinanceMcpApp(borrowed={"tushare": {"default": provider}})`. Applications sharing the provider share its quota. Each application reads and writes partitions in its own workspace. The host closes the provider.
+
 | Location | Responsibility |
 | --- | --- |
 | News and market `providers/` | Fetch and parse upstream data independently of the application |

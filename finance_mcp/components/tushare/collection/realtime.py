@@ -10,24 +10,24 @@ from ....utils.files import atomic, commit, read
 from ....utils.http import ProviderError
 from ..api import API_REGISTRY
 from ..quality.minutes import SLOTS, valid_prices
-from ..store import partition
+from ..store import Market, partition
 from .schedule import calendar
 
 if TYPE_CHECKING:
     from ..base import BaseTushare
 
 
-async def snapshot(client, datasets, day, params):
+async def snapshot(client, store, datasets, day, params):
     results = []
     for name in datasets:
         try:
             key = partition(name, day, params)
-            with client.store.claim(name, key):
+            with store.claim(name, key):
                 frame = await client.fetch(name, params)
                 if frame.empty:
                     results.append({"dataset": name, "day": day, "status": "empty"})
                 else:
-                    results.append(await commit(client.store.publish, name, key, frame))
+                    results.append(await commit(store.publish, name, key, frame))
         except (ValueError, ProviderError, KeyError) as exc:
             results.append({"dataset": name, "error": str(exc)})
     return results
@@ -82,6 +82,7 @@ def valid(frame, now, codes):
 @dataclass(frozen=True)
 class LiveSession:
     client: "BaseTushare"
+    store: Market
     market: str
     day: str
 
@@ -104,7 +105,7 @@ class LiveSession:
     async def poll(self, api, slot, codes, deadline):
         import pandas as pd
 
-        store = self.client.store
+        store = self.store
         name = f"{api}_{slot}"
         if store.info(name, self.day):
             return []
@@ -138,7 +139,7 @@ class LiveSession:
     async def repair(self, prefix, slot, codes, deadline):
         import pandas as pd
 
-        store = self.client.store
+        store = self.store
         path = store.state(prefix + "_min_daily", self.day) / "gaps.json"
         gaps = {k: set(v) for k, v in read(path, {}).items()}
         pending = {}
@@ -192,7 +193,7 @@ class LiveSession:
         etf = self.market == "a_etf"
         prefix = "rt_etf" if etf else "rt"
         slot = now.strftime("%H%M")
-        store = self.client.store
+        store = self.store
         if (
             not "0900" <= slot <= "1505"
             or (slot < "0930" and slot != "0900")

@@ -72,11 +72,11 @@ async def test_spot_backend_needs_only_live_access(tmp_path):
 async def test_configured_backends_match_the_catalog(tmp_path):
     async with FinanceMcpApp(workspace={"root": str(tmp_path)}) as app:
         for kind, catalog, base in (("news", SOURCES, BaseNews), ("market", CATALOG, BaseMarket)):
-            assert set(app.graph.names(kind)) == set(catalog)
+            assert set(app.component_names(kind)) == set(catalog)
             for name in catalog:
-                assert isinstance(await app.graph.get(kind, name), base)
-        fed = await app.graph.get("news", "fed")
-        ecb = await app.graph.get("news", "ecb")
+                assert isinstance(await app.component(kind, name), base)
+        fed = await app.component("news", "fed")
+        ecb = await app.component("news", "ecb")
         assert type(fed) is type(ecb)
         assert fed is not ecb
         assert "replay" not in app.registry.backends("tushare")
@@ -113,7 +113,7 @@ async def test_reject_unbound_target_before_fetching_any_data(tmp_path, monkeypa
     async with FinanceMcpApp(
         workspace={"root": str(tmp_path)}, jobs={f"finance-{kind}.{job}": {"steps": [step]}}
     ) as app:
-        provider = await app.graph.get(kind, names[0])
+        provider = await app.component(kind, names[0])
         fetch = AsyncMock()
         monkeypatch.setattr(provider, "fetch" if kind == "news" else "history", fetch)
         result = await app.call(job, **{key: names})
@@ -150,7 +150,7 @@ async def test_catalog_keys_survive_component_name_collisions(tmp_path, monkeypa
         assert (await app.call("news_catalog")).answer.keys() == SOURCES.keys()
         assert (await app.call("market_catalog")).answer["metals_spot"]["enabled"]
         assert (await app.call("market_read", dataset="metals_spot", symbol="XAU")).success
-        provider = await app.graph.get("news", "finance-news.fed")
+        provider = await app.component("news", "finance-news.fed")
         monkeypatch.setattr(provider, "fetch", AsyncMock(return_value=[]))
         assert (await app.call("news_download", sources=["fed"])).success
         provider.fetch.assert_awaited_once()

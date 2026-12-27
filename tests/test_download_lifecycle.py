@@ -8,7 +8,7 @@ from unittest.mock import AsyncMock
 import pandas as pd
 import pytest
 
-from finance_mcp import FinanceMcpApp
+from finance_mcp import FinanceMcpApp, Market
 from finance_mcp.components.tushare.collection import batches
 from finance_mcp.components.tushare.quality.minutes import grid
 from finance_mcp.components.tushare.store import partition
@@ -81,7 +81,7 @@ async def test_cancel_during_commit_keeps_partition_claim(app, client, monkeypat
     row = {"ts_code": "600000.SH", "trade_date": claim[1], "down_limit": 9.0, "up_limit": 11.0}
     client.fetch = AsyncMock(return_value=pd.DataFrame([row]))
     entered, release = threading.Event(), threading.Event()
-    publish = store.publish
+    publish = Market.publish
 
     def blocked(*args, **kwargs):
         entered.set()
@@ -90,7 +90,7 @@ async def test_cancel_during_commit_keeps_partition_claim(app, client, monkeypat
             raise ValueError("Publication failed")
         return publish(*args, **kwargs)
 
-    monkeypatch.setattr(store, "publish", blocked)
+    monkeypatch.setattr(Market, "publish", blocked)
     task = asyncio.create_task(app.call("tushare_download", datasets=[claim[0]], day=claim[1]))
     try:
         assert await asyncio.to_thread(entered.wait, 5)
@@ -107,7 +107,7 @@ async def test_cancel_during_commit_keeps_partition_claim(app, client, monkeypat
             assert store.info(*claim) is None
         else:
             assert store.info(*claim)["rows"] == 1
-    monkeypatch.setattr(store, "publish", publish)
+    monkeypatch.setattr(Market, "publish", publish)
     retry = await app.call("tushare_download", datasets=[claim[0]], day=claim[1])
     assert retry.success
     assert retry.answer[0]["changed"] is fail

@@ -5,6 +5,7 @@ from typing import Literal
 from reme.app import Settings, register
 
 from ...components.tushare.collection.history import History
+from ...components.tushare.store import Market
 from ..shared import collection
 from .base import Batch, TushareStep
 
@@ -37,7 +38,8 @@ class Download(TushareStep):
         if scheduled and self.skip_unconfigured_schedule(ctx):
             return ctx.values.get("tushare_results", [])
         self.validate(req, live=False)
-        history = History(self.tushare, collection.clock(ctx), self.settings.window, scheduled)
+        store = Market.from_resource(ctx.paths.resource)
+        history = History(self.tushare, store, collection.clock(ctx), self.settings.window, scheduled)
         results = await history.collect(req.datasets, day=req.day, days=req.days, params=req.params)
         return self.finish(ctx, results)
 

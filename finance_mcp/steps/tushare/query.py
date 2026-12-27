@@ -6,6 +6,7 @@ from reme.app import FlowError, register
 
 from ...components.tushare.api import CATALOG
 from ...components.tushare.query.reader import InvalidColumns, PartitionView
+from ...components.tushare.store import Market
 from ..shared.collection import DataStep
 from .base import Query, Selection, TushareStep
 
@@ -36,7 +37,7 @@ class Coverage(PartitionStep):
 
     async def run(self, ctx):
         view, allowed = self.selection(ctx, coverage=True)
-        return await asyncio.to_thread(view.coverage, self.tushare.store, allowed)
+        return await asyncio.to_thread(view.coverage, Market.from_resource(ctx.paths.resource), allowed)
 
 
 @register("tushare_read")
@@ -46,7 +47,7 @@ class Read(PartitionStep):
     async def run(self, ctx):
         req = ctx.request
         view, allowed = self.selection(ctx)
-        store = self.tushare.store
+        store = Market.from_resource(ctx.paths.resource)
         info, rows = await asyncio.to_thread(view.load, store, allowed)
         if not info:
             raise FlowError("not_found")

@@ -26,18 +26,22 @@ class BaseTushare(BaseComponent, ABC):
 
     settings_model = TushareSettings
 
+    def __init__(self, *, store: Market | None = None, **kwargs):
+        super().__init__(**kwargs)
+        self._store = store
+
     @cached_property
     def index_codes(self) -> dict[str, tuple[str, ...]]:
         return {market: tuple(dict.fromkeys(codes)) for market, codes in self.settings.index_codes.items()}
 
     @cached_property
     def store(self) -> Market:
+        """Account quotas and request observations stay with the provider."""
+        if self._store is not None:
+            return self._store
         if self.app is None:
-            raise FlowError("not_started")
-        path = self.paths.resource / "tushare"
-        if path.resolve() != path:
-            raise FlowError("invalid_path")
-        return Market(path)
+            raise FlowError("invalid_config", "A standalone Tushare account requires store=Market(path)")
+        return Market.from_resource(self.paths.resource)
 
     @property
     def configured(self) -> bool:

@@ -12,7 +12,7 @@ from functools import cached_property
 from pathlib import Path
 
 from ...utils.dates import SHANGHAI
-from ...utils.files import atomic, lock_directory, read
+from ...utils.files import atomic, checked, lock_directory, read
 
 
 def key(value):
@@ -68,6 +68,10 @@ def digest(path):
 class Market:
     def __init__(self, root):
         self.root = Path(root).resolve()
+
+    @classmethod
+    def from_resource(cls, resource: Path):
+        return cls(checked(resource, "tushare"))
 
     def checked(self, *parts):
         path = self.root.joinpath(*parts)

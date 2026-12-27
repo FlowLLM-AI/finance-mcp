@@ -11,7 +11,7 @@ from ....utils.frames import concat_frames
 from ....utils.http import ProviderError
 from ..api import API_REGISTRY, CATALOG, is_financial_history
 from ..quality.minutes import grid
-from ..store import partition
+from ..store import Market, partition
 from . import batches, publication, schedule
 from .schedule import calendar
 
@@ -22,17 +22,18 @@ if TYPE_CHECKING:
 @dataclass(frozen=True)
 class History:
     client: "BaseTushare"
+    store: Market
     now: datetime
     window: str | None
     scheduled: bool
 
     @property
     def admit(self):
-        return partial(schedule.guard, self.client.store) if self.scheduled else None
+        return partial(schedule.guard, self.store) if self.scheduled else None
 
     async def collect(self, datasets, *, day, days, params):
         plan = schedule.plan(
-            self.client.store, datasets, self.now, window=self.window, day=day, count=days, params=params
+            self.store, datasets, self.now, window=self.window, day=day, count=days, params=params
         )
         results = []
         while True:
@@ -48,7 +49,7 @@ class History:
         return results
 
     async def collect_day(self, name, day, params):
-        store = self.client.store
+        store = self.store
         started = self.now.isoformat()
         spec = API_REGISTRY.get(name)
         frequencies = [None]
@@ -115,7 +116,7 @@ class History:
         return await asyncio.to_thread(concat_frames, frames), empty
 
     async def collect_partition(self, name, day, params, freq=None):
-        store = self.client.store
+        store = self.store
         spec = API_REGISTRY.get(name)
         target = f"{name}_{freq}" if freq and not name.endswith("_1min") else name
         part = partition(name, day, params)
@@ -141,7 +142,7 @@ class History:
         references = {}
         if freq:
             frame, checkpoint, references = await batches.download(
-                self.client, spec, day, freq, target, details, guard=self.admit
+                self.client, store, spec, day, freq, target, details, guard=self.admit
             )
         else:
             frame, empty = await self.download(name, day, params)

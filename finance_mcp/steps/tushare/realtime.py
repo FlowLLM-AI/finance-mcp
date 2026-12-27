@@ -5,6 +5,7 @@ from typing import Literal
 from reme.app import FlowError, Settings, register
 
 from ...components.tushare.collection.realtime import LiveSession, snapshot
+from ...components.tushare.store import Market
 from ..shared import collection
 from .base import Batch, TushareStep
 
@@ -20,7 +21,8 @@ class Realtime(TushareStep):
         day = now.strftime("%Y%m%d")
         if req.days != 1 or req.day not in (None, day):
             raise FlowError("invalid_request", "Live requests must use today")
-        results = await snapshot(self.tushare, req.datasets, day, req.params)
+        store = Market.from_resource(ctx.paths.resource)
+        results = await snapshot(self.tushare, store, req.datasets, day, req.params)
         return self.finish(ctx, results)
 
 
@@ -40,5 +42,6 @@ class ScheduledRealtime(TushareStep):
         prefix = "rt_etf" if etf else "rt"
         for suffix in ("_min", "_min_daily"):
             self.check(prefix + suffix)
-        session = LiveSession(self.tushare, self.settings.market, now.strftime("%Y%m%d"))
+        store = Market.from_resource(ctx.paths.resource)
+        session = LiveSession(self.tushare, store, self.settings.market, now.strftime("%Y%m%d"))
         return self.finish(ctx, await session.collect(now))
