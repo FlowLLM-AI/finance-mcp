@@ -1,8 +1,28 @@
-from . import _exports
-from ._exports import __dir__ as __dir__
-from ._exports import __getattr__ as __getattr__
+"""Keep the application and archive lazy for standalone data providers."""
+
+from typing import TYPE_CHECKING
+
 from ._version import __version__
 from .builtin import load_skill
 
-__all__ = ["__version__", "load_skill"]
-__all__ += _exports.__all__
+__all__ = ["FinanceMcpApp", "Market", "Snapshot", "__version__", "load_skill"]
+
+if TYPE_CHECKING:
+    from .app import FinanceMcpApp
+    from .components.tushare.store import Market, Snapshot
+else:
+
+    def __getattr__(name: str):
+        if name in {"Market", "Snapshot"}:
+            from .components.tushare import store
+
+            return getattr(store, name)
+        if name == "FinanceMcpApp":
+            from .app import FinanceMcpApp
+
+            return FinanceMcpApp
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+
+def __dir__() -> list[str]:
+    return sorted(globals().keys() | set(__all__))

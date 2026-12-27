@@ -23,7 +23,7 @@ def main() -> None:
         if load_skill(language) != body.strip():
             raise ValueError(f"Incorrect bundled skill for {language}")
     for path in (
-        SOURCE / "__init__.pyi",
+        SOURCE / "__init__.py",
         SOURCE / "py.typed",
         SOURCE / "components/tushare/catalog.yaml",
         SOURCE / "components/market/catalog.json",
