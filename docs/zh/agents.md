@@ -2,14 +2,6 @@
 
 [English](../en/agents.md)
 
-## 安装内置 Skill
-
-选择[中文版](../../finance_mcp/builtin/skills/finance-mcp_zh/SKILL.md)或[英文版](../../finance_mcp/builtin/skills/finance-mcp/SKILL.md)，只将所选文件保存到 Agent 技能目录下的 `finance-mcp/SKILL.md`，再重新加载技能。两份文件的技能名都是 `finance-mcp`，CLI 命令和 MCP 参数相同。快讯修订、跨日和覆盖率详见[数据使用经验](field-notes.md)。
-
-要在 Python 中把内置说明交给 Agent，可以先执行 `from finance_mcp import load_skill`，再调用 `load_skill("zh")` 读取中文正文。`load_skill()` 默认读取英文，也支持 `zh_CN`、`en-US` 等地区写法。返回内容省略安装用的文件头，无需启动服务。
-
-用 `finance-mcp help` 或 MCP 工具列表确认当前服务支持哪些示例。
-
 ## 连接服务
 
 按[快速开始](quickstart.md)安装。已有服务可跳过这一步。要启动本机服务，请在终端 A 执行。
@@ -42,11 +34,23 @@ finance-mcp news_read source=cls limit=5
 | CLI | 确保 Agent 能执行 `finance-mcp`，在其环境设置所需的地址和令牌 | `finance-mcp news_read source=cls limit=5` |
 | MCP | Streamable HTTP · `http://127.0.0.1:8080/mcp` · 开启鉴权时填 Bearer Token | `news_read` · `{"source":"cls","limit":5}` |
 
-在允许下载的服务上试试这条指令。
+## 安装内置 Skill
 
-> 下载最新财联社快讯，摘要最近 5 条，附上发布时间和原文链接，保留我的阅读进度。
+选择[中文版](../../finance_mcp/builtin/skills/finance-mcp_zh/SKILL.md)或[英文版](../../finance_mcp/builtin/skills/finance-mcp/SKILL.md)，只将所选文件保存到 Agent 技能目录下的 `finance-mcp/SKILL.md`，再重新加载技能。两份文件的技能名都是 `finance-mcp`，CLI 命令和 MCP 参数相同。快讯修订、跨日和覆盖率详见[数据使用经验](field-notes.md)。
 
-检查调用记录，先调用 `news_download`，再用 `news_read source=cls limit=5` 读取归档并保留进度。默认配置下跳过下载，直接请求最近**已保存**的文章。
+要在 Python 中把内置说明交给 Agent，可以先执行 `from finance_mcp import load_skill`，再调用 `load_skill("zh")` 读取中文正文。`load_skill()` 默认读取英文，也支持 `zh_CN`、`en-US` 等地区写法。返回内容省略安装用的文件头，无需启动服务。
+
+用 `finance-mcp help` 或 MCP 工具列表确认当前服务支持哪些示例。
+
+## 让 Agent 核对一条快讯
+
+打开新会话，先试一条只读请求。
+
+> 查 2026 年 12 月 15 日北京时间 10:05 时已经收到的财联社快讯，最多五条。列出原文链接、发布时间和接收时间，保留我的阅读进度。如果本地历史没覆盖到这一天，请说明。
+
+查看调用记录。Agent 应该使用 `news_read`，传入 `source=cls`、`limit=5` 和带时区的 `as_of`。每条 `received_at` 都应早于或等于截止时刻。如果 Agent 断言当时没有新闻，先检查服务是否返回了 `insufficient_history`。[离线跑一遍对照实验](replay.md)。
+
+服务显式开放 `news_download` 后，可以另外请求更新。此时应先下载再读快照。采集端可能访问外部来源。
 
 ## 查看当前服务
 

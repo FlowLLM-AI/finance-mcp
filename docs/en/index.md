@@ -4,7 +4,14 @@
 
 A unified financial data infrastructure for AI agents.
 
-Start with the [first query](quickstart.md). If you already have a running service, [connect an agent](agents.md) or [choose a client](api.md).
+## Start with one question
+
+| Goal | First action | What to look for |
+| --- | --- | --- |
+| Recover a 10:05 snapshot | [Run an offline replay](replay.md) | The correction at 10:09 stays out of the answer |
+| Query my own archive | [Install and start a service](quickstart.md) | A catalog entry, a last successful poll and up to five saved headlines |
+| Give an agent access | [Choose a client](api.md) and [install the Skill](agents.md) | Confirm that the agent preserves the reading position |
+| Investigate a blank result | [Diagnose missing data](troubleshooting.md) | Identify the workspace, rights and time window before collecting again |
 
 Search the [catalog](sources.md) by instrument, provider or API. Before a backtest, check [what was visible at the time](field-notes.md). If two sources disagree, [find a matching Tushare case](tushare/pitfalls.md).
 
@@ -24,6 +31,8 @@ Search the [catalog](sources.md) by instrument, provider or API. Before a backte
 - Check parameters in the [job reference](tools.md). For remote installation, verification and updates, see [SSH maintenance](maintenance.md).
 
 ## Develop and contribute
+
+[Trace a record](lifecycle.md) from provider to archive and back to a client.
 
 Follow a request through the [application](architecture.md). See how manual and scheduled downloads share a rate limit in the [Tushare component](data.md).
 

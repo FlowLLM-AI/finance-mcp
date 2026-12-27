@@ -2,14 +2,6 @@
 
 [中文](../zh/agents.md)
 
-## Install the bundled Skill
-
-Choose the [English](../../finance_mcp/builtin/skills/finance-mcp/SKILL.md) or [Chinese](../../finance_mcp/builtin/skills/finance-mcp_zh/SKILL.md) edition. Save just the selected file as `finance-mcp/SKILL.md` in the agent’s skills directory and reload it. Both editions use `name: finance-mcp` and the same CLI commands and MCP arguments. See the [field notes](field-notes.md) for revisions, time zones and coverage.
-
-In Python, `from finance_mcp import load_skill` lets an embedded agent read the Markdown body without the installation header or a running service. Use `load_skill("en")` for English (the default) or `load_skill("zh")` for Chinese. Regional tags such as `en-US` and `zh_CN` also work.
-
-Use `finance-mcp help` or the MCP tool list to confirm which examples are available on this service.
-
 ## Connect to the service
 
 Follow the [quickstart](quickstart.md) to install. Skip this step for an existing server. Otherwise run the following in terminal A.
@@ -42,11 +34,23 @@ finance-mcp news_read source=cls limit=5
 | CLI | Make `finance-mcp` available in the agent’s environment and set the URL and token if needed | `finance-mcp news_read source=cls limit=5` |
 | MCP | Streamable HTTP · `http://127.0.0.1:8080/mcp` · Set a Bearer token if required | `news_read` · `{"source":"cls","limit":5}` |
 
-If the service allows downloads, try this request.
+## Install the bundled Skill
 
-> Download the latest CLS news. Summarize five articles with timestamps and source links. Preserve my reading position.
+Choose the [English](../../finance_mcp/builtin/skills/finance-mcp/SKILL.md) or [Chinese](../../finance_mcp/builtin/skills/finance-mcp_zh/SKILL.md) edition. Save just the selected file as `finance-mcp/SKILL.md` in the agent’s skills directory and reload it. Both editions use `name: finance-mcp` and the same CLI commands and MCP arguments. See the [field notes](field-notes.md) for revisions, time zones and coverage.
 
-Look for `news_download` followed by `news_read source=cls limit=5`. The read uses the archive and leaves progress unchanged. On the default service, skip the download and request the latest **saved** articles.
+In Python, `from finance_mcp import load_skill` lets an embedded agent read the Markdown body without the installation header or a running service. Use `load_skill("en")` for English (the default) or `load_skill("zh")` for Chinese. Regional tags such as `en-US` and `zh_CN` also work.
+
+Use `finance-mcp help` or the MCP tool list to confirm which examples are available on this service.
+
+## Ask the agent to verify a headline
+
+In a new session try this read-only prompt.
+
+> Read up to five saved CLS headlines as of 2026-12-15 10:05 UTC+8. Include links, publication times and receipt times. Preserve my reading position. If that date predates the archive, say so.
+
+Inspect the tool call. It should use `news_read` with `source=cls`, `limit=5` and a timezone-aware `as_of`. Each `received_at` must be at or before the cutoff. If the agent claims no news was published, check whether the service actually returned `insufficient_history`. [Run an offline reference case](replay.md).
+
+On a service that explicitly exposes `news_download`, you can separately request an update. Expect a download followed by a snapshot read. The collector may contact external providers.
 
 ## Inspect the installed service
 

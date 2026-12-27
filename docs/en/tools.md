@@ -40,6 +40,15 @@ Use `days` (1–3660) or `start` inclusive and `end` exclusive in `YYYY-MM-DD` f
 
 ## Historical and real-time Tushare data
 
+The [request models](../../finance_mcp/plugins/tushare/steps/base.py) distinguish a dataset batch from a partition selection.
+
+| Job | Required | Optional and defaults |
+| --- | --- | --- |
+| `tushare_catalog` | None | None |
+| `tushare_download` / `tushare_realtime` | `datasets` (nonempty list) | `day`, `days=1`, `params={}`. Check the dataset's permitted window |
+| `tushare_coverage` | `dataset` | `partition=static`, `view=raw`, `reference_as_of` |
+| `tushare_read` | `dataset` | Selection fields above plus `columns`, `offset=0`, `limit=100`, `allow_conflicts=false` |
+
 Set up both credentials in the [first Tushare query](tushare/overview.md) and check [account limits](tushare/limits.md). These additional calls request several historical datasets, minute bars and live quotes. Run only the jobs you have published and need. Each provider request uses quota.
 
 ```sh

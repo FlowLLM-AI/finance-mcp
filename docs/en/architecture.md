@@ -101,4 +101,10 @@ from finance_mcp.plugins.news.providers import cls, rolling
 
 Keep requests and parsing in `providers/` and archive access in its `data/store.py`. Reuse the operations in `steps/`. List modules defining new backends in the owning plugin manifest and add provider references to the relevant steps.
 
+Use one feed as a small review unit. Compare the [catalog](../../finance_mcp/plugins/news/resources/catalog.json), [provider](../../finance_mcp/plugins/news/providers/cls.py), [registered adapter](../../finance_mcp/plugins/news/components/cls.py) and [manifest](../../finance_mcp/plugins/news/plugin.yaml). Verify a duplicate poll, a correction and an upstream failure using mocked responses. Check the [replay result](replay.md) before changing receipt or cursor semantics.
+
+```sh
+python -m pytest tests/test_providers.py tests/test_news.py tests/test_plugins.py -q
+```
+
 [Development and tests](../../CONTRIBUTING.md) · [Job reference](tools.md) · [Documentation](index.md)

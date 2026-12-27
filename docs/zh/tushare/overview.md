@@ -32,6 +32,13 @@ finance-mcp tushare_read dataset=daily 'partition="20261218"' 'columns=["ts_code
 
 对上面的 `daily` 查询，`complete=true` 表示文件通过摘要校验且未标记记录冲突。仍需核对交易日、行数和证券名单。休市、停牌、上游尚未更新和下载失败要分别处理。
 
+## 留下核验依据
+
+记录分区键和覆盖检查返回的 `partition.revision`，再核对读取结果中的修订号。若两次调用之间发布了新版本，重新执行检查和读取。把选用的列和视图一并记录。
+
+- `partition=null` 表示覆盖检查未能定位所需分区。补采前，先查[文件位置与分区键](workspace.md)。
+- 原始分区出现冲突时可能无法读取。先核对[冲突键](storage.md)，再选择符合问题的视图，保留被排除记录的说明。
+
 ## 该用哪种读取方式？
 
 先用 `tushare_coverage` 查覆盖情况，再用相同的 `dataset`、`partition` 和 `view` 调用 `tushare_read`。前者返回 `complete`，后者返回 `rows`。两者都在 `partition` 中说明本次查询的范围。使用 `--json` 时，这些字段位于 `answer` 下。

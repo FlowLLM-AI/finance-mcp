@@ -35,6 +35,23 @@ Repeat the coverage check. `rows` includes overlapping records and `inserted` co
 
 If the second check still reports a gap, compare the request dates, symbol and [workspace](workspace.md) before retrying. A local `run` command writes to the machine where you execute it. A remote read checks the server’s files.
 
+## Read the evidence for a gap
+
+For the example above, the [coverage check](../../finance_mcp/plugins/market/data/coverage.py) reports the missing minute as a half-open interval. Here is an example excerpt from one element of `days`.
+
+```json
+{
+  "day": "2026-12-15",
+  "status": "missing",
+  "expected": 1440,
+  "rows": 1439,
+  "duplicates": 0,
+  "missing": [["2026-12-15T12:03:00+00:00", "2026-12-15T12:04:00+00:00"]]
+}
+```
+
+This interval contains exactly one missing open time. After repair, check `status=complete`, `duplicates=0` and `missing=[]` on the same day. For `status=damaged`, inspect the file and metadata first. A row count alone cannot validate integrity.
+
 ## Diagnose a failed batch
 
 1. Add `--json` to download commands when you need the full result. Inspect `metadata.failures` and `metadata.completed` before repeating any requests. Check [market hours](tushare/schedule.md) and [rate limits](tushare/limits.md) before retrying an unchanged request.

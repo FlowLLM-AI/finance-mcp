@@ -23,6 +23,8 @@ finance-mcp news_read source=nbs_calendar scheduled_day=2026-12-15
 
 ## 怎样核对修订和漏采
 
+[离线回放](replay.md)可以直接比较快照和变更流。实际查询时，记下来源、`news_id`、`published_at` 和 `received_at`。单靠 ID 无法区分修订前后两个版本。
+
 ![10:05 查询只看到 10:03 收到的版本](../figure/news-history.svg)
 
 [财联社快讯 2563592](https://www.cls.cn/detail/2563592) 的一次记录显示，14:18:26 发布，14:19:12 修改，间隔 46 秒。上游的修改时间不能证明本地何时收到新版。回测时用带时区的 `as_of`，再检查返回版本的 `received_at`。

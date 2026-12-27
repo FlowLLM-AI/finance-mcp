@@ -1,7 +1,9 @@
-for (const section of document.querySelectorAll('.lessons, #examples, .schedule')) {
+for (const section of document.querySelectorAll('.lessons, #examples, .schedule, #replay, .install')) {
   const buttons = section.querySelectorAll('[data-route]')
   const panels = section.querySelectorAll('[data-panel]')
   for (const button of buttons) button.onclick = () => {
+    const cutoff = section.querySelector('[data-cutoff]')
+    if (cutoff) cutoff.textContent = button.textContent
     for (const item of buttons) item.setAttribute('aria-pressed', String(item===button))
     for (const panel of panels) panel.hidden = panel.dataset.panel !== button.dataset.route
   }

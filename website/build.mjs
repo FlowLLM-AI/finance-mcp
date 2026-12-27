@@ -8,7 +8,7 @@ import Slugger from 'github-slugger'
 import { parse as parseToml } from 'smol-toml'
 import { codeBlock, repo } from './ui.mjs'
 import { enhance } from './tushare.mjs'
-import { navigation } from './navigation.mjs'
+import { navigation, implementation } from './navigation.mjs'
 import { renderPage } from './pages.mjs'
 
 process.chdir(fileURLToPath(new URL('../', import.meta.url)))
@@ -58,6 +58,9 @@ for (const lang of ['en', 'zh']) {
     const page = { lang, t, catalog, key, url, file, tab, tabTitle, group, author, keywords, python, brand, root: '../'.repeat(url.split('/').length - 1) }
     if (file) {
       if (sources.has(file)) throw Error('Duplicate tab entry for ' + file)
+      const owner = implementation[key]
+      if (!owner || !existsSync(owner)) throw Error('Missing implementation link for ' + file)
+      page.implementation = owner
       const content = read(file)
       if (key === 'readme') {
         page.title = 'README'

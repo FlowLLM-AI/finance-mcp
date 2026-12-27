@@ -8,9 +8,11 @@ const tile = logo.match(/<linearGradient id="tile"[^]*?<\/linearGradient>/)?.[0]
 const mark = logo.match(/<g id="mark">[^]*?<\/g>/)?.[0]
 if (!tile || !mark) throw Error('Expected the Finance MCP tile and mark in logo.svg')
 
+export const brandTile = `<defs>${tile}</defs>
+  ${mark}`
+
 export const brandIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none" role="img" aria-label="Finance MCP">
-  <defs>${tile}</defs>
-  ${mark}
+  ${brandTile}
 </svg>\n`
 
 const styles = `

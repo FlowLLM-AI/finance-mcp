@@ -1,4 +1,4 @@
-import { navigation } from '../navigation.mjs'
+import { navigation, implementation } from '../navigation.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import test from 'node:test'
@@ -29,6 +29,7 @@ function inspect(path) {
       page.tab = attrs['data-tab']
       assert.equal(attrs['data-theme'], 'light', path)
     }
+    if (node.tagName === 'svg') assert.equal(attrs.fill, 'none', `Inline SVG in ${path}`)
     if (node.tagName === 'nav') nav = attrs.class
     if (nav === 'sidebar' && node.tagName === 'summary') page.groups.push(textContent(node))
     if (node.tagName === 'meta' && attrs.name === 'description') page.description = attrs.content
@@ -144,21 +145,22 @@ test('the landing page, README and guide use the same local service examples', (
     const { blocks, sections } = pages.get(guide)
     const readme = pages.get(home + 'readme/')
     const landing = pages.get(home).blocks
-    const steps = ['python -m pip install .', 'finance-mcp start', 'finance-mcp news_catalog']
-    assert.deepEqual(sections.map(i => blocks[i]), steps)
+    const git = 'git clone https://github.com/FlowLLM-AI/finance-mcp.git\ncd finance-mcp\npython -m pip install .'
+    const steps = ['python -m pip install finance-mcp', git, 'finance-mcp start', 'finance-mcp news_catalog --json']
+    assert.deepEqual(sections.map(i => blocks[i]), [steps[0], ...steps.slice(2)])
     assert.deepEqual(readme.blocks.slice(0, steps.length), steps)
     const sample = JSON.parse(readme.blocks[steps.length])
     const { interval_minutes, history } = news.cls
-    assert.deepEqual(sample.answer.cls, { interval_minutes, history, type: 'news' })
+    assert.deepEqual(sample.answer.cls, { interval_minutes, history, type: 'news', last_success: null })
     const setup = landing.indexOf(steps[0])
     assert.ok(setup >= 0)
-    assert.deepEqual(landing.slice(setup, setup + 3), steps)
+    assert.deepEqual(landing.slice(setup, setup + steps.length), steps)
     assert.ok(readme.refs.some(([to]) => to === guide))
     assert.deepEqual(JSON.parse(blocks.find(code => code.startsWith('{'))), {
       success: true, answer: { items: [] }, metadata: { job: 'news_read' },
     })
     const api = pages.get(`docs/${lang}/api/`).blocks
-    assert.deepEqual(api.slice(0, 2), [steps[1], 'finance-mcp news_read source=cls limit=5'])
+    assert.deepEqual(api.slice(0, 2), [steps[2], 'finance-mcp news_read source=cls limit=5'])
     for (const code of api.slice(1, 5)) assert.ok(landing.includes(code))
     assert.ok(pages.get(`docs/${lang}/agents/`).blocks.some(code => code.includes('finance-mcp help name=news_read_changes')))
     const html = read(home + 'index.html')
@@ -210,6 +212,21 @@ test('each page uses the same versioned mark for navigation, footer and favicon'
   assert.equal(marks.size,1)
 })
 
+test('standalone images and reduced-motion copies keep a transparent canvas', () => {
+  for (const path of files) {
+    if (!path.endsWith('.svg')) continue
+    const svg = read(path)
+    const [, width, height] = svg.match(/viewBox="0 0 (\d+) (\d+)"/)
+    assert.doesNotMatch(svg, /background(?:-color)?\s*:/i, path)
+    // A rounded backdrop still hides the host page, even with clear corners.
+    for (const [rect] of svg.matchAll(/<rect\b[^>]*>/g)) {
+      const attrs = Object.fromEntries([...rect.matchAll(/(\w+)="([^"]*)"/g)].map(([,k,v])=>[k,v]))
+      const covers = (value, total) => value === '100%' || Number(value) >= Number(total)
+      assert.ok(!covers(attrs.width, width) || !covers(attrs.height, height), path + ' has a canvas-sized rectangle')
+    }
+  }
+})
+
 test('all illustrations are reproducible, transparent and English-only', async () => {
   const { figures } = await import('../art.mjs')
   const generated = figures(JSON.parse(read('data/en.json')))
@@ -220,9 +237,9 @@ test('all illustrations are reproducible, transparent and English-only', async (
   assert.deepEqual(new Set(assets),new Set(['figure/logo.svg',...Object.keys(generated)]))
   const branded = new Set(['assets/mark.svg','figure/readme-catalog.svg','figure/finance-mcp-animated.svg','figure/finance-flow-compact.svg'])
   for (const [path,svg] of Object.entries(generated)) {
+    assert.match(svg, /^<svg [^>]*fill="none"/, path)
     assert.equal(read(path),svg,`Run npm run figures --prefix website to update ${path}`)
-    assert.match(svg, /^<svg [^>]*fill="none"/,path)
-    assert.doesNotMatch(svg, /\p{Script=Han}|<image|<filter|background:|<rect[^>]*width="100%"/u,path)
+    assert.doesNotMatch(svg, /\p{Script=Han}|<image|<filter/u,path)
     if (path!=='assets/mark.svg') assert.match(svg, /prefers-color-scheme:dark/,path)
     if (branded.has(path)) {
       assert.ok(svg.includes(logo.match(/<g id="mark">[^]*?<\/g>/)[0]),path)
@@ -278,7 +295,7 @@ test('navigation stays within tabs and search spans the entire language', () => 
     const targets = peers.filter(p => home ? p.tab !== 'home' : p.tab === page.tab)
     const paths = new Set(targets.map(p => p.path))
     const tabs = new Set(['start', 'guides', 'tushare', 'downloads', 'reference', 'developers'])
-    const entries = ['', 'sources/', 'tushare/overview/', 'downloads/', 'api/', 'architecture/']
+    const entries = ['', 'sources/', 'tushare/overview/', 'configuration/', 'api/', 'lifecycle/']
       .map(slug => 'docs/' + page.lang + '/' + slug)
     assert.deepEqual([...page.tabs], entries, page.path)
     assert.deepEqual(page.activeTabs, entries.filter(path => pages.get(path).tab === page.tab), page.path)
@@ -408,7 +425,7 @@ test('scheduled jobs expose clock times and data links', async () => {
   }
 })
 
-test('the homepage prioritizes data, download management and the bundled Skill', async () => {
+test('the homepage connects the replay and first query to data, downloads and the Skill', async () => {
   const { illustration, cards } = await import('../art.mjs')
   for (const [name,compact] of [['finance-mcp-animated',false],['finance-flow-compact',true]]) {
     const source = read('figure/'+name+'.svg')
@@ -418,7 +435,7 @@ test('the homepage prioritizes data, download management and the bundled Skill',
   }
   for (const [lang,home] of [['en',''],['zh','zh/']]) {
     const html = read(home+'index.html')
-    const order = ['data','downloads','schedule','skill','start','examples'].map(id=>html.indexOf('id="'+id+'"'))
+    const order = ['replay','start','examples','data','downloads','schedule','skill'].map(id=>html.indexOf('id="'+id+'"'))
     assert.ok(order[0] > 0 && order.every((offset,i)=>!i || offset>order[i-1]))
     assert.match(html,/<details id="examples">/)
     for (const {group,id} of cards(false)) assert.ok(html.includes('sources/?group='+group+'#'+id))
@@ -502,4 +519,28 @@ test('field notes are discoverable by case ID and link back to matching bilingua
     }
     assert.ok(matches(catalog,{q:'T06'}).some(row => row.id==='stk_mins'))
   }
+})
+
+test('every guide links to its code and each offline snapshot has a matching example', () => {
+  for (const [lang,home] of [['en',''],['zh','zh/']]) {
+    const landing = pages.get(home)
+    const replay = pages.get(`docs/${lang}/replay/`)
+    for (const page of pages.values()) {
+      if (page.lang !== lang || page.tab === 'home') continue
+      const html = read(page.path+'index.html')
+      const key = html.match(/<article data-page="([^"]+)"/)[1]
+      assert.ok(html.includes('/blob/main/'+implementation[key]+'"'),key)
+    }
+    for (const [time,answer] of [['10:02','insufficient_history'],['10:05','Original'],['10:10','Correction']]) {
+      assert.ok(replay.blocks.some(block=>block.includes(time+' '+answer)))
+      assert.ok(landing.blocks.includes(`finance-mcp news_read source=cls as_of=2026-12-15T${time}:00+08:00`))
+      assert.ok(read(home+'index.html').includes(`<strong>${answer}</strong>`))
+    }
+    assert.ok(landing.refs.some(([path])=>path===replay.path))
+    assert.ok(landing.blocks.includes('finance-mcp news_read source=cls limit=5'))
+  }
+  const diagram = read('figure/readme-catalog.svg')
+  for (const label of ['news_read','market_coverage','10:03','10:09','12:03 UTC']) assert.ok(diagram.includes(label))
+  assert.match(diagram,/@media\(prefers-reduced-motion:no-preference\)/)
+  assert.match(diagram,/@keyframes deliver/)
 })

@@ -23,11 +23,13 @@
 
 ## Finance MCP 是什么？
 
-Finance MCP 是一个开源金融数据服务。它定时采集财经快讯、发布日历和市场行情，保存在本地。你和 Agent 可以通过 CLI、HTTP、MCP 或 Python SDK 查询同一份数据。
+Finance MCP 定时采集财经快讯、发布日历和行情，保存在本地。你和 Agent 可以通过 CLI、HTTP、MCP 和 Python 核对同一份记录。
 
-例如，复盘上午 10:05 的市场时，先查当时收到的快讯，再核对相关股票的分钟线。Finance MCP 会保留快讯的修订记录，也能告诉你哪些证券缺了哪一分钟。
+**10:05 的 Agent 能知道什么？** 10:03 收到快讯，10:09 收到更正。回放 10:05 的快照只会看到原稿，订阅者则能读到两版。要把新闻与 BTC 行情对照，还可以先查分钟线有没有缺口。
 
-<img src="docs/figure/readme-catalog.svg" width="100%" alt="286 个 Tushare 接口、5 个行情数据集、7 个新闻源和 2 份日历。">
+[离线回放这条快讯](https://flowllm-ai.github.io/finance-mcp/docs/zh/replay/) · [启动服务](https://flowllm-ai.github.io/finance-mcp/docs/zh/quickstart/) · [跟踪一条数据](https://flowllm-ai.github.io/finance-mcp/docs/zh/lifecycle/)
+
+<img src="docs/figure/readme-catalog.svg" width="100%" alt="300 项数据与接口。10:05 的快照选中财联社原稿。BTC 覆盖检查发现 UTC 12:03 缺了一根分钟线。">
 
 ## 为什么用 Finance MCP？
 
@@ -42,11 +44,19 @@ Finance MCP 是一个开源金融数据服务。它定时采集财经快讯、�
 
 ## 🚀 快速开始
 
-### 安装
+在 Linux 或 macOS 上使用 Python 3.11 及以上版本。下面两种方式任选一种，都会安装新闻、行情与 Tushare 三个插件，以及 `reme-ai[core]>=0.5.0,<0.6`。
 
-Finance MCP 支持 Linux 和 macOS，需要 Python 3.11 及以上版本。用 `python -m pip install finance-mcp` 安装已发布的版本。安装包包含三个金融插件，自动安装 `reme-ai[core]>=0.5.0,<0.6` 依赖。使用当前源码时，在仓库根目录执行以下命令。
+### 从 PyPI 安装
 
 ```sh
+python -m pip install finance-mcp
+```
+
+### 从源码安装
+
+```sh
+git clone https://github.com/FlowLLM-AI/finance-mcp.git
+cd finance-mcp
 python -m pip install .
 ```
 
@@ -65,15 +75,15 @@ finance-mcp start
 激活同一个 Python 环境。CLI 默认连接 `http://127.0.0.1:8080`。查目录无需等首批新闻下载完成。
 
 ```sh
-finance-mcp news_catalog
+finance-mcp news_catalog --json
 ```
 
-**加 `--json` 后的响应节选**　CLI 默认只输出 `answer`。`cls` 显示每五分钟轮询一次，支持历史下载。
+**加 `--json` 后的响应节选**　此处以初始工作区为例。CLI 默认只输出 `answer`。`cls` 显示每五分钟轮询一次，支持历史下载。
 
 ```json
 {
   "answer": {
-    "cls": { "interval_minutes": 5, "history": true, "type": "news" }
+    "cls": { "interval_minutes": 5, "history": true, "type": "news", "last_success": null }
   }
 }
 ```
@@ -82,7 +92,9 @@ finance-mcp news_catalog
 finance-mcp news_read source=cls limit=5
 ```
 
-`items` 最多包含 5 条已保存的快讯。首次下载前可能为空。`news_read` 不会改变阅读进度。订阅新增和修订的新闻请用 `news_read_changes`。
+`items` 最多包含 5 条快讯。如果为空，查看上面目录响应中的 `answer.cls.last_success`。空值表示没有成功采集的记录，有时间戳也可能只是一次返回零条的成功轮询。先[排查空结果](https://flowllm-ai.github.io/finance-mcp/docs/zh/troubleshooting/)，再决定是否补采。
+
+本次查询不会推进阅读进度。订阅修订请用 `news_read_changes`。体验结束后，在启动目录执行 `finance-mcp daemon stop`。
 
 [完整快速开始](https://flowllm-ai.github.io/finance-mcp/docs/zh/quickstart/) · [端口与鉴权](https://flowllm-ai.github.io/finance-mcp/docs/zh/configuration/)
 
@@ -171,7 +183,7 @@ finance-mcp news_read source=cls start=2026-12-15 end=2026-12-16 as_of=2026-12-1
 <details>
 <summary>下载并核对 Tushare A 股日线</summary>
 
-将[运维配置示例](https://github.com/FlowLLM-AI/finance-mcp/blob/main/docs/examples/operations.yaml)保存为 `operations.yaml`，仅保留下文的 Tushare 操作。在服务端设置 `TUSHARE_TOKEN`，并在两个终端设置相同的 `FINANCE_MCP_TOKEN`。用 `finance-mcp start config=operations.yaml` 启动。把示例日期统一换成一个已收盘交易日。下载会消耗额度。
+将[运维配置示例](https://github.com/FlowLLM-AI/finance-mcp/blob/main/docs/examples/operations.yaml)保存为 `operations.yaml`，仅保留下文的 Tushare 操作。在服务端设置 `TUSHARE_TOKEN`，并在两个终端设置相同的 `FINANCE_MCP_TOKEN`。如果之前启动的服务仍在运行，请先在原启动目录执行 `finance-mcp daemon stop`，再用 `finance-mcp start config=operations.yaml` 启动新配置。把示例日期统一换成一个已收盘交易日。下载会消耗额度。
 
 ```sh
 finance-mcp tushare_catalog

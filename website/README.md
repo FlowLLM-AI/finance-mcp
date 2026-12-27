@@ -2,15 +2,17 @@
 
 [English guides](../docs/en/) and [Chinese guides](../docs/zh/) share the navigation in [navigation.mjs](navigation.mjs). The brand links to the homepage. Each tab opens its first guide. The sidebar groups, mobile menu and previous and next links follow the same order. Reordering a guide keeps its public URL.
 
-The navigation links to `docs/{en,zh}/` and its `tushare/` subdirectory. The contribution guide and README come from the repository root, using `_ZH.md` for Chinese. The homepage uses labeled blocks from `quickstart.md` for startup and `api.md` for the four clients. The news and market schedules use each plugin's manifest and qualified schedule names.
+The navigation links to `docs/{en,zh}/` and its `tushare/` subdirectory. The contribution guide and README come from the repository root, using `_ZH.md` for Chinese. The homepage uses labeled blocks from `quickstart.md` for PyPI, source installation, startup and the first query and `api.md` for the four clients. The news and market schedules use each plugin's manifest and qualified schedule names.
 
 ## Update a guide
 
 1. Edit both translations. Keep the language links reciprocal, the examples in sync and the heading anchors stable. Link to the Markdown source with relative paths.
-2. Register each new page once in [navigation.mjs](navigation.mjs). The build checks for duplicates, missing pages and broken links.
+2. Register each new page once in [navigation.mjs](navigation.mjs) and map it to its owning source file there. The build checks for duplicates, missing pages and broken links.
 3. For diagrams, edit [art.mjs](art.mjs) or [figures/](figures/), run `npm run figures --prefix website` from the repository root and commit the generated SVGs. Keep time zones and units in the surrounding text.
 
 The bundled [English](../finance_mcp/builtin/skills/finance-mcp/SKILL.md) and [Chinese](../finance_mcp/builtin/skills/finance-mcp_zh/SKILL.md) Skills are the installation sources. Keep `skills/` as a symlink. Check Job arguments and deployment examples from the repository root with `python .github/scripts/check_examples.py` in the [development environment](../CONTRIBUTING.md).
+
+The [offline replay](../docs/en/replay.md) provides the expected results for the interactive cutoffs and the [README overview](figures/overview.mjs). Run its Python example in a new directory with Finance MCP installed. Compare all three results and both cursor positions. Keep SVG titles, descriptions and labels in English. Keep the canvas transparent, including the reduced-motion variants. Restrict fills to diagram elements and the brand mark. Verify labels and connectors against both light and dark backgrounds.
 
 ## Check and publish
 

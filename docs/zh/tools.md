@@ -40,6 +40,15 @@
 
 ## Tushare 历史与实时行情
 
+[请求模型](../../finance_mcp/plugins/tushare/steps/base.py)区分批量请求和单个分区查询。
+
+| 任务 | 必填 | 可选及默认值 |
+| --- | --- | --- |
+| `tushare_catalog` | 无 | 无 |
+| `tushare_download` / `tushare_realtime` | `datasets` 非空列表 | `day`、`days=1`、`params={}`，具体时间范围受数据集约束 |
+| `tushare_coverage` | `dataset` | `partition=static`、`view=raw`、`reference_as_of` |
+| `tushare_read` | `dataset` | 上述分区字段，以及 `columns`、`offset=0`、`limit=100`、`allow_conflicts=false` |
+
 先按 [Tushare 首次查询](tushare/overview.md)配置上游和服务端令牌，检查账号[权限和限流](tushare/limits.md)。下面的补充示例分别请求多个历史数据集、分钟线和实时行情。仅在开放对应任务后按需执行，调用会消耗额度。
 
 ```sh

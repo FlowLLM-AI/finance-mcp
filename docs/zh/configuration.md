@@ -14,6 +14,20 @@
 | `FINANCE_MCP_TOKEN` | 服务端与获授权的客户端 | 访问服务及其任务的权限 |
 | `TUSHARE_TOKEN`、`GOLD_API_KEY` | 实际采集数据的进程 | 访问对应上游数据源的权限 |
 
+## 选择够用的权限
+
+| 需求 | 配置方式 | 结果 |
+| --- | --- | --- |
+| 离线看目录 | `finance-mcp run news_catalog` | 读取当前目录的工作区，不启动调度 |
+| 只提供已保存的快讯 | 按下面命令只选新闻插件，关闭它的两个定时任务 | 可以读取原有快讯，不访问数据源 |
+| 补一个数据集 | [单次本机下载](downloads.md) | 无需对共享服务开放下载任务 |
+
+```sh
+finance-mcp start 'plugins=["finance-news"]' \
+  schedules.finance-news.news_poll_cron.enabled=false \
+  schedules.finance-news.news_calendar_cron.enabled=false
+```
+
 ## 启动参数和客户端地址
 
 | 启动参数 | 默认值 | 作用 |

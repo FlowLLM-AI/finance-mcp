@@ -33,6 +33,8 @@ article strong { color:var(--ink); font-weight:620 }
 article :is(ul,ol) { padding-left:24px }
 article li { margin:7px 0; padding-left:3px }
 article li::marker { color:var(--link) }
+article .source + .source { margin-left:16px }
+aside .source + .source { margin-top:5px }
 article a:not(.source) { color:var(--link) }
 article a:hover { text-decoration:underline; text-underline-offset:4px }
 article blockquote { margin:22px 0; border-left:3px solid var(--accent); padding:2px 22px; background:var(--hover) }

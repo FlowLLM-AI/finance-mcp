@@ -23,11 +23,13 @@
 
 ## What is Finance MCP?
 
-Finance MCP is an open-source service that collects financial news, release calendars and market prices on a schedule. You and your agents can query the same local archive through the CLI, HTTP, MCP or the Python SDK.
+Finance MCP collects financial news, release calendars and prices in a local archive. Agents can check the same records through CLI, HTTP, MCP and Python.
 
-To replay the market at 10:05, start with the headlines received by then and check the minute bars for the stocks involved. Finance MCP keeps news revisions and helps you identify missing bars by symbol and time.
+**What could an agent know at 10:05?** A headline arrived at 10:03. Its correction arrived at 10:09. Replaying the snapshot returns the original, while a subscriber can read both versions. A separate coverage check can flag a missing BTC minute before you compare the two series.
 
-<img src="https://raw.githubusercontent.com/flowllm-ai/finance-mcp/main/docs/figure/readme-catalog.svg" width="100%" alt="286 Tushare APIs, five price datasets, seven news feeds and two calendars.">
+[Try the offline replay](https://flowllm-ai.github.io/finance-mcp/docs/en/replay/) · [Start a service](https://flowllm-ai.github.io/finance-mcp/docs/en/quickstart/) · [Trace a record](https://flowllm-ai.github.io/finance-mcp/docs/en/lifecycle/)
+
+<img src="https://raw.githubusercontent.com/flowllm-ai/finance-mcp/main/docs/figure/readme-catalog.svg" width="100%" alt="300 catalog entries. The 10:05 snapshot shows the original CLS bulletin. A BTC coverage check detects a missing 12:03 UTC bar.">
 
 ## Why use Finance MCP?
 
@@ -42,11 +44,19 @@ To replay the market at 10:05, start with the headlines received by then and che
 
 ## 🚀 Quickstart
 
-### Install
+Use Python 3.11+ on Linux or macOS. Choose one installation method. Both install the news, market and Tushare plugins and `reme-ai[core]>=0.5.0,<0.6`.
 
-Finance MCP runs on Python 3.11+ on Linux and macOS. Install the published package with `python -m pip install finance-mcp`. The package includes all three financial plugins and depends on `reme-ai[core]>=0.5.0,<0.6`. To install this checkout, run the following command in the repository root.
+### Install from PyPI
 
 ```sh
+python -m pip install finance-mcp
+```
+
+### Install from source
+
+```sh
+git clone https://github.com/FlowLLM-AI/finance-mcp.git
+cd finance-mcp
 python -m pip install .
 ```
 
@@ -65,15 +75,15 @@ finance-mcp start
 Activate the same Python environment. The CLI connects to `http://127.0.0.1:8080` by default. You can query the catalog before the first download finishes.
 
 ```sh
-finance-mcp news_catalog
+finance-mcp news_catalog --json
 ```
 
-**Sample response with `--json`**　The CLI normally prints only `answer`. The `cls` entry shows a five-minute polling interval and support for historical downloads.
+**Sample response with `--json`**　This excerpt is from a new workspace. The CLI normally prints only `answer`. The `cls` entry shows a five-minute polling interval and support for historical downloads.
 
 ```json
 {
   "answer": {
-    "cls": { "interval_minutes": 5, "history": true, "type": "news" }
+    "cls": { "interval_minutes": 5, "history": true, "type": "news", "last_success": null }
   }
 }
 ```
@@ -82,7 +92,9 @@ finance-mcp news_catalog
 finance-mcp news_read source=cls limit=5
 ```
 
-`items` contains up to five saved headlines and may be empty before the first download. `news_read` never changes a reading position. Use `news_read_changes` to subscribe to new and revised articles.
+Expect up to five saved articles in `items`. If it is empty, inspect `answer.cls.last_success` in the catalog response. A null value means no successful collection was recorded. A timestamp can also describe a poll that returned zero articles. [Diagnose an empty result](https://flowllm-ai.github.io/finance-mcp/docs/en/troubleshooting/) before requesting another download.
+
+This query leaves reading positions alone. Use `news_read_changes` for subscriptions. When finished, run `finance-mcp daemon stop` in the launch directory.
 
 [Full quickstart](https://flowllm-ai.github.io/finance-mcp/docs/en/quickstart/) · [Ports and authentication](https://flowllm-ai.github.io/finance-mcp/docs/en/configuration/)
 
@@ -171,7 +183,7 @@ A duplicate bar can hide a missing minute in the row count. Check each Shanghai 
 <details>
 <summary>Download and verify daily A-share prices from Tushare</summary>
 
-Save the [operator example](https://github.com/FlowLLM-AI/finance-mcp/blob/main/docs/examples/operations.yaml) as `operations.yaml` and retain only the Tushare operations below. Set `TUSHARE_TOKEN` on the server and the same `FINANCE_MCP_TOKEN` in both terminals. Start with `finance-mcp start config=operations.yaml`. Use a completed trading date throughout. Downloads consume quota.
+Save the [operator example](https://github.com/FlowLLM-AI/finance-mcp/blob/main/docs/examples/operations.yaml) as `operations.yaml` and retain only the Tushare operations below. Set `TUSHARE_TOKEN` on the server and the same `FINANCE_MCP_TOKEN` in both terminals. If your previous service is still running, stop it with `finance-mcp daemon stop` in its original directory. Start the new configuration with `finance-mcp start config=operations.yaml`. Use a completed trading date throughout. Downloads consume quota.
 
 ```sh
 finance-mcp tushare_catalog

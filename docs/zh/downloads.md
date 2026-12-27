@@ -35,6 +35,23 @@ finance-mcp run config=operations.yaml market_download 'datasets=["binance_1min"
 
 复查仍有缺口时，先核对日期、交易对和[工作区](workspace.md)。`run` 写入执行命令的机器，远程查询读取服务所在机器的文件。两边指向不同目录时，重复下载也看不到变化。
 
+## 读懂缺口证据
+
+上图中，[覆盖检查](../../finance_mcp/plugins/market/data/coverage.py)按左闭右开区间报告缺口。下面是 `days` 中一天的模拟结果节选。
+
+```json
+{
+  "day": "2026-12-15",
+  "status": "missing",
+  "expected": 1440,
+  "rows": 1439,
+  "duplicates": 0,
+  "missing": [["2026-12-15T12:03:00+00:00", "2026-12-15T12:04:00+00:00"]]
+}
+```
+
+这个区间只缺一个开盘时刻。补采后在同一天核对 `status=complete`、`duplicates=0` 和 `missing=[]`。遇到 `status=damaged` 要先检查文件和元数据。仅凭行数无法确认文件完整。
+
 ## 批次失败后怎样处理
 
 1. 需要完整结果时，下载前给命令加 `--json`。重试前查看 `metadata.failures` 和 `metadata.completed`。核实[交易时间](tushare/schedule.md)和[限流](tushare/limits.md)，避免盲目重试。

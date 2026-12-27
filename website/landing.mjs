@@ -16,10 +16,10 @@ function hero(page, link, tagline) {
       <a class="repo-link" href="${repo}"><i></i>GitHub<span></span>Python ${python} ${icon('next')}</a>
       <h1>Finance <span>MCP</span></h1>
       <p class="tagline">${escape(tagline)}</p>
-      <p class="lede">${t(`Explore ${catalog.length} entries across markets, macro data and news. Use the Agent Skill to query local data, download updates and check for gaps.`,`从股票、ETF 到比特币、金银和财经快讯，收录 ${catalog.length} 项数据与接口。用 Agent Skill 查询本地数据、下载更新和检查缺口。`)}</p>
+      <p class="lede">${t('Explore ','查找 ')}<a href="#data">${catalog.length} ${t('catalog entries','项快讯、日历与行情数据')}</a>${t(' across news, calendars and prices. Replay a correction and check for missing minutes before sharing results with your agent.','。回放快讯修订，检查分钟线缺口，让 Agent 从核对过的本地记录中取数。')}</p>
       <div class="actions">
-        <a href="#data">${t('Explore data','浏览数据目录')} ${icon('arrow')}</a>
         <a href="#start">${icon('cli')} ${t('Get started','快速开始')}</a>
+        <a href="#replay">${t('Replay a headline','回放一条快讯')} ${icon('arrow')}</a>
       </div>
     </div>
     <div class="flow">
@@ -91,10 +91,38 @@ function fieldNotes(page,link) {
   </section>`
 }
 
+function replay(t, link) {
+  const examples = [
+    ['10:02','insufficient_history',t('The archive has no receipts yet.','当前来源还没有接收记录。')],
+    ['10:05','Original',t('Only the first version has arrived.','此时只收到原稿。')],
+    ['10:10','Correction',t('The correction replaces the first version in this snapshot.','本次快照里，更正稿已经替代原稿。')]
+  ]
+  return `<section id="replay" class="wrap section">
+    <div>
+      <div class="eyebrow">${t('Offline example','离线示例')} · UTC+8</div>
+      <h2>${t('What could an agent see at ','Agent 在 ')}<em data-cutoff>10:05</em>${t('?',' 能看到什么？')}</h2>
+      <p>${t('A CLS headline was published at 10:00. The archive received it at 10:03 and a correction at 10:09. Choose a cutoff to replay this simulated story.','财联社快讯 10:00 发布，存档 10:03 收到原稿、10:09 收到更正。选择截止时刻，回放这条模拟消息。')}</p>
+      <a class="more" href="${link('replay.md')}">${t('Run the experiment','运行离线实验')} ${icon('arrow')}</a>
+      <a class="more" href="${link('lifecycle.md')}">${t('How it works','工作原理')} ${icon('arrow')}</a>
+    </div>
+    <div class="replay-control">
+      <div class="routes" role="group" aria-label="${t('Select a cutoff','选择截止时刻')}">
+        ${examples.map(([stamp],i)=>`<button data-route="cut-${i}" aria-pressed="${i===1}">${stamp}</button>`).join('')}
+      </div>
+      <div aria-live="polite">
+        ${examples.map(([stamp,answer,reason],i)=>`<div data-panel="cut-${i}" ${i===1?'':'hidden'}>
+          <strong>${answer}</strong><p>${reason}</p>
+          ${codeBlock(`finance-mcp news_read source=cls as_of=2026-12-15T${stamp}:00+08:00`,'sh',t,t('On your own archive','查询自己的存档'))}
+        </div>`).join('')}
+      </div>
+    </div>
+  </section>`
+}
+
 export function landing(page, peers, link) {
   const { t, catalog } = page
   const get = key => peers.find(p => p.key === key)
-  const { setup, start, run, response } = get('quickstart.md').examples
+  const { setup, source, start, run, snapshot, response } = get('quickstart.md').examples
   const { cli, mcp, http, sdk } = get('api.md').examples
   const more = (key,label) => `<a class="more" href="${link(key)}">${label} ${icon('arrow')}</a>`
   const routes = [
@@ -122,6 +150,43 @@ export function landing(page, peers, link) {
   ]
   return `<main id="main">
     ${hero(page, link, get('readme').tagline)}
+    ${replay(t,link)}
+    <section class="wrap section" id="start">
+      <div class="eyebrow">Quickstart</div><h2>${t('Start with the catalog','先查目录，再读数据')}</h2>
+      <p>${t('Choose one install method for Python 3.11+ on Linux or macOS. Starting the service enables 19 schedules, contacts providers and may use your account quota.','在 Linux 或 macOS 的 Python 3.11+ 环境中任选一种安装方式。启动默认服务会开启 19 个定时任务，联网下载并可能消耗账号额度。')}</p>
+      <div class="install">
+        <div class="routes" role="group" aria-label="${t('Installation method','安装方式')}">
+          <button data-route="pip" aria-pressed="true">PyPI</button>
+          <button data-route="git" aria-pressed="false">${t('From source','从源码安装')}</button>
+        </div>
+        <div data-panel="pip">${codeBlock(setup,'sh',t,'01 · PyPI')}</div>
+        <div data-panel="git" hidden>${codeBlock(source,'sh',t,t('01 · From source','01 · 源码安装'))}</div>
+      </div>
+      <div class="steps">${[start,run,snapshot].map((command,i)=>codeBlock(command,'sh',t,[
+        t('02 · Terminal A · Keep running','02 · 终端 A 保持运行'),t('03 · Terminal B · List sources','03 · 终端 B 查目录'),t('04 · Terminal B · Read headlines','04 · 终端 B 读快讯')][i])).join('')}</div>
+      <p>${t('Check answer.cls.last_success in the catalog. The read returns up to five saved articles. An empty list can mean collection has not started yet.','查看目录里的 answer.cls.last_success。查询最多返回 5 条已保存的快讯。首次采集前列表可能为空。')}</p>
+      ${more('quickstart.md',get('quickstart.md').title)}
+      ${more('troubleshooting.md',get('troubleshooting.md').title)}
+      <details id="examples">
+        <summary>${t('Read saved articles via CLI, MCP, HTTP or Python','通过 CLI、MCP、HTTP 或 Python 读取快讯')}</summary>
+      <div class="routes" role="group" aria-label="${t('Interface','调用方式')}">
+        ${routes.map(([id,label],i) => `<button data-route="${id}" aria-pressed="${!i}">${icon(id)}${label}</button>`).join('')}
+      </div>
+      <div class="samples">
+        <p>${t('For CLI, MCP and HTTP, reuse the service in terminal A. The Python SDK runs locally.','CLI、MCP、HTTP 复用终端 A 的服务。Python SDK 直接在本地运行。')}</p>
+        <div aria-live="polite">
+          ${routes.map(([id, label, code, lang],i) => `<div data-panel="${id}" ${i?'hidden':''}>
+            ${codeBlock(code,lang,t,id === 'sdk' ? label : t('Terminal B · ','终端 B · ') + label)}
+            <p>${id === 'sdk' ? t('Run in process without a service or token.','SDK 在当前进程运行，无需服务和令牌。') : t('Local access needs no token by default. Authenticated calls require a Bearer token.','本机默认无需令牌。开启鉴权后需提供 Bearer 令牌。')}</p>
+          </div>`).join('')}
+        </div>
+      </div>
+      <details class="answer"><summary>${t('Example response in a new workspace','新工作区返回示例')}</summary>${codeBlock(response,'json',t)}</details>
+      ${more('api.md',t('See all four examples','查看四种接入方式'))}
+      </details>
+      <p>${t('When finished, stop the service you started from the original working directory.','体验结束后，在原启动目录停止自己启动的服务。')}</p>
+      ${codeBlock('finance-mcp daemon stop','sh',t,t('Terminal B · Stop the service','终端 B · 停止服务'))}
+    </section>
     <section class="wrap section" id="data">
       <div class="eyebrow">Data catalog</div>
       <h2>${t('Explore ', '一站查找 ')}<em>${catalog.length} ${t('catalog entries','项金融数据')}</em></h2>
@@ -154,31 +219,6 @@ export function landing(page, peers, link) {
       ${['downloads.md','tushare/schedule.md','workspace.md','maintenance.md'].map(key=>more(key,get(key).title)).join('')}
     </section>
     ${fieldNotes(page,link)}
-    <section class="wrap section" id="start">
-      <div class="eyebrow">Quickstart</div><h2>${t('Start with the catalog','先查目录，再读数据')}</h2>
-      <p>${t('Run in the repository root. All 19 schedules are on by default. Starting the service downloads data and may consume account quotas.','在仓库根目录运行。默认开启 19 个定时任务，启动服务会联网下载并可能消耗账号额度。')}</p>
-      <div class="steps">${[setup,start,run].map((source,i)=>codeBlock(source,'sh',t,[
-        t('01 · Install from source','01 · 源码安装'),t('02 · Terminal A · Keep running','02 · 终端 A 保持运行'),t('03 · Terminal B · List sources','03 · 终端 B 查目录')][i])).join('')}</div>
-      <p>${t('Check cls.history for historical support and cls.last_success for the most recent successful collection.','用 cls.history 判断能否回补历史，用 cls.last_success 查看上次成功采集的时间。')}</p>
-      ${more('quickstart.md',get('quickstart.md').title)}
-      <details id="examples">
-        <summary>${t('Read saved articles via CLI, MCP, HTTP or Python','通过 CLI、MCP、HTTP 或 Python 读取快讯')}</summary>
-      <div class="routes" role="group" aria-label="${t('Interface','调用方式')}">
-        ${routes.map(([id,label],i) => `<button data-route="${id}" aria-pressed="${!i}">${icon(id)}${label}</button>`).join('')}
-      </div>
-      <div class="samples">
-        ${codeBlock(start,'sh',t,t('Terminal A · CLI, MCP and HTTP','终端 A · CLI、MCP 和 HTTP'))}
-        <div aria-live="polite">
-          ${routes.map(([id, label, code, lang],i) => `<div data-panel="${id}" ${i?'hidden':''}>
-            ${codeBlock(code,lang,t,id === 'sdk' ? label : t('Terminal B · ','终端 B · ') + label)}
-            <p>${id === 'sdk' ? t('Run in process without a service or token.','SDK 在当前进程运行，无需服务和令牌。') : t('Local access needs no token by default. Authenticated calls require a Bearer token.','本机默认无需令牌。开启鉴权后需提供 Bearer 令牌。')}</p>
-          </div>`).join('')}
-        </div>
-      </div>
-      <details class="answer"><summary>${t('Example response in a new workspace','新工作区返回示例')}</summary>${codeBlock(response,'json',t)}</details>
-      ${more('api.md',t('See all four examples','查看四种接入方式'))}
-      </details>
-    </section>
     <div class="wrap footer-links">${['architecture.md','tools.md','contributing.md'].map(key=>more(key,get(key).title)).join('')}</div>
   </main>`
 }

@@ -4,17 +4,29 @@
 
 Check which sources are available, then read up to five saved CLS headlines. Use the same Python 3.11+ environment in two Linux or macOS terminals.
 
-## 1. Install Finance MCP from the repository root
+## 1. Choose an installation method
 
-The installer brings in `reme-ai[core]>=0.5.0,<0.6` and registers the news, market and Tushare plugins.
+Use Python 3.11+ on Linux or macOS. Choose one installation method. Both install the news, market and Tushare plugins and `reme-ai[core]>=0.5.0,<0.6`.
+
+### Install from PyPI
 
 <!-- example setup -->
 
 ```sh
+python -m pip install finance-mcp
+```
+
+### Install from source
+
+<!-- example source -->
+
+```sh
+git clone https://github.com/FlowLLM-AI/finance-mcp.git
+cd finance-mcp
 python -m pip install .
 ```
 
-To install the published package instead, run `python -m pip install finance-mcp`. For an editable checkout and test tools, see [Contributing](../../CONTRIBUTING.md).
+For editable installs, see [Contributing](../../CONTRIBUTING.md). To explore data without a service or a provider account, [replay a simulated correction](replay.md).
 
 ## 2. Start the service in terminal A and leave it running
 
@@ -31,10 +43,14 @@ finance-mcp start
 <!-- example run -->
 
 ```sh
-finance-mcp news_catalog
+finance-mcp news_catalog --json
 ```
 
-Look for `cls.history: true`. This means CLS supports historical downloads. Check `cls.last_success` to see whether collection has succeeded yet.
+Look for `answer.cls.history: true`. This means CLS supports historical downloads. Check `answer.cls.last_success` to see whether collection has succeeded yet.
+
+Now read up to five saved headlines.
+
+<!-- example snapshot -->
 
 ```sh
 finance-mcp news_read source=cls limit=5
@@ -55,3 +71,5 @@ The CLI prints the answer by default. An empty `items` list means there are no m
 If the client cannot connect, check terminal A and the [service address](configuration.md). If port 8080 is busy, change it in both terminals. If articles are missing, [check the collection window](news.md). When finished, stop the service with `finance-mcp daemon stop` from the launch directory.
 
 [Connect an agent](agents.md) · [Compare CLI, MCP, HTTP and Python](api.md) · [Check for gaps](downloads.md) · [Documentation](index.md)
+
+[Why are there no results?](troubleshooting.md) · [Replay a correction offline](replay.md)

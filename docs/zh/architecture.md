@@ -101,4 +101,10 @@ from finance_mcp.plugins.news.providers import cls, rolling
 
 请求和解析放在 `providers/`，存储操作放在对应的 `data/store.py`。复用 `steps/` 里的操作。在插件清单列出定义新后端的模块，并把对应来源加入相关 Step 的引用。
 
+用一个来源完成一次代码审查。对照[目录](../../finance_mcp/plugins/news/resources/catalog.json)、[上游请求](../../finance_mcp/plugins/news/providers/cls.py)、[注册适配器](../../finance_mcp/plugins/news/components/cls.py)和[清单](../../finance_mcp/plugins/news/plugin.yaml)。模拟一次重复轮询、一次更正和一次上游失败。调整接收时间或游标语义前，先核对[回放结果](replay.md)。
+
+```sh
+python -m pytest tests/test_providers.py tests/test_news.py tests/test_plugins.py -q
+```
+
 [开发与测试](../../CONTRIBUTING_ZH.md) · [任务参考](tools.md) · [文档首页](index.md)

@@ -76,7 +76,8 @@ function reader(page, peers) {
   const heading = page.key === 'readme' ? `<img src="${root}${page.brand.logo}" alt="Finance MCP">` : escape(title)
   const i = peers.indexOf(page)
   const adjacent = (p, label) => p?.file ? `<a href="${root}${p.url}"><small>${label}</small>${escape(p.title)}</a>` : '<span></span>'
-  const source = `<a class="source" href="${repo}/blob/main/${file}">${t('View source', '查看源码')}${icon('external')}</a>`
+  const source = `<a class="source" href="${repo}/blob/main/${file}">${t('Page source', '文档源码')}${icon('external')}</a>
+    <a class="source" href="${repo}/blob/main/${page.implementation}">${t('Implementation', '相关实现')}${icon('external')}</a>`
   return `<main id="main" class="docs">
     ${sidebar(page, peers)}
     <article data-page="${page.key}">

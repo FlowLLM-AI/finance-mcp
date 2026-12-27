@@ -103,33 +103,39 @@ function repair() {
       mid(158,250,detail,'note',21)+(i<2 ? arrow(319,139,62,i,tone) : ''))))
 }
 
-function history(short) {
-  const entries = [
-    ['10:00','Published','Source time','news','icon'],
+function snapshots() {
+  const snapshots = [
+    ['10:02','No history','No receipt yet','clock','amber'],
+    ['10:05','Original','Received at 10:03','file','accent'],
+    ['10:10','Correction','Received at 10:09','edit','blue']
+  ]
+  return guide('Replay one CLS headline','news',
+    'The publisher posted at 10:00. Each snapshot uses local receipt time (UTC+8).',
+    row(snapshots,([stamp,result,detail,symbol,tone],i)=>group(17+i*321,83,
+      mid(141,30,'as_of '+stamp,'code strong '+tone,25)+
+      arrow(141,41,44,i,tone,true)+panel(0,97,282,156,i,tone)+
+      icon(symbol,121,113,40,tone)+mid(141,193,result,'heading')+mid(141,229,detail,'note',22)
+    )),425)
+}
+
+function history() {
+  const steps = [
     ['10:03','Version 1','First received','file','accent'],
     ['10:05','Query cutoff','as_of','search','blue'],
     ['10:09','Version 2','Correction received','edit','amber']
   ]
-  const steps = short?entries.slice(1):entries
-  const width = short?1120:960
+  const width = 1120
   const gap = (width-28)/steps.length
-  const y = short?22:78
+  const y = 22
   const timeline = row(steps,([stamp,title,info,symbol,tone],i)=>group(14+gap*(i+.5),y,
-    mid(0,24,stamp,'code strong '+tone,short?28:22)+panel(-32,44,64,64,i,tone)+
-    icon(symbol,-19,57,38,tone)+mid(0,145,title,'heading',short?28:23)+
-    mid(0,177,info,symbol==='search'?'code blue':'note',short?22:18)+
+    mid(0,24,stamp,'code strong '+tone,28)+panel(-32,44,64,64,i,tone)+
+    icon(symbol,-19,57,38,tone)+mid(0,145,title,'heading',28)+
+    mid(0,177,info,symbol==='search'?'code blue':'note',22)+
     (i<steps.length-1?arrow(34,76,gap-76,i,tone):'')))
-  if (short) {
-    return svg(width,292,'Which version could the agent see at 10:05?',
+  return svg(width,292,'Which version could the agent see at 10:05?',
       'A query at 10:05 sees the first version. The correction arrived four minutes later.',
       timeline+rule('M18 226H1102')+mid(196,270,'Available','accent')+
       mid(560,270,'Use version 1','blue')+mid(924,270,'After the cutoff','amber'))
-  }
-  return guide('Which version could the agent have seen?','news',
-    'At 10:05, only version 1 had arrived. The correction came four minutes later.',
-    timeline+text(36,316,'as_of = 10:05','code blue strong', 'start',22)+arrow(234,308,48,2,'blue')+
-    text(302,316,'Version 1','accent')+text(533,316,'Latest view','code','start',22)+
-    arrow(708,308,48,3,'amber')+text(778,316,'Version 2','amber'),412)
 }
 
 function cursors() {
@@ -183,6 +189,6 @@ export function guides() {
   return {
     calendar:calendar(), coverage:coverage(), embedded:embedded(), permissions:permissions(),
     schedules:schedules(), workspace:workspace(), 'utc-day':utcDay(), 'news-cursor':cursors(),
-    'news-history':history(false), 'readme-skill':history(true), 'readme-repair':repair()
+    'news-history':snapshots(), 'readme-skill':history(), 'readme-repair':repair()
   }
 }

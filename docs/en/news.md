@@ -25,6 +25,8 @@ finance-mcp news_read source=nbs_calendar scheduled_day=2026-12-15
 
 ![A 10:05 query sees the 10:03 version](../figure/news-history.svg)
 
+Try the [offline replay](replay.md) to compare snapshots with the change feed. For a real query, record the source, `news_id`, `published_at` and `received_at` together. An ID alone cannot distinguish two versions.
+
 One observation of [CLS item 2563592](https://www.cls.cn/detail/2563592) showed publication at 14:18:26 and an edit at 14:19:12, 46 seconds later. The provider’s edit time cannot tell you when the local archive received that version. For backtests, supply a timezone-aware `as_of` and check the returned `received_at`.
 
 Backfills append older stories to the end of the file. When reading JSONL directly, filter by the receipt cutoff first, keep the last version received for each `news_id`, then sort by `published_at`. Use `content` when the title is empty. Keep every version when tracking revisions.

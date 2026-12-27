@@ -32,6 +32,13 @@ finance-mcp tushare_read dataset=daily 'partition="20261218"' 'columns=["ts_code
 
 For `daily`, a true `complete` means the file passed checksum verification and has no flagged key conflicts. Check dates, counts and symbols separately. Distinguish a closed market, a suspension, a pending update and a failed download.
 
+## Record the evidence
+
+For a reproducible check, record the partition key along with `partition.revision` from coverage. Ensure the read returns the same revision. If collection published between calls, repeat both queries. Record the selected columns and view with the result.
+
+- `partition=null` indicates that coverage could not resolve the requested partition. Check [storage and the partition key](workspace.md) before downloading.
+- A conflict in the raw partition can block reads. Inspect [conflicting keys](storage.md) and choose a view that fits the question. Do not silently discard conflicting rows.
+
 ## Which view should I use?
 
 Check `tushare_coverage` first. Then call `tushare_read` with the same `dataset`, `partition` and `view`. Coverage returns `complete` and reads return `rows`. Both describe the result in `partition`. With `--json`, these fields appear inside `answer`.

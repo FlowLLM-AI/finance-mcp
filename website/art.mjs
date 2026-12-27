@@ -3,6 +3,7 @@ import { writeFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { group, icon, mid, row, svg, text, wire } from './figures/drawing.mjs'
 import { badge, brandIcon, circuit, frame, hub, hubSvg } from './figures/hub.mjs'
+import { readmeCatalog } from './figures/overview.mjs'
 import { guides } from './figures/guides.mjs'
 import { chart, tushareMap } from './figures/tushare.mjs'
 
@@ -52,30 +53,7 @@ export function illustration(compact=false) {
     (compact?'':rings)+tracks+hub(400,315,compact ? .87 : 1)+tiles)
 }
 
-export function readmeCatalog(rows) {
-  const columns = [
-    ['tushare','Tushare APIs','Stocks, ETFs, indices','Macro data and rates','stocks','blue'],
-    ['market','Price datasets','BTC, WTI crude oil','Gold and silver','trend','purple'],
-    ['news','News feeds','CLS, NBS, Fed, ECB','HKMA and more','news','teal'],
-    ['calendar','Calendars','NBS releases','FOMC meetings','calendar','gold']
-  ]
-  const counts = columns.map(([group])=>rows.filter(r=>r.group===group).length)
-  if (counts.reduce((a,b)=>a+b,0)!==rows.length) throw Error('Missing README source group')
-  const title = rows.length+' financial data entries'
-  const tracks = row(columns,([,,,,,tone],i)=>{
-    const sign = i%2 ? -1 : 1
-    const path = i<2
-      ? `M${560-sign*213} 106h${sign*28}q${sign*22} 0 ${sign*22} 22v36q0 18 ${sign*16} 27L560 265`
-      : `M${560-sign*213} 314h${sign*32}q${sign*21} 0 ${sign*40}-9L560 242`
-    return circuit(path,i,`var(--${tone})`)
-  })
-  const tiles = row(columns,([,name,first,second,shape,tone],i)=>group(i%2?773:17,i<2?23:231,
-    frame(330,166,22)+badge(shape,`var(--${tone})`,22,21,48)+
-    text(86,62,counts[i],'count')+text(i?126:179,58,name,'','start',22)+
-    text(25,107,first,'note','start',21)+text(25,137,second,'note','start',21)))
-  return hubSvg(1120,420,title,columns.map(([,name],i)=>counts[i]+' '+name).join(', '),
-    tracks+hub(560,202,.91)+tiles+mid(560,388,rows.length+' catalog entries','',26))
-}
+export { readmeCatalog }
 
 function branding() {
   return {

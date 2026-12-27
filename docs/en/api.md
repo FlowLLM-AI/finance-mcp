@@ -4,6 +4,8 @@
 
 Read the latest five saved CLS articles without advancing a cursor. Start with the CLI example, then reuse the same query in the client your agent uses.
 
+Follow the [installation steps](quickstart.md) first. The first three clients share a service. For an in-process SDK query, skip both terminal steps and use a local workspace.
+
 In **terminal A**, start the service and leave it running.
 
 ```sh

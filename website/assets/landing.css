@@ -2,7 +2,7 @@ main { overflow:clip }
 .wrap { width:min(1190px,89%); margin:auto }
 .hero { position:relative; isolation:isolate }
 .hero::before { content:""; position:absolute; inset:0; z-index:-1; pointer-events:none; background:url(streams.svg) center / 100% 100% no-repeat; opacity:.32 }
-.hero .wrap { display:grid; grid-template-columns:44fr 56fr; align-items:center; min-height:clamp(570px,78svh,745px); padding:54px 0 67px }
+.hero .wrap { display:grid; grid-template-columns:44fr 56fr; align-items:center; min-height:clamp(480px,65svh,660px); padding:38px 0 44px }
 .headline { z-index:1; min-width:0 }
 .repo-link { display:inline-flex; gap:11px; align-items:center; padding:6px 12px; background:color-mix(in srgb,var(--overlay) 69%,transparent); border:1px solid #639fe452; border-radius:30px; font:12px/1.45 var(--mono); color:var(--body) }
 .repo-link i { width:8px; height:8px; background:#0cc5aa; border-radius:9px; box-shadow:0 0 10px #2cdbb67a }
@@ -15,6 +15,8 @@ h1 span,h2 em { background:var(--gradient); color:transparent; background-clip:t
 .lede { color:var(--body); font-size:clamp(16px,1.28vw,18px); line-height:1.8; margin-top:15px; width:94%; max-width:30em }
 .actions,.routes,.skill-links { display:flex; flex-wrap:wrap; align-items:center; gap:14px }
 .actions { margin-top:30px }
+.lede a { color:var(--link); font-weight:600; text-decoration:underline; text-underline-offset:.2em }
+.steps + p { margin-top:16px }
 .actions a,.routes button,.skill-links a { display:inline-flex; align-items:center; justify-content:center; gap:10px; padding:13px 23px; border-radius:13px; font-weight:580; border:1px solid var(--border); background:color-mix(in srgb,var(--overlay) 74%,transparent) }
 .actions a:first-child { background:linear-gradient(110deg,#53f4cc,#52ceff); color:#101f3f; border-color:transparent; box-shadow:0 8px 28px #3285f12e }
 [data-theme=light] .actions a:first-child { background:linear-gradient(110deg,#0779ed,#315dff 60%,#5846ec); color:white }
@@ -134,3 +136,17 @@ summary { cursor:pointer }
 .cadence { margin-top:16px }
 .cadence div { display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; border-bottom:1px solid var(--border); padding:10px 3px }
 .cadence span { font-variant-numeric:tabular-nums; color:var(--body) }
+
+#replay { border-top:1px solid var(--border); display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.1fr); gap:6%; align-items:center }
+.replay-control { border-radius:22px; padding:clamp(15px,2.4vw,30px); background:linear-gradient(135deg,color-mix(in srgb,var(--key) 10%,var(--bg)),color-mix(in srgb,var(--accent) 8%,var(--bg))); border:1px solid var(--border) }
+.replay-control .routes { margin:0 0 24px; flex-wrap:nowrap; gap:6px }
+.replay-control button { flex:auto; padding:10px 5px; font:15px var(--mono) }
+.replay-control button[aria-pressed=true] { background:var(--link); color:var(--bg) }
+.replay-control strong { font:600 clamp(16px,2vw,24px) var(--mono); color:var(--link); overflow-wrap:anywhere }
+.replay-control p { margin:7px 0 16px }
+.replay-control pre,.install pre { white-space:pre-wrap; overflow-wrap:anywhere }
+.install { margin-top:22px }
+.install .routes { margin-bottom:14px }
+@media (max-width:850px) {
+  #replay { grid-template-columns:minmax(0,1fr); gap:25px }
+}

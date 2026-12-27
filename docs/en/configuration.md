@@ -14,6 +14,20 @@ For a remote server, see [SSH deployment and maintenance](maintenance.md).
 | `FINANCE_MCP_TOKEN` | Service and authorized client | Access to the service and its jobs |
 | `TUSHARE_TOKEN`, `GOLD_API_KEY` | Process collecting data | Requests to the respective upstream provider |
 
+## Pick the smallest access scope
+
+| Need | Configuration | Consequence |
+| --- | --- | --- |
+| Inspect the catalog offline | `finance-mcp run news_catalog` | Uses this directory's workspace and starts no schedules |
+| Serve already saved news only | Start only the news plugin with both schedules disabled, as below | Existing articles remain readable without contacting providers |
+| Repair one dataset | [Run one local download](downloads.md) | Keep download jobs off the shared service |
+
+```sh
+finance-mcp start 'plugins=["finance-news"]' \
+  schedules.finance-news.news_poll_cron.enabled=false \
+  schedules.finance-news.news_calendar_cron.enabled=false
+```
+
 ## Startup options and client addresses
 
 | Startup option | Default | Purpose |
