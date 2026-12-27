@@ -2,7 +2,7 @@
 # Build the pinned development dependency without publishing or installing it.
 set -euo pipefail
 
-FLOWLLM_REVISION=40918ba4308588fea3a115c207261a196d0a32dd
+FLOWLLM_REVISION=ff3692b3f5cd5a290ed1302a9aee1f64883130b8
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 git init -q "$work/flowllm"
