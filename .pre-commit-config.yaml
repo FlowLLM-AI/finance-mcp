@@ -16,6 +16,11 @@ repos:
         entry: check-toml
         language: system
         types: [toml]
+      - id: check-symlinks
+        name: Check symbolic links
+        entry: check-symlinks
+        language: system
+        types: [symlink]
       - id: check-merge-conflict
         name: Check for merge conflicts
         entry: check-merge-conflict --assume-in-merge

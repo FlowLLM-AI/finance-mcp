@@ -1,10 +1,10 @@
-"""Drive the same job, identity and parameters as a timer, without waiting for a tick."""
+"""Drive a configured timer without waiting for the wall clock."""
 
 
 async def tick(manager, name, phase="scheduled", due=None):
     timer = manager.app.schedules.timers[name]
-    init = phase == "init"
-    target = timer.config.init_job if init else timer.config.job
-    job = manager.get_visible(target, timer.caller)
-    assert job is not None
-    return await manager.execute(job, {} if init else timer.config.params, timer.caller, phase, due=due)
+    config = timer.config
+    target = config.on_start if phase == "init" else config.job
+    assert target
+    job = manager.jobs[config.job if target is True else target]
+    return await manager.execute(job, config.params, timer.caller, phase, due=due, schedule_name=name)

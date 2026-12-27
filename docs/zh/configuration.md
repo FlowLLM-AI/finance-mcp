@@ -8,8 +8,6 @@
 
 在远程机器上运行服务请看[免密 SSH 部署与维护](maintenance.md)。
 
-工作区根目录由 `workspace.root` 决定。`workspace.resource_dir` 是根目录下的相对路径，默认值为 `resource`。例如 `finance-mcp start workspace.root=/data/finance workspace.resource_dir=feeds` 会将数据分别写入 `/data/finance/feeds/tushare`、`/data/finance/feeds/news` 和 `/data/finance/feeds/market`。
-
 | 配置项 | 放在哪里 | 控制什么 |
 | --- | --- | --- |
 | `FLOWLLM_URL` | CLI 客户端 | 服务根地址，省略 `/jobs` 和 `/mcp` |
@@ -23,16 +21,16 @@
 | `service.host` | `127.0.0.1` | 监听地址。跨机器访问需配置鉴权 |
 | `service.port` | `8080` | CLI、HTTP 和 MCP 共用的端口，可选 1 到 65535 |
 | `workspace.root` | `.finance-mcp/` | 相对启动目录解析，保存服务状态和数据 |
-| `--config` | 可省略 | 加载 YAML，例如 `--config app.yaml`。同名命令行参数优先 |
+| `config` | `default` | `config=app.yaml` 加载指定文件，`config=default,app.yaml` 在默认配置上叠加文件 |
 | `service.mcp.enabled` | `true` | 设为 `false` 可停用 MCP，保留 CLI 和 HTTP |
 | `service.mcp.path` | `/mcp` | MCP 客户端连接路径 |
 | `service.mcp.prefix` | 空 | 只给 MCP 工具名加前缀，CLI 和 HTTP 仍用原名 |
-| `service.token_env` | `FLOWLLM_TOKEN` | 保存管理员 token 的环境变量名，CLI 也从该变量取值 |
+| `service.token_env` | `FLOWLLM_TOKEN` | 服务端用于读取服务令牌的环境变量名 |
 
 例如，先停止之前的服务，再在终端 A 改用 8090 端口。
 
 ```sh
-# 可选：下例只修改端口，地址和工作区使用默认值
+# Optional overrides. This example changes only the port.
 finance-mcp start service.host=127.0.0.1 service.port=8090 workspace.root=.finance-mcp
 ```
 
@@ -48,14 +46,14 @@ MCP 地址相应变为 `http://127.0.0.1:8090/mcp`，HTTP 调用地址为 `http:
 
 ## 什么时候需要 token
 
-默认只监听本机 `http://127.0.0.1:8080`，未配置鉴权时仅开放允许匿名调用的任务。服务端设置 `FLOWLLM_TOKEN` 或配置角色令牌后，所有远程请求都要带有效 token，包括健康检查。CLI 从环境变量读取，HTTP 和 MCP 使用 Bearer 认证。监听非回环地址必须配置鉴权。
+默认仅监听本机，未设置令牌时本机客户端可直接调用公开任务。配置 `FLOWLLM_TOKEN` 后，所有远程调用都必须提供同一令牌，包括健康检查。监听非回环地址前请设置鉴权。
 
-本机试用时，用 `openssl rand -hex 32` 生成一次随机值，分别在两个终端设置同一值。请替换下面的占位符。FlowLLM 默认读取当前目录或向上五层内最近的 `.env`。不要把令牌写进 YAML、Skill 或版本库。
+用 `openssl rand -hex 32` 生成一个私有值，在两个终端使用同一个值。CLI 读取启动目录中的 `.env`，已导出的环境变量优先，显式指定的 `--env-file` 优先级最高。不要把令牌写入 YAML、Skill 或版本库。
 
 **终端 A 启动服务**
 
 ```sh
-# 可选：本机启用鉴权时设置。跨机器访问必须启用鉴权。
+# Optional on loopback. Authentication is required for non-loopback listeners.
 export FLOWLLM_TOKEN="<same-private-token>"
 finance-mcp start service.host=127.0.0.1 service.port=8080
 ```
@@ -68,17 +66,19 @@ finance-mcp news_read source=cls limit=5
 curl -H "Authorization: Bearer $FLOWLLM_TOKEN" --json '{"source":"cls","limit":5}' http://127.0.0.1:8080/jobs/news_read
 ```
 
-MCP 客户端选择 Streamable HTTP，连接 `http://127.0.0.1:8080/mcp`，把同一令牌填入 Bearer Token。缺少令牌或令牌错误会返回 HTTP 401。权限受限的用户只能看到获准的工具。SDK 在进程内执行，不经过服务鉴权。
+MCP 客户端选择 Streamable HTTP，连接 `http://127.0.0.1:8080/mcp`，把同一令牌填入 Bearer Token。缺少令牌或令牌错误会返回 HTTP 401。SDK 在进程内执行，不经过服务鉴权。
 
-跨机器部署时可在配置令牌后运行 `finance-mcp start service.host=0.0.0.0 service.port=8080`。`0.0.0.0` 是监听地址。客户端使用能访问的主机名或 IP，建议通过 HTTPS 反向代理连接。修改令牌或配置后，用 `finance-mcp daemon stop` 停止服务再重新启动。恢复本机免鉴权模式时，在两个终端执行 `unset FLOWLLM_TOKEN` 并移除角色令牌配置。
+跨机器部署时可在配置令牌后运行 `finance-mcp start service.host=0.0.0.0 service.port=8080`。`0.0.0.0` 是监听地址。客户端使用能访问的主机名或 IP，建议通过 HTTPS 反向代理连接。修改令牌或配置后，用 `finance-mcp daemon stop` 停止服务再重新启动。要恢复本机免鉴权模式，请从两个终端和启动目录的 `.env` 中移除令牌，再重新启动仅监听本机的服务。
 
 ## 选择工作区
 
 默认工作区是启动目录下的 `.finance-mcp/`。不同目录的命令要共用数据时，每次都传入相同的绝对路径 `workspace.root`，包括启动服务和运行 `daemon` 命令。远程客户端使用服务端的工作区。
 
+工作区根目录由 `workspace.root` 决定。`workspace.resource_dir` 是根目录下的相对路径，默认值为 `resource`。例如 `finance-mcp start workspace.root=/data/finance workspace.resource_dir=feeds` 会将数据分别写入 `/data/finance/feeds/tushare`、`/data/finance/feeds/news` 和 `/data/finance/feeds/market`。
+
 ## 配置上游密钥
 
-可将 `GOLD_API_KEY` 和 `TUSHARE_TOKEN` 写入可信启动目录下的私有 `.env`。终端已导出的值优先。修改文件后执行 `finance-mcp daemon restart request_key=rotate-1`，每次新的重启换一个请求键。通过 `finance-mcp market_catalog` 检查 `metals_daily.enabled`。是否有权限仍以上游实际响应为准。
+在启动目录的私有 `.env` 或启动服务的环境变量中设置 `GOLD_API_KEY` 和 `TUSHARE_TOKEN`。重启默认沿用初始参数和环境。需要重新读取环境变量或更新后的 `.env` 时，请先停止再启动服务。用 `finance-mcp market_catalog` 检查 `metals_daily.enabled`。
 
 ## 定时下载
 
@@ -86,10 +86,10 @@ MCP 客户端选择 Streamable HTTP，连接 `http://127.0.0.1:8080/mcp`，把�
 
 如果上一个示例还在运行，先在启动目录执行 `finance-mcp daemon stop`。
 
-启动时，以下 6 个任务会立即尝试采集或校验。另有 [13 个 Tushare 任务](tushare/schedule.md)按计划时点运行，设置 `TUSHARE_TOKEN` 后会使用账号额度。缺少令牌时跳过并返回 `metadata.skipped=missing_tushare_token`。以下示例只关闭金银快照，其他任务照常运行。
+启动时，以下 6 个任务会立即尝试采集或校验。另有 [13 个 Tushare 任务](tushare/schedule.md)按计划时点运行，设置 `TUSHARE_TOKEN` 后会使用账号额度。缺少令牌时跳过并返回 `metadata.skipped=missing_tushare_token`。以下示例只启动新闻和行情插件。
 
 ```sh
-finance-mcp start schedules.market_spot_cron.enabled=false
+finance-mcp start 'plugins=["finance-news","finance-market"]'
 ```
 
 | 任务 | 启动时 | 后续执行 |
@@ -105,45 +105,50 @@ finance-mcp start schedules.market_spot_cron.enabled=false
 
 [检查工作区文件与待补区间](workspace.md)
 
-## 控制访问权限
+## 选择插件和公开的任务
 
-`jobs.<任务名>.exposure` 可选 `internal`、`http` 或 `tool`。内部任务只能由本地代码或调度器调用。`http` 开放远程 CLI 和 HTTP，`tool` 还允许 MCP 调用。匿名用户只能访问 `access.anonymous` 指定角色中的任务。
+[默认配置](../../finance_mcp/builtin/config/default.yaml)选择三个独立插件。安装、预检、`run` 和默认的进程内 SDK 都不会启动定时采集。启动服务时才会运行启用的时间表。
 
-默认配置下，本机匿名客户端可查三类目录，读取新闻和普通行情，检查普通行情覆盖情况。通过服务下载、获取实时报价或调用 `tushare_read` 和 `tushare_coverage` 都需鉴权。以下命令可对所有客户端隐藏下载入口。
+| 插件 | 默认开放 | 任务数 | 时间表数 |
+| --- | --- | --- | --- |
+| [finance-news](../../finance_mcp/plugins/news/plugin.yaml) | `news_catalog`、`news_read`、`news_read_changes` | 6 | 2 |
+| [finance-market](../../finance_mcp/plugins/market/plugin.yaml) | `market_catalog`、`market_read`、`market_coverage` | 10 | 4 |
+| [finance-tushare](../../finance_mcp/plugins/tushare/plugin.yaml) | `tushare_catalog` | 18 | 13 |
+
+加上 `version`、`help` 和 `health_check`，默认共开放 10 个任务。CLI 的 `plugins` 整体替换插件列表。多份 YAML 中的列表按顺序合并去重。要在 YAML 中只启用新闻，直接写 `plugins: [finance-news]`，去掉 `extends: default`。仅启用新闻时开放 6 个，传入空列表时仅开放 3 个系统任务。
 
 ```sh
-finance-mcp start jobs.news_download.exposure=internal jobs.market_download.exposure=internal
+finance-mcp plugin list
+finance-mcp config check 'plugins=["finance-news"]'
+finance-mcp run 'plugins=[]' help
+finance-mcp start 'plugins=["finance-news"]'
 ```
 
-另开终端执行 `finance-mcp news_read source=cls limit=5`。服务地址有变时，在 CLI 客户端设置 `FLOWLLM_URL`。MCP 地址在服务根地址后加 `/mcp`。
-
-需要认证时，启动前在服务端设置私密的 `FLOWLLM_TOKEN`。CLI 从同名变量读取令牌，HTTP 和 MCP 客户端用 Bearer 认证。变量名见 [example.env](../../example.env)。
-
-## 给 Agent 单独的令牌
-
-要让服务自动下载快讯，只让客户端查询，可以把下面的配置保存为 `news.yaml`。服务端在环境变量 `NEWS_TOKEN` 中设置单独的私密值，与管理员令牌区分开，令牌内容不要写进配置文件。
+用完整任务名设置 `expose: true`，即可通过本地 `run`、远程 CLI、HTTP 和 MCP 调用。持有有效服务令牌即可调用所有公开任务。令牌无法开放隐藏任务或授予上游数据权限。隐藏任务仍能由内部 SDK 和调度器执行。把下面的示例保存为 `app.yaml`，即可开放手动下载新闻，跳过启动时的新闻轮询，同时关闭日历采集。
 
 ```yaml
+extends:
+  - default
+jobs:
+  finance-news.news_download:
+    expose: true
 schedules:
-  news_poll_cron:
-    enabled: true
-access:
-  tokens:
-    NEWS_TOKEN: reader
-  roles:
-    reader:
-      jobs:
-        health_check: {}
-        build_skill: {}
-        help: {}
-        news_read: {targets: [cls]}
+  finance-news.news_poll_cron:
+    on_start: false
+  finance-news.news_calendar_cron:
+    enabled: false
 ```
 
-执行 `finance-mcp start --config news.yaml`。将读者令牌交给客户端，作为客户端的 `FLOWLLM_TOKEN`。读者可以执行 `finance-mcp health_check`、`finance-mcp help` 和 `finance-mcp build_skill`，数据任务中只能查本地快讯，传入 `consumer` 也会推进阅读进度，临时查看时请省略这个参数。
+```sh
+finance-mcp config check config=app.yaml
+finance-mcp start config=app.yaml
+```
+
+`on_start: true` 表示启动时执行一次当前任务。填写 `market_daily_init` 这样的名称可指定独立启动任务。要试用手动操作示例，请把[运维配置示例](../examples/operations.yaml)另存为 `operations.yaml`，只保留需要的任务。本地可执行 `finance-mcp run config=operations.yaml news_download 'sources=["cls"]'`。提供远程调用时，先设置 `FLOWLLM_TOKEN`，再执行 `finance-mcp start config=operations.yaml`。消耗配额前可用 `finance-mcp help` 核对开放的命令。
 
 ## 查看状态与停止服务
 
-在服务启动目录执行。如果启动时用了自定义配置或工作区，命令后也要加上相同的 `--config ...` 或 `workspace.root=...`。
+在启动目录执行。自定义配置或工作区时，带上启动时的 `config=app.yaml` 或 `workspace.root=...`。
 
 ```sh
 finance-mcp daemon status

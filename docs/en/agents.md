@@ -2,21 +2,13 @@
 
 [中文](../zh/agents.md)
 
-Choose one guide for each agent. The service checks permissions on every call.
-
-| Who will use it? | Guide | When to update |
-| --- | --- | --- |
-| An agent learning the standard commands | Bundled Skill below | When upgrading Finance MCP |
-| An agent with a restricted account | [Generate through the service](#generate-a-skill-for-the-current-caller) | When the role or visible jobs change |
-| A local deployment owner | [Generate locally](#generate-a-local-guide) | When the address or defaults change |
-
 ## Install the bundled Skill
 
 Choose the [English](../../finance_mcp/builtin/skills/finance-mcp/SKILL.md) or [Chinese](../../finance_mcp/builtin/skills/finance-mcp_zh/SKILL.md) edition. Save just the selected file as `finance-mcp/SKILL.md` in the agent’s skills directory and reload it. Both editions use `name: finance-mcp` and the same CLI commands and MCP arguments. See the [field notes](field-notes.md) for revisions, time zones and coverage.
 
 In Python, `from finance_mcp import load_skill` lets an embedded agent read the Markdown body without the installation header or a running service. Use `load_skill("en")` for English (the default) or `load_skill("zh")` for Chinese. Regional tags such as `en-US` and `zh_CN` also work.
 
-For a guide limited to the commands available to the current account, use `build_skill` below. Regenerate it when permissions change.
+Use `finance-mcp help` or the MCP tool list to confirm which examples are available on this service.
 
 ## Connect to the service
 
@@ -32,11 +24,11 @@ Follow the [quickstart](quickstart.md) to install. Skip this step for an existin
 finance-mcp start service.host=127.0.0.1 service.port=8080
 ```
 
-The catalog and news examples below need no token by default. [Configure authentication](configuration.md) for downloads, live quotes and Tushare partition reads and checks. For an authenticated server, set `FLOWLLM_TOKEN` in terminal B to the token assigned to the agent. For a custom address, set `FLOWLLM_URL` to the service root, such as `http://127.0.0.1:8090`.
+By default, the catalog and news examples need no token. Set `FLOWLLM_TOKEN` for an authenticated service and `FLOWLLM_URL` for a custom address. Manual downloads, live quotes and Tushare partition jobs must be explicitly [published](configuration.md) by the operator.
 
 ## Choose CLI or MCP
 
-Try a read-only query in terminal B. Look for saved articles in `answer.items`. An empty list means no articles matched. The reader position stays unchanged.
+Try a read-only query in terminal B. Look for saved articles in `items`. An empty list means no articles matched. The reader position stays unchanged.
 
 ```sh
 finance-mcp health_check
@@ -55,55 +47,16 @@ If the service allows downloads, try this request.
 
 Check the call log for `news_download` followed by `news_read source=cls limit=5` without `consumer`. With read-only access, query saved data directly.
 
-## Generate a skill for the current caller
+## Inspect the installed service
 
-Choose the user’s preferred language when calling FlowLLM’s `build_skill`. The bundled file you installed does not change the service setting. Command names, parameter names and JSON keys stay the same.
-
-- `language=en` generates English and `language=zh` generates Chinese. An explicit choice applies to that request only.
-- If omitted, FlowLLM uses the server’s `skill.language` setting, which defaults to `en`. For example, start the service in terminal A with `finance-mcp start skill.language=zh`. Running `finance-mcp build_skill` in terminal B will then return Chinese. FlowLLM has no access to the conversation.
-
-Run the following in terminal B. The client saves the Markdown at the `--output` path.
-
-<!-- example build -->
+Use the live help for the enabled commands and the parameter schema for each query. To read updates without acknowledging them, start with an empty cursor.
 
 ```sh
-finance-mcp build_skill language=en --output .finance-mcp/generated-skills/finance-mcp/SKILL.md
+finance-mcp help
+finance-mcp help name=news_read_changes
+finance-mcp news_read_changes source=cls 'cursor=""' limit=5
 ```
 
-Excerpt from the generated `SKILL.md`
+Persist `next_cursor` after processing. A named `consumer` advances on read. If you started a service here, use `finance-mcp daemon stop` in its launch directory when finished.
 
-```markdown
-### `finance-mcp news_read`
-
-Read news as of a cutoff or follow new versions by consumer or cursor.
-
-| Parameter | Type | Required | Default |
-|---|---|---|---|
-| `days` | integer | No | — |
-| `start` | string | No | — |
-| `end` | string | No | — |
-| `source` | string | Yes | — |
-| `consumer` | string | No | — |
-| `cursor` | string | No | — |
-| `as_of` | string | No | — |
-| `scheduled_day` | string | No | — |
-| `limit` | integer | No | — |
-```
-
-The remote guide lists only commands and MCP tools visible to this identity. It omits the server address, custom examples and parameter defaults. A dash means the value is omitted. Generating a guide does not grant access or write tokens to the file.
-
-Copy the generated `.finance-mcp/generated-skills/finance-mcp/` folder to the agent’s skills directory and reload its skills.
-
-## Generate a local guide
-
-To include the deployment address and non-sensitive parameter defaults, generate locally using the server configuration. Keep tokens in the agent’s environment. Add `--config app.yaml` if needed. This requires no service or provider access. Headings, table labels and Finance MCP job descriptions follow the selected language. FlowLLM validates the local CLI examples without running them.
-
-```sh
-finance-mcp run build_skill language=en --output .finance-mcp/local-skills/finance-mcp/SKILL.md
-```
-
-The repository’s `skills/` symlink exposes both editions. Save generated guides outside that directory to avoid overwriting the source files. The service checks permissions on each call.
-
-If you started the service for this example, run `finance-mcp daemon stop` from the launch directory when finished.
-
-[Four interfaces](api.md) · [Role tokens](configuration.md) · [Documentation](index.md)
+[Four interfaces](api.md) · [Service configuration](configuration.md)

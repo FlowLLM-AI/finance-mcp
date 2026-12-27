@@ -4,14 +4,14 @@
 
 昨天收盘看 `binance_daily`，今天盘中看 `market_realtime`，排查缺口看 `binance_1min`。原油与贵金属另见[商品报价](commodities.md)。
 
-在服务启动目录执行本地下载。远程下载和实时行情需要鉴权。`market_catalog` 返回默认标的、单位、主键、时区和启用状态。指定 `symbols` 时只选一个数据集。
+将[运维配置示例](../examples/operations.yaml)保存为 `operations.yaml`，只保留 `finance-market.market_download` 和 `finance-market.market_realtime`。在服务启动目录执行命令。`market_catalog` 列出标的、单位、主键、时区和启用状态。指定 `symbols` 时只选一个数据集。
 
 ```sh
 finance-mcp market_catalog
-finance-mcp run market_download 'datasets=["binance_1min","binance_daily","wti_daily"]'
+finance-mcp run config=operations.yaml market_download 'datasets=["binance_1min","binance_daily","wti_daily"]'
 finance-mcp market_read dataset=binance_daily symbol=BTCUSDT days=7 'columns=["open_time","close"]'
 finance-mcp market_coverage dataset=binance_1min symbol=BTCUSDT days=1
-finance-mcp run market_realtime dataset=binance_daily 'symbols=["BTCUSDT"]'
+finance-mcp run config=operations.yaml market_realtime dataset=binance_daily 'symbols=["BTCUSDT"]'
 ```
 
 完整 UTC 日有 1,440 个不同的分钟。比较相隔 24 小时的两个收盘价时，要连两端一起取 1,441 根。其他计价单位见[商品指南](commodities.md)。
@@ -45,7 +45,7 @@ WTI 按实际报价日记录。金银快照按报价时间保存，日线按 UTC
 
 ## 存储和查询
 
-在 `resource/market/<dataset>/<symbol>/` 下，日线按 `YYYY.parquet` 保存，分钟和快照按 `YYYY/YYYYMMDD.parquet` 保存。`.state/` 保存摘要和修订，`.pending/` 合并待补区间，`.observations/` 记录每次结果。日线修订前保留最多 6 份旧版本。`rows` 包含重叠行，`inserted` 只数新增。
+在 `resource/market/<dataset>/<symbol>/` 下，日线按 `YYYY.parquet` 保存，分钟和快照按 `YYYY/YYYYMMDD.parquet` 保存。`.state/` 保存摘要和修订，`.pending/` 合并待补区间，`.observations/` 记录每次结果。日线修订后按年保留最多 6 份旧版文件。记录 `versions` 中的修订信息，便于核对计算时使用的文件。
 
 读取和检查默认取最近有数据的一天。`start` 包含、`end` 排除。读取按时间升序，价格用十进制字符串。`offset` 从 0 开始，`limit` 默认 2,000，最大 10,000。校验按日返回行数、缺口和摘要状态，非连续报价的完整性为 `null`。
 

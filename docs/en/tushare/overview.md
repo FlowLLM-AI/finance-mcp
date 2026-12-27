@@ -18,7 +18,7 @@ Start with daily bars for one completed A-share session, then choose a view for 
 
 Follow the [quickstart](../quickstart.md) and set `TUSHARE_TOKEN` before starting the service in terminal A. Optionally point `TUSHARE_BASE_URL` at a separate [proxy](../../../scripts/tushare_proxy.py). All 13 Tushare schedules are enabled by default and skip collection without a provider token. Reading local partitions needs no provider token.
 
-Downloads, coverage checks and reads through the service also need [service authorization](../configuration.md). Set the same `FLOWLLM_TOKEN` in both terminals, restart the service and run these commands in terminal B. Replace all three dates with the same completed session.
+Save [operations.yaml](../../examples/operations.yaml) and keep only the Tushare operations below. Set `FLOWLLM_TOKEN` in both terminals, then start the service with `finance-mcp start config=operations.yaml`. Run these commands in terminal B. Replace all three dates with the same completed session.
 
 ```bash
 finance-mcp tushare_catalog
@@ -28,11 +28,11 @@ finance-mcp tushare_coverage dataset=daily 'partition="20261218"'
 finance-mcp tushare_read dataset=daily 'partition="20261218"' 'columns=["ts_code","close"]' limit=5
 ```
 
-For `daily`, a true `answer.complete` means the file passed checksum verification and has no flagged key conflicts. Check dates, counts and symbols separately. Distinguish a closed market, a suspension, a pending update and a failed download.
+For `daily`, a true `complete` means the file passed checksum verification and has no flagged key conflicts. Check dates, counts and symbols separately. Distinguish a closed market, a suspension, a pending update and a failed download.
 
 ## Which view should I use?
 
-Check `tushare_coverage` first. Then call `tushare_read` with the same `dataset`, `partition` and `view`. Coverage returns `answer.complete` and reads return `answer.rows`. Both describe the result in `answer.partition`.
+Check `tushare_coverage` first. Then call `tushare_read` with the same `dataset`, `partition` and `view`. Coverage returns `complete` and reads return `rows`. Both describe the result in `partition`. With `--json`, these fields appear inside `answer`.
 
 | Question | `view` | What to check |
 | --- | --- | --- |

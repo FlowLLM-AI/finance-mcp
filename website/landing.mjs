@@ -53,11 +53,11 @@ function downloads(page,link) {
     <div class="runbook">
       <div><div class="eyebrow">BTCUSDT / 1 min</div>
         <h3>${t('Is this day complete?', '这一天的分钟线齐了吗？')}</h3>
-        <p>${t('A full UTC day has 1,440 closed minutes. Check coverage, retry the affected date in the same workspace, then run the check again.','完整 UTC 日有 1,440 根已收盘分钟线。先查覆盖，发现缺口再在同一工作区补采当天，最后复查。')}</p>
-        <a class="more" href="${link('klines.md')}">${t('Read the BTC guide','查看 BTC 校验规则')} ${icon('arrow')}</a>
+        <p>${t('A full UTC day has 1,440 closed minutes. Check coverage first. For manual downloads, save operations.yaml as described in the download guide.','完整 UTC 日有 1,440 根已收盘分钟线。先查覆盖。若需手动补采，请按下载指南准备 operations.yaml。')}</p>
+        <a class="more" href="${link('downloads.md')}">${t('Check and repair gaps','查看缺口与补采步骤')} ${icon('arrow')}</a>
       </div>
       ${codeBlock('finance-mcp market_coverage dataset=binance_1min symbol=BTCUSDT start=2026-12-15 end=2026-12-16','sh',t,t('01 / Check a saved day','01 / 检查本地分区'))}
-      ${codeBlock(`finance-mcp run market_download 'datasets=["binance_1min"]' start=2026-12-15 end=2026-12-16`,'sh',t,t('02 / Optional network download','02 / 按需联网补采'))}
+      ${codeBlock(`finance-mcp run config=operations.yaml market_download 'datasets=["binance_1min"]' start=2026-12-15 end=2026-12-16`,'sh',t,t('02 / Optional network download','02 / 按需联网补采'))}
     </div>
   </div></section>`
 }
@@ -84,7 +84,7 @@ function fieldNotes(page,link) {
         <a class="more" href="${link(guide)}">${t('Check the data','查看数据核对方法')} ${icon('arrow')}</a></div>`).join('')}
     </div>
     <div class="skill-links">
-      <a href="${link('agents.md')}">${icon('file')} ${t('Install or generate a Skill','安装或生成 Skill')} ${icon('arrow')}</a>
+      <a href="${link('agents.md')}">${icon('file')} ${t('Install a Skill','安装 Skill')} ${icon('arrow')}</a>
       <a href="${link('field-notes.md')}">${t('Read field notes','查看数据使用经验')} ${icon('arrow')}</a>
       <a href="${link('contributing.md')}">${t('Contribute a field note','贡献避坑经验')} ${icon('arrow')}</a>
     </div>
@@ -109,7 +109,7 @@ export function landing(page, peers, link) {
     return `<details><summary><b>${when}</b> ${job.label}</summary>
       <code>${job.id}</code>
       <p>${targets.map(dataLink).join(' · ')}</p>
-      ${codeBlock('finance-mcp start schedules.'+job.id+'.enabled=false','sh',t,t('Disable at startup','启动时关闭此项'))}
+      ${codeBlock(`finance-mcp start schedules.${job.plugin}.${job.id}.enabled=false`,'sh',t,t('Start without this schedule','启动服务并禁用该定时任务'))}
       ${more('configuration.md',get('configuration.md').title)}</details>`
   }
   const count = key => catalog.filter(row=>row.group===key).length
@@ -159,7 +159,7 @@ export function landing(page, peers, link) {
       <p>${t('Run in the repository root. All 19 schedules are on by default. Starting the service downloads data and may consume account quotas.','在仓库根目录运行。默认开启 19 个定时任务，启动服务会联网下载并可能消耗账号额度。')}</p>
       <div class="steps">${[setup,start,run].map((source,i)=>codeBlock(source,'sh',t,[
         t('01 · Install from source','01 · 源码安装'),t('02 · Terminal A · Keep running','02 · 终端 A 保持运行'),t('03 · Terminal B · List sources','03 · 终端 B 查目录')][i])).join('')}</div>
-      <p>${t('Look for answer.cls.history in the result. A new workspace can list sources before any articles arrive.','结果中可查看 answer.cls.history。即使还没收到快讯，也能看到已获授权的来源。')}</p>
+      <p>${t('Check cls.history for historical support and cls.last_success for the most recent successful collection.','用 cls.history 判断能否回补历史，用 cls.last_success 查看上次成功采集的时间。')}</p>
       ${more('quickstart.md',get('quickstart.md').title)}
       <details id="examples">
         <summary>${t('Read saved articles via CLI, MCP, HTTP or Python','通过 CLI、MCP、HTTP 或 Python 读取快讯')}</summary>

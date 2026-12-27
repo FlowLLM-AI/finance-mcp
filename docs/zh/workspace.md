@@ -35,12 +35,7 @@
 
 行情日线按年保存，分钟和快照按 UTC 日保存。`.observations` 记录每次尝试，`.state` 保存版本与 BTC 校验，`.pending` 记录待补区间。Tushare 单独管理市场分区。
 
-```sh
-finance-mcp market_coverage dataset=binance_1min symbol=BTCUSDT start=2026-12-15 end=2026-12-16
-finance-mcp run market_download 'datasets=["binance_1min"]' start=2026-12-15 end=2026-12-16
-```
-
-下载后再执行第一条命令复查。结束日期不包含在范围内。完整 UTC 日应有 1,440 个不同的分钟时间戳。下图用股票举例，展示为什么总行数相同也会有缺口。
+在[下载管理](downloads.md)中，按同一个 UTC 日检查缺失的时间戳、补采、再核对。只数行数会漏掉问题。例如下图两只股票的记录数相同，覆盖的时段却不同。
 
 ![两只股票行数相同，其中一只存在重复和缺失](../figure/coverage.svg)
 

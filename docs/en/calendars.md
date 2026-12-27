@@ -4,7 +4,7 @@
 
 To answer “Has the announcement happened yet?”, look up the planned date here, then verify the actual statement in [news](news.md).
 
-Both calendars refresh at 06:05 Shanghai time.
+By default both calendars refresh at startup and at 06:05 Shanghai time. Use `scheduled_day` on a calendar source only, without `days`, `start` or `end`.
 
 ![Scheduled dates and received announcements](../figure/calendar.svg)
 

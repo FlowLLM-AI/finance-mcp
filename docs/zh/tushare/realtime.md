@@ -6,7 +6,7 @@
 
 ## 查看一个交易日
 
-先[配置服务鉴权](../configuration.md)，把日期换成工作区已有的交易日。前两条校验和读取同一个 09:30 窗口。第三条列出截至 10:30 至少成交过一次的证券，最多 5 只。
+先[开放 Tushare 查询](overview.md)，把日期换成工作区已有的交易日。前两条校验和读取同一个 09:30 窗口。第三条列出截至 10:30 至少成交过一次的证券，最多 5 只。
 
 ```bash
 finance-mcp tushare_coverage dataset=rt_min_0930 'partition="20261221"' view=combined
@@ -22,7 +22,7 @@ ETF 将 `rt_min` 换成 `rt_etf_min`。两种查询都支持下列 `view` 参数
 | `combined` | 原始记录优先，补采只填同一证券、同一行情分钟的缺口 | 合并后的指定分钟 |
 | `traded` | 从开盘到指定分钟至少一次 `vol > 0` 的代码和首次观察到成交的分钟 `first_slot` | 从 09:30 到指定分钟的所有应采记录，包含零成交 |
 
-后两种视图需要分钟和补采接口的读取权限。查询时合并已发布文件，包含后来补回的早前行情。用 `tushare_coverage` 查看 `complete`。分区信息中的 `expected`、`received` 按证券与分钟计数，`missing` 列出仍缺记录的代码，`rows` 是分页前的结果行数。有缺口时，已成交名单可能不全，首次成交时间也可能偏晚。
+后两种视图需要分钟和补采接口的本地数据。查询时合并已发布文件，包含后来补回的早前行情。用 `tushare_coverage` 查看 `complete`。分区信息中的 `expected`、`received` 按证券与分钟计数，`missing` 列出仍缺记录的代码，`rows` 是分页前的结果行数。有缺口时，已成交名单可能不全，首次成交时间也可能偏晚。
 
 `combined` 和 `traded` 都依赖当天固定的证券名单 `.state/<接口名>/YYYYMMDD/universe.json`，接口名为 `rt_min` 或 `rt_etf_min`。名单缺失或为空时，校验返回 `complete=false`、`partition=null`，读取返回 `not_found`。仍可用 `raw` 查看已发布的原始窗口。
 

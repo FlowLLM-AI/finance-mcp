@@ -12,11 +12,11 @@ class RollingNews(BaseNews):
     provider: ModuleType
 
     async def _start(self):
-        if rolling.provider(self.name) is not self.provider:
+        if rolling.provider(self.key) is not self.provider:
             raise ValueError(f"Unsupported source {self.name} for {type(self).__name__}")
 
     async def fetch(self, window):
-        return await rolling.download(self.name, reader=self.provider)
+        return await rolling.download(self.key, reader=self.provider)
 
 
 @register("rss")

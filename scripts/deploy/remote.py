@@ -62,7 +62,7 @@ def environment():
 
 
 def cli(python, *args, **kwargs):
-    return run(python, "-m", "finance_mcp", *args, "--config", "config.yaml", env=environment(), **kwargs)
+    return run(python, "-m", "finance_mcp", *args, "config=config.yaml", env=environment(), **kwargs)
 
 
 def check_config(python):
@@ -73,7 +73,7 @@ def stop(python):
     cli(python, "daemon", "stop", stdout=subprocess.DEVNULL)
     for _ in range(90):
         if subprocess.call(
-            [python, "-m", "finance_mcp", "daemon", "status", "--config", "config.yaml"],
+            [python, "-m", "finance_mcp", "daemon", "status", "config=config.yaml"],
             env=environment(),
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
@@ -90,7 +90,7 @@ def verify(python):
 def start(python):
     with Path("service.log").open("a") as log:
         process = subprocess.Popen(
-            [python, "-m", "finance_mcp", "start", "--config", "config.yaml"],
+            [python, "-m", "finance_mcp", "start", "config=config.yaml"],
             env=environment(),
             stdin=subprocess.DEVNULL,
             stdout=log,

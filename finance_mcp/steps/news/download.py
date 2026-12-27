@@ -7,14 +7,14 @@ from datetime import datetime, time, timedelta
 from flowllm import FlowError, register
 from pydantic import Field
 
-from ...components.news.base import BaseNews, NewsWindow
+from ...components.news.base import NewsWindow
 from ...components.news.catalog import SOURCES
 from ...utils.dates import SHANGHAI
 from ...utils.files import collecting, commit
 from ...utils.http import ProviderError
 from ..shared import collection
 from ..shared.date_range import DateRange
-from .base import NewsQuery, archive
+from .base import NewsQuery, NewsStep
 
 
 class NewsBatch(DateRange):
@@ -22,16 +22,16 @@ class NewsBatch(DateRange):
 
 
 @register("news_download")
-class NewsDownload(collection.DataStep):
+class NewsDownload(NewsStep):
     input_model = NewsBatch
 
     async def due(self, ctx, key, now):
         minutes = SOURCES[key]["interval_minutes"]
         if not minutes or now.minute % minutes == 0:
             return True
-        if key != "nbs":
+        if key != "nbs" or not self.has_source("nbs_calendar"):
             return False
-        calendar = archive(ctx, "nbs_calendar")
+        calendar = self.archive(ctx, "nbs_calendar")
         events = await asyncio.to_thread(
             calendar.query, NewsQuery.model_validate({"source": "nbs_calendar", "scheduled_day": now.date()})
         )
@@ -55,10 +55,9 @@ class NewsDownload(collection.DataStep):
     async def run(self, ctx):
         req, scheduled = collection.resolve_batch(ctx, self.settings)
         now = collection.clock(ctx)
-        stores = [archive(ctx, key) for key in dict.fromkeys(req.sources)]
-        providers = await collection.providers(ctx, BaseNews, req.sources)
+        stores = [self.archive(ctx, key) for key in dict.fromkeys(req.sources)]
         explicit = bool(req.start or req.days)
-        if explicit and any(not provider.supports_history for provider in providers.values()):
+        if explicit and any(not self.sources[store.source].supports_history for store in stores):
             raise FlowError("history_unavailable", "Rolling feeds only expose their current window")
         results = []
         for store in stores:
@@ -74,13 +73,13 @@ class NewsDownload(collection.DataStep):
                         and datetime.fromisoformat(last) >= now.replace(second=0, microsecond=0)
                     ):
                         continue
-                    batch = await self.download(providers[store.source], store, req, now)
+                    batch = await self.download(self.sources[store.source], store, req, now)
                     result.update(await commit(store.save, batch, manual_range=explicit))
             except (ProviderError, OSError, ValueError, FlowError, sqlite3.Error) as exc:
                 result.update(collection.failure(exc))
             results.append(result)
             await asyncio.to_thread(collection.observe, store.root, ctx.execution["job"], now, result)
-        collection.finish(ctx, results)
+        return collection.finish(ctx, results)
 
 
 @register("scheduled_news_download")

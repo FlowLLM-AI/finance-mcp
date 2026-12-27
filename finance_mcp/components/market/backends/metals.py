@@ -15,7 +15,7 @@ class MetalsMarket(BaseMarket):
     @property
     def enabled(self) -> bool:
         return os.getenv("FINANCE_METALS_ENABLED", "1") == "1" and (
-            self.name == "metals_spot" or bool(os.getenv("GOLD_API_KEY"))
+            self.key == "metals_spot" or bool(os.getenv("GOLD_API_KEY"))
         )
 
     async def history(self, series, start, end, *, implicit):

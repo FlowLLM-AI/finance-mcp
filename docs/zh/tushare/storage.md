@@ -53,7 +53,7 @@ finance-mcp tushare_read dataset=us_daily 'partition="20261217"' allow_conflicts
 
 `tushare_read` 与 `tushare_coverage` 默认读取原始分区。以下视图在读取时计算，不改写原始记录。
 
-- `view=classified` 同时读取当天的 `stk_auction`、`etf_auction` 和当前的 `stock_basic`、`etf_basic`，需要四张表的权限。按上市日期和可用的退市日期筛选名单。相同报价只保留一次，报价不一致的代码计入 `conflict_codes` 和 `missing`。两张名单都匹配或都不匹配的代码进入 `unclassified`。历史名单可能随整表刷新变化，结果附带四个来源版本。缺少竞价记录不等于零成交。
+- `view=classified` 同时读取当天的 `stk_auction`、`etf_auction` 和当前的 `stock_basic`、`etf_basic`，需要四张表的数据。按上市日期和可用的退市日期筛选名单。相同报价只保留一次，报价不一致的代码计入 `conflict_codes` 和 `missing`。两张名单都匹配或都不匹配的代码进入 `unclassified`。历史名单可能随整表刷新变化，结果附带四个来源版本。缺少竞价记录不等于零成交。
 - `view=unambiguous` 适用于声明了记录键的日表。分页前排除冲突键下的所有行，`excluded_rows` 为排除行数。原分区存在冲突时，覆盖检查仍返回 `complete=false`。
 - `view=consensus` 适用于 `us_daily`、`us_etf_daily`、`us_daily_adj` 和 `us_adjfactor` 的完整交易日分区。按声明的完整记录键分组，复权因子键含交易所。先分组再分页，每个键一行。有值和空值同时出现也算分歧。所有行都空的字段仍为空。分歧字段返回空值并列入 `conflict_fields`。核对 `raw_rows`、`collapsed_rows` 和 `disputed_keys`。缺键时拒绝生成视图，冲突分区仍为 `complete=false`。
 
@@ -69,8 +69,8 @@ finance-mcp tushare_read dataset=us_etf_daily 'partition="20261217"' view=consen
 
 `tushare_coverage` 自动检查下列完整归档，返回 `partition.quality`。缺少应有记录、发现异常字段或排除冲突行时，`complete=false`。按参数保存的单码查询不参加检查。原始 `tushare_read` 不改列。需要定位到行时使用 `view=quality`，在分页前排除冲突键，给其余行附加 `quality_flags`。异常行保留原值。先看 `flagged` 去重行数，一行可以命中多个原因。
 
-- `stk_premarket` 要求有权读取 `stock_basic`。按上市区间核对 `expected`、`missing`、`unexpected`。只使用有权访问且已发布的停复牌、竞价、09:30 分钟和日线证据。仅有全天停牌标记且没有复牌或成交证据的缺行单列在 `quality.suspended`。复牌、新股及有成交的缺行分别见 `resumed_missing`、`listing_day_missing`、`traded_missing`。缺行不会生成虚拟行情。已有行的前收及涨跌停价若缺失或不是有效正数，标记相应字段名。
-- 前收为空时，仅在交易日历所指上个交易日的收盘和当日竞价前收均为正且完全一致时提供 `reference_pre_close`，排除复牌和首日上市。需有 `trade_cal`、`daily` 和 `stk_auction` 的权限与数据。来源版本见 `quality.sources`。参考时间为三者中最晚的版本观测时间。可传带时区的 `reference_as_of` 隐藏此后才可见的参考值。名单和原始字段仍按当前归档读取，不能据此还原历史快照。
+- `stk_premarket` 依赖本地的 `stock_basic`。按上市区间核对 `expected`、`missing`、`unexpected`。只使用已发布的停复牌、竞价、09:30 分钟和日线证据。仅有全天停牌标记且没有复牌或成交证据的缺行单列在 `quality.suspended`。复牌、新股及有成交的缺行分别见 `resumed_missing`、`listing_day_missing`、`traded_missing`。缺行不会生成虚拟行情。已有行的前收及涨跌停价若缺失或不是有效正数，标记相应字段名。
+- 前收为空时，仅在交易日历所指上个交易日的收盘和当日竞价前收均为正且完全一致时提供 `reference_pre_close`，排除复牌和首日上市。需有 `trade_cal`、`daily` 和 `stk_auction` 的数据。来源版本见 `quality.sources`。参考时间为三者中最晚的版本观测时间。可传带时区的 `reference_as_of` 隐藏此后才可见的参考值。名单和原始字段仍按当前归档读取，不能据此还原历史快照。
 - 前收为空时查看 `pre_close_context` 和 `changed_shares`。分类有上市首日、复牌、与前一交易日相比股本变化及未知。股本变化只是同时观察到的现象。缺行的复牌股在竞价和日线前收一致且为正时，才写入独立的 `quality.post_close_references`。核对来源与 `reference_observed_at`。`reference_as_of` 也限制上述参考值与前一交易日股本的使用。原表缺行、空值和覆盖状态保持不变。
 - `hk_daily`、`hk_daily_adj`、`us_daily`、`us_daily_adj`、`us_etf_daily` 和静态 `index_global` 区分四价不全或非有限值 `incomplete_ohlc`、区间越界 `outside_range`、有量零收盘 `zero_close` 和缺键 `missing_key`。计算收益时，任一端的价格不可用就保留缺值。不要删除中间行后跨日计算。
 
@@ -84,7 +84,7 @@ finance-mcp tushare_read dataset=us_daily 'partition="20261221"' view=quality 'c
 
 ## 2020-02-25 基金尾盘核对
 
-[案例 T34](pitfalls.md#t34-交易日内的基金日线可能少了尾盘) 的 `fund_daily` 完整分区可选 `view=quality`，需要日线、`etf_mins` 和 `etf_mins_1min` 读取权限。仅这次复核的日期启用。按原代码检查本地三频归档，取 2 月 26 至 28 日首条同代码前收。原表和默认读取不变。质量视图有差异时覆盖仍为不完整，`quality.sources` 列出依赖版本。
+[案例 T34](pitfalls.md#t34-交易日内的基金日线可能少了尾盘) 的 `fund_daily` 完整分区可选 `view=quality`，使用日线、`etf_mins` 和 `etf_mins_1min` 数据。仅这次复核的日期启用。按原代码检查本地三频归档，取 2 月 26 至 28 日首条同代码前收。原表和默认读取不变。质量视图有差异时覆盖仍为不完整，`quality.sources` 列出依赖版本。
 
 ```sh
 finance-mcp tushare_coverage dataset=fund_daily 'partition="20200225"' view=quality

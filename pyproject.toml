@@ -28,7 +28,7 @@ classifiers = [
 ]
 
 dependencies = [
-    "flowllm>=0.4.6,<0.5",
+    "flowllm>=0.4.7,<0.5",
     "httpx>=0.29.0",
     "lxml>=5.3,<7",
     "polars>=1.40,<2",
@@ -54,7 +54,12 @@ dev = [
 ]
 
 [project.scripts]
-finance-mcp = "finance_mcp.app:main"
+finance-mcp = "finance_mcp.app:FinanceMcpApp.cli"
+
+[project.entry-points."flowllm.plugins"]
+finance-news = "finance_mcp.plugins.news"
+finance-market = "finance_mcp.plugins.market"
+finance-tushare = "finance_mcp.plugins.tushare"
 
 [project.urls]
 Homepage = "https://flowllm-ai.github.io/finance-mcp/"
@@ -77,6 +82,7 @@ finance_mcp = [
     "components/market/catalog.json",
     "components/news/catalog.json",
     "builtin/config/*.yaml",
+    "plugins/*/plugin.yaml",
     "builtin/skills/*/SKILL.md",
 ]
 
@@ -99,7 +105,7 @@ show_missing = true
 skip_covered = true
 
 [tool.pyright]
-include = ["finance_mcp", "tests"]
+include = ["finance_mcp", "tests", "scripts/deploy", ".github/scripts"]
 pythonVersion = "3.11"
 typeCheckingMode = "standard"
 

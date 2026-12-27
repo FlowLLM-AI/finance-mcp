@@ -19,10 +19,15 @@ class BaseMarket(BaseComponent):
     async def realtime(self, symbol) -> dict:
         raise ValueError(f"{self.name} does not support live quotes")
 
+    @property
+    def key(self) -> str:
+        """The catalog key stays local even when FlowLLM qualifies a shared component name."""
+        return self.name.rsplit(".", 1)[-1]
+
     async def _start(self):
-        if self.name not in CATALOG or (self.datasets and self.name not in self.datasets):
+        if self.key not in CATALOG or (self.datasets and self.key not in self.datasets):
             raise ValueError(f"Unsupported dataset {self.name} for {type(self).__name__}")
-        spec = CATALOG[self.name]
+        spec = CATALOG[self.key]
         if spec.frequency != "spot" and type(self).history is BaseMarket.history:
             raise ValueError(f"Missing history support for {self.name}")
         if spec.live and type(self).realtime is BaseMarket.realtime:

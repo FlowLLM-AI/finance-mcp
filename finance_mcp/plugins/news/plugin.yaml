@@ -1,0 +1,106 @@
+backends:
+  - finance_mcp.components.news.backends.cls
+  - finance_mcp.components.news.backends.rolling
+  - finance_mcp.steps.news.download
+  - finance_mcp.steps.news.query
+
+defaults:
+  components:
+    news:
+      cls:
+        backend: cls
+      nbs:
+        backend: rss
+      fed:
+        backend: rss
+      ecb:
+        backend: rss
+      hkma:
+        backend: hkma
+      chinanews:
+        backend: rss
+      coindesk:
+        backend: rss
+      nbs_calendar:
+        backend: calendar
+      fomc_calendar:
+        backend: calendar
+
+  jobs:
+    news_catalog:
+      description: List configured news sources, schedules and last successful downloads.
+      description_zh: 列出已配置的新闻源、更新计划和最近成功采集时间。
+      steps:
+        - backend: news_catalog
+          refs: &news_providers
+            providers:
+              - cls
+              - nbs
+              - fed
+              - ecb
+              - hkma
+              - chinanews
+              - coindesk
+              - nbs_calendar
+              - fomc_calendar
+
+    news_download:
+      expose: false
+      description: Refresh news or release calendars. Only CLS supports historical downloads.
+      description_zh: 更新新闻或发布日历。仅财联社支持按日期补采历史快讯。
+      steps:
+        - backend: news_download
+          refs: *news_providers
+
+    news_read:
+      description: Read one version per article, latest first, optionally as of a cutoff.
+      description_zh: 按发布时间倒序读取每条新闻的有效版本，可指定历史截止时间。
+      steps:
+        - backend: news_read
+          refs: *news_providers
+
+    news_read_changes:
+      description: Read newly received and revised news in local receipt order, by cursor or named consumer.
+      description_zh: 按本地收到的顺序读取新增和修订的新闻，使用游标或具名读者跟踪进度。
+      steps:
+        - backend: news_read_changes
+          refs: *news_providers
+
+    news_calendar_cron:
+      expose: false
+      steps:
+        - backend: scheduled_news_download
+          refs: *news_providers
+          settings:
+            batch:
+              sources:
+                - nbs_calendar
+                - fomc_calendar
+
+    news_poll_cron:
+      expose: false
+      steps:
+        - backend: scheduled_news_download
+          refs: *news_providers
+          settings:
+            batch:
+              sources:
+                - cls
+                - fed
+                - ecb
+                - hkma
+                - chinanews
+                - coindesk
+                - nbs
+
+  schedules:
+    news_calendar_cron:
+      job: news_calendar_cron
+      cron: "5 6 * * *"
+      timezone: Asia/Shanghai
+      on_start: true
+    news_poll_cron:
+      job: news_poll_cron
+      cron: "*/5 * * * *"
+      timezone: Asia/Shanghai
+      on_start: true

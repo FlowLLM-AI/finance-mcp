@@ -4,14 +4,14 @@
 
 Use `binance_daily` for yesterday’s close, `market_realtime` for today’s open bar and `binance_1min` to investigate missing minutes. See [oil and metals](commodities.md) for commodity quotes.
 
-Run local downloads in the server launch directory. Remote downloads and live prices need authentication. `market_catalog` lists default symbols, units, keys, time zones and availability. Select one dataset when passing `symbols`.
+Save the [operator example](../examples/operations.yaml) as `operations.yaml`. Keep only `finance-market.market_download` and `finance-market.market_realtime`. Run commands in the service launch directory. `market_catalog` lists symbols, units, keys, time zones and availability. Specify one dataset with `symbols`.
 
 ```sh
 finance-mcp market_catalog
-finance-mcp run market_download 'datasets=["binance_1min","binance_daily","wti_daily"]'
+finance-mcp run config=operations.yaml market_download 'datasets=["binance_1min","binance_daily","wti_daily"]'
 finance-mcp market_read dataset=binance_daily symbol=BTCUSDT days=7 'columns=["open_time","close"]'
 finance-mcp market_coverage dataset=binance_1min symbol=BTCUSDT days=1
-finance-mcp run market_realtime dataset=binance_daily 'symbols=["BTCUSDT"]'
+finance-mcp run config=operations.yaml market_realtime dataset=binance_daily 'symbols=["BTCUSDT"]'
 ```
 
 A full UTC day has 1,440 distinct minutes. Comparing two closing prices exactly 24 hours apart takes 1,441 consecutive bars. See [commodities](commodities.md) for other units.
@@ -45,7 +45,7 @@ WTI uses the observation date. Metal snapshots use the quote time and daily bars
 
 ## Storage and queries
 
-Under `resource/market/<dataset>/<symbol>/` daily bars use `YYYY.parquet` and intraday data uses `YYYY/YYYYMMDD.parquet`. The market root contains checksums and revisions in `.state/`, merged retry intervals in `.pending/` and logs in `.observations/`. Up to six previous annual files survive edits. `rows` includes overlap while `inserted` counts additions.
+Under `resource/market/<dataset>/<symbol>/` daily bars use `YYYY.parquet` and intraday data uses `YYYY/YYYYMMDD.parquet`. The market root contains checksums and revisions in `.state/`, merged retry intervals in `.pending/` and logs in `.observations/`. After a daily correction, the archive retains up to six previous versions of that year’s file. Use the revisions in `versions` to identify the files used in your calculation.
 
 Reads and checks default to the latest stored day. Include `start` and exclude `end`. Reads return ascending timestamps and decimal strings. `offset` starts at zero, `limit` defaults to 2,000 with a maximum of 10,000. Coverage reports counts, gaps and checksum status by day. Irregular observations return `null` for completeness.
 

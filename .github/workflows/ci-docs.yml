@@ -12,10 +12,11 @@ on:
       - CONTRIBUTING.md
       - CONTRIBUTING_ZH.md
       # The site build verifies links to source files and test examples.
-      - AGENT.md
+      - AGENTS.md
       - example.env
       - finance_mcp/**
-      - tests/integration/**
+      - scripts/**
+      - tests/**
       - pyproject.toml
   workflow_dispatch:
 

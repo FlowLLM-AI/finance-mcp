@@ -1,10 +1,12 @@
 .vscode
 .env*
+/.doc/
 .DS_Store
 .idea
 venv/
 .ipynb_checkpoints
-__pycache__
+__pycache__/
+*.py[cod]
 *.log
 tmp*
 temp/
@@ -33,7 +35,5 @@ htmlcov/
 .ruff_cache/
 .venv/
 *.db
-/website/node_modules/
 !/docs/data/tushare.csv
-
 !/scripts/deploy/.env.example

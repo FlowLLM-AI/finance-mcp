@@ -8,8 +8,8 @@
 
 | 想改变什么 | 从哪里开始 |
 | --- | --- |
-| 哪些任务可见、何时运行 | [预设配置](../../finance_mcp/builtin/config/default.yaml) |
-| 谁能查询某个来源、允许传什么日期 | 对应任务的 [Step](../../finance_mcp/steps/) |
+| 哪些任务可见、何时运行 | [插件清单](../../finance_mcp/plugins/) |
+| 可用的来源和日期范围 | 任务对应的 [Step](../../finance_mcp/steps/) |
 | 如何解析上游结果、如何发布分区 | 对应领域的[组件](../../finance_mcp/components/) |
 
 ## 谁负责存储？
@@ -20,16 +20,18 @@ Finance Watch 直接调用[新闻组件](../../finance_mcp/components/news/)和[
 
 ## 组件怎么选
 
-`base.py` 定义一类数据源的接口。配置把实例名对应到具体实现。例如美联储和欧洲央行各有一个实例，两者共用 [RssNews](../../finance_mcp/components/news/backends/rolling.py)，各自保存采集进度。
+`base.py` 定义一类数据源的接口。配置把实例名对应到具体实现。例如美联储和欧洲央行各有一个实例，两者共用 [RssNews](../../finance_mcp/components/news/backends/rolling.py)，各自保存采集进度。若两个插件都有名为 `fed` 的组件，引用时使用全名 `finance-news.fed`，数据源和归档仍用 `fed`。同一 Step 里每个数据源只绑定一次。
 
 ```yaml
 components:
   news:
-    fed: {backend: rss}
-    ecb: {backend: rss}
+    fed:
+      backend: rss
+    ecb:
+      backend: rss
 ```
 
-新闻和行情的 Step 先检查整批目标的权限，再按目录中已配置的名称获取 [BaseNews](../../finance_mcp/components/news/base.py) 或 [BaseMarket](../../finance_mcp/components/market/base.py) 实例。请求只能选择来源或标的，后端由部署配置决定。Tushare 使用固定的 `Ref(BaseTushare)`，默认选用 [TusharePro](../../finance_mcp/components/tushare/pro.py)。
+新闻和行情的 Step 声明 `Ref(BaseNews, many=True)` 或 `Ref(BaseMarket, many=True)`，清单列出绑定的来源。取数前先检查整批请求的来源、区间和标的。Tushare 通过 `Ref(BaseTushare)` 注入默认的 [TusharePro](../../finance_mcp/components/tushare/pro.py) 实例。
 
 | 位置 | 负责什么 |
 | --- | --- |
@@ -37,7 +39,7 @@ components:
 | 新闻和行情的 `backends/` | 实现基类，接入配置和共享资源 |
 | 各领域的 `store.py` | 存储、读取和恢复本地数据 |
 | Tushare 的 [collection](../../finance_mcp/components/tushare/collection/) 和 [pagination](../../finance_mcp/components/tushare/pagination/) | 安排分区、恢复下载、检查分页边界并发布版本 |
-| Tushare 的 [query](../../finance_mcp/components/tushare/query/)、[quality](../../finance_mcp/components/tushare/quality/) 和 [audit](../../finance_mcp/components/tushare/audit/) | 按权限读取视图，复用完整性检查，生成只读巡检报告 |
+| Tushare 的 [query](../../finance_mcp/components/tushare/query/)、[quality](../../finance_mcp/components/tushare/quality/) 和 [audit](../../finance_mcp/components/tushare/audit/) | 读取已发布的视图，复用完整性检查，生成只读巡检报告 |
 
 ## 跟踪一次读取
 
@@ -60,9 +62,9 @@ async def main():
 asyncio.run(main())
 ```
 
-1. [default.yaml](../../finance_mcp/builtin/config/default.yaml) 把 `news_read` 绑定到 `NewsRead`。[FinanceMcpApp](../../finance_mcp/app.py) 注册组件和行情、新闻、Tushare 三个模块。FlowLLM 从各模块的 `__all__` 加载 Step。
-2. [NewsRead](../../finance_mcp/steps/news/query.py) 用 `NewsQuery` 校验参数，检查调用者对 `cls` 的权限。读取本地 JSONL 时会锁定目录，只有传入读者名才更新 `cursors.json`。
-3. Step 把包含 `items` 的字典写入 `response.answer`，FlowLLM 再将结果和 `success`、`metadata` 一起返回。
+1. [default.yaml](../../finance_mcp/builtin/config/default.yaml) 选择插件。[新闻插件清单](../../finance_mcp/plugins/news/plugin.yaml) 列出直接定义 `@register` 类的模块，并把 `news_read` 绑定到 `NewsRead`。
+2. [NewsRead](../../finance_mcp/steps/news/query.py) 从 `ctx.request` 读取校验后的 `NewsQuery`。存储层按新闻选取一个可见版本。只有 `news_read_changes` 的具名读者模式会更新 `cursors.json`。
+3. Step 返回含 `items` 的字典。FlowLLM 将它放入 `answer`，并附上 `success` 和 `metadata`。
 
 ## 跟踪一次下载
 
@@ -71,7 +73,9 @@ asyncio.run(main())
 | `news_download`、`news_poll_cron` | [NewsDownload](../../finance_mcp/steps/news/download.py) | 按北京时间收到日期追加版本 |
 | `market_download`、`market_minutes_cron` | [MarketDownload](../../finance_mcp/steps/market/download.py) | 日线按年、分钟线按 UTC 日保存 Parquet |
 
-`schedules` 声明时间、触发的 `job` 和可选的启动任务 `init_job`。内部任务从 `steps[].settings.batch` 校验固定批次，远程任务校验调用参数，两者共用采集逻辑。Step 检查目标权限并选择日期，数据源负责取数，存储代码通过[文件工具](../../finance_mcp/utils/files.py)加锁并原子替换文件。取消下载时，已开始的写盘操作完成后才会释放占用。
+`schedules` 声明时间、触发的 `job` 和可选的启动任务 `on_start`。内部任务从 `steps[].settings.batch` 校验固定批次，远程任务校验调用参数，两者共用采集逻辑。Step 检查已配置的目标并选择日期，数据源负责取数，存储代码通过[文件工具](../../finance_mcp/utils/files.py)加锁并原子替换文件。取消下载时，已开始的写盘操作完成后才会释放占用。
+
+启动采集失败时，调度器记录错误并等待下一次定时触发。部分采集失败时，可查看 `metadata.completed` 和 `metadata.failures`，已发布的数据仍可读取。
 
 每次原子替换只涉及一个文件。长区间 K 线按每批最多 7 天保存。中途打断后，可再次下载同一固定区间，写入时会和已有记录合并。
 
@@ -91,6 +95,6 @@ from finance_mcp.components.news import cls, rolling
 
 ## 新增数据源
 
-把来源请求与解析放进对应领域的 `components/` 子目录，归档逻辑放入同目录的 `store.py`。优先复用 `steps/` 中同名领域的下载与查询入口。多个任务需要共享请求额度和存储时，参考 [Tushare 组件](data.md)。每个 Step 在访问数据前检查当前调用者的权限。
+请求和解析放在 `components/`，存储操作放在对应的 `store.py`。复用 `steps/` 里的操作。在插件清单列出定义新后端的模块，并把对应来源加入相关 Step 的引用。
 
 [开发与测试](../../CONTRIBUTING_ZH.md) · [任务参考](tools.md) · [文档首页](index.md)

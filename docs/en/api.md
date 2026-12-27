@@ -10,13 +10,13 @@ In **terminal A**, start the service and leave it running.
 finance-mcp start
 ```
 
-In **terminal B**, call `news_read` via CLI, MCP or HTTP to read articles saved on the server. The default address is `http://127.0.0.1:8080` and local calls need no token. For a custom address or authentication, follow the [quickstart](quickstart.md) to set `FLOWLLM_URL` and `FLOWLLM_TOKEN`. The Python SDK can read local files on its own.
+In **terminal B**, call `news_read` via CLI, MCP or HTTP to read articles saved on the server. The default address is `http://127.0.0.1:8080` and local calls need no token. For a custom address or authentication, follow the [configuration guide](configuration.md) to set `FLOWLLM_URL` and `FLOWLLM_TOKEN`. The Python SDK can read local files on its own.
 
-In a new workspace, `answer.items` is `[]`. To see article text, run `finance-mcp run news_download 'sources=["cls"]'` first. Omit `consumer` to repeat a query without advancing a cursor.
+A new workspace returns an empty `items` list. `news_read` never advances a cursor. For new items and corrections use `news_read_changes` with either `consumer=desk` or `'cursor=""'`. The [subscription guide](news.md) covers both options.
 
 | Client | Target | Where to find the articles |
 | --- | --- | --- |
-| CLI | `finance-mcp news_read` | `answer.items` |
+| CLI | `finance-mcp news_read` | `items` or `answer.items` with `--json` |
 | MCP | `/mcp`, tool `news_read` | `result.structured_content["answer"]["items"]` |
 | HTTP | `POST /jobs/news_read` | `answer.items` in the response |
 | Python SDK | `app.call("news_read", …)` | `result.answer["items"]` in the local process |
@@ -30,6 +30,8 @@ finance-mcp news_read source=cls limit=5
 ```
 
 Inspect parameters with `finance-mcp help name=news_read`. The CLI converts `limit=5` to the JSON number `5`. The command `finance-mcp start` launches the service. In a query, `start` sets the first date. For example, `finance-mcp news_read source=cls start=2026-01-01 end=2026-01-03 limit=5` reads up to five articles from January 1 and 2 in Shanghai time.
+
+Append `--output news.json` to write the result to a local file. Use `--json` to print the full response in the terminal. The file still contains only the answer. To read a local workspace directly without starting schedules, run `finance-mcp run news_read source=cls limit=5`.
 
 ## MCP
 
@@ -93,7 +95,7 @@ asyncio.run(main())
 
 ## Switch to a candle download
 
-Remote downloads need `FLOWLLM_TOKEN` on both the server and CLI. Use an authenticated MCP client. The SDK runs locally.
+For a remote download, enable `finance-market.market_download` in [the service configuration](configuration.md) and set `FLOWLLM_TOKEN` on both server and client. Use an authenticated MCP client. The SDK can call this job internally.
 
 ```sh
 finance-mcp market_download 'datasets=["binance_daily"]' days=1
@@ -121,4 +123,4 @@ print(result.answer if result.success else result.metadata["error"])
 
 The job returns a row count and relative paths to changed files. Open Parquet files on the machine that ran the job using the [candle guide](klines.md). When finished, run `finance-mcp daemon stop` from the launch directory.
 
-[Job reference](tools.md) · [Generate a skill and connect an agent](agents.md) · [Documentation](index.md)
+[Job reference](tools.md) · [Install a Skill and connect an agent](agents.md) · [Documentation](index.md)

@@ -26,7 +26,7 @@
 **<action>** <checks, decision, uncertainty>
 ```
 
-调用方式变化时，同步更新[中文版](finance_mcp/builtin/skills/finance-mcp_zh/SKILL.md)和[英文版](finance_mcp/builtin/skills/finance-mcp/SKILL.md)的 CLI 示例和 MCP 参数对照，两份文件的技能名都是 `finance-mcp`。FlowLLM 另行[按权限生成指南](docs/zh/agents.md)。每个技能目录只保留 `SKILL.md`。在各公开任务的配置里用 `description` 和 `description_zh` 分别写英文和中文说明。在 [default.yaml](finance_mcp/builtin/config/default.yaml) 中，用 `skill.templates` 配置本地版的中英文引言，用 `skill.examples` 配置共用的示例参数。
+同步更新[中文](finance_mcp/builtin/skills/finance-mcp_zh/SKILL.md)和[英文](finance_mcp/builtin/skills/finance-mcp/SKILL.md)的 CLI 示例和 MCP 参数对照。两份 Skill 都用 `name: finance-mcp`，每个目录只保留 `SKILL.md`。在插件清单中同时维护公开任务的 `description` 和 `description_zh`。
 
 ## 贡献数据
 
@@ -36,7 +36,7 @@
 
 在[行情目录](finance_mcp/components/market/catalog.json)或[新闻与日历目录](finance_mcp/components/news/catalog.json)中添加记录。采集代码和官网共用这两份定义。Tushare 继续维护独立的[接口定义](finance_mcp/components/tushare/catalog.yaml)和[说明表](docs/data/tushare.csv)。在接口定义中修改请求信息后，运行 `npm run catalog --prefix website` 更新说明表中的六个派生列。
 
-在[默认配置](finance_mcp/builtin/config/default.yaml)的 `components.news` 或 `components.market` 中用目录里的名称绑定后端。已有协议可以直接复用，例如 `fed: {backend: rss}`。新协议在 `providers/` 中实现独立取数函数，在 `backends/` 中继承 `BaseNews` 或 `BaseMarket`，用 `@register` 注册并从 `backends/__init__.py` 导出。
+在[新闻插件](finance_mcp/plugins/news/plugin.yaml)或[行情插件](finance_mcp/plugins/market/plugin.yaml)的 `defaults.components` 中以目录名称绑定实例，并加入对应 Step 的 `refs`。优先复用已有后端，例如 `fed: {backend: rss}`。新协议在 `providers/` 中实现独立取数函数，在 `backends/` 中继承 `BaseNews` 或 `BaseMarket`，用 `@register` 声明后端，把定义它的模块加入清单的 `backends`。
 
 | 项目 | 提交内容 |
 | --- | --- |
@@ -45,36 +45,48 @@
 | 读取 | 一条命令、返回字段、存储路径、缺失情况和中英文指南 |
 | 测试 | 用模拟数据检查修订、重复、权限和空结果。构建网站并按调用名搜索 |
 
+## 准备开发环境
 
 在 Linux 或 macOS 上使用 Python 3.11 及以上版本。在仓库根目录运行以下命令。
 
+若所需的 FlowLLM 版本尚未发布到 PyPI，先构建与开发自测相同的 wheel。发布流程始终从 PyPI 解析运行依赖。
+
 ```sh
-pip install -e '.[dev]'
-pip check
+export PIP_FIND_LINKS="$(mktemp -d)"
+bash .github/scripts/stage-flowllm.sh "$PIP_FIND_LINKS"
+```
+
+```sh
+python -m pip install -e '.[dev]'
+python -m pip check
 ```
 
 | 文件或目录 | 负责什么 |
 | --- | --- |
-| [应用入口](finance_mcp/app.py)和[任务配置](finance_mcp/builtin/config/default.yaml) | 注册模块、任务说明、权限和调度 |
+| [应用入口](finance_mcp/app.py)和[插件清单](finance_mcp/plugins/) | 后端模块、任务说明、开放范围和调度 |
 | [行情组件](finance_mcp/components/market/)与[新闻组件](finance_mcp/components/news/) | 在内存中取数、解析和校验。各自的 `store.py` 负责存储、合并和读取。 |
-| [数据源 Step](finance_mcp/steps/) | 校验参数和权限、选择时间范围、组织下载与读取 |
+| [数据源 Step](finance_mcp/steps/) | 校验参数和已配置的目标、选择时间范围、组织下载与读取 |
 | [文件工具](finance_mcp/utils/files.py)和 [HTTP 工具](finance_mcp/utils/http.py) | 加锁、原子替换、数据源错误和重试 |
 | [Tushare 组件](finance_mcp/components/tushare/pro.py) | [共享请求限流和行情存储](docs/zh/data.md) |
 | [内置 Skill](finance_mcp/builtin/skills/finance-mcp_zh/SKILL.md) | CLI 调用步骤、必要提醒和 MCP 示例 |
 
 1. 参考[应用架构](docs/zh/architecture.md)定义请求模型、稳定的记录标识和时间边界。把网络取数和文件写入分开。
-2. 优先复用已有 Step。需要新操作时，用 `@register` 注册 Step，在所属模块的 `__all__` 中导出（参考[新闻模块](finance_mcp/steps/news/__init__.py)），并在默认配置中增加任务。取数或写文件前检查调用者对目标的权限，明确是否在本机服务中开放新任务，内置采集计划默认开启，缺少密钥时跳过相应来源。
-3. 测试漏页、重复下载、修订、无效区间和访问越权。同步更新[任务参考](docs/zh/tools.md)、数据源指南和技能。
+2. 复用已有 Step，读写前校验所有目标。内部任务设置 `expose: false`，缺少上游密钥时跳过相关采集。
+3. 测试漏页、重复下载、修订、无效区间和未配置的目标。同步更新[任务参考](docs/zh/tools.md)、数据源指南和技能。
 
 ## 检查与测试
 
-在终端 A 进入临时目录并启动服务。终端 B 进入同一临时目录验证[服务调用](docs/zh/api.md)，停服后回到仓库运行测试。
+在终端 A 启动仅含新闻插件的临时服务。以下命令关闭该插件的两项定时采集，无需访问数据源。
 
 ```sh
 cd "$(mktemp -d)"
 pwd
-finance-mcp start
+finance-mcp start 'plugins=["finance-news"]' \
+  schedules.finance-news.news_poll_cron.enabled=false \
+  schedules.finance-news.news_calendar_cron.enabled=false
 ```
+
+在终端 B 激活相同环境，进入刚才打印的临时目录。`items` 应为空。
 
 ```sh
 finance-mcp health_check
@@ -82,30 +94,23 @@ finance-mcp news_read source=cls limit=5
 finance-mcp daemon stop
 ```
 
+回到仓库根目录运行以下检查。
+
 ```sh
 python -m pytest -q
 python -m pyright
 pre-commit run --all-files
 ```
 
-空工作区应在 `answer.items` 中返回空列表。验证业务行为时使用合成数据。修改阅读进度逻辑后，先通过 HTTP 读一条快讯，重启 Worker，再通过 MCP 确认同一读者能读到下一条。请核对[代码检查](.github/workflows/ci-python-quality.yml)自动修改的内容。
+验证业务行为时使用合成数据。修改阅读进度逻辑后，先通过 HTTP 读一条快讯，重启 Worker，再通过 MCP 确认同一读者能读到下一条。请核对[代码检查](.github/workflows/ci-python-quality.yml)自动修改的内容。
 
 ## 预览文档网站
 
 根目录的 README 和贡献指南使用 `_ZH.md` 后缀标记中文版本。`docs/en/` 和 `docs/zh/` 下的指南路径一致，两版互相链接、示例保持同步。[站点构建脚本](website/build.mjs)直接读取这些文件，[官网首页](website/landing.mjs)还会从快速开始和四种接入方式两页提取示例。
 
-新增页面时，在[导航配置](website/navigation.mjs)中登记一次，并同步[标签和侧栏清单](website/README.md)。修改示意图时，编辑[生成脚本](website/figures/)并运行 `npm run figures --prefix website`。在手机宽度和明暗两种主题下检查生成的 SVG。
+新增页面时，新增页面只在[导航定义](website/navigation.mjs)登记一次。修改图表时更新[生成脚本](website/figures/)，在仓库根目录运行 `npm run figures --prefix website`。图中所有文字使用英文。按[网站指南](website/README.md)构建、测试和预览，检查明暗主题、手机宽度和减少动态效果的设置。
 
-准备好 Node.js 22 和 Python。构建后打开 `http://127.0.0.1:4178/`。修改后重新构建，无需提交 `website/dist/`。
-
-```sh
-npm ci --prefix website --ignore-scripts
-npm run build --prefix website
-npm test --prefix website
-python -m http.server 4178 --bind 127.0.0.1 --directory website/dist
-```
-
-检查 SVG 在浅色、深色、手机宽度和减少动态效果时的显示。[文档检查](.github/workflows/ci-docs.yml)验证 PR，[部署流程](.github/workflows/deploy-docs.yml)从 `main` 发布网站。
+[文档检查](.github/workflows/ci-docs.yml)验证 PR，[部署流程](.github/workflows/deploy-docs.yml)从 `main` 发布网站。
 
 ## 构建与发布
 
@@ -121,4 +126,4 @@ python .github/scripts/check_distributions.py
 
 [安装检查](.github/scripts/check_installation.py)核对随包安装的配置、数据目录和两份内置 Skill。[发布流程](.github/workflows/release-python.yml)核对标签，把已测试的文件附到 GitHub Release，正式版还会上传到 PyPI。
 
-在 [PR](.github/PULL_REQUEST_TEMPLATE.md) 中说明用户能看到的变化、验证结果和未测试的部分。另见[开发约定](AGENT.md)和[文档首页](docs/zh/index.md)。
+在 [PR](.github/PULL_REQUEST_TEMPLATE.md) 中说明用户能看到的变化、验证结果和未测试的部分。另见[开发约定](AGENTS.md)和[文档首页](docs/zh/index.md)。

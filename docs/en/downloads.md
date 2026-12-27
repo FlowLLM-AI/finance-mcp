@@ -13,7 +13,7 @@ A catalog entry tells you an API exists. Check the local workspace and the accou
 | [Commodities](commodities.md) | Save observations and five-minute snapshots | Respect the quote date. Missed spot samples cannot be reconstructed |
 | [Tushare](tushare/overview.md) | 53 scheduled datasets across 13 jobs | Check trading dates, prerequisite tables, account limits and failed batches |
 
-[Check all 19 default jobs](configuration.md). Starting the service can consume provider quotas. Two dedicated Tushare APIs, `rt_k` and `rt_etf_k`, run only on demand. Another 231 general APIs accept provider parameters.
+[Check all 19 default schedules](configuration.md). Starting the service can consume provider quotas. Two dedicated Tushare APIs, `rt_k` and `rt_etf_k`, run only on demand. Another 231 general APIs accept provider parameters.
 
 ## Walk through a BTC gap
 
@@ -23,10 +23,10 @@ Check one UTC day through the running service. The end date is exclusive.
 finance-mcp market_coverage dataset=binance_1min symbol=BTCUSDT start=2026-12-15 end=2026-12-16
 ```
 
-Inspect `answer.days` and `answer.complete`. A full day has 1,440 unique closed minutes. If there are gaps, run the following command from the service launch directory using the same workspace. It requests data from Binance.
+Inspect `days` and `complete`. A full day has 1,440 unique closed minutes. For gaps, save [operations.yaml](../examples/operations.yaml) with just `finance-market.market_download` enabled. The following local command contacts Binance. Run it in the service launch directory to use the same workspace.
 
 ```sh
-finance-mcp run market_download 'datasets=["binance_1min"]' start=2026-12-15 end=2026-12-16
+finance-mcp run config=operations.yaml market_download 'datasets=["binance_1min"]' start=2026-12-15 end=2026-12-16
 ```
 
 Repeat the coverage check. `rows` includes overlapping records and `inserted` counts newly inserted ones. The 08:10 Shanghai check also compares the previous Shanghai day with its official daily bar.
@@ -37,8 +37,8 @@ If the second check still reports a gap, compare the request dates, symbol and [
 
 ## Diagnose a failed batch
 
-1. Read `metadata.failures`. Check [market hours](tushare/schedule.md) and [rate limits](tushare/limits.md) before retrying an unchanged request.
+1. Add `--json` to download commands when you need the full result. Inspect `metadata.failures` and `metadata.completed` before repeating any requests. Check [market hours](tushare/schedule.md) and [rate limits](tushare/limits.md) before retrying an unchanged request.
 2. Check the [workspace](workspace.md). Tushare minute retries can reuse completed batches. A partial real-time window may still need individual symbols repaired.
 3. Keep the request and `revision`. [Tushare coverage](tushare/storage.md) checks the file against its digest. Check the expected instruments and timestamps separately.
 
-[Role permissions](configuration.md) · [Data pitfalls](field-notes.md)
+[Plugin visibility](configuration.md) · [Data pitfalls](field-notes.md)

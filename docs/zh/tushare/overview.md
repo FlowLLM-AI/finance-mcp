@@ -18,7 +18,7 @@
 
 按[快速开始](../quickstart.md)安装，在终端 A 启动服务前设置 `TUSHARE_TOKEN`。可选的 `TUSHARE_BASE_URL` 指向独立的[代理脚本](../../../scripts/tushare_proxy.py)。默认开启 13 个 Tushare 定时任务，未配置上游令牌时跳过采集。读取本地分区无需上游令牌。
 
-通过服务下载、校验和读取分区还需要[服务鉴权](../configuration.md)。在两个终端设置相同的 `FLOWLLM_TOKEN`，重启服务后，在终端 B 执行下列命令。把三处日期换成同一个已收盘交易日。
+保存 [operations.yaml](../../examples/operations.yaml)，仅保留下文的 Tushare 操作。两端设置相同的 `FLOWLLM_TOKEN`，用 `finance-mcp start config=operations.yaml` 启动服务，再在终端 B 执行下列命令。将三处日期换成同一个已收盘交易日。
 
 ```bash
 finance-mcp tushare_catalog
@@ -28,11 +28,11 @@ finance-mcp tushare_coverage dataset=daily 'partition="20261218"'
 finance-mcp tushare_read dataset=daily 'partition="20261218"' 'columns=["ts_code","close"]' limit=5
 ```
 
-对上面的 `daily` 查询，`answer.complete=true` 表示文件通过摘要校验且未标记记录冲突。仍需核对交易日、行数和证券名单。休市、停牌、上游尚未更新和下载失败要分别处理。
+对上面的 `daily` 查询，`complete=true` 表示文件通过摘要校验且未标记记录冲突。仍需核对交易日、行数和证券名单。休市、停牌、上游尚未更新和下载失败要分别处理。
 
 ## 该用哪种读取方式？
 
-先用 `tushare_coverage` 查覆盖情况，再用相同的 `dataset`、`partition` 和 `view` 调用 `tushare_read`。前者返回 `answer.complete`，后者返回 `answer.rows`。两者都在 `answer.partition` 中说明本次查询的范围。
+先用 `tushare_coverage` 查覆盖情况，再用相同的 `dataset`、`partition` 和 `view` 调用 `tushare_read`。前者返回 `complete`，后者返回 `rows`。两者都在 `partition` 中说明本次查询的范围。使用 `--json` 时，这些字段位于 `answer` 下。
 
 | 想知道什么 | `view` | 重点看什么 |
 | --- | --- | --- |

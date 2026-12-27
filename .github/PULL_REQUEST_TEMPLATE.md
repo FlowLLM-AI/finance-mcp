@@ -1,5 +1,5 @@
-<!-- English or Chinese is welcome. 可以用中文填写。 -->
-<!-- [Contributing](https://flowllm-ai.github.io/finance-mcp/contributing/) · [贡献指南](https://flowllm-ai.github.io/finance-mcp/zh/contributing/) -->
+<!-- You can write this pull request in English or Chinese. -->
+<!-- [Contributing](https://flowllm-ai.github.io/finance-mcp/contributing/) · [Contributing in Chinese](https://flowllm-ai.github.io/finance-mcp/zh/contributing/) -->
 
 ## What changed and why?
 

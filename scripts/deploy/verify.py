@@ -6,14 +6,12 @@ import os
 import subprocess
 import sys
 import time
-from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import httpx
 import pandas as pd
 import psutil
 from fastmcp import Client
-from flowllm.config import read_config
 
 from finance_mcp import FinanceMcpApp, Market, __version__
 
@@ -45,7 +43,7 @@ def check_storage():
 
 
 async def verify(supervisor=None):
-    settings = FinanceMcpApp.plan(read_config(Path("config.yaml")), managed=True).config
+    settings = FinanceMcpApp.plan({"config": "config.yaml"}, managed=True).config
     service = settings.service
     token = os.environ[service.token_env]
     url = service.client_url
@@ -74,7 +72,7 @@ async def verify(supervisor=None):
         status = json.loads(
             await asyncio.to_thread(
                 subprocess.check_output,
-                [sys.executable, "-m", "finance_mcp", "daemon", "status", "--config", "config.yaml"],
+                [sys.executable, "-m", "finance_mcp", "daemon", "status", "config=config.yaml"],
                 timeout=15,
             )
         )

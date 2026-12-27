@@ -1,4 +1,4 @@
-from .app import main
+from .app import FinanceMcpApp
 
 if __name__ == "__main__":
-    main()
+    FinanceMcpApp.cli()

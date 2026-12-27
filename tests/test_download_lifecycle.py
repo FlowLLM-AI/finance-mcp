@@ -25,13 +25,16 @@ async def app(tmp_path, monkeypatch):
         yield service
 
 
-@pytest.mark.parametrize(("hour", "fail"), [(17, False), (22, False), (22, True)])
-async def test_hk_job_preserves_completed_partitions(app, hour, fail):
-    client = await app.graph.get("tushare", "default")
-    now = datetime(2026, 12, 17, hour)
+@pytest.mark.parametrize(
+    ("hour", "failure"),
+    [(17, None), (22, None), (22, "hk_daily"), (22, "hk_basic")],
+)
+async def test_hk_job_preserves_completed_partitions(app, client, hour, failure):
+    now = datetime(2026, 12, 17, hour, tzinfo=SHANGHAI)
     days = [(now - timedelta(days=i)).strftime("%Y%m%d") for i in range(7)]
     client.store.publish("hk_tradecal", "static", pd.DataFrame({"cal_date": days, "is_open": 1}))
-    client.store.publish("hk_basic", "static", pd.DataFrame({"ts_code": ["00001.HK"]}))
+    if failure != "hk_basic":
+        client.store.publish("hk_basic", "static", pd.DataFrame({"ts_code": ["00001.HK"]}))
     fetched = []
 
     async def fetch(name, query, **kwargs):
@@ -47,27 +50,31 @@ async def test_hk_job_preserves_completed_partitions(app, hour, fail):
                     }
                 ]
             )
-        if fail and name == "hk_daily":
+        if name == failure:
             raise ValueError("Unavailable")
         field = "cum_adjfactor" if name == "hk_adjfactor" else "close"
         return pd.DataFrame([{"ts_code": "00001.HK", "trade_date": query["trade_date"], field: 3.0}])
 
     client.fetch = fetch
-    result = await tick(app.job_manager, "tushare_hk_daily_cron", due=now.isoformat() + "+08:00")
-    if fail:
-        assert not result.success
-        assert len(result.metadata["completed"]) == 14
-        assert len(result.metadata["failures"]) == 7
-        assert "hk_fina_indicator" not in fetched
-    else:
+    result = await tick(app.job_manager, "tushare_hk_daily_cron", due=now.isoformat())
+    if failure is None:
         assert result.success
         assert len(fetched) == (22 if hour == 22 else 21)
         assert [row["dataset"] for row in result.answer] == fetched
+        return
+    assert not result.success
+    assert result.metadata["error"]["code"] == "collection_failed"
+    assert "hk_fina_indicator" not in fetched
+    if failure == "hk_basic":
+        assert len(result.metadata["completed"]) == 21
+        assert "hk_basic" in result.metadata["failures"][0]["error"]
+    else:
+        assert len(result.metadata["completed"]) == 14
+        assert len(result.metadata["failures"]) == 7
 
 
 @pytest.mark.parametrize("fail", [False, True])
-async def test_cancel_during_commit_keeps_partition_claim(app, monkeypatch, fail):
-    client = await app.graph.get("tushare", "default")
+async def test_cancel_during_commit_keeps_partition_claim(app, client, monkeypatch, fail):
     store = client.store
     claim = ("stk_limit", "20241202")
     store.publish("trade_cal", "static", pd.DataFrame({"cal_date": [claim[1]], "is_open": [1]}))
@@ -106,10 +113,9 @@ async def test_cancel_during_commit_keeps_partition_claim(app, monkeypatch, fail
     assert retry.answer[0]["changed"] is fail
 
 
-async def test_snapshot_respects_in_flight_claim_and_deduplicates(app, monkeypatch):
+async def test_snapshot_respects_in_flight_claim_and_deduplicates(app, client, monkeypatch):
     now = datetime(2026, 12, 17, 10, tzinfo=SHANGHAI)
     monkeypatch.setattr("finance_mcp.steps.shared.collection.clock", lambda ctx: now)
-    client = await app.graph.get("tushare", "default")
     day = now.strftime("%Y%m%d")
     params = {"ts_code": "600000.SH"}
     key = partition("rt_k", day, params)
@@ -135,26 +141,7 @@ def test_damaged_minute_checkpoint_is_a_cache_miss(tmp_path, damage):
     assert batches.read_batch(path, "20240102", "1min", ["600000.SH"]) is None
 
 
-async def test_missing_roster_keeps_prior_hk_step_results(app, monkeypatch):
-    client = await app.graph.get("tushare", "default")
-    now = datetime(2026, 12, 17, 22, tzinfo=SHANGHAI)
-    days = [(now - timedelta(days=i)).strftime("%Y%m%d") for i in range(7)]
-    client.store.publish("hk_tradecal", "static", pd.DataFrame({"cal_date": days, "is_open": 1}))
-
-    async def fetch(name, params, **kwargs):
-        field = "cum_adjfactor" if name == "hk_adjfactor" else "close"
-        return pd.DataFrame([{"ts_code": "00001.HK", "trade_date": params["trade_date"], field: 1.0}])
-
-    monkeypatch.setattr(client, "fetch", fetch)
-    result = await tick(app.job_manager, "tushare_hk_daily_cron", due=now.isoformat())
-    assert not result.success
-    assert result.metadata["error"]["code"] == "collection_failed"
-    assert len(result.metadata["completed"]) == 21
-    assert "hk_basic" in result.metadata["failures"][0]["error"]
-
-
-async def test_history_deduplicates_and_checks_day_before_fetch(app, monkeypatch):
-    client = await app.graph.get("tushare", "default")
+async def test_history_deduplicates_and_checks_day_before_fetch(app, client, monkeypatch):
     row = {"ts_code": "600000.SH", "trade_date": "20241202"}
     provider = AsyncMock(return_value=pd.DataFrame([row]))
     monkeypatch.setattr(client, "fetch", provider)
@@ -167,8 +154,7 @@ async def test_history_deduplicates_and_checks_day_before_fetch(app, monkeypatch
     provider.assert_awaited_once()
 
 
-async def test_missing_data_with_null_revision_never_passes_coverage(app):
-    client = await app.graph.get("tushare", "default")
+async def test_missing_data_with_null_revision_never_passes_coverage(app, client):
     state = client.store.state("daily", "20240102")
     atomic(state / "info.json", {"revision": None, "rows": 1})
     result = await app.call("tushare_coverage", dataset="daily", partition="20240102")
@@ -177,8 +163,7 @@ async def test_missing_data_with_null_revision_never_passes_coverage(app):
 
 
 @pytest.mark.parametrize("columns", [["unknown"], ["close", "close"], ["*"]])
-async def test_unknown_or_ambiguous_columns_are_invalid_requests(app, columns):
-    client = await app.graph.get("tushare", "default")
+async def test_unknown_or_ambiguous_columns_are_invalid_requests(app, client, columns):
     client.store.publish("daily", "20240102", pd.DataFrame({"close": [10], "vol": [20]}))
     result = await app.call("tushare_read", dataset="daily", partition="20240102", columns=columns)
     assert not result.success
@@ -186,8 +171,7 @@ async def test_unknown_or_ambiguous_columns_are_invalid_requests(app, columns):
 
 
 @pytest.mark.parametrize("source", ["daily", "etf_basic"])
-async def test_minute_publish_requires_unchanged_universe(app, monkeypatch, source):
-    client = await app.graph.get("tushare", "default")
+async def test_minute_publish_requires_unchanged_universe(app, client, monkeypatch, source):
     store = client.store
     day = "20240103"
     fund = source == "etf_basic"

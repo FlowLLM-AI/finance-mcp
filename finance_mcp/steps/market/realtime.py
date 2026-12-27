@@ -11,7 +11,7 @@ from ...utils.dates import SHANGHAI
 from ...utils.files import collecting, commit
 from ...utils.http import ProviderError
 from ..shared import collection
-from .base import downloads
+from .base import MarketStep
 
 
 class Live(Request):
@@ -20,13 +20,13 @@ class Live(Request):
 
 
 @register("market_realtime")
-class MarketRealtime(collection.DataStep):
+class MarketRealtime(MarketStep):
     input_model = Live
 
     async def run(self, ctx):
         req, scheduled = collection.resolve_batch(ctx, self.settings)
         results = []
-        targets = await downloads(ctx, [req.dataset], req.symbols, mode="live", scheduled=scheduled)
+        targets = self.downloads(ctx, [req.dataset], req.symbols, mode="live", scheduled=scheduled)
         for provider, series in targets:
             item: dict = {"dataset": series.dataset, "symbol": series.symbol}
             started = collection.clock(ctx)
@@ -47,7 +47,7 @@ class MarketRealtime(collection.DataStep):
                 item.update(collection.failure(exc))
             await asyncio.to_thread(collection.observe, series.root, ctx.execution["job"], started, item)
             results.append(item)
-        collection.finish(ctx, results)
+        return collection.finish(ctx, results)
 
 
 @register("scheduled_market_realtime")

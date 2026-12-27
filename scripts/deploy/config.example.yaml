@@ -1,3 +1,7 @@
+# The default schedules contact providers. Check storage and quota first.
+# For an offline service check, replace the entire extends block with plugins: [].
+extends:
+  - default
 # Paths are relative to the private deployment directory.
 workspace:
   root: workspace
@@ -5,4 +9,3 @@ workspace:
 service:
   host: 127.0.0.1
   port: 8080
-# The default service starts collection automatically. Check storage and provider quotas first.

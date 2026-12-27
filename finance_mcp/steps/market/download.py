@@ -9,7 +9,7 @@ from pydantic import Field
 from ...components.market.history import History
 from ..shared import collection
 from ..shared.date_range import DateRange
-from .base import downloads
+from .base import MarketStep
 
 
 class Batch(DateRange):
@@ -22,14 +22,14 @@ class WindowSettings(Settings):
 
 
 @register("market_download")
-class MarketDownload(collection.DataStep):
+class MarketDownload(MarketStep):
     input_model = Batch
     settings_model = WindowSettings
 
     async def run(self, ctx):
         req, scheduled = collection.resolve_batch(ctx, self.settings)
         now = collection.clock(ctx)
-        targets = await downloads(ctx, req.datasets, req.symbols, mode="history", scheduled=scheduled)
+        targets = self.downloads(ctx, req.datasets, req.symbols, mode="history", scheduled=scheduled)
         results = []
         for provider, series in targets:
             if (
@@ -47,7 +47,7 @@ class MarketDownload(collection.DataStep):
             for item in batch:
                 await asyncio.to_thread(collection.observe, series.root, ctx.execution["job"], now, item)
             results.extend(batch)
-        collection.finish(ctx, results)
+        return collection.finish(ctx, results)
 
 
 class MarketDownloadSettings(WindowSettings, collection.FixedBatch[Batch]):

@@ -9,7 +9,7 @@ from unittest.mock import AsyncMock
 import pandas as pd
 import pytest
 
-from finance_mcp import FinanceMcpApp, Market
+from finance_mcp import Market
 from finance_mcp.components.tushare.api import API_REGISTRY
 from finance_mcp.components.tushare.collection.history import History
 from finance_mcp.components.tushare.quality.minutes import grid
@@ -20,18 +20,10 @@ DAY = "20240103"
 CODES = ["600000.SH", "000001.SZ"]
 
 
-@pytest.fixture
-async def app(tmp_path, monkeypatch):
-    monkeypatch.delenv("TUSHARE_TOKEN", raising=False)
-    async with FinanceMcpApp(workspace={"root": str(tmp_path)}) as service:
-        yield service
-
-
 @pytest.mark.parametrize(
     "name", ["daily", "fund_daily", "etf_basic", "stock_basic", "hk_basic", "us_basic", "us_etf_basic"]
 )
-async def test_one_new_ticker_cannot_mask_missing_old_ticker(app, monkeypatch, name):
-    client = await app.graph.get("tushare", "default")
+async def test_one_new_ticker_cannot_mask_missing_old_ticker(app, client, monkeypatch, name):
     store = client.store
     part = "static" if name.endswith("_basic") else DAY
     original = pd.DataFrame({"ts_code": CODES, "trade_date": DAY, "close": 2.0})
@@ -60,8 +52,7 @@ async def test_one_new_ticker_cannot_mask_missing_old_ticker(app, monkeypatch, n
 @pytest.mark.parametrize(
     ("name", "code"), [("hk_fina_indicator", "00013!.HK"), ("us_fina_indicator", "AAPL")]
 )
-async def test_financial_key_loss_keeps_prior_history_and_cutoff(app, monkeypatch, name, code):
-    client = await app.graph.get("tushare", "default")
+async def test_financial_key_loss_keeps_prior_history_and_cutoff(app, client, monkeypatch, name, code):
     store = client.store
     row = dict.fromkeys(API_REGISTRY[name].sort_fields, DAY)
     row["ts_code"] = code
@@ -85,8 +76,7 @@ async def test_financial_key_loss_keeps_prior_history_and_cutoff(app, monkeypatc
     assert list(store.file(name, code).parent.glob("*.parquet")) == [store.file(name, code)]
 
 
-async def test_quotes_reject_net_key_loss_but_allow_conflict_resolution(app, monkeypatch):
-    client = await app.graph.get("tushare", "default")
+async def test_quotes_reject_net_key_loss_but_allow_conflict_resolution(app, client, monkeypatch):
     name = "us_daily"
     quotes = pd.DataFrame({"ts_code": ["ABC", "DEF"], "trade_date": DAY, "close": [10.0, 20.0]})
     conflicting = pd.concat([quotes, quotes.head(1).assign(close=11.0)], ignore_index=True)
@@ -126,8 +116,7 @@ def bars(freq, codes):
 
 
 @pytest.mark.parametrize("prefix", ["stk", "etf"])
-async def test_preexisting_short_daily_cannot_shrink_any_minute_frequency(app, monkeypatch, prefix):
-    client = await app.graph.get("tushare", "default")
+async def test_preexisting_short_daily_cannot_shrink_any_minute_frequency(app, client, monkeypatch, prefix):
     store = client.store
     daily = "daily" if prefix == "stk" else "fund_daily"
     roster = pd.DataFrame({"ts_code": CODES})
@@ -218,8 +207,7 @@ def test_repair_evidence_survives_reencoding_and_later_revisions(tmp_path):
         ("us_adjfactor", "cum_adjfactor", "us_close"),
     ],
 )
-async def test_factor_refresh_protects_original_keys(app, monkeypatch, name, field, window):
-    client = await app.graph.get("tushare", "default")
+async def test_factor_refresh_protects_original_keys(client, monkeypatch, name, field, window):
     store = client.store
     frame = pd.DataFrame({"ts_code": CODES, "trade_date": DAY, field: [1.0, 2.0]})
     if name == "us_adjfactor":
@@ -245,8 +233,7 @@ async def test_factor_refresh_protects_original_keys(app, monkeypatch, name, fie
     assert result["changed"]
 
 
-async def test_listing_intervals_survive_reused_ticker(app, monkeypatch):
-    client = await app.graph.get("tushare", "default")
+async def test_listing_intervals_survive_reused_ticker(app, client, monkeypatch):
     frame = pd.DataFrame(
         {
             "ts_code": "ABC",
@@ -266,8 +253,7 @@ async def test_listing_intervals_survive_reused_ticker(app, monkeypatch):
 
 
 @pytest.mark.parametrize("name", ["daily", "fund_daily"])
-async def test_empty_price_columns_fail_publication_and_coverage(app, monkeypatch, name):
-    client = await app.graph.get("tushare", "default")
+async def test_empty_price_columns_fail_publication_and_coverage(app, client, monkeypatch, name):
     store = client.store
     frame = pd.DataFrame(
         {"ts_code": CODES, "trade_date": DAY, "open": 1.0, "high": 1.5, "low": 0.9, "close": [None, 1.0]}

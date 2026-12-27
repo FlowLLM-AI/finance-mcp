@@ -4,8 +4,7 @@ import json
 from datetime import datetime
 from unittest.mock import AsyncMock
 
-import pytest
-from flowllm.core import Caller
+from flowllm import FlowLLM
 
 from finance_mcp import FinanceMcpApp
 from finance_mcp.components.news import cls, rolling
@@ -14,12 +13,6 @@ from finance_mcp.utils.dates import SHANGHAI
 from finance_mcp.utils.http import ProviderError
 
 from .scheduling import tick
-
-
-@pytest.fixture
-async def app(tmp_path):
-    async with FinanceMcpApp(workspace={"root": str(tmp_path)}) as service:
-        yield service
 
 
 def rss(title="first", key="a"):
@@ -38,14 +31,17 @@ async def test_revision_cursor_cutoff_and_recovery(app, monkeypatch, tmp_path):
     async def read(**params):
         return (await app.call("news_read", source="fed", **params)).answer
 
+    async def changes(**params):
+        return (await app.call("news_read_changes", source="fed", **params)).answer
+
     assert (await read(as_of="2024-12-12T00:00:00+08:00"))["status"] == "insufficient_history"
     assert (await poll())["inserted"] == 1
-    first = await read(cursor="")
+    first = await changes(cursor="")
     item = first["items"][0]
     assert item["published_at"] == "2024-12-11T03:00:00+08:00"
     provider.return_value = rss("corrected")
     assert (await poll())["updated"] == 1
-    current = (await read(cursor=first["next_cursor"]))["items"]
+    current = (await changes(cursor=first["next_cursor"]))["items"]
     assert current[0]["first_seen_at"] == item["received_at"]
     assert current[0]["title"] == "corrected"
     assert (await read(as_of=item["received_at"]))["items"] == [item]
@@ -56,21 +52,29 @@ async def test_revision_cursor_cutoff_and_recovery(app, monkeypatch, tmp_path):
     provider.return_value = rss("different", "b")
     assert (await poll())["possible_gap"]
     assert (await app.call("news_catalog")).answer["fed"]["possible_gap"]
-    assert len((await read(cursor=""))["items"]) == 3
+    assert len((await changes(cursor=""))["items"]) == 3
 
 
-async def test_authorization_and_unsupported_ranges_before_io(app, monkeypatch):
+async def test_invalid_sources_and_unsupported_ranges_before_io(app, monkeypatch):
     request = AsyncMock()
     monkeypatch.setattr(http, "request", request)
     monkeypatch.setattr(cls, "request", request)
     job = "news_download"
-    caller = Caller("desk", {job: {"targets": ["cls"]}, "news_catalog": {"targets": ["fed"]}})
-    assert not (await app.job_manager.call(job, {"sources": ["cls", "fed"]}, caller)).success
-    assert list((await app.job_manager.call("news_catalog", {}, caller)).answer) == ["fed"]
+    assert not (await app.call(job, sources=["cls", "unknown"])).success
+    for fields in (
+        {},
+        {"cursor": "", "days": 1},
+        {"cursor": "", "consumer": "desk"},
+        {"consumer": "  "},
+        {"cursor": 0},
+        {"cursor": "not-a-cursor"},
+    ):
+        assert not (await app.call("news_read_changes", source="fed", **fields)).success
     result = await app.call(job, sources=["cls", "fed"], days=1)
     assert result.metadata["error"]["code"] == "history_unavailable"
     for fields in (
-        {"cursor": "", "days": 1},
+        {"cursor": ""},
+        {"consumer": "desk"},
         {"consumer": "desk", "cursor": ""},
         {"as_of": "2026-01-02"},
         {"scheduled_day": "2026-01-02"},
@@ -86,9 +90,17 @@ async def test_cls_backfill_does_not_move_the_poll_cursor_or_skip_startup(tmp_pa
     job = "news_poll_cron"
     config = {
         "enabled": True,
-        "steps": [{"backend": "scheduled_news_download", "settings": {"batch": {"sources": ["cls"]}}}],
+        "steps": [
+            {
+                "backend": "scheduled_news_download",
+                "refs": {"providers": ["cls"]},
+                "settings": {"batch": {"sources": ["cls"]}},
+            }
+        ],
     }
-    async with FinanceMcpApp(workspace={"root": str(tmp_path)}, jobs={job: config}) as service:
+    async with FinanceMcpApp(
+        workspace={"root": str(tmp_path)}, jobs={"finance-news." + job: config}
+    ) as service:
         backfill = await service.call("news_download", sources=["cls"], start="2024-01-01", end="2024-01-02")
         assert backfill.success
         manager = service.job_manager
@@ -97,6 +109,32 @@ async def test_cls_backfill_does_not_move_the_poll_cursor_or_skip_startup(tmp_pa
         assert fetch.await_args is not None
         assert fetch.await_args.kwargs["recent"] == {}
         assert (await tick(manager, job, "init")).answer == []
+
+
+async def test_nbs_without_calendar_uses_hourly_polling_in_another_app(tmp_path, monkeypatch):
+    fetch = AsyncMock(return_value=[])
+    monkeypatch.setattr(rolling, "download", fetch)
+    job = "news_poll_cron"
+    step = {
+        "backend": "scheduled_news_download",
+        "refs": {"providers": ["nbs"]},
+        "settings": {"batch": {"sources": ["nbs"]}},
+    }
+    async with FlowLLM(
+        plugins=["finance-news"],
+        workspace={"root": str(tmp_path)},
+        jobs={"finance-news." + job: {"steps": [step]}},
+    ) as service:
+        skipped = await tick(service.job_manager, job, due="2026-01-07T10:05:00+08:00")
+        assert skipped.success
+        assert skipped.answer == []
+        fetch.assert_not_awaited()
+        assert (await service.call("news_catalog")).answer["nbs"]["last_success"] is None
+        collected = await tick(service.job_manager, job, due="2026-01-07T11:00:00+08:00")
+        assert collected.success
+        assert collected.answer[0]["inserted"] == 0
+        fetch.assert_awaited_once()
+        assert (await service.call("news_catalog")).answer["nbs"]["last_success"] is not None
 
 
 async def test_rollover_partial_failure_and_date_precision(app, monkeypatch):
@@ -135,28 +173,27 @@ async def test_rescheduled_calendar_and_cross_month_meeting(app, monkeypatch):
         assert len(result.answer["items"]) == count
 
 
-async def test_poll_schedule_selects_sources_and_isolates_init_errors(tmp_path, monkeypatch):
+async def test_poll_schedule_reports_startup_failures_and_keeps_selecting_due_sources(app, monkeypatch):
     job = "news_poll_cron"
-    async with FinanceMcpApp(
-        workspace={"root": str(tmp_path)}, schedules={job: {"enabled": True}}
-    ) as service:
-        monkeypatch.setattr(http, "request", AsyncMock(return_value=calendar(7)))
-        assert (await service.call("news_download", sources=["nbs_calendar"])).success
-        poll = AsyncMock(side_effect=ProviderError("provider_busy"))
-        monkeypatch.setattr(rolling, "download", poll)
-        monkeypatch.setattr(cls, "download", poll)
-        manager = service.job_manager
-        init = await tick(manager, job, "init")
-        assert init.success
-        assert len(init.metadata["failures"]) == 7
-        for minute, expected in [
-            (5, ["cls", "nbs"]),
-            (15, ["cls", "ecb", "coindesk"]),
-            (30, ["cls", "fed", "ecb", "hkma", "chinanews", "coindesk"]),
-        ]:
-            due = datetime(2025, 1, 7, 10, minute, tzinfo=SHANGHAI).isoformat()
-            result = await tick(manager, job, "scheduled", due)
-            assert [item["source"] for item in result.metadata["failures"]] == expected
+    monkeypatch.setattr(http, "request", AsyncMock(return_value=calendar(7)))
+    assert (await app.call("news_download", sources=["nbs_calendar"])).success
+    poll = AsyncMock(side_effect=ProviderError("provider_busy"))
+    monkeypatch.setattr(rolling, "download", poll)
+    monkeypatch.setattr(cls, "download", poll)
+    manager = app.job_manager
+    init = await tick(manager, job, "init")
+    assert not init.success
+    assert init.metadata["error"]["code"] == "collection_failed"
+    assert len(init.metadata["failures"]) == 7
+    assert init.metadata["completed"] == []
+    for minute, expected in [
+        (5, ["cls", "nbs"]),
+        (15, ["cls", "ecb", "coindesk"]),
+        (30, ["cls", "fed", "ecb", "hkma", "chinanews", "coindesk"]),
+    ]:
+        due = datetime(2025, 1, 7, 10, minute, tzinfo=SHANGHAI).isoformat()
+        result = await tick(manager, job, "scheduled", due)
+        assert [item["source"] for item in result.metadata["failures"]] == expected
 
 
 async def test_interrupted_index_publication_recovers_from_journal(app, monkeypatch, tmp_path):
@@ -179,3 +216,27 @@ async def test_interrupted_index_publication_recovers_from_journal(app, monkeypa
     assert not index.exists()
     assert (await app.call("news_download", sources=["fed"])).answer[0]["unchanged"] == 1
     assert index.is_file()
+
+
+async def test_independent_cursor_and_consumer_resume_after_restart(tmp_path, monkeypatch):
+    provider = AsyncMock(return_value=rss())
+    monkeypatch.setattr(http, "request", provider)
+    settings = {"workspace": {"root": str(tmp_path)}, "plugins": ["finance-news"]}
+    async with FinanceMcpApp(**settings) as app:
+        assert (await app.call("news_download", sources=["fed"])).success
+        assert (await app.call("news_read", source="fed")).success
+        page = (await app.call("news_read_changes", source="fed", cursor="")).answer
+        assert not list(tmp_path.rglob("cursors.json"))
+        assert (await app.call("news_read_changes", source="fed", consumer="one")).answer == page
+        provider.return_value = rss("revised")
+        assert (await app.call("news_download", sources=["fed"])).success
+        assert (await app.call("news_read", source="fed")).answer["items"][0]["title"] == "revised"
+    async with FinanceMcpApp(**settings) as app:
+        update = (await app.call("news_read_changes", source="fed", cursor=page["next_cursor"])).answer
+        assert [item["title"] for item in update["items"]] == ["revised"]
+        assert (await app.call("news_read_changes", source="fed", consumer="one")).answer == update
+        empty = (await app.call("news_read_changes", source="fed", consumer="one")).answer
+        assert empty["items"] == []
+        assert empty["next_cursor"] == update["next_cursor"]
+        original = (await app.call("news_read_changes", source="fed", consumer="two", limit=1)).answer
+        assert original == page

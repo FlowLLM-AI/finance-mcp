@@ -8,8 +8,6 @@ By [default](../../finance_mcp/builtin/config/default.yaml), `finance-mcp start`
 
 For a remote server, see [SSH deployment and maintenance](maintenance.md).
 
-Set `workspace.root` to the workspace root and `workspace.resource_dir` to a relative path under it (default `resource`). For example, `finance-mcp start workspace.root=/data/finance workspace.resource_dir=feeds` puts `market/`, `news/` and `tushare/` under `/data/finance/feeds/`.
-
 | Setting | Where it belongs | What it controls |
 | --- | --- | --- |
 | `FLOWLLM_URL` | CLI client | Service root, without `/jobs` or `/mcp` |
@@ -23,11 +21,11 @@ Set `workspace.root` to the workspace root and `workspace.resource_dir` to a rel
 | `service.host` | `127.0.0.1` | Listener address. Access from another machine requires authentication |
 | `service.port` | `8080` | Port shared by CLI, HTTP and MCP, from 1 to 65535 |
 | `workspace.root` | `.finance-mcp/` | Service state and data, relative to the launch directory |
-| `--config` | Optional | Load YAML with `--config app.yaml`. Command-line overrides take precedence |
+| `config` | `default` | Use `config=app.yaml` for a file, `config=default,app.yaml` to layer overrides |
 | `service.mcp.enabled` | `true` | Set to `false` to disable MCP while retaining CLI and HTTP |
 | `service.mcp.path` | `/mcp` | Path for MCP clients |
 | `service.mcp.prefix` | Empty | Prefix MCP tools only. CLI and HTTP keep the original name |
-| `service.token_env` | `FLOWLLM_TOKEN` | Name of the environment variable holding the administrator token. The CLI reads this variable too |
+| `service.token_env` | `FLOWLLM_TOKEN` | Server environment variable holding the service token |
 
 For example, stop the previous service and use port 8090 in terminal A.
 
@@ -48,9 +46,9 @@ MCP now connects to `http://127.0.0.1:8090/mcp`. Send HTTP requests to `http://1
 
 ## When a token is required
 
-The default listener is `http://127.0.0.1:8080` on this machine. Without authentication, the service exposes only jobs that allow anonymous access. Set `FLOWLLM_TOKEN` on the server or configure role tokens. Then every remote request, including health checks, needs a valid token. The CLI reads it from the environment. HTTP and MCP use Bearer authentication. Binding to a non-loopback address requires authentication.
+Loopback clients can call public jobs without a token until you set `FLOWLLM_TOKEN`. Once configured, all remote calls, including health checks, require the same token. Configure authentication before binding to a non-loopback address.
 
-For a local test, generate one value with `openssl rand -hex 32` and use that same value in both terminals. Replace the placeholders below. FlowLLM automatically reads the nearest `.env` in the current directory or up to five parents. Keep tokens out of YAML, skills and Git.
+Generate a private value once with `openssl rand -hex 32` and use it in both terminals. The CLI reads `.env` in the launch directory. Exported values take precedence and an explicit `--env-file` overrides both. Keep tokens out of YAML, Skills and source control.
 
 **Terminal A starts the service**
 
@@ -68,17 +66,19 @@ finance-mcp news_read source=cls limit=5
 curl -H "Authorization: Bearer $FLOWLLM_TOKEN" --json '{"source":"cls","limit":5}' http://127.0.0.1:8080/jobs/news_read
 ```
 
-In your MCP client, select Streamable HTTP, connect to `http://127.0.0.1:8080/mcp` and supply the same Bearer token. A missing or invalid token returns HTTP 401. Restricted users see only authorized tools. The embedded SDK runs outside service authentication.
+In your MCP client, select Streamable HTTP, connect to `http://127.0.0.1:8080/mcp` and supply the same Bearer token. A missing or invalid token returns HTTP 401. The embedded SDK runs outside service authentication.
 
-For other machines, configure credentials before running `finance-mcp start service.host=0.0.0.0 service.port=8080`. Clients use a reachable hostname or IP, preferably through an HTTPS reverse proxy. The wildcard address is for binding only. After changing credentials or configuration, run `finance-mcp daemon stop` and start again. To restore anonymous local access, run `unset FLOWLLM_TOKEN` in both terminals and remove role token mappings.
+For other machines, configure credentials before running `finance-mcp start service.host=0.0.0.0 service.port=8080`. Clients use a reachable hostname or IP, preferably through an HTTPS reverse proxy. The wildcard address is for binding only. After changing credentials or configuration, run `finance-mcp daemon stop` and start again. To restore anonymous loopback access, remove the token from both shells and the launch directory’s `.env` before starting the local service again.
 
 ## Choose a workspace
 
 The default is `.finance-mcp/` under the launch directory. To share local files across commands, pass the same absolute `workspace.root` each time, including when starting a server or using `daemon`. Remote clients always use the server’s workspace.
 
+Set `workspace.root` to the workspace root and `workspace.resource_dir` to a relative path under it (default `resource`). For example, `finance-mcp start workspace.root=/data/finance workspace.resource_dir=feeds` puts `market/`, `news/` and `tushare/` under `/data/finance/feeds/`.
+
 ## Configure provider keys
 
-You can put `GOLD_API_KEY` and `TUSHARE_TOKEN` in a private `.env` in the trusted launch directory. Exported values take priority. After editing the file, run `finance-mcp daemon restart request_key=rotate-1` with a new key per restart. Check `finance-mcp market_catalog` for `metals_daily.enabled`. A configured key still needs upstream authorization.
+Keep `GOLD_API_KEY` and `TUSHARE_TOKEN` in the private launch directory’s `.env` or export them in the launching shell. A restart reuses the initial arguments and environment. To load new shell values or an edited `.env`, stop the service and start again. Check `metals_daily.enabled` with `finance-mcp market_catalog`.
 
 ## Schedule downloads
 
@@ -86,10 +86,10 @@ You can put `GOLD_API_KEY` and `TUSHARE_TOKEN` in a private `.env` in the truste
 
 If the previous example is still running, first run `finance-mcp daemon stop` from the launch directory.
 
-The six jobs below also run at startup. The [13 Tushare jobs](tushare/schedule.md) run at scheduled times and use account quota when `TUSHARE_TOKEN` is set. Without it they skip with `metadata.skipped=missing_tushare_token`. This example disables only metal snapshots.
+The six jobs below also run at startup. The [13 Tushare jobs](tushare/schedule.md) run at scheduled times and use account quota when `TUSHARE_TOKEN` is set. Without it they skip with `metadata.skipped=missing_tushare_token`. This example starts only the news and market plugins.
 
 ```sh
-finance-mcp start schedules.market_spot_cron.enabled=false
+finance-mcp start 'plugins=["finance-news","finance-market"]'
 ```
 
 | Job | At startup | Scheduled runs |
@@ -105,45 +105,50 @@ Schedules use Shanghai time. [News feeds](news.md) have individual polling inter
 
 [Inspect workspace files and retry gaps](workspace.md)
 
-## Control access
+## Choose plugins and public jobs
 
-Set `jobs.<job>.exposure` to `internal` for SDK and scheduler use, `http` for remote CLI and HTTP, or `tool` to include MCP. Anonymous clients can only call jobs granted to the role in `access.anonymous`.
+The [default configuration](../../finance_mcp/builtin/config/default.yaml) selects three independent plugins. Installation, preflight, `run` and the embedded SDK launch no scheduled downloads. Starting a service runs the enabled schedules.
 
-By default, anonymous loopback clients can browse all three catalogs, read news and market archives and check market coverage. Downloads, live quotes, `tushare_read` and `tushare_coverage` through the service require authentication. To hide the download jobs from all clients, run the following command.
+| Plugin | Public jobs | Total jobs | Schedules |
+| --- | --- | --- | --- |
+| [finance-news](../../finance_mcp/plugins/news/plugin.yaml) | `news_catalog`, `news_read`, `news_read_changes` | 6 | 2 |
+| [finance-market](../../finance_mcp/plugins/market/plugin.yaml) | `market_catalog`, `market_read`, `market_coverage` | 10 | 4 |
+| [finance-tushare](../../finance_mcp/plugins/tushare/plugin.yaml) | `tushare_catalog` | 18 | 13 |
+
+Together with `version`, `help` and `health_check` this gives 10 public jobs by default. The CLI `plugins` argument replaces the selection. YAML layers combine plugin lists in order, keeping each name once. For a news-only YAML file, use `plugins: [finance-news]` and omit `extends: default`. News alone publishes six jobs. An empty list publishes just the three system jobs.
 
 ```sh
-finance-mcp start jobs.news_download.exposure=internal jobs.market_download.exposure=internal
+finance-mcp plugin list
+finance-mcp config check 'plugins=["finance-news"]'
+finance-mcp run 'plugins=[]' help
+finance-mcp start 'plugins=["finance-news"]'
 ```
 
-Run `finance-mcp news_read source=cls limit=5` in another terminal. For a different address, set `FLOWLLM_URL` on the CLI client. Append `/mcp` to the base URL for MCP.
-
-To require authentication, set a private `FLOWLLM_TOKEN` on the server before startup. The CLI reads the same variable. HTTP and MCP clients use the token as a bearer credential. See [example.env](../../example.env).
-
-## Give an agent a separate token
-
-For a service that downloads news and lets a client query it, save this as `news.yaml`. Set `NEWS_TOKEN` in the server environment to a private value distinct from the administrator token. Keep secrets out of the file.
+Set `expose: true` on the fully qualified job to make it available through local `run`, remote CLI, HTTP and MCP. A valid service token grants access to every published job. It cannot publish hidden jobs or grant provider access. Internal SDK calls and scheduled jobs can still run hidden jobs. For example, save this as `app.yaml` to allow one manual download, skip the immediate news poll and turn off calendar collection entirely.
 
 ```yaml
+extends:
+  - default
+jobs:
+  finance-news.news_download:
+    expose: true
 schedules:
-  news_poll_cron:
-    enabled: true
-access:
-  tokens:
-    NEWS_TOKEN: reader
-  roles:
-    reader:
-      jobs:
-        health_check: {}
-        build_skill: {}
-        help: {}
-        news_read: {targets: [cls]}
+  finance-news.news_poll_cron:
+    on_start: false
+  finance-news.news_calendar_cron:
+    enabled: false
 ```
 
-Start with `finance-mcp start --config news.yaml`. Give the client the reader token as its `FLOWLLM_TOKEN`. The reader can call `finance-mcp health_check`, `finance-mcp help` and `finance-mcp build_skill`. Of the data jobs, it can only read saved news and can advance a cursor if it sends `consumer`. Omit that field for previews.
+```sh
+finance-mcp config check config=app.yaml
+finance-mcp start config=app.yaml
+```
+
+`on_start: true` runs the scheduled job immediately. A job name such as `market_daily_init` selects a separate startup job. To practice the manual examples, save the [operator example](../examples/operations.yaml) as `operations.yaml` and keep only the required jobs. Use `finance-mcp run config=operations.yaml news_download 'sources=["cls"]'` locally, or set `FLOWLLM_TOKEN` before starting a service with `finance-mcp start config=operations.yaml`. Review `finance-mcp help` before invoking commands that spend quota.
 
 ## Check or stop the service
 
-Run these from the launch directory. If you started with a custom configuration or workspace, append the same `--config ...` or `workspace.root=...`.
+From the launch directory, pass the same `config=app.yaml` or `workspace.root=...` used at startup.
 
 ```sh
 finance-mcp daemon status

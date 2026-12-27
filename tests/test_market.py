@@ -8,9 +8,7 @@ from unittest.mock import AsyncMock
 
 import httpx
 import pytest
-from flowllm.core import Caller
 
-from finance_mcp import FinanceMcpApp
 from finance_mcp.components.market import binance, commodities, store
 from finance_mcp.components.market.coverage import coverage
 from finance_mcp.components.market.store import Series
@@ -26,13 +24,14 @@ MINUTES = {**PAIR, "dataset": "binance_1min"}
 PERIOD = {"start": "2024-12-27", "end": "2025-01-03"}
 
 
-@pytest.fixture
-async def app(tmp_path, monkeypatch):
-    monkeypatch.setattr(collection, "clock", lambda ctx: NOW)
+@pytest.fixture(autouse=True)
+def market_environment(monkeypatch):
+    # Freeze the wall clock while preserving each timer's scheduled_at.
+    monkeypatch.setattr(
+        collection, "datetime", SimpleNamespace(now=lambda tz: NOW, fromisoformat=datetime.fromisoformat)
+    )
     monkeypatch.delenv("GOLD_API_KEY", raising=False)
     monkeypatch.delenv("FINANCE_METALS_ENABLED", raising=False)
-    async with FinanceMcpApp(workspace={"root": str(tmp_path)}) as application:
-        yield application
 
 
 async def candles(method, url, *, params):
@@ -128,32 +127,24 @@ async def test_unknown_column_is_rejected_even_without_rows(app):
     assert result.metadata["error"]["code"] == "invalid_request"
 
 
-async def test_startup_before_check_time_uses_last_due_day(tmp_path, monkeypatch):
+async def test_startup_before_check_time_uses_last_due_day(app, monkeypatch):
     job = "market_check_cron"
     monkeypatch.setattr(collection, "clock", lambda ctx: NOW.replace(hour=6))
     monkeypatch.setattr(binance, "request", candles)
-    async with FinanceMcpApp(
-        workspace={"root": str(tmp_path)}, schedules={job: {"enabled": True}}
-    ) as service:
-        manager = service.job_manager
-        result = await tick(manager, job, "init")
-        assert result.answer[0]["start"] == "2025-01-01T00:00:00+00:00"
-        monkeypatch.setattr(collection, "clock", lambda ctx: NOW)
-        result = await tick(manager, job, "scheduled", NOW.isoformat())
-        assert result.answer[0]["start"] == "2025-01-02T00:00:00+00:00"
+    manager = app.job_manager
+    result = await tick(manager, job, "init")
+    assert result.answer[0]["start"] == "2025-01-01T00:00:00+00:00"
+    monkeypatch.setattr(collection, "clock", lambda ctx: NOW)
+    result = await tick(manager, job, "scheduled", NOW.isoformat())
+    assert result.answer[0]["start"] == "2025-01-02T00:00:00+00:00"
 
 
-async def test_validation_and_grants_precede_all_downloads(app, monkeypatch, tmp_path):
+async def test_validation_precedes_all_downloads(app, monkeypatch, tmp_path):
     request = AsyncMock()
     monkeypatch.setattr(binance, "request", request)
     job = "market_download"
-    caller = Caller("reader", {job: {"targets": ["binance_daily:BTCUSDT"]}})
-    denied = await app.job_manager.call(
-        job, {"datasets": ["binance_daily"], "symbols": ["BTCUSDT", "ETHUSDT"]}, caller
-    )
-    assert not denied.success
     for options in (
-        {"datasets": ["binance_daily"], "symbols": ["../BTC"]},
+        {"datasets": ["binance_daily"], "symbols": ["BTCUSDT", "../BTC"]},
         {"datasets": ["binance_daily", "wti_daily"], "symbols": ["BTCUSDT"]},
         {"datasets": ["metals_daily"]},
         {"datasets": ["metals_spot"]},
@@ -163,26 +154,21 @@ async def test_validation_and_grants_precede_all_downloads(app, monkeypatch, tmp
     assert not (tmp_path / "resource").exists()
 
 
-async def test_check_replaces_bad_utc_file_and_compares_two_partitions(tmp_path, monkeypatch):
+async def test_check_replaces_bad_utc_file_and_compares_two_partitions(app, monkeypatch, tmp_path):
     job = "market_check_cron"
-    async with FinanceMcpApp(
-        workspace={"root": str(tmp_path)}, schedules={job: {"enabled": True}}
-    ) as service:
-        monkeypatch.setattr(binance, "request", candles)
-        period = {"start": "2025-01-01", "end": "2025-01-03"}
-        assert (
-            await service.call("market_download", datasets=["binance_daily", "binance_1min"], **period)
-        ).success
-        file = next(tmp_path.rglob("20250102.parquet"))
-        file.write_bytes(b"damaged")
-        report = await service.call("market_coverage", **MINUTES, **period)
-        assert report.answer["days"][1]["status"] == "damaged"
-        assert not (await service.call("market_read", **MINUTES, **period)).success
-        manager = service.job_manager
-        checked = await tick(manager, job, "scheduled", NOW.isoformat())
-        assert checked.answer[-1]["daily_check"] == "match"
-        assert (await service.call("market_coverage", **MINUTES, **period)).answer["complete"]
-        assert (await tick(manager, job, "scheduled", NOW.isoformat())).answer == []
+    monkeypatch.setattr(binance, "request", candles)
+    period = {"start": "2025-01-01", "end": "2025-01-03"}
+    assert (await app.call("market_download", datasets=["binance_daily", "binance_1min"], **period)).success
+    file = next(tmp_path.rglob("20250102.parquet"))
+    file.write_bytes(b"damaged")
+    report = await app.call("market_coverage", **MINUTES, **period)
+    assert report.answer["days"][1]["status"] == "damaged"
+    assert not (await app.call("market_read", **MINUTES, **period)).success
+    manager = app.job_manager
+    checked = await tick(manager, job, "scheduled", NOW.isoformat())
+    assert checked.answer[-1]["daily_check"] == "match"
+    assert (await app.call("market_coverage", **MINUTES, **period)).answer["complete"]
+    assert (await tick(manager, job, "scheduled", NOW.isoformat())).answer == []
 
 
 async def test_collect_failed_symbol_and_repair_pending(app, monkeypatch, tmp_path):
@@ -283,44 +269,37 @@ async def test_concurrent_metals_share_rolling_budget_including_retries(app, mon
     assert len(calls) == 11
 
 
-async def test_daily_schedule_runs_only_due_datasets(tmp_path, monkeypatch):
+async def test_daily_schedule_runs_only_due_datasets(app, monkeypatch):
     job = "market_daily_cron"
-    monkeypatch.delenv("GOLD_API_KEY", raising=False)
     monkeypatch.setattr(binance, "request", candles)
     monkeypatch.setattr(commodities, "request", AsyncMock(return_value=b"Date,Price\n2025-01-01,70.21"))
-    async with FinanceMcpApp(
-        workspace={"root": str(tmp_path)}, schedules={job: {"enabled": True}}
-    ) as service:
-        manager = service.job_manager
-        for hour, expected in [(0, ["binance_daily"]), (8, ["binance_daily", "wti_daily"])]:
-            due = NOW.replace(hour=hour, minute=5).isoformat()
-            result = await tick(manager, job, "scheduled", due)
-            assert [row["dataset"] for row in result.answer] == expected
-            assert (await tick(manager, job, "scheduled", due)).answer == []
+    manager = app.job_manager
+    for hour, expected in [(0, ["binance_daily"]), (8, ["binance_daily", "wti_daily"])]:
+        due = NOW.replace(hour=hour, minute=5).isoformat()
+        result = await tick(manager, job, "scheduled", due)
+        assert [row["dataset"] for row in result.answer] == expected
+        assert (await tick(manager, job, "scheduled", due)).answer == []
 
 
-async def test_check_repairs_exact_missing_minute(tmp_path, monkeypatch):
+async def test_check_repairs_exact_missing_minute(app, monkeypatch, tmp_path):
     job = "market_check_cron"
-    async with FinanceMcpApp(
-        workspace={"root": str(tmp_path)}, schedules={job: {"enabled": True}}
-    ) as service:
-        request = AsyncMock(side_effect=candles)
-        monkeypatch.setattr(binance, "request", request)
-        start = datetime(2025, 1, 2, tzinfo=UTC)
-        stop = datetime(2025, 1, 3, tzinfo=UTC)
-        rows = await binance.history("BTCUSDT", start, stop, daily=False)
-        omitted = rows.pop(93)
-        series = Series(tmp_path / "resource/market", "binance_1min", "BTCUSDT")
-        series.publish(rows)
-        report = coverage(series, start, stop)["days"][0]
-        assert report["missing"] == [["2025-01-02T01:33:00+00:00", "2025-01-02T01:34:00+00:00"]]
-        request.reset_mock()
-        manager = service.job_manager
-        result = await tick(manager, job, "scheduled", NOW.isoformat())
-        assert result.answer[0]["inserted"] == 1
-        request.assert_awaited_once()
-        assert request.await_args is not None
-        params = request.await_args.kwargs["params"]
-        assert params["limit"] == 1
-        assert params["startTime"] == int(omitted["open_time"].timestamp() * 1000)
-        assert coverage(series, start, stop)["complete"]
+    request = AsyncMock(side_effect=candles)
+    monkeypatch.setattr(binance, "request", request)
+    start = datetime(2025, 1, 2, tzinfo=UTC)
+    stop = datetime(2025, 1, 3, tzinfo=UTC)
+    rows = await binance.history("BTCUSDT", start, stop, daily=False)
+    omitted = rows.pop(93)
+    series = Series(tmp_path / "resource/market", "binance_1min", "BTCUSDT")
+    series.publish(rows)
+    report = coverage(series, start, stop)["days"][0]
+    assert report["missing"] == [["2025-01-02T01:33:00+00:00", "2025-01-02T01:34:00+00:00"]]
+    request.reset_mock()
+    manager = app.job_manager
+    result = await tick(manager, job, "scheduled", NOW.isoformat())
+    assert result.answer[0]["inserted"] == 1
+    request.assert_awaited_once()
+    assert request.await_args is not None
+    params = request.await_args.kwargs["params"]
+    assert params["limit"] == 1
+    assert params["startTime"] == int(omitted["open_time"].timestamp() * 1000)
+    assert coverage(series, start, stop)["complete"]

@@ -8,12 +8,14 @@ import { escape, icon } from './ui.mjs'
 const read = name => readFileSync(new URL('../finance_mcp/' + name, import.meta.url), 'utf8')
 const news = JSON.parse(read('components/news/catalog.json'))
 const market = JSON.parse(read('components/market/catalog.json'))
-const { jobs, schedules } = parse(read('builtin/config/default.yaml'), { merge: true })
-const scheduled = Object.entries(schedules).filter(([,timer]) => timer.enabled !== false)
-  .map(([id,job]) => ({
-    id, cron:job.cron, timezone:job.timezone,
-    targets:jobs[job.job].steps.flatMap(({settings: {batch}}) => batch.sources ?? batch.datasets ?? [batch.dataset])
-  }))
+const scheduled = ['news', 'market'].flatMap(kind => {
+  const { jobs, schedules } = parse(read(`plugins/${kind}/plugin.yaml`), { merge: true }).defaults
+  return Object.entries(schedules).filter(([,timer]) => timer.enabled !== false)
+    .map(([id,timer]) => ({
+      id, plugin: `finance-${kind}`, cron: timer.cron, timezone: timer.timezone,
+      targets: jobs[timer.job].steps.flatMap(({settings: {batch}}) => batch.sources ?? batch.datasets ?? [batch.dataset])
+    }))
+})
 const coverage = new Set(scheduled.flatMap(job=>job.targets))
 const names = [...Object.keys(news), ...Object.keys(market)]
 for (const [id,spec] of Object.entries(news)) {
@@ -25,7 +27,7 @@ if (scheduled.some(job => job.timezone !== 'Asia/Shanghai') || scheduled.length 
   throw Error('News and market schedules disagree with the public catalog')
 }
 
-// Only the daily and fixed minute intervals used in default.yaml have a display format.
+// Only the daily and fixed minute intervals in the plugin manifests have a display format.
 export function timetable(t) {
   const labels = {
     market_minutes_cron:t('BTC minutes','BTC 分钟线'),
@@ -83,7 +85,7 @@ function localizedRecords(t) {
       scope:spec.history?t('Date backfill','可按日期回补'):minutes?t('Rolling feed','滚动更新'):t('Planned','预告'),
       access:free, note:cadence+' · '+precision+' · '+note, path:'news/'+id+'/YYYY/YYYYMMDD.jsonl',
       guide:minutes?'news/':'calendars/', filter:spec.history?'backfill':minutes?'rolling':'calendar',
-      command:'finance-mcp news_read source='+id+' limit=5', example:'answer.items'})
+      command:'finance-mcp news_read source='+id+' limit=5', example:'items'})
   }
   for (const [id, spec] of Object.entries(market)) {
     const btc = id.startsWith('binance')
@@ -103,7 +105,7 @@ function localizedRecords(t) {
       note:[spec.symbols.join(' / '),btc?'USDT':spec.unit,note].join(' · '),
       path:'market/'+id+'/'+symbol+'/'+(spec.frequency==='1d'?'YYYY.parquet':'YYYY/YYYYMMDD.parquet'),
       guide:btc?'klines/':'commodities/',command:'finance-mcp market_read dataset='+id+' symbol='+symbol+' limit=5',
-      example:'answer.rows · answer.versions'})
+      example:'rows · versions'})
   }
   for (const {id: number,name:id,group,market,path,endpoint,api,purpose,category} of entries) {
     const label = groups.find(g => g[0] === group)
@@ -121,9 +123,9 @@ function localizedRecords(t) {
       tags:[endpoint,market,category,purpose,fields,'tushare_catalog tushare_read tushare_coverage',api.live?'tushare_realtime':'tushare_download',area?.join(' '),title.join(' '),scope,number,kind].join(' '),
       filter:api.live?'live':number?'dedicated':'general',market,live:api.live,dedicated:!!number,
       note, guide:'tushare/catalog/#api-'+id, path:path?'tushare/'+path:'',
-      command:id==='daily'?'finance-mcp tushare_read dataset=daily \'partition="20261218"\' limit=5':`finance-mcp tushare_catalog | python -c 'import json, sys
-print(json.load(sys.stdin)["answer"].get("${id}"))'`,
-      example:id==='daily'?t('Replace with a stored session. Authentication required.','需鉴权，请换成已保存的交易日。'):t('Look up parameters for ','在目录中查找 ')+id})
+      command:`finance-mcp tushare_catalog | python -c 'import json, sys
+print(json.load(sys.stdin).get("${id}"))'`,
+      example:t('Look up parameters for ','在目录中查找 ')+id})
   }
   if (new Set(rows.map(r=>r.id)).size!==rows.length) throw Error('Duplicate catalog ID')
   for (const row of rows) {

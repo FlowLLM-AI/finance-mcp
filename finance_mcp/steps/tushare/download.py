@@ -1,4 +1,4 @@
-"""Authorize a request and dispatch one historical batch."""
+"""Validate a request and dispatch one historical batch."""
 
 from typing import Literal
 
@@ -35,11 +35,11 @@ class Download(TushareStep):
     async def run(self, ctx):
         req, scheduled = collection.resolve_batch(ctx, self.settings)
         if scheduled and self.skip_unconfigured_schedule(ctx):
-            return
-        self.validate(ctx, req, live=False)
+            return ctx.values.get("tushare_results", [])
+        self.validate(req, live=False)
         history = History(self.tushare, collection.clock(ctx), self.settings.window, scheduled)
         results = await history.collect(req.datasets, day=req.day, days=req.days, params=req.params)
-        self.finish(ctx, results)
+        return self.finish(ctx, results)
 
 
 class DownloadSettings(WindowSettings, collection.FixedBatch[Batch]):

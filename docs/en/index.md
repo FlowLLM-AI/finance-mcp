@@ -4,16 +4,9 @@
 
 A unified financial data infrastructure for AI agents.
 
-New here? [Run your first query](quickstart.md). When `news_catalog` returns `answer.cls.history`, the service can list CLS. The first articles may still be downloading.
+Start with the [first query](quickstart.md). If you already have a running service, [connect an agent](agents.md) or [choose a client](api.md).
 
-- [Get started](quickstart.md) Install the service and read the first five saved articles.
-- [Data guides](sources.md) Find a feed or price series and check which dates it covers.
-- [Tushare](tushare/overview.md) Download a trading day and verify its rows before analysis.
-- [Downloads](downloads.md) Schedule a job or repair a missing interval.
-- [API reference](api.md) Run the same query through CLI, MCP, HTTP or Python.
-- [Developers](architecture.md) Trace a request or add a provider.
-
-Before a backtest, check [what was visible at the time](field-notes.md). If two sources disagree, [find a matching Tushare case](tushare/pitfalls.md).
+Search the [catalog](sources.md) by instrument, provider or API. Before a backtest, check [what was visible at the time](field-notes.md). If two sources disagree, [find a matching Tushare case](tushare/pitfalls.md).
 
 ## Choose a dataset
 
@@ -24,13 +17,11 @@ Before a backtest, check [what was visible at the time](field-notes.md). If two 
 | Why is yesterday’s price missing? | [WTI, gold and silver](commodities.md) | Check the observation date and history key |
 | When was this news available? | [News revisions](news.md) · [Release calendars](calendars.md) | Separate scheduled time, publication and receipt |
 
-## Start collecting
+## Collection and maintenance
 
-Follow the [quickstart](quickstart.md). Start the service in terminal A and run `finance-mcp news_catalog` in terminal B. Check credentials before starting the 19 default jobs.
-
-- [Configure schedules](configuration.md) · [Tushare timeline](tushare/schedule.md) · [SSH maintenance](maintenance.md)
-- [Inspect storage and retry gaps](workspace.md) · [Find Tushare partitions](tushare/workspace.md)
-- [Install or generate an Agent Skill](agents.md) · [Look up a job](tools.md) · [Choose a client](api.md)
+- Before startup, [choose plugins and check access and quotas](configuration.md). Review the [Tushare timeline](tushare/schedule.md).
+- If data is missing, [inspect the workspace](workspace.md), [locate Tushare partitions](tushare/workspace.md) and [repair gaps](downloads.md).
+- Check parameters in the [job reference](tools.md). For remote installation, verification and updates, see [SSH maintenance](maintenance.md).
 
 ## Develop and contribute
 

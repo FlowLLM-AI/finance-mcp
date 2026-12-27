@@ -5,7 +5,7 @@ from abc import ABC, abstractmethod
 from datetime import datetime
 from typing import Generic, TypeVar
 
-from flowllm import BaseComponent, BaseStep, FlowError, Request, Settings
+from flowllm import BaseStep, FlowError, Request, Settings
 
 from ...utils.dates import SHANGHAI
 from ...utils.files import StorageError, checked, lock_directory
@@ -13,35 +13,23 @@ from ...utils.files import StorageError, checked, lock_directory
 T = TypeVar("T", bound=Request)
 
 
-C = TypeVar("C", bound=BaseComponent)
-
-
 class DataStep(BaseStep, ABC):
-    supports_targets = True
-
     async def execute(self, ctx):
         try:
-            await self.run(ctx)
+            return await self.run(ctx)
         except StorageError as error:
             raise FlowError(error.code) from error
 
     @abstractmethod
-    async def run(self, ctx) -> None:
-        """Execute an authorized operation with storage errors mapped at the boundary."""
+    async def run(self, ctx) -> object:
+        """Execute a collection or read with storage errors mapped at the boundary."""
 
 
-async def providers(ctx, base: type[C], names) -> dict[str, C]:
-    """Resolve the whole authorized batch before the first upstream call."""
-    kind = base.component_type
-    configured = ctx.app.graph.names(kind)
-    result = {}
-    for key in dict.fromkeys(names):
-        if key not in configured:
-            raise FlowError("not_found")
-        instance = await ctx.app.graph.get(kind, key)
-        if not isinstance(instance, base):
-            raise FlowError("invalid_config", f"Expected {base.__name__} for {kind}.{key}")
-        result[key] = instance
+def by_key(providers):
+    """Each batch must resolve a catalog key to exactly one provider."""
+    result = {provider.key: provider for provider in providers}
+    if len(result) != len(providers):
+        raise FlowError("invalid_config", "Multiple providers for one catalog key")
     return result
 
 
@@ -81,15 +69,11 @@ def failure(exc):
 
 
 def finish(ctx, results):
-    ctx.response.answer = results
     failures = [r for r in results if "error" in r]
     if not failures:
-        return
-    ctx.response.metadata["failures"] = failures
-    # An unavailable feed must not keep the scheduler stuck in its startup loop.
-    if ctx.execution["phase"] == "init":
-        return
+        return results
+    ctx.metadata["failures"] = failures
     if len(results) == 1:
         raise FlowError(failures[0]["error"], retryable=failures[0]["retryable"])
-    ctx.response.metadata["completed"] = [r for r in results if "error" not in r]
+    ctx.metadata["completed"] = [r for r in results if "error" not in r]
     raise FlowError("collection_failed", retryable=any(r["retryable"] for r in failures))

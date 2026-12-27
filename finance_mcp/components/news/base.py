@@ -20,8 +20,13 @@ class BaseNews(BaseComponent, ABC):
     component_type = "news"
     supports_history = False
 
+    @property
+    def key(self) -> str:
+        """The catalog key stays local even when FlowLLM qualifies a shared component name."""
+        return self.name.rsplit(".", 1)[-1]
+
     async def _start(self):
-        if self.name not in SOURCES or self.supports_history != SOURCES[self.name]["history"]:
+        if self.key not in SOURCES or self.supports_history != SOURCES[self.key]["history"]:
             raise ValueError(f"Incompatible history support for {self.name}")
 
     @abstractmethod

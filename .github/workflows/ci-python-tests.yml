@@ -100,6 +100,11 @@ jobs:
         with:
           artifact-ids: ${{ needs.build.outputs.artifact-id }}
           path: dist
+      - name: Make the development FlowLLM wheel available to pip
+        if: github.event_name != 'release'
+        run: |
+          bash .github/scripts/stage-flowllm.sh "$RUNNER_TEMP/wheels"
+          echo "PIP_FIND_LINKS=$RUNNER_TEMP/wheels" >> "$GITHUB_ENV"
       - name: Test the minimum supported runtime versions
         if: matrix.dependencies == 'minimum'
         run: |
@@ -114,10 +119,9 @@ jobs:
         run: |
           python -m pip check
           finance-mcp run version
-          finance-mcp run build_skill --output skills/finance-mcp/SKILL.md
-          finance-mcp run build_skill language=zh --output skills-zh/finance-mcp/SKILL.md
-          test -s skills/finance-mcp/SKILL.md
-          test -s skills-zh/finance-mcp/SKILL.md
+          finance-mcp plugin list
+          finance-mcp config check 'plugins=["finance-news"]'
+          finance-mcp run news_read_changes source=cls 'cursor=""' limit=1
           python -I "$GITHUB_WORKSPACE/.github/scripts/check_installation.py"
       - name: Install test tools
         run: |

@@ -8,7 +8,7 @@
 
 股票和 ETF 的实时行只标出 241 个行情分钟和 15:05 的最终核对。09:00 预检、午休补缺和 15:01–15:04 的补缺不单独画出。详见[实时采集顺序](realtime.md)。
 
-[查看静态时间线](../../figure/tushare-zh.svg) · [定时配置](../../../finance_mcp/builtin/config/tushare.yaml) · [共享额度](limits.md)
+[查看静态时间线](../../figure/tushare-zh.svg) · [定时配置](../../../finance_mcp/plugins/tushare/plugin.yaml) · [共享额度](limits.md)
 
 ## 如何调整
 

@@ -69,6 +69,8 @@ Maintain two private files on the server. Use mode `600`. Installation creates m
 
 Daily metals require `GOLD_API_KEY` on the server. Local Tushare credentials stay local. Use one literal `KEY=value` per line on the server too. If using NAS, verify the mount before startup. Test a small partition with download, coverage and read jobs and review schedules in the [download guide](tushare/overview.md).
 
+For a first check without collection, replace the entire `extends` block in `config.yaml` with `plugins: []`. Leaving `extends: default` in place still loads all three plugins. After verification, restore the defaults, check storage and quotas and reload with `manage.sh restart`.
+
 ## 3. Start and verify
 
 ```bash
@@ -96,8 +98,8 @@ Run `bash scripts/deploy/manage.sh <action>` locally. Run one maintenance operat
 | Action | When to use it |
 | --- | --- |
 | `check` | Confirm the connection and paths before installation or during troubleshooting |
-| `status` / `verify` | Inspect running jobs or repeat verification |
-| `restart` | Reload private settings on a running service |
+| `status` / `verify` | Check the supervisor and worker or repeat verification |
+| `restart` | Stop and start the service to load the private settings again |
 | `update` | Deploy the latest `origin/main` when the service is running and jobs are idle |
 | `stop` / `start` | Stop before storage maintenance and start after verifying mounts |
 
@@ -109,24 +111,12 @@ The scripts start a background process without registering a boot service. After
 
 Publish project changes to `origin/main` before updating the service. A push alone does not restart the server. Documentation-only changes need no service restart. Keep credentials, private settings, workspaces and one-off backfill scripts outside the repository.
 
-### Commit and push locally
-
-Check the branch and diff in your local checkout. This example assumes you work directly on `main`. Substitute the paths and commit message for your change and review the staged diff.
+Verify changes using the [contribution guide](../../CONTRIBUTING.md). After the merge, confirm and record the full commit ID locally.
 
 ```bash
-git status --short --branch
-git diff
-test "$(git symbolic-ref --short HEAD)" = main
-git add -- finance_mcp/components/tushare/quality/aliases.py finance_mcp/components/tushare/quality/minutes.py \
-  finance_mcp/steps/tushare/query.py tests/test_tushare.py
-git diff --cached
-python -m pytest -q
-git commit -m "fix: validate historical minute coverage"
-git push origin main
-git rev-parse main
+git fetch origin main
+git rev-parse origin/main
 ```
-
-Commit after tests pass. For a merged PR, run `git fetch origin main` after the merge and use `git rev-parse origin/main`. Record the full commit ID to deploy. If the push is rejected, reconcile upstream changes and retest. Avoid force pushes.
 
 ### Choose one update procedure for the installation
 

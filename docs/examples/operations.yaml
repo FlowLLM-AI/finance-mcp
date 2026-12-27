@@ -1,0 +1,19 @@
+# Optional examples for an operator. Keep only jobs you intend to expose.
+# Set FLOWLLM_TOKEN before using this file on a running service.
+extends:
+  - default
+jobs:
+  finance-news.news_download:
+    expose: true
+  finance-market.market_download:
+    expose: true
+  finance-market.market_realtime:
+    expose: true
+  finance-tushare.tushare_download:
+    expose: true
+  finance-tushare.tushare_read:
+    expose: true
+  finance-tushare.tushare_coverage:
+    expose: true
+  finance-tushare.tushare_realtime:
+    expose: true

@@ -10,13 +10,13 @@
 finance-mcp start
 ```
 
-**终端 B** 通过 CLI、MCP 或 HTTP 调用 `news_read`，读取服务端已保存的快讯。默认地址为 `http://127.0.0.1:8080`，本机无需令牌。自定义地址或开启鉴权时，按[快速开始](quickstart.md)设置 `FLOWLLM_URL` 和 `FLOWLLM_TOKEN`。Python SDK 可以直接读取本地文件。
+**终端 B** 通过 CLI、MCP 或 HTTP 调用 `news_read`，读取服务端已保存的快讯。默认地址为 `http://127.0.0.1:8080`，本机无需令牌。自定义地址或开启鉴权时，按[服务配置](configuration.md)设置 `FLOWLLM_URL` 和 `FLOWLLM_TOKEN`。Python SDK 可以直接读取本地文件。
 
-新工作区的 `answer.items` 为 `[]`。要查看正文，先运行 `finance-mcp run news_download 'sources=["cls"]'`。省略 `consumer` 时，重复查询不会推进阅读进度。
+新工作区会返回空的 `items` 列表。`news_read` 不会推进阅读进度。需要增量或修订时，使用 `news_read_changes` 并指定 `consumer=desk` 或 `'cursor=""'` 其中之一。详情见[订阅指南](news.md)。
 
 | 客户端 | 调用入口 | 成功后在哪里取快讯 |
 | --- | --- | --- |
-| CLI | `finance-mcp news_read` | `answer.items` |
+| CLI | `finance-mcp news_read` | `items` 或加 `--json` 后的 `answer.items` |
 | MCP | `/mcp` 下的 `news_read` 工具 | `result.structured_content["answer"]["items"]` |
 | HTTP | `POST /jobs/news_read` | 响应中的 `answer.items` |
 | Python SDK | `app.call("news_read", …)` | 本地进程中的 `result.answer["items"]` |
@@ -30,6 +30,8 @@ finance-mcp news_read source=cls limit=5
 ```
 
 用 `finance-mcp help name=news_read` 查看参数。`limit=5` 对应 JSON 数字 `5`。`finance-mcp start` 用于启动服务，查询里的 `start` 则指定起始日期。例如，`finance-mcp news_read source=cls start=2026-01-01 end=2026-01-03 limit=5` 会读取北京时间 1 月 1 日和 2 日的最多 5 条快讯。
+
+使用 `--output news.json` 把结果写到本机文件，加 `--json` 会在终端显示完整响应，文件仍只保存业务结果。只读本地工作区时，运行 `finance-mcp run news_read source=cls limit=5`。该命令不会启动定时任务。
 
 ## MCP
 
@@ -62,10 +64,10 @@ asyncio.run(main())
 <!-- example http -->
 
 ```sh
-# 本机默认免鉴权
+# Default local service
 curl --json '{"source":"cls","limit":5}' "${FLOWLLM_URL:-http://127.0.0.1:8080}/jobs/news_read"
 
-# 可选：开启鉴权时，改用下面这条命令
+# For authenticated services, use this command instead
 # curl -H "Authorization: Bearer $FLOWLLM_TOKEN" --json '{"source":"cls","limit":5}' "${FLOWLLM_URL:-http://127.0.0.1:8080}/jobs/news_read"
 ```
 
@@ -93,7 +95,7 @@ asyncio.run(main())
 
 ## 换成下载 K 线
 
-远程下载需要在服务端与客户端设置 `FLOWLLM_TOKEN`，MCP 客户端使用同一令牌。SDK 本地执行。
+远程下载需要在[服务配置](configuration.md)中开放 `finance-market.market_download`，并在服务端和客户端设置相同的 `FLOWLLM_TOKEN`。MCP 客户端带令牌。SDK 可直接在进程内调用此任务。
 
 ```sh
 finance-mcp market_download 'datasets=["binance_daily"]' days=1
@@ -121,4 +123,4 @@ print(result.answer if result.success else result.metadata["error"])
 
 下载返回行数和改写的相对路径。用[分钟线指南](klines.md)中的代码在任务执行端打开 Parquet 文件。结束示例时在启动目录运行 `finance-mcp daemon stop`。
 
-[任务参考](tools.md) · [生成 Skill 和接入 Agent](agents.md) · [文档首页](index.md)
+[任务参考](tools.md) · [安装 Skill 和接入 Agent](agents.md) · [文档首页](index.md)

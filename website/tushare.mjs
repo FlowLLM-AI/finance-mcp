@@ -6,7 +6,7 @@ import { schedule, track, timeLabel, clock, marketForGroup } from './assets/time
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8')
 const catalog = yaml(read('finance_mcp/components/tushare/catalog.yaml'))
-const preset = yaml(read('finance_mcp/builtin/config/tushare.yaml'), {merge: true})
+const defaults = yaml(read('finance_mcp/plugins/tushare/plugin.yaml'), {merge: true}).defaults
 const csvPath = new URL('../docs/data/tushare.csv', import.meta.url)
 const [header, ...rows] = parse(readFileSync(csvPath, 'utf8'))
 const refresh = process.argv.includes('--refresh-catalog')
@@ -19,8 +19,8 @@ function requestColumns(name, api) {
   ]
 }
 export const groups = schedule()
-const jobs = Object.values(preset.schedules).filter(timer => timer.enabled !== false)
-const steps = jobs.flatMap(timer => preset.jobs[timer.job].steps.map(step => step.settings))
+const jobs = Object.values(defaults.schedules).filter(timer => timer.enabled !== false)
+const steps = jobs.flatMap(timer => defaults.jobs[timer.job].steps.map(step => step.settings))
 const scheduled = new Set(steps.flatMap(step => step.batch?.datasets ?? []))
 const realtime = new Set(steps.filter(step => step.market).map(step => step.market))
 if (jobs.length !== 13 || jobs.some(timer => timer.timezone !== "Asia/Shanghai")) throw Error('Check Tushare default schedules')

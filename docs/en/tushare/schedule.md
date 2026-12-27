@@ -8,7 +8,7 @@ Times use Beijing time throughout. Marks indicate planned requests. Actual avail
 
 The stock and ETF live rows show 241 bar times and the 15:05 final check. The [live jobs](realtime.md) also check rosters at 09:00 and run repairs during lunch and at 15:01–15:04.
 
-[Static timeline](../../figure/tushare-en.svg) · [Schedule preset](../../../finance_mcp/builtin/config/tushare.yaml) · [Shared quota](limits.md)
+[Static timeline](../../figure/tushare-en.svg) · [Schedule plugin manifest](../../../finance_mcp/plugins/tushare/plugin.yaml) · [Shared quota](limits.md)
 
 ## Adjust a schedule
 
@@ -30,7 +30,7 @@ Reference tables, month-end weights, industry quotes and announcement data run t
 
 All 13 schedules are enabled by default. One job can run several groups, and an evening job can revisit premarket data. Cron expressions supply candidate times. The [schedule code](../../../finance_mcp/components/tushare/collection/schedule.py) filters these by session and time zone. If you enable only evening jobs, load calendars and listings first.
 
-| Job in the preset | Coverage |
+| Job in the plugin manifest | Coverage |
 | --- | --- |
 | `tushare_reference_cron` | Mainland reference, month-end weights and repeat observations |
 | `tushare_open_cron` | Five same-day stock datasets plus the previous session’s `margin_detail` at 08:35 and 09:05 and a missing prior-session ETF share check at 09:15 |

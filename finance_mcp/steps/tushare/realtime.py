@@ -1,4 +1,4 @@
-"""Authorize a manual snapshot or a scheduled market session."""
+"""Validate a manual snapshot or a scheduled market session."""
 
 from typing import Literal
 
@@ -16,12 +16,12 @@ class Realtime(TushareStep):
     async def run(self, ctx):
         now = collection.clock(ctx)
         req = ctx.request
-        self.validate(ctx, req, live=True)
+        self.validate(req, live=True)
         day = now.strftime("%Y%m%d")
         if req.days != 1 or req.day not in (None, day):
             raise FlowError("invalid_request", "Live requests must use today")
         results = await snapshot(self.tushare, req.datasets, day, req.params)
-        self.finish(ctx, results)
+        return self.finish(ctx, results)
 
 
 class LiveSettings(Settings):
@@ -35,10 +35,10 @@ class ScheduledRealtime(TushareStep):
     async def run(self, ctx):
         now = collection.clock(ctx)
         if self.skip_unconfigured_schedule(ctx):
-            return
+            return []
         etf = self.settings.market == "a_etf"
         prefix = "rt_etf" if etf else "rt"
         for suffix in ("_min", "_min_daily"):
-            self.check(ctx, prefix + suffix)
+            self.check(prefix + suffix)
         session = LiveSession(self.tushare, self.settings.market, now.strftime("%Y%m%d"))
-        self.finish(ctx, await session.collect(now))
+        return self.finish(ctx, await session.collect(now))

@@ -35,12 +35,7 @@ News files follow receipt dates in Shanghai. Check `possible_gap` in `news_catal
 
 Markets store daily series by year and minutes or snapshots by UTC date. Check `.observations` for attempts, `.state` for revisions and BTC checks, and `.pending` for retry ranges. Tushare maintains separate market partitions.
 
-```sh
-finance-mcp market_coverage dataset=binance_1min symbol=BTCUSDT start=2026-12-15 end=2026-12-16
-finance-mcp run market_download 'datasets=["binance_1min"]' start=2026-12-15 end=2026-12-16
-```
-
-Recheck coverage after the download. The end date is exclusive. Verify 1,440 unique minute timestamps per full UTC day. The following stock example shows why a row count alone can hide gaps.
+Use the [download guide](downloads.md) to check missing timestamps, repair the affected UTC day and verify it again. Counts alone can hide gaps. These two stocks have the same number of rows but different coverage.
 
 ![Two stocks with equal counts and different coverage](../figure/coverage.svg)
 

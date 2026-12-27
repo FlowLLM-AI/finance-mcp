@@ -11,8 +11,6 @@ from unittest.mock import AsyncMock
 
 import pandas as pd
 import pytest
-from flowllm.core import Caller
-from flowllm.services import Access
 
 from finance_mcp import FinanceMcpApp, Market
 from finance_mcp.components.tushare import pro as tushare
@@ -44,11 +42,6 @@ async def app(tmp_path, monkeypatch):
         yield instance
 
 
-@pytest.fixture
-async def client(app) -> TusharePro:
-    return await app.graph.get("tushare", "default")
-
-
 def page(fields, row, more=False):
     return {"code": 0, "data": {"fields": list(fields), "items": [row], "has_more": more}}
 
@@ -72,7 +65,7 @@ async def test_catalog_and_permissions(app, monkeypatch):
     provider = AsyncMock()
     monkeypatch.setattr(tushare, "request", provider)
     assert not app.registry.backends("task")
-    public = app.job_manager.public(Access(app).authenticate({}, "http"))
+    public = {name: job for name, job in app.config.jobs.items() if job.expose}
     assert "tushare_catalog" in public
     assert not {"tushare_download", "tushare_read", "tushare_realtime", "tushare_coverage"} & public.keys()
     assert API_REGISTRY.keys() <= CATALOG.keys()
@@ -401,11 +394,11 @@ async def test_incomplete_industry_groups_fail_before_publication(client, monkey
         await client.fetch(name, {})
 
 
-async def test_index_codes_from_preset_and_workspace(client, tmp_path, monkeypatch):
+async def test_index_codes_from_plugin_and_workspace(client, tmp_path, monkeypatch):
     original_codes = client.index_codes.copy()
     assert original_codes.keys() == {"a_index", "global"}
     codes = {"a_index": ["000016.SH", "000688.SH", "000016.SH"], "global": ["HSI"]}
-    components = {"tushare": {"default": {"settings": {"index_codes": codes}}}}
+    components = {"tushare": {"finance-tushare.default": {"settings": {"index_codes": codes}}}}
     async with FinanceMcpApp(workspace={"root": str(tmp_path / "custom")}, components=components) as service:
         custom = await service.graph.get("tushare", "default")
         assert custom.index_codes["a_index"] == ("000016.SH", "000688.SH")
@@ -575,7 +568,7 @@ async def test_scheduled_step(tmp_path, monkeypatch):
         )
     )
     config = {
-        "tushare_open_cron": {
+        "finance-tushare.tushare_open_cron": {
             "enabled": True,
             "steps": [
                 {
@@ -1049,14 +1042,13 @@ async def test_tushare_schedules_without_credentials(app, client, tmp_path, monk
     assert not (tmp_path / "resource/tushare").exists()
 
 
-def test_tushare_preset_with_operations():
+def test_tushare_plugin_with_operations():
     settings = FinanceMcpApp.plan(
-        {"presets": ["tushare", "operations"], "schedules": {"tushare_live_cron": {"enabled": False}}},
+        {"schedules": {"finance-tushare.tushare_live_cron": {"enabled": False}}},
         managed=True,
     ).config
     assert {"tushare_download", "machine_status", "news_read"} <= settings.jobs.keys()
-    assert settings.access.anonymous
-    assert "tushare_download" not in settings.access.roles[settings.access.anonymous].jobs
+    assert not settings.jobs["tushare_download"].expose
     assert settings.jobs["tushare_daily_cron"].enabled
     assert settings.jobs["tushare_daily_cron"].steps
     assert not settings.schedules["tushare_live_cron"].enabled
@@ -1283,30 +1275,25 @@ async def test_earlier_financial_cutoff_preserves_current_history(app, client, m
     assert provider.await_count == 1
 
 
-async def test_us_financial_schedule(tmp_path, monkeypatch):
+async def test_us_financial_schedule(app, client, monkeypatch):
     from unittest.mock import ANY
 
-    monkeypatch.setenv("TUSHARE_TOKEN", "synthetic")
     job = "tushare_us_financial_cron"
     now = datetime(2026, 12, 19, 15, 15, tzinfo=SHANGHAI)
     monkeypatch.setattr(collection, "clock", lambda ctx: now)
-    async with FinanceMcpApp(
-        workspace={"root": str(tmp_path)}, schedules={job: {"enabled": True}}
-    ) as service:
-        client = await service.graph.get("tushare", "default")
-        client.store.publish("us_basic", "static", pd.DataFrame({"ts_code": ["AAPL", "AAPL"]}))
-        provider = AsyncMock(return_value=pd.DataFrame())
-        monkeypatch.setattr(client, "query", provider)
-        manager = service.job_manager
-        result = await tick(manager, job, "scheduled")
-        assert result.success, result
-        provider.assert_awaited_once_with(
-            "us_fina_indicator",
-            {"ts_code": "AAPL", "start_date": "20100101", "end_date": "20261218"},
-            (),
-            paginated=True,
-            guard=ANY,
-        )
+    client.store.publish("us_basic", "static", pd.DataFrame({"ts_code": ["AAPL", "AAPL"]}))
+    provider = AsyncMock(return_value=pd.DataFrame())
+    monkeypatch.setattr(client, "query", provider)
+    manager = app.job_manager
+    result = await tick(manager, job, "scheduled")
+    assert result.success, result
+    provider.assert_awaited_once_with(
+        "us_fina_indicator",
+        {"ts_code": "AAPL", "start_date": "20100101", "end_date": "20261218"},
+        (),
+        paginated=True,
+        guard=ANY,
+    )
 
 
 async def test_suspension_events_preserve_distinct_records_and_last_good_version(app, client, monkeypatch):
@@ -1642,61 +1629,59 @@ def test_publication_rolls_back_metadata_failure(tmp_path, monkeypatch):
     assert pd.read_parquet(market.file(name, "AAPL")).to_dict("records") == [{"close": 1}]
 
 
-@pytest.mark.parametrize("etf", [False, True])
-async def test_scheduled_live_open_only_collects_minutes(tmp_path, monkeypatch, etf):
-    monkeypatch.setenv("TUSHARE_TOKEN", "synthetic")
+@pytest.mark.parametrize(
+    ("job", "api", "code", "roster"),
+    [
+        ("tushare_live_cron", "rt_min", CODE, "stock_basic"),
+        ("tushare_etf_cron", "rt_etf_min", "589610.SH", "etf_basic"),
+    ],
+)
+async def test_scheduled_live_open_only_collects_minutes(app, client, monkeypatch, job, api, code, roster):
     now = datetime(2024, 1, 3, 9, 30, 6, tzinfo=SHANGHAI)
     clock = SimpleNamespace(now=lambda tz: now)
     monkeypatch.setattr(collection, "clock", lambda ctx: now)
     monkeypatch.setattr("finance_mcp.components.tushare.collection.realtime.datetime", clock)
-    job = "tushare_etf_cron" if etf else "tushare_live_cron"
-    api = "rt_etf_min" if etf else "rt_min"
-    code = "589610.SH" if etf else CODE
-    async with FinanceMcpApp(
-        workspace={"root": str(tmp_path)}, schedules={job: {"enabled": True}}
-    ) as service:
-        client = await service.graph.get("tushare", "default")
-        store = client.store
-        store.publish("trade_cal", "static", pd.DataFrame({"cal_date": [DAY], "is_open": [1]}))
-        store.publish(
-            "etf_basic" if etf else "stock_basic",
-            "static",
-            pd.DataFrame(
+    store = client.store
+    store.publish("trade_cal", "static", pd.DataFrame({"cal_date": [DAY], "is_open": [1]}))
+    store.publish(
+        roster,
+        "static",
+        pd.DataFrame(
+            {
+                "ts_code": [code, "600001.SH", "600002.SH"],
+                "list_status": ["L"] * 3,
+                "list_date": [DAY, None, "20240104"],
+            }
+        ),
+    )
+
+    async def quote(endpoint, params, fields):
+        assert endpoint == api
+        assert params == {"ts_code": code, "freq": "1MIN"}
+        return pd.DataFrame(
+            [
                 {
-                    "ts_code": [code, "600001.SH", "600002.SH"],
-                    "list_status": ["L"] * 3,
-                    "list_date": [DAY, None, "20240104"],
+                    "ts_code": code,
+                    "trade_time": "2024-01-03 09:30:00",
+                    "close": 10.5,
+                    "high": 10.5,
+                    "low": 10.1,
+                    "open": 10.1,
+                    "pre_close": 10,
+                    "amount": 3,
+                    "vol": 0,
                 }
-            ),
+            ]
         )
 
-        async def quote(endpoint, params, fields):
-            assert endpoint == api
-            assert params == {"ts_code": code, "freq": "1MIN"}
-            return pd.DataFrame(
-                [
-                    {
-                        "ts_code": code,
-                        "trade_time": "2024-01-03 09:30:00",
-                        "close": 10.5,
-                        "high": 10.5,
-                        "low": 10.1,
-                        "open": 10.1,
-                        "pre_close": 10,
-                        "amount": 3,
-                        "vol": 0,
-                    }
-                ]
-            )
-
-        monkeypatch.setattr(client, "query", quote)
-        manager = service.job_manager
-        result = await tick(manager, job, "scheduled")
-        assert result.success, result
-        window = api + "_0930"
-        assert [r["dataset"] for r in result.answer] == [window]
-        assert result.answer[0]["missing"] == []
-        assert list(store.root.rglob(f"{DAY}/info.json")) == [store.state(window, DAY) / "info.json"]
+    monkeypatch.setattr(client, "query", quote)
+    manager = app.job_manager
+    result = await tick(manager, job, "scheduled")
+    assert result.success, result
+    window = api + "_0930"
+    assert [r["dataset"] for r in result.answer] == [window]
+    assert result.answer[0]["missing"] == []
+    assert list(store.root.rglob(f"{DAY}/info.json")) == [store.state(window, DAY) / "info.json"]
 
 
 async def test_classified_auction_combines_feeds_without_overwriting(app, client):
@@ -2534,9 +2519,7 @@ async def test_fund_tail_references_preserve_sources_and_require_confirmation(ap
         return result.answer["rows"][0]
 
     for job in ("tushare_read", "tushare_coverage"):
-        for granted in ("etf_mins", "etf_mins_1min"):
-            caller = Caller("reader", {job: {"targets": [name, granted]}})
-            assert not (await app.job_manager.call(job, args, caller)).success
+        assert not app.config.jobs[job].expose
     row = await read()
     assert row["quality_flags"] == ["daily_volume_short"]
     assert row["cutoff_evidence"] == "through_1448"

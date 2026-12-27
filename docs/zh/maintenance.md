@@ -69,6 +69,8 @@ bash scripts/deploy/install.sh
 
 本机的 Tushare 凭据不会自动复制。远端也使用每行一个 `KEY=value` 的格式。使用 NAS 时，启动前先确认挂载点。先验证一个小分区的下载、覆盖和读取，并按[下载指南](tushare/overview.md)检查定时任务。
 
+首次只验收服务时，把 `config.yaml` 的整个 `extends` 配置块替换成 `plugins: []`。保留 `extends: default` 会继续加载三个采集插件。通过验收后，恢复默认配置，核对存储和额度，再用 `manage.sh restart` 重新加载。
+
 ## 3. 启动与验收
 
 ```bash
@@ -96,8 +98,8 @@ ssh -N -L 127.0.0.1:18080:127.0.0.1:8080 deploy@finance-node
 | 操作 | 何时使用 |
 | --- | --- |
 | `check` | 确认连接和目录，适合首次部署前或排障时使用 |
-| `status` / `verify` | 查看运行任务，或重新验收服务 |
-| `restart` | 修改远端私有配置后重启运行中的服务 |
+| `status` / `verify` | 查看守护进程和工作进程状态，或重新验收服务 |
+| `restart` | 停服再启动，重新读取远端私有配置 |
 | `update` | 在服务运行且任务空闲时部署 `origin/main` 上的最新代码 |
 | `stop` / `start` | 维护存储前停止，确认挂载恢复后启动 |
 
@@ -109,24 +111,12 @@ ssh -N -L 127.0.0.1:18080:127.0.0.1:8080 deploy@finance-node
 
 项目代码先进入 `origin/main`，再更新服务。推送本身不会重启服务器。只改文档时无需重启。远端的凭据、私有配置、工作区和临时补数脚本留在 Git 仓库外。
 
-### 本机提交并推送
-
-在本机项目根目录检查分支和差异。下面的命令适用于直接向 `main` 提交的维护者。将示例路径和提交说明换成本次改动，逐项检查暂存内容。
+先按[贡献指南](../../CONTRIBUTING_ZH.md)验证改动。合入主分支后，在本机确认并记录计划发布的完整提交号。
 
 ```bash
-git status --short --branch
-git diff
-test "$(git symbolic-ref --short HEAD)" = main
-git add -- finance_mcp/components/tushare/quality/aliases.py finance_mcp/components/tushare/quality/minutes.py \
-  finance_mcp/steps/tushare/query.py tests/test_tushare.py
-git diff --cached
-python -m pytest -q
-git commit -m "fix: validate historical minute coverage"
-git push origin main
-git rev-parse main
+git fetch origin main
+git rev-parse origin/main
 ```
-
-测试通过后再提交。若通过 PR 合并，合并后执行 `git fetch origin main`，以 `git rev-parse origin/main` 的结果为准。记录要部署的完整提交号。推送被拒时，先同步并检查上游变更，重新测试，避免强推。
 
 ### 按安装方式选择一种更新流程
 

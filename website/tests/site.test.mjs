@@ -1,3 +1,4 @@
+import { navigation } from '../navigation.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import test from 'node:test'
@@ -32,13 +33,7 @@ function inspect(path) {
     if (nav === 'sidebar' && node.tagName === 'summary') page.groups.push(textContent(node))
     if (node.tagName === 'meta' && attrs.name === 'description') page.description = attrs.content
     if (node.tagName === 'meta' && attrs.name === 'keywords') page.keywords = attrs.content
-    if (node.tagName === 'h2') page.sections.push({ firstBlock: page.blocks.length, examples: [] })
-    if (node.tagName === 'td' && page.sections.length) {
-      const examples = page.sections.at(-1).examples
-      for (const child of node.childNodes) {
-        if (child.tagName === 'code') examples.push(textContent(child))
-      }
-    }
+    if (node.tagName === 'h2') page.sections.push(page.blocks.length)
     if (node.tagName === 'code' && attrs['data-language']) page.blocks.push(textContent(node))
     if (node.tagName === 'img' && attrs.src.includes('figure/')) {
       assert.ok(attrs.alt?.trim(), `Missing alternative text for ${attrs.src} on ${path}`)
@@ -150,7 +145,7 @@ test('the landing page, README and guide use the same local service examples', (
     const readme = pages.get(home + 'readme/')
     const landing = pages.get(home).blocks
     const steps = ['python -m pip install .', 'finance-mcp start', 'finance-mcp news_catalog']
-    assert.deepEqual(sections.map(s => blocks[s.firstBlock]), steps)
+    assert.deepEqual(sections.map(i => blocks[i]), steps)
     assert.deepEqual(readme.blocks.slice(0, steps.length), steps)
     const sample = JSON.parse(readme.blocks[steps.length])
     const { interval_minutes, history } = news.cls
@@ -165,7 +160,7 @@ test('the landing page, README and guide use the same local service examples', (
     const api = pages.get(`docs/${lang}/api/`).blocks
     assert.deepEqual(api.slice(0, 2), [steps[1], 'finance-mcp news_read source=cls limit=5'])
     for (const code of api.slice(1, 5)) assert.ok(landing.includes(code))
-    assert.ok(blocks.includes(`finance-mcp build_skill language=${lang} --output .finance-mcp/generated-skills/finance-mcp/SKILL.md`))
+    assert.ok(pages.get(`docs/${lang}/agents/`).blocks.some(code => code.includes('finance-mcp help name=news_read_changes')))
     const html = read(home + 'index.html')
     for (const name of ['cls','nbs_calendar','binance_daily','wti_daily','daily','rt_etf_k']) assert.ok(html.includes(`id="${name}"`))
     for (const method of ['cli', 'mcp', 'http', 'sdk']) assert.ok(html.includes(`data-panel="${method}"`))
@@ -173,40 +168,24 @@ test('the landing page, README and guide use the same local service examples', (
   }
 })
 
-test('each quickstart step has matching examples in the English and Chinese tables', () => {
-  const examples = lang => pages.get(`docs/${lang}/quickstart/`).sections.map(s => s.examples)
-  const en = examples('en')
-  assert.deepEqual(examples('zh'), en)
-  assert.ok(en[0].includes('pip install .'))
-  assert.ok(en[1].includes('finance-mcp start service.port=8090'))
-  assert.ok(en[1].includes('FLOWLLM_URL=http://127.0.0.1:8090 finance-mcp news_read source=cls limit=5'))
-  assert.ok(en[2].includes('finance-mcp news_read source=cls consumer=desk limit=5'))
-})
-
-test('each getting-started page has four copyable calls for the same job', () => {
+test('the client reference covers the same read from both getting-started pages', () => {
   for (const [lang, home] of [['en', ''], ['zh', 'zh/']]) {
-    const readme = pages.get(home + 'readme/').blocks
-    const start = readme.lastIndexOf('finance-mcp news_read source=cls limit=5')
-    assert.ok(start >= 0)
-    const examples = readme.slice(start, start + 4)
-    assert.ok(examples[1].includes('FLOWLLM_URL'))
-    assert.ok(examples[2].includes('FLOWLLM_URL') && examples[2].includes('FLOWLLM_TOKEN'))
-    for (const code of examples.slice(1, 3)) assert.match(code, /"limit":\s*5/)
-    assert.ok(examples[3].includes('limit=5'))
-    assert.ok(examples[1].startsWith('curl --json') && examples[1].includes('/jobs/news_read'))
-    assert.ok(examples[2].includes('client.call_tool("news_read"'))
-    assert.ok(examples[3].includes('async with FinanceMcpApp()') && examples[3].includes('app.call("news_read"'))
-    const quickstart = pages.get(`docs/${lang}/quickstart/`).blocks
-    for (const code of examples) assert.ok(quickstart.includes(code), lang)
+    const api = 'docs/' + lang + '/api/'
+    const [, cli, mcp, http, sdk] = pages.get(api).blocks
+    for (const path of [home + 'readme/', 'docs/' + lang + '/quickstart/']) {
+      const guide = pages.get(path)
+      assert.ok(guide.refs.some(([to]) => to === api), path)
+      assert.ok(guide.blocks.includes(cli), path)
+    }
+    assert.match(http, /curl --json .*"limit":5.*FLOWLLM_URL.*jobs\/news_read/)
+    assert.match(mcp, /FLOWLLM_URL[\s\S]*FLOWLLM_TOKEN[\s\S]*client.call_tool\("news_read".*"limit": 5/)
+    assert.ok(sdk.includes('async with FinanceMcpApp()') && sdk.includes('app.call("news_read", source="cls", limit=5)'))
   }
 })
 
 test('both languages show the same examples and link back to the same tab', () => {
-  // The generated skill translates prose and table labels, but keeps command and field names.
-  const examples = page => page.blocks.map(code => {
-    if (code.startsWith('### `finance-mcp ')) return code.match(/`[^`]+`/g)
-    return code.replace(/^# (?!export |HTTP |MCP |curl ).*$/gm, '#').replace(`build_skill language=${page.lang} `, 'build_skill language=LANG ')
-  })
+  const examples = page => page.blocks.map(code =>
+    code.replace(/^# (?!export |HTTP |MCP |curl ).*$/gm, '#'))
   for (const page of pages.values()) {
     const other = pages.get(page.translation)
     assert.ok(other, page.path)
@@ -280,21 +259,6 @@ test('the README and both dataset guides render their diagrams in each language'
   assert.match(read('figure/finance-mcp-animated.svg'), /prefers-reduced-motion/)
 })
 
-test('the guide map lists every tab and sidebar group in navigation order', async () => {
-  const { navigation } = await import('../navigation.mjs')
-  const map = readFileSync(new URL('../README.md', import.meta.url), 'utf8')
-  const rows = map.split('\n').filter(line => line.startsWith('| ') && line.includes('`'))
-  const tabs = navigation((en, zh) => [en, zh])
-  assert.equal(rows.length, tabs.length)
-  for (const [i, [tab, title, groups]] of tabs.entries()) {
-    const [, label, sections, files] = rows[i].split('|').map(field => field.trim())
-    assert.equal(label, Array.isArray(title) ? title.join(' · ') : title, tab)
-    assert.deepEqual(sections.split(' / '), groups.map(([name]) => name[0]), tab)
-    const names = files.split(' / ').map(group => [...group.matchAll(/`([^`]+)`/g)].map(m => m[1].toLowerCase()))
-    assert.deepEqual(names, groups.map(([, keys]) => keys.map(key => key.replace(/^tushare\//, '').replace(/\.md$/, ''))), tab)
-  }
-})
-
 test('HTTP download examples post to the authenticated job route', () => {
   for (const lang of ['en', 'zh']) {
     const { blocks } = pages.get(`docs/${lang}/api/`)
@@ -320,11 +284,10 @@ test('navigation stays within tabs and search spans the entire language', () => 
     assert.equal(page.tabs.size, tabs.size, page.path)
     assert.deepEqual(new Set([...page.tabs].map(to => pages.get(to).tab)), tabs, page.path)
     if (!home) {
-      const groupCount = { start:2, guides:3, tushare:4, downloads:2, reference:1, developers:2 }
-      // The drawer and desktop sidebar expose identical groups.
-      const count = groupCount[page.tab]
-      assert.equal(page.groups.length, count * 2, page.path)
-      assert.deepEqual(page.groups.slice(0, count), page.groups.slice(count), page.path)
+      // Both the drawer and the desktop sidebar must match the localized navigation.
+      const menu = navigation((en, zh) => page.lang === 'en' ? en : zh)
+      const groups = menu.find(([tab]) => tab === page.tab)[2].map(([title]) => title)
+      assert.deepEqual(page.groups, [...groups, ...groups], page.path)
       assert.deepEqual(page.sidebar, paths, page.path)
       const ordered = [...page.sidebar]
       const i = ordered.indexOf(page.path)
@@ -437,7 +400,10 @@ test('scheduled jobs expose clock times and data links', async () => {
   assert.deepEqual(jobs.find(j=>j.id==='market_daily_cron').times,['00:05','08:05','20:05'])
   assert.equal(new Set(jobs.flatMap(j=>j.targets)).size,14)
   for (const home of ['', 'zh/']) {
-    for (const {id} of jobs) assert.ok(pages.get(home).blocks.includes('finance-mcp start schedules.'+id+'.enabled=false'))
+    for (const {id} of jobs) {
+      const plugin = id.startsWith('market_') ? 'finance-market' : 'finance-news'
+      assert.ok(pages.get(home).blocks.includes(`finance-mcp start schedules.${plugin}.${id}.enabled=false`))
+    }
   }
 })
 
@@ -497,7 +463,7 @@ test('README diagrams reflect the public catalog, recovery commands and Skill', 
       ['tushare/overview', 'tushare_coverage '],
       ['tushare/overview', 'tushare_read '],
       ['downloads', 'market_coverage '],
-      ['downloads', 'run market_download '],
+      ['downloads', 'run config=operations.yaml market_download '],
       ['klines', 'market_read dataset=binance_daily '],
       ['field-notes', 'news_read source=cls start='],
     ]) {
@@ -511,7 +477,6 @@ test('README diagrams reflect the public catalog, recovery commands and Skill', 
     const quickstart = html.indexOf('<div class="code-block">')
     const skill = html.indexOf('/builtin/skills/')
     assert.ok(positions[1] < quickstart && quickstart < skill && skill < positions[2], path)
-    assert.match(html, /<details>\s*<summary>[^<]*Python SDK[^<]*<\/summary>/)
     assert.ok(html.includes(String(rows.length)))
     for (const guide of ['news','klines','tushare/overview','agents']) {
       assert.ok(pages.get(path).refs.some(([url])=>url==='docs/'+lang+'/'+guide+'/'),guide)

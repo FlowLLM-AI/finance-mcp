@@ -1,0 +1,1 @@
+"""Finance market plugin resources."""

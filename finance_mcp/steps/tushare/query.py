@@ -1,4 +1,4 @@
-"""Authorize the main dataset and any data used to derive the requested view."""
+"""Validate the main dataset and any data used to derive the requested view."""
 
 import asyncio
 
@@ -13,24 +13,21 @@ from .base import Query, Selection, TushareStep
 @register("tushare_catalog")
 class Catalog(DataStep):
     async def run(self, ctx):
-        ctx.response.answer = {
-            k: v for k, v in CATALOG.items() if ctx.caller.allows(ctx.execution["job"], target=k)
-        }
+        return dict(CATALOG)
 
 
 class PartitionStep(TushareStep):
     def selection(self, ctx, *, coverage=False):
         req = ctx.request
         view = PartitionView(req.dataset, req.partition, req.view, req.reference_as_of)
-        self.check(ctx, view.api)
+        self.check(view.api)
         try:
             required, optional = view.references(coverage)
         except ValueError as error:
             raise FlowError("invalid_request", str(error)) from error
         for name in required:
-            self.check(ctx, name)
-        allowed = {name for name in optional if ctx.caller.allows(ctx.execution["job"], target=name)}
-        return view, allowed
+            self.check(name)
+        return view, set(optional).intersection(CATALOG)
 
 
 @register("tushare_coverage")
@@ -39,7 +36,7 @@ class Coverage(PartitionStep):
 
     async def run(self, ctx):
         view, allowed = self.selection(ctx, coverage=True)
-        ctx.response.answer = await asyncio.to_thread(view.coverage, self.tushare.store, allowed)
+        return await asyncio.to_thread(view.coverage, self.tushare.store, allowed)
 
 
 @register("tushare_read")
@@ -61,4 +58,4 @@ class Read(PartitionStep):
             )
         except InvalidColumns as error:
             raise FlowError("invalid_request", str(error)) from error
-        ctx.response.answer = {"partition": info, "rows": page}
+        return {"partition": info, "rows": page}

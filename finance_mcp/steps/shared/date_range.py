@@ -13,10 +13,21 @@ class DateRange(Request):
         strict=True,
         gt=0,
         le=3660,
-        description="Calendar days for news and daily prices, rolling 24-hour periods for minute bars.",
+        description="Calendar days for news and daily prices, rolling 24-hour periods for minute bars. Omit start and end.",
+        json_schema_extra={
+            "description_zh": "新闻和日线按自然日。分钟线按滚动 24 小时。不能与 start 和 end 同传。"
+        },
     )
-    start: date | None = Field(default=None, description="First day, inclusive. Use the dataset timezone.")
-    end: date | None = Field(default=None, description="End day, exclusive. Use the dataset timezone.")
+    start: date | None = Field(
+        default=None,
+        description="First day, inclusive. Use the dataset timezone.",
+        json_schema_extra={"description_zh": "包含开始日期。使用数据集时区。"},
+    )
+    end: date | None = Field(
+        default=None,
+        description="End day, exclusive. Use the dataset timezone.",
+        json_schema_extra={"description_zh": "不含结束日期。使用数据集时区。"},
+    )
 
     @field_validator("start", "end", mode="before")
     @classmethod

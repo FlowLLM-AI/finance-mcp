@@ -26,7 +26,7 @@ DataHub 提供 EIA 的报价，单位为美元/桶。每天北京时间 08:05 �
 
 XAU 与 XAG 的单位都是美元/金衡盎司。每 5 分钟取一次免密钥快照，按上游报价时间去重。错过的盘中报价无法用日线还原。
 
-先[注册 Gold API](https://gold-api.com/signup)，登录后在 Dashboard → API Keys 创建密钥。获取 UTC 日线 OHLC 时，在服务端设置 `GOLD_API_KEY` 并重启。在 `market_catalog` 查看 `answer.metals_daily.enabled`，再确认实际下载结果。设置 `FINANCE_METALS_ENABLED=0` 可同时关闭两类采集。
+先[注册 Gold API](https://gold-api.com/signup)，登录后在 Dashboard → API Keys 创建密钥。获取 UTC 日线 OHLC 时，在服务端设置 `GOLD_API_KEY` ，再停止并重新启动服务以加载新值。在 `market_catalog` 查看 `metals_daily.enabled`，再确认实际下载结果。设置 `FINANCE_METALS_ENABLED=0` 可同时关闭两类采集。
 
 ## 历史请求触发限流时
 

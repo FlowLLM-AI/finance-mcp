@@ -3,7 +3,7 @@
 from importlib.resources import files
 from pathlib import Path
 
-from flowllm.config import read_config
+import yaml
 
 from finance_mcp import FinanceMcpApp, load_skill
 
@@ -12,7 +12,7 @@ SOURCE = Path(__file__).resolve().parents[2] / "finance_mcp"
 
 def main() -> None:
     installed = files("finance_mcp")
-    configs = list((SOURCE / "builtin/config").glob("*.yaml"))
+    manifests = list(SOURCE.glob("plugins/*/plugin.yaml"))
     skills = SOURCE / "builtin/skills"
     for language, directory in (("en", "finance-mcp"), ("zh", "finance-mcp_zh")):
         bundled = installed.joinpath("builtin", "skills", directory)
@@ -26,7 +26,8 @@ def main() -> None:
         SOURCE / "components/tushare/catalog.yaml",
         SOURCE / "components/market/catalog.json",
         SOURCE / "components/news/catalog.json",
-        *configs,
+        SOURCE / "builtin/config/default.yaml",
+        *manifests,
         *skills.glob("*/SKILL.md"),
     ):
         relative = path.relative_to(SOURCE)
@@ -34,19 +35,26 @@ def main() -> None:
             raise ValueError(f"Installed resource differs from source: {relative}")
 
     settings = FinanceMcpApp.plan({}, managed=True).config
-    jobs = {name: job for path in configs for name, job in read_config(path)["jobs"].items()}
-    if not jobs:
-        raise ValueError("Expected application jobs in the default configuration")
-    for name, job in jobs.items():
-        if settings.jobs[name].enabled != job.get("enabled", True):
-            raise ValueError(f"Unexpected default state for job: {name}")
-    schedules = {name for path in configs for name in read_config(path)["schedules"]}
-    if not schedules or schedules != settings.schedules.keys():
-        raise ValueError("Unexpected collection schedules in the installed configuration")
+    expected = {"news": (6, 2), "market": (10, 4), "tushare": (18, 13)}
+    if {path.parent.name for path in manifests} != expected.keys():
+        raise ValueError("Unexpected set of bundled plugins")
+    expected_schedules = set()
+    for path in manifests:
+        defaults = yaml.safe_load(path.read_text(encoding="utf-8"))["defaults"]
+        jobs, schedules = defaults["jobs"], defaults["schedules"]
+        if (len(jobs), len(schedules)) != expected[path.parent.name]:
+            raise ValueError(f"Unexpected jobs or schedules in {path}")
+        expected_schedules.update(schedules)
+        for name, job in jobs.items():
+            config = settings.jobs[name]
+            if not config.enabled or config.expose != job.get("expose", True):
+                raise ValueError(f"Unexpected default state for job: {name}")
+    if diff := expected_schedules ^ settings.schedules.keys():
+        raise ValueError(f"Installed schedules differ from the plugin manifests: {sorted(diff)}")
     for name, timer in settings.schedules.items():
         if not timer.enabled or not settings.jobs[timer.job].enabled:
             raise ValueError(f"Schedule must be enabled by default: {name}")
-        if timer.init_job and not settings.jobs[timer.init_job].enabled:
+        if isinstance(timer.on_start, str) and not settings.jobs[timer.on_start].enabled:
             raise ValueError(f"Startup job must be enabled by default: {name}")
 
 

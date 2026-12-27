@@ -1,4 +1,4 @@
-"""Common request models, authorization and per-batch validation."""
+"""Request models and per-batch validation for configured Tushare datasets."""
 
 from datetime import date
 from typing import Literal
@@ -50,29 +50,28 @@ class TushareStep(DataStep):
     def skip_unconfigured_schedule(self, ctx):
         if self.tushare.configured:
             return False
-        ctx.response.metadata["skipped"] = "missing_tushare_token"
-        ctx.response.answer = ctx.values.get("tushare_results", [])
+        ctx.metadata["skipped"] = "missing_tushare_token"
         return True
 
-    def check(self, ctx, name):
-        if name not in CATALOG or not ctx.caller.allows(ctx.execution["job"], target=name):
+    @staticmethod
+    def check(name):
+        if name not in CATALOG:
             raise FlowError("not_found")
 
-    def validate(self, ctx, req, *, live):
+    def validate(self, req, *, live):
         for name in req.datasets:
-            self.check(ctx, name)
+            self.check(name)
             if set(req.params) - set(CATALOG[name]["params"]):
                 raise FlowError("invalid_request", f"Unexpected parameters for {name}")
             if CATALOG[name]["live"] != live:
                 raise FlowError("invalid_request", "Wrong collection mode")
 
     def finish(self, ctx, results):
-        response = ctx.response
         batch = ctx.values.setdefault("tushare_results", [])
         batch.extend(results)
-        response.answer = batch
         failures = [item for item in batch if "error" in item]
         if failures:
-            response.metadata["completed"] = [item for item in batch if "error" not in item]
-            response.metadata["failures"] = failures
+            ctx.metadata["completed"] = [item for item in batch if "error" not in item]
+            ctx.metadata["failures"] = failures
             raise FlowError("collection_failed", "One or more partitions failed")
+        return batch

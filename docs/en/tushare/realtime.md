@@ -6,7 +6,7 @@
 
 ## Inspect a session
 
-Use an [authenticated service](../configuration.md) and replace the date with a session in your archive. The first two commands check and read the same 09:30 minute. The third returns up to five symbols that traded at least once through 10:30.
+Use a service with [Tushare reads enabled](overview.md) and replace the date with a session in your archive. The first two commands check and read the same 09:30 minute. The third returns up to five symbols that traded at least once through 10:30.
 
 ```bash
 finance-mcp tushare_coverage dataset=rt_min_0930 'partition="20261221"' view=combined
@@ -22,7 +22,7 @@ For ETFs replace `rt_min` with `rt_etf_min`. Both jobs accept the views below. O
 | `combined` | Original rows with gaps filled by symbol and actual bar time | The requested minute after repairs |
 | `traded` | Symbols with any positive volume through the requested minute and their first observed trading minute, `first_slot` | Every expected bar from 09:30 through that minute, including zero volume |
 
-The last two views require permission to read both the feed and repairs. They combine published files at read time, including later repairs for earlier bars. Check `complete` with `tushare_coverage`. Partition fields `expected` and `received` count symbol-minute pairs. `missing` lists symbols with gaps and `rows` counts results before pagination. Gaps can hide trades or delay the observed first trade.
+The last two views read both the feed and repairs. They combine published files at read time, including later repairs for earlier bars. Check `complete` with `tushare_coverage`. Partition fields `expected` and `received` count symbol-minute pairs. `missing` lists symbols with gaps and `rows` counts results before pagination. Gaps can hide trades or delay the observed first trade.
 
 `combined` and `traded` require the session roster in `.state/<api>/YYYYMMDD/universe.json`, where `<api>` is `rt_min` or `rt_etf_min`. If the roster is missing or empty, coverage returns `complete=false` and `partition=null`, and reads return `not_found`. Published windows remain available with `raw`.
 

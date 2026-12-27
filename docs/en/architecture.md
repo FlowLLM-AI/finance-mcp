@@ -8,8 +8,8 @@ Follow the data from an upstream response to a reproducible read. Decide first w
 
 | If you need to change… | Start with… |
 | --- | --- |
-| Which jobs are visible or when they run | The [preset](../../finance_mcp/builtin/config/default.yaml) |
-| Who can query a source or which dates a caller may request | The [Step](../../finance_mcp/steps/) for that job |
+| Which jobs are visible or when they run | [Plugin manifests](../../finance_mcp/plugins/) |
+| Which sources and dates are valid | The [Step](../../finance_mcp/steps/) for that job |
 | How a provider response is parsed or a partition is published | The domain [component](../../finance_mcp/components/) |
 
 ## Who stores the data?
@@ -20,16 +20,18 @@ Finance Watch calls the [news](../../finance_mcp/components/news/) and [market](
 
 ## How jobs select components
 
-Each domain defines its provider contract in `base.py`. Configuration maps named instances to implementations. The Fed and ECB instances below share [RssNews](../../finance_mcp/components/news/backends/rolling.py) and keep independent collection progress.
+Each domain defines its provider contract in `base.py`. Configuration maps named instances to implementations. The Fed and ECB instances below share [RssNews](../../finance_mcp/components/news/backends/rolling.py) and keep independent collection progress. If two plugins define a component named `fed`, the component reference becomes `finance-news.fed`. The data source and its archive still use `fed`. Bind each source only once per Step.
 
 ```yaml
 components:
   news:
-    fed: {backend: rss}
-    ecb: {backend: rss}
+    fed:
+      backend: rss
+    ecb:
+      backend: rss
 ```
 
-For news and markets, a Step authorizes the entire batch, then resolves configured catalog names to [BaseNews](../../finance_mcp/components/news/base.py) or [BaseMarket](../../finance_mcp/components/market/base.py) instances. Callers choose sources or instruments. Deployment configuration selects the backend. Tushare uses a fixed `Ref(BaseTushare)` bound to [TusharePro](../../finance_mcp/components/tushare/pro.py) by default.
+A Step declares `Ref(BaseNews, many=True)` or `Ref(BaseMarket, many=True)`. Its manifest lists the bound providers. Before starting I/O, the Step checks the whole request against those providers and validates ranges and symbols. Tushare uses `Ref(BaseTushare)` with the default [TusharePro](../../finance_mcp/components/tushare/pro.py) instance.
 
 | Location | Responsibility |
 | --- | --- |
@@ -37,7 +39,7 @@ For news and markets, a Step authorizes the entire batch, then resolves configur
 | News and market `backends/` | Implement the base classes using application configuration and shared resources |
 | Each domain’s `store.py` | Publish, read and recover local data |
 | Tushare [collection](../../finance_mcp/components/tushare/collection/) and [pagination](../../finance_mcp/components/tushare/pagination/) | Plan partitions, resume downloads, check page boundaries and publish revisions |
-| Tushare [query](../../finance_mcp/components/tushare/query/), [quality](../../finance_mcp/components/tushare/quality/) and [audit](../../finance_mcp/components/tushare/audit/) | Read authorized views, share validation rules and generate read-only audit reports |
+| Tushare [query](../../finance_mcp/components/tushare/query/), [quality](../../finance_mcp/components/tushare/quality/) and [audit](../../finance_mcp/components/tushare/audit/) | Read published views, share validation rules and generate read-only audit reports |
 
 ## Trace a read
 
@@ -60,9 +62,9 @@ async def main():
 asyncio.run(main())
 ```
 
-1. [default.yaml](../../finance_mcp/builtin/config/default.yaml) maps `news_read` to `NewsRead`. [FinanceMcpApp](../../finance_mcp/app.py) registers the components and the market, news and Tushare step packages. FlowLLM discovers each step through its domain’s `__all__`.
-2. [NewsRead](../../finance_mcp/steps/news/query.py) validates `NewsQuery` and checks the caller’s access to `cls`. It reads local JSONL under a directory lock. Only a named consumer updates `cursors.json`.
-3. The Step sets `response.answer` to a dictionary with `items`. FlowLLM returns the result with `success` and `metadata`.
+1. [default.yaml](../../finance_mcp/builtin/config/default.yaml) selects the plugins. The [news manifest](../../finance_mcp/plugins/news/plugin.yaml) lists the modules containing `@register` classes and binds `news_read` to `NewsRead`.
+2. [NewsRead](../../finance_mcp/steps/news/query.py) reads a validated `NewsQuery` from `ctx.request`. The archive selects one visible version per article. Only `news_read_changes` with a named consumer updates `cursors.json`.
+3. The Step returns a dictionary containing `items`. FlowLLM wraps this answer with `success` and `metadata`.
 
 ## Trace a download
 
@@ -71,7 +73,9 @@ asyncio.run(main())
 | `news_download`, `news_poll_cron` | [NewsDownload](../../finance_mcp/steps/news/download.py) | Append versions by Shanghai receipt day |
 | `market_download`, `market_minutes_cron` | [MarketDownload](../../finance_mcp/steps/market/download.py) | Daily Parquet by year, minutes by UTC day, keyed by `open_time` |
 
-The `schedules` section sets the time, the target `job` and an optional `init_job` for startup. Internal jobs validate fixed batches in `steps[].settings.batch`. Remote jobs validate request arguments. Both use the same collection logic. The Step checks the targets and selects dates. Providers fetch data in memory. The archive writer uses [directory locks and atomic replacement](../../finance_mcp/utils/files.py). An interrupted download waits for any active write before releasing its claim.
+The `schedules` section sets the time, the target `job` and an optional `on_start` for startup. Internal jobs validate fixed batches in `steps[].settings.batch`. Remote jobs validate request arguments. Both use the same collection logic. The Step checks the targets and selects dates. Providers fetch data in memory. The archive writer uses [directory locks and atomic replacement](../../finance_mcp/utils/files.py). An interrupted download waits for any active write before releasing its claim.
+
+A failed startup collection records the error and waits for the next scheduled run. For a partial failure, inspect `metadata.completed` and `metadata.failures`. Successfully published data remains available.
 
 A write replaces one file at a time. A long candle download saves batches of up to seven days. After an interruption, repeat the fixed range and let the writer merge it with saved rows.
 
@@ -91,6 +95,6 @@ from finance_mcp.components.news import cls, rolling
 
 ## Add a source
 
-Keep requests and parsing in the matching domain under `components/`, and archive access in its `store.py`. Reuse download and query operations in the corresponding package under `steps/`. When several jobs share a rate limit and storage, follow the [Tushare component](data.md) example. Each Step checks the current caller’s permissions before accessing data.
+Keep requests and parsing in `components/` and archive access in its `store.py`. Reuse the operations in `steps/`. List modules defining new backends in the owning plugin manifest and add provider references to the relevant steps.
 
 [Development and tests](../../CONTRIBUTING.md) · [Job reference](tools.md) · [Documentation](index.md)

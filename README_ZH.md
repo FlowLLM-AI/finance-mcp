@@ -44,7 +44,7 @@ Finance MCP 是一个开源金融数据服务。它定时采集财经快讯、�
 
 ### 安装
 
-Finance MCP 基于 FlowLLM 0.4.6，支持 Linux 和 macOS，需要 Python 3.11 及以上版本。安装已发布的稳定版可用 `python -m pip install finance-mcp`。要试用当前源码，请在仓库根目录执行以下命令。
+Finance MCP 基于 FlowLLM 0.4.7，支持 Linux 和 macOS，需要 Python 3.11 及以上版本。安装已发布的稳定版可用 `python -m pip install finance-mcp`。若 PyPI 尚未提供 FlowLLM 0.4.7，请先[构建依赖包](https://flowllm-ai.github.io/finance-mcp/zh/contributing/#准备开发环境)。然后在仓库根目录安装当前源码。
 
 ```sh
 python -m pip install .
@@ -53,6 +53,8 @@ python -m pip install .
 ### 终端 A · 启动服务并保持运行
 
 默认开启 19 个定时任务。启动后会联网采集并写入 `.finance-mcp/resource/`。配置 `TUSHARE_TOKEN` 后会使用对应账号的额度。缺少上游密钥时跳过依赖它的采集。启动前可先[配置权限和调度](https://flowllm-ai.github.io/finance-mcp/docs/zh/configuration/)。
+
+同一个安装包包含三个独立插件。只启动新闻和日历可用 `finance-mcp start 'plugins=["finance-news"]'`。需要离线预检时运行 `finance-mcp config check`。
 
 ```sh
 finance-mcp start
@@ -66,7 +68,7 @@ finance-mcp start
 finance-mcp news_catalog
 ```
 
-**返回节选**　`answer.cls` 显示财联社每 5 分钟刷新一次，支持历史补采。
+**加 `--json` 后的响应节选**　CLI 默认只输出 `answer`。`cls` 显示每五分钟轮询一次，支持历史下载。
 
 ```json
 {
@@ -80,7 +82,7 @@ finance-mcp news_catalog
 finance-mcp news_read source=cls limit=5
 ```
 
-在 `answer.items` 中查看最多 5 条本地快讯。首次采集完成前，结果可能是空列表。省略 `consumer` 会保留订阅进度。
+`items` 最多包含 5 条已保存的快讯。首次下载前可能为空。`news_read` 不会改变阅读进度。订阅新增和修订的新闻请用 `news_read_changes`。
 
 [完整快速开始](https://flowllm-ai.github.io/finance-mcp/docs/zh/quickstart/) · [端口与鉴权](https://flowllm-ai.github.io/finance-mcp/docs/zh/configuration/)
 
@@ -88,81 +90,15 @@ finance-mcp news_read source=cls limit=5
 
 将[中文版 SKILL.md](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/builtin/skills/finance-mcp_zh/SKILL.md)保存到 Agent 技能目录下的 `finance-mcp/SKILL.md`，再重新加载技能。[英文版](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/builtin/skills/finance-mcp/SKILL.md) 使用相同的技能名，两种语言任选一份安装。
 
-保持服务运行，在 Agent 的终端执行 `finance-mcp health_check`。确认 `answer.ready` 为 `true` 后，在新会话中试试这句话。
+保持服务运行，在 Agent 的终端执行 `finance-mcp health_check`。确认 `ready` 为 `true` 后，在新会话中试试这句话。
 
 > 用 Finance MCP 查看本地最近 5 条财联社快讯，列出发布时间和原文链接。保留我的阅读进度。如果还没有数据，请告诉我。
 
 使用 MCP 时，连接 `http://127.0.0.1:8080/mcp`，调用 `news_read`，参数为 `{"source":"cls","limit":5}`。
 
-<details>
-<summary>为当前身份生成调用指南</summary>
-
-在终端 B 用 `language=zh` 或 `language=en` 选择语言。省略时沿用服务的 `skill.language` 设置，默认英文。请将生成的同名指南另存，避免覆盖内置 Skill。
-
-```sh
-finance-mcp build_skill language=zh --output .finance-mcp/generated-skills/finance-mcp/SKILL.md
-```
-
-</details>
-
-<details>
-<summary>通过 CLI、HTTP、MCP 或 Python SDK 读取 5 条快讯</summary>
-
-CLI、HTTP 和 MCP 连接已启动的服务。SDK 直接读取本地工作区。四个示例都保留阅读进度。
-
-**CLI**
-
-```sh
-finance-mcp news_read source=cls limit=5
-```
-
-**HTTP**
-
-开启鉴权时，给 `curl` 加上 `-H "Authorization: Bearer $FLOWLLM_TOKEN"`。
-
-```sh
-curl --json '{"source":"cls","limit":5}' \
-  "${FLOWLLM_URL:-http://127.0.0.1:8080}/jobs/news_read"
-```
-
-**MCP**
-
-通过 Streamable HTTP 调用 `news_read`。已有 MCP 客户端时，直接传入 `{"source":"cls","limit":5}` 即可。
-
-```python
-import asyncio
-import os
-from fastmcp import Client
-
-async def main():
-    url = os.getenv("FLOWLLM_URL") or "http://127.0.0.1:8080"
-    token = os.getenv("FLOWLLM_TOKEN") or None
-    async with Client(url.rstrip("/") + "/mcp", auth=token) as client:
-        result = await client.call_tool("news_read", {"source": "cls", "limit": 5})
-        print(result.structured_content["answer"])
-
-asyncio.run(main())
-```
-
-**Python SDK**
-
-在 Python 进程内直接调用，无需启动服务或配置 token。在服务启动目录运行，读取同一份 `.finance-mcp/` 数据。
-
-```python
-import asyncio
-from finance_mcp import FinanceMcpApp
-
-async def main():
-    async with FinanceMcpApp() as app:
-        result = await app.call("news_read", source="cls", limit=5)
-        print(result.answer)
-
-asyncio.run(main())
-```
+CLI、HTTP 和 MCP 读取服务端保存的数据。Python SDK 直接读取指定的本地工作区。
 
 [对照四种调用示例](https://flowllm-ai.github.io/finance-mcp/zh/#examples) · [接口参考](https://flowllm-ai.github.io/finance-mcp/docs/zh/api/)
-
-</details>
 
 ## 🔎 Finance MCP 如何工作？
 
@@ -195,10 +131,10 @@ asyncio.run(main())
 finance-mcp market_coverage dataset=binance_1min symbol=BTCUSDT start=2026-12-15 end=2026-12-16
 ```
 
-若 `answer.complete` 为假，先在 `answer.days` 查看缺口。在服务启动目录执行下面的本地命令向币安补采，再运行上面的检查命令。
+若 `complete` 为假，查看 `days`。将[运维示例](https://github.com/FlowLLM-AI/finance-mcp/blob/main/docs/examples/operations.yaml)保存为 `operations.yaml`，只开放 `finance-market.market_download`。在启动目录执行以下本地命令联网补采，然后重新检查覆盖范围。
 
 ```sh
-finance-mcp run market_download 'datasets=["binance_1min"]' start=2026-12-15 end=2026-12-16
+finance-mcp run config=operations.yaml market_download 'datasets=["binance_1min"]' start=2026-12-15 end=2026-12-16
 ```
 
 查看最近 7 天的北京时间日线，直接读取单独下载的 `binance_daily`。
@@ -235,7 +171,7 @@ finance-mcp news_read source=cls start=2026-12-15 end=2026-12-16 as_of=2026-12-1
 <details>
 <summary>下载并核对 Tushare A 股日线</summary>
 
-在启动服务前设置上游密钥 `TUSHARE_TOKEN`，并按[鉴权指南](https://flowllm-ai.github.io/finance-mcp/docs/zh/configuration/)在两个终端设置相同的 `FLOWLLM_TOKEN`。已启动的服务需重启。把三处 `20261218` 换成同一个已收盘交易日。下载会消耗上游额度。
+将[运维配置示例](https://github.com/FlowLLM-AI/finance-mcp/blob/main/docs/examples/operations.yaml)保存为 `operations.yaml`，仅保留下文的 Tushare 操作。在服务端设置 `TUSHARE_TOKEN`，并在两个终端设置相同的 `FLOWLLM_TOKEN`。用 `finance-mcp start config=operations.yaml` 启动。把示例日期统一换成一个已收盘交易日。下载会消耗额度。
 
 ```sh
 finance-mcp tushare_catalog

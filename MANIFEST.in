@@ -1,0 +1,3 @@
+recursive-include tests *.py
+include docs/data/tushare.csv
+include scripts/deploy/*.py scripts/deploy/*.sh scripts/deploy/config.example.yaml scripts/deploy/.env.example

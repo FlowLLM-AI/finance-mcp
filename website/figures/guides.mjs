@@ -40,7 +40,7 @@ function embedded() {
 function permissions() {
   return guide('What can I access?','lock',
     'A catalog entry does not guarantee local rows or upstream access.',
-    step(15,143,235,'list','Catalog','Visible to your role',0)+
+    step(15,143,235,'list','Catalog','Configured sources',0)+
     row([['read','Read local','Service permissions','folder','Saved data','Workspace only','accent'],
       ['download','Fetch upstream','Authorized requests','plug','Provider','Keys and quotas','blue']],
     ([shape,name,detail,target,label,info,tone],i)=>{

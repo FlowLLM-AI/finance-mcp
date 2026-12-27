@@ -44,7 +44,7 @@ To replay the market at 10:05, start with the headlines received by then and che
 
 ### Install
 
-Finance MCP uses FlowLLM 0.4.6 and runs on Linux or macOS with Python 3.11+. For the latest published release, run `python -m pip install finance-mcp`. To try this checkout, run the following from the repository root.
+Finance MCP uses FlowLLM 0.4.7 and runs on Linux or macOS with Python 3.11+. For the latest published release, run `python -m pip install finance-mcp`. If FlowLLM 0.4.7 is not yet available on PyPI, [build its wheel](https://flowllm-ai.github.io/finance-mcp/contributing/#set-up-a-development-environment) first. Then install this checkout from the repository root.
 
 ```sh
 python -m pip install .
@@ -53,6 +53,8 @@ python -m pip install .
 ### Terminal A · Start the service and leave it running
 
 All 19 schedules are enabled by default. Startup contacts providers and writes to `.finance-mcp/resource/`. Tushare uses the quota of the configured `TUSHARE_TOKEN`. Jobs that need a missing provider key skip the affected collection. [Configure access and schedules](https://flowllm-ai.github.io/finance-mcp/docs/en/configuration/) before starting.
+
+One package provides three independent plugins. To start only the news feeds and calendars, use `finance-mcp start 'plugins=["finance-news"]'`. Run `finance-mcp config check` for an offline preflight.
 
 ```sh
 finance-mcp start
@@ -66,7 +68,7 @@ Activate the same Python environment. The CLI connects to `http://127.0.0.1:8080
 finance-mcp news_catalog
 ```
 
-**Sample response**　The `answer.cls` entry shows a five-minute polling interval and support for historical downloads.
+**Sample response with `--json`**　The CLI normally prints only `answer`. The `cls` entry shows a five-minute polling interval and support for historical downloads.
 
 ```json
 {
@@ -80,7 +82,7 @@ finance-mcp news_catalog
 finance-mcp news_read source=cls limit=5
 ```
 
-Look in `answer.items` for up to five saved headlines. The list may be empty before the first download finishes. Omitting `consumer` preserves your reading position.
+`items` contains up to five saved headlines and may be empty before the first download. `news_read` never changes a reading position. Use `news_read_changes` to subscribe to new and revised articles.
 
 [Full quickstart](https://flowllm-ai.github.io/finance-mcp/docs/en/quickstart/) · [Ports and authentication](https://flowllm-ai.github.io/finance-mcp/docs/en/configuration/)
 
@@ -88,81 +90,15 @@ Look in `answer.items` for up to five saved headlines. The list may be empty bef
 
 Save the [English SKILL.md](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/builtin/skills/finance-mcp/SKILL.md) as `finance-mcp/SKILL.md` in your agent’s skills directory. The [Chinese edition](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/builtin/skills/finance-mcp_zh/SKILL.md) uses the same name. Install one edition and reload the agent’s skills.
 
-Keep the service running and run `finance-mcp health_check` in your agent’s terminal. Once `answer.ready` is `true`, try this prompt in a new session.
+Keep the service running and run `finance-mcp health_check` in your agent’s terminal. Once `ready` is `true`, try this prompt in a new session.
 
 > Use Finance MCP to show the five latest saved CLS headlines with publication times and source links. Keep my reading position. Tell me if the archive is empty.
 
 For MCP, connect to `http://127.0.0.1:8080/mcp` and call `news_read` with `{"source":"cls","limit":5}`.
 
-<details>
-<summary>Generate a guide for the current role</summary>
-
-In terminal B, select `language=en` or `language=zh`. Omit it to use the server’s `skill.language` setting (default `en`). Save the generated guide separately from the bundled Skill.
-
-```sh
-finance-mcp build_skill language=en --output .finance-mcp/generated-skills/finance-mcp/SKILL.md
-```
-
-</details>
-
-<details>
-<summary>Read five headlines with CLI, HTTP, MCP or the Python SDK</summary>
-
-CLI, HTTP and MCP use the running service. The SDK reads the local workspace directly. None of these examples advances a cursor.
-
-**CLI**
-
-```sh
-finance-mcp news_read source=cls limit=5
-```
-
-**HTTP**
-
-If authentication is enabled, add `-H "Authorization: Bearer $FLOWLLM_TOKEN"` to `curl`.
-
-```sh
-curl --json '{"source":"cls","limit":5}' \
-  "${FLOWLLM_URL:-http://127.0.0.1:8080}/jobs/news_read"
-```
-
-**MCP**
-
-Call `news_read` over Streamable HTTP. In an existing MCP client, pass `{"source":"cls","limit":5}` as the tool arguments.
-
-```python
-import asyncio
-import os
-from fastmcp import Client
-
-async def main():
-    url = os.getenv("FLOWLLM_URL") or "http://127.0.0.1:8080"
-    token = os.getenv("FLOWLLM_TOKEN") or None
-    async with Client(url.rstrip("/") + "/mcp", auth=token) as client:
-        result = await client.call_tool("news_read", {"source": "cls", "limit": 5})
-        print(result.structured_content["answer"])
-
-asyncio.run(main())
-```
-
-**Python SDK**
-
-Call the app in process without a server or token. Run from the server’s launch directory to read the same `.finance-mcp/` workspace.
-
-```python
-import asyncio
-from finance_mcp import FinanceMcpApp
-
-async def main():
-    async with FinanceMcpApp() as app:
-        result = await app.call("news_read", source="cls", limit=5)
-        print(result.answer)
-
-asyncio.run(main())
-```
+CLI, HTTP and MCP read the server’s files. The Python SDK reads a local workspace directly.
 
 [Compare the four clients](https://flowllm-ai.github.io/finance-mcp/#examples) · [API reference](https://flowllm-ai.github.io/finance-mcp/docs/en/api/)
-
-</details>
 
 ## 🔎 How does Finance MCP work?
 
@@ -195,10 +131,10 @@ Choose a completed UTC date. The end date is exclusive.
 finance-mcp market_coverage dataset=binance_1min symbol=BTCUSDT start=2026-12-15 end=2026-12-16
 ```
 
-If `answer.complete` is false, inspect `answer.days`. Run this local download in the service launch directory, then repeat the coverage check. It contacts Binance.
+If `complete` is false, inspect `days`. Save the [operator example](https://github.com/FlowLLM-AI/finance-mcp/blob/main/docs/examples/operations.yaml) as `operations.yaml` with only `finance-market.market_download` enabled. Run this local download in the launch directory, then repeat the coverage check. It contacts Binance.
 
 ```sh
-finance-mcp run market_download 'datasets=["binance_1min"]' start=2026-12-15 end=2026-12-16
+finance-mcp run config=operations.yaml market_download 'datasets=["binance_1min"]' start=2026-12-15 end=2026-12-16
 ```
 
 For the last seven days of Beijing-time bars, read the separately downloaded `binance_daily` dataset.
@@ -235,7 +171,7 @@ A duplicate bar can hide a missing minute in the row count. Check each Shanghai 
 <details>
 <summary>Download and verify daily A-share prices from Tushare</summary>
 
-Set the provider key `TUSHARE_TOKEN` on the server and [configure the same service token](https://flowllm-ai.github.io/finance-mcp/docs/en/configuration/) (`FLOWLLM_TOKEN`) in both terminals. Restart the service if already running. Replace all three occurrences of `20261218` with the same completed session. Downloads use provider quota.
+Save the [operator example](https://github.com/FlowLLM-AI/finance-mcp/blob/main/docs/examples/operations.yaml) as `operations.yaml` and retain only the Tushare operations below. Set `TUSHARE_TOKEN` on the server and the same `FLOWLLM_TOKEN` in both terminals. Start with `finance-mcp start config=operations.yaml`. Use a completed trading date throughout. Downloads consume quota.
 
 ```sh
 finance-mcp tushare_catalog

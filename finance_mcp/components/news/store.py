@@ -161,41 +161,41 @@ class Archive:
             atomic(self.progress, state)
             return {**counts, "latest": latest, "possible_gap": gap}
 
-    def changes(self, req, files):
-        cursors = read(self.cursors, {}) if req.consumer else {}
-        position = cursors.get(req.consumer) if req.consumer else req.cursor
-        day, offset = position.split(":") if position else ("", 0)
-        items = []
-        for path in files:
-            if path.stem < day:
-                continue
-            skip = int(offset) if path.stem == day else 0
-            for line, row in enumerate(rows(path), 1):
-                if line <= skip:
+    def changes(self, *, limit, cursor=None, consumer=None):
+        """Return versions in receipt order and advance only a named reader."""
+        if not self.folder.exists():
+            return {"items": [], "next_cursor": cursor}
+        with lock_directory(self.folder):
+            cursors = read(self.cursors, {}) if consumer else {}
+            position = cursors.get(consumer) if consumer else cursor
+            day, offset = position.split(":") if position else ("", 0)
+            items = []
+            for path in self.files():
+                if path.stem < day:
                     continue
-                items.append(row)
-                position = f"{path.stem}:{line}"
-                if len(items) >= req.limit:
+                skip = int(offset) if path.stem == day else 0
+                for line, row in enumerate(rows(path), 1):
+                    if line <= skip:
+                        continue
+                    items.append(row)
+                    position = f"{path.stem}:{line}"
+                    if len(items) >= limit:
+                        break
+                if len(items) >= limit:
                     break
-            if len(items) >= req.limit:
-                break
-        if items and req.consumer:
-            cursors[req.consumer] = position
-            atomic(self.cursors, cursors)
-        return {"items": items, "next_cursor": position}
+            if items and consumer:
+                cursors[consumer] = position
+                atomic(self.cursors, cursors)
+            return {"items": items, "next_cursor": position}
 
     def query(self, req):
-        streaming = req.consumer or req.cursor is not None
+        """Read the latest visible version of each story without updating reader state."""
         if not self.folder.exists():
             if req.as_of:
                 return {"items": [], "status": "insufficient_history"}
-            return {"items": [], "next_cursor": req.cursor} if streaming else {"items": []}
-        with lock_directory(self.folder):
-            files = self.files()
-            if streaming:
-                return self.changes(req, files)
-            with self.index(files) as db:
-                return self.select(db, req)
+            return {"items": []}
+        with lock_directory(self.folder), self.index(self.files()) as db:
+            return self.select(db, req)
 
     def select(self, db, req):
         cutoff = req.as_of.astimezone(SHANGHAI).isoformat(timespec="microseconds") if req.as_of else None

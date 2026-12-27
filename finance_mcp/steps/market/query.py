@@ -6,18 +6,23 @@ from dataclasses import asdict
 from flowllm import register
 from pydantic import Field, model_validator
 
-from ...components.market.base import BaseMarket
 from ...components.market.catalog import CATALOG, COLUMNS
 from ...components.market.coverage import coverage
 from ...components.market.history import bounds
 from ..shared import collection
 from ..shared.date_range import DateRange
-from .base import allowed, targets
+from .base import MarketStep
 
 
 class Selection(DateRange):
-    dataset: str
-    symbol: str
+    dataset: str = Field(
+        description="Dataset from market_catalog.",
+        json_schema_extra={"description_zh": "market_catalog 返回的数据集。"},
+    )
+    symbol: str = Field(
+        description="Symbol for the selected dataset.",
+        json_schema_extra={"description_zh": "所选数据集的标的代码。"},
+    )
 
 
 class Query(Selection):
@@ -33,22 +38,18 @@ class Query(Selection):
 
 
 @register("market_catalog")
-class MarketCatalog(collection.DataStep):
+class MarketCatalog(MarketStep):
     async def run(self, ctx):
-        result = {}
-        for name, spec in CATALOG.items():
-            symbols = [s for s in spec.symbols if allowed(ctx, name, s)]
-            if symbols:
-                result[name] = {**asdict(spec), "symbols": symbols}
-        for name, provider in (await collection.providers(ctx, BaseMarket, result)).items():
-            result[name]["enabled"] = provider.enabled
-        ctx.response.answer = result
+        return {
+            key: {**asdict(CATALOG[key]), "enabled": provider.enabled}
+            for key, provider in collection.by_key(self.providers).items()
+        }
 
 
-class LocalMarket(collection.DataStep):
+class LocalMarket(MarketStep):
     async def run(self, ctx):
         req = ctx.request
-        (series,) = targets(ctx, [req.dataset], [req.symbol])
+        ((_, series),) = self.targets(ctx, [req.dataset], [req.symbol])
         latest = None if req.start or req.days else await asyncio.to_thread(series.latest)
         start, end = bounds(
             series, collection.clock(ctx), latest, start=req.start, end=req.end, days=req.days, download=False
@@ -57,9 +58,10 @@ class LocalMarket(collection.DataStep):
             answer = await asyncio.to_thread(series.query, start, end, req)
         else:
             answer = await asyncio.to_thread(coverage, series, start, end)
-        ctx.response.answer = {"dataset": req.dataset, "symbol": req.symbol, **answer}
+        result = {"dataset": req.dataset, "symbol": req.symbol, **answer}
         if start >= end and req.start:
-            ctx.response.answer["status"] = "not_closed"
+            result["status"] = "not_closed"
+        return result
 
 
 @register("market_read")

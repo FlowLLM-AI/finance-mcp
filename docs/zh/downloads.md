@@ -13,7 +13,7 @@
 | [商品](commodities.md) | 保存实际报价和每 5 分钟采样的快照 | 对照实际报价日，未采到的盘中快照无法还原 |
 | [Tushare](tushare/overview.md) | 13 个任务覆盖 53 项定时数据集 | 依次核对交易日、依赖表、账号额度和失败批次 |
 
-服务启动前先检查[默认开启的 19 个任务](configuration.md)，联网采集可能消耗账号额度。Tushare 还有两个仅主动查询的专用接口 `rt_k`、`rt_etf_k`，另有 231 项通用接口按参数请求。
+服务启动前先检查[默认开启的 19 个定时任务](configuration.md)，联网采集可能消耗账号额度。Tushare 还有两个仅主动查询的专用接口 `rt_k`、`rt_etf_k`，另有 231 项通用接口按参数请求。
 
 ## 以补齐一天 BTC 分钟线为例
 
@@ -23,10 +23,10 @@
 finance-mcp market_coverage dataset=binance_1min symbol=BTCUSDT start=2026-12-15 end=2026-12-16
 ```
 
-查看 `answer.days` 和 `answer.complete`。完整一天应有 1,440 个不同的已收盘分钟。确有缺口时，在服务启动目录使用同一个工作区执行以下命令。这一步会请求币安。
+查看 `days` 和 `complete`，完整 UTC 日有 1,440 个互不重复的已收盘分钟。若有缺口，保存 [operations.yaml](../examples/operations.yaml)，只开放 `finance-market.market_download`。在服务启动目录执行以下本地命令，使用同一工作区联网补采。
 
 ```sh
-finance-mcp run market_download 'datasets=["binance_1min"]' start=2026-12-15 end=2026-12-16
+finance-mcp run config=operations.yaml market_download 'datasets=["binance_1min"]' start=2026-12-15 end=2026-12-16
 ```
 
 再次运行第一条检查命令。`rows` 包含重叠的记录，`inserted` 才是新增行数。北京时间 08:10 还会按北京时间的昨日范围核对官方日线。
@@ -37,7 +37,7 @@ finance-mcp run market_download 'datasets=["binance_1min"]' start=2026-12-15 end
 
 ## 批次失败后怎样处理
 
-1. 先看 `metadata.failures`。核实[交易时间](tushare/schedule.md)和[限流](tushare/limits.md)，避免盲目重试。
+1. 需要完整结果时，下载前给命令加 `--json`。重试前查看 `metadata.failures` 和 `metadata.completed`。核实[交易时间](tushare/schedule.md)和[限流](tushare/limits.md)，避免盲目重试。
 2. 检查[工作区](workspace.md)。Tushare 历史分钟线可复用已完成的小批次，实时窗口部分发布后还要查看缺失证券。
 3. 记录请求参数和 `revision`。[Tushare 分区校验](tushare/storage.md)检查文件与摘要是否一致。证券和时间点是否齐全需要单独核实。
 
