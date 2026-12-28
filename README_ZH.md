@@ -44,12 +44,12 @@ Finance MCP 定时采集财经快讯、发布日历和行情，保存在本地�
 
 ## 🚀 快速开始
 
-在 Linux 或 macOS 上使用 Python 3.11 及以上版本。下面两种方式任选一种，都会安装新闻、行情与 Tushare 三个插件，以及 `reme-ai[core]>=0.5.0,<0.6`。
+在 Linux 或 macOS 上使用 Python 3.11 及以上版本。下面两种方式任选一种，都会安装新闻、行情与 Tushare 三个插件，以及 `reme-ai[core]`。
 
 ### 从 PyPI 安装
 
 ```sh
-python -m pip install finance-mcp
+pip install finance-mcp
 ```
 
 ### 从源码安装
@@ -57,7 +57,7 @@ python -m pip install finance-mcp
 ```sh
 git clone https://github.com/FlowLLM-AI/finance-mcp.git
 cd finance-mcp
-python -m pip install .
+pip install .
 ```
 
 ### 终端 A · 启动服务并保持运行

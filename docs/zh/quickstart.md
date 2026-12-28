@@ -6,14 +6,14 @@
 
 ## 1. 选择一种安装方式
 
-在 Linux 或 macOS 上使用 Python 3.11 及以上版本。下面两种方式任选一种，都会安装新闻、行情与 Tushare 三个插件，以及 `reme-ai[core]>=0.5.0,<0.6`。
+在 Linux 或 macOS 上使用 Python 3.11 及以上版本。下面两种方式任选一种，都会安装新闻、行情与 Tushare 三个插件，以及 `reme-ai[core]`。
 
 ### 从 PyPI 安装
 
 <!-- example setup -->
 
 ```sh
-python -m pip install finance-mcp
+pip install finance-mcp
 ```
 
 ### 从源码安装
@@ -23,7 +23,7 @@ python -m pip install finance-mcp
 ```sh
 git clone https://github.com/FlowLLM-AI/finance-mcp.git
 cd finance-mcp
-python -m pip install .
+pip install .
 ```
 
 可编辑安装见[贡献指南](../../CONTRIBUTING_ZH.md)。不启动服务、不使用上游账号也能[回放一条模拟快讯](replay.md)。

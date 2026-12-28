@@ -2,7 +2,7 @@
 
 Server example (run in the directory containing the deployed script):
 
-    python3 -m pip install httpx python-dotenv starlette uvicorn
+    pip install httpx python-dotenv starlette uvicorn
     # Create a private .env beside tushare_proxy.py with these two entries:
     # TUSHARE_BASE_URL=http://<upstream-host>:4000/tushare
     # TUSHARE_TOKEN=<upstream-token>

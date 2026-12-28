@@ -45,6 +45,6 @@ body:
       label: Environment
       description: |
         Include your OS, Python version and package versions or commit. For MCP, include your client.
-        Run `python -V` and `python -m pip show finance-mcp reme-ai`. Copy only the versions.
+        Run `python -V` and `pip show finance-mcp reme-ai`. Copy only the versions.
     validations:
       required: true

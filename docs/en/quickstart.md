@@ -6,14 +6,14 @@ Check which sources are available, then read up to five saved CLS headlines. Use
 
 ## 1. Choose an installation method
 
-Use Python 3.11+ on Linux or macOS. Choose one installation method. Both install the news, market and Tushare plugins and `reme-ai[core]>=0.5.0,<0.6`.
+Use Python 3.11+ on Linux or macOS. Choose one installation method. Both install the news, market and Tushare plugins and `reme-ai[core]`.
 
 ### Install from PyPI
 
 <!-- example setup -->
 
 ```sh
-python -m pip install finance-mcp
+pip install finance-mcp
 ```
 
 ### Install from source
@@ -23,7 +23,7 @@ python -m pip install finance-mcp
 ```sh
 git clone https://github.com/FlowLLM-AI/finance-mcp.git
 cd finance-mcp
-python -m pip install .
+pip install .
 ```
 
 For editable installs, see [Contributing](../../CONTRIBUTING.md). To explore data without a service or a provider account, [replay a simulated correction](replay.md).

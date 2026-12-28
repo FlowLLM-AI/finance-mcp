@@ -44,12 +44,12 @@ Finance MCP collects financial news, release calendars and prices in a local arc
 
 ## 🚀 Quickstart
 
-Use Python 3.11+ on Linux or macOS. Choose one installation method. Both install the news, market and Tushare plugins and `reme-ai[core]>=0.5.0,<0.6`.
+Use Python 3.11+ on Linux or macOS. Choose one installation method. Both install the news, market and Tushare plugins and `reme-ai[core]`.
 
 ### Install from PyPI
 
 ```sh
-python -m pip install finance-mcp
+pip install finance-mcp
 ```
 
 ### Install from source
@@ -57,7 +57,7 @@ python -m pip install finance-mcp
 ```sh
 git clone https://github.com/FlowLLM-AI/finance-mcp.git
 cd finance-mcp
-python -m pip install .
+pip install .
 ```
 
 ### Terminal A · Start the service and leave it running

@@ -150,10 +150,11 @@ test('the landing page, README and guide use the same local service examples', (
     const { blocks, sections } = pages.get(guide)
     const readme = pages.get(home + 'readme/')
     const landing = pages.get(home).blocks
-    const git = 'git clone https://github.com/FlowLLM-AI/finance-mcp.git\ncd finance-mcp\npython -m pip install .'
-    const steps = ['python -m pip install finance-mcp', git, 'finance-mcp start', 'finance-mcp news_catalog --json']
+    const git = 'git clone https://github.com/FlowLLM-AI/finance-mcp.git\ncd finance-mcp\npip install .'
+    const steps = ['pip install finance-mcp', git, 'finance-mcp start', 'finance-mcp news_catalog --json']
     assert.deepEqual(sections.map(i => blocks[i]), [steps[0], ...steps.slice(2)])
     assert.deepEqual(readme.blocks.slice(0, steps.length), steps)
+    assert.ok(pages.get(home + 'contributing/').blocks.includes("pip install -e '.[dev]'\npip check"))
     const sample = JSON.parse(readme.blocks[steps.length])
     const { interval_minutes, history } = news.cls
     assert.deepEqual(sample.answer.cls, { interval_minutes, history, type: 'news', last_success: null })
