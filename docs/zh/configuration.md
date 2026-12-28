@@ -90,6 +90,26 @@ MCP 客户端选择 Streamable HTTP，连接 `http://127.0.0.1:8080/mcp`，把�
 
 工作区根目录由 `workspace.root` 决定。`workspace.resource_dir` 是根目录下的相对路径，默认值为 `resource`。例如 `finance-mcp start workspace.root=/data/finance workspace.resource_dir=feeds` 会将数据分别写入 `/data/finance/feeds/tushare`、`/data/finance/feeds/news` 和 `/data/finance/feeds/market`。
 
+如果想把数据和服务状态分开，可以保存为 `app.yaml`，运行 `finance-mcp config check config=app.yaml`。`workspace.root` 和显式的 `workspace.state_root` 相对启动目录解析。使用默认值时省略字段或填 `null`，空字符串会报错。下面的配置把行情写入 `finance/feeds/tushare`，日志写入 `run/logs/local`。守护进程命令也要带上同一份配置。
+
+```yaml
+extends: default
+workspace:
+  root: ./finance
+  resource_dir: feeds
+  state_root: ./run
+  instance: local
+components:
+  tushare:
+    finance-tushare.default:
+      settings:
+        index_codes:
+          a_index:
+            - 000300.SH
+```
+
+`workspace` 管理共享目录。这里用组件全名 `finance-tushare.default` 修改指数列表，列表会整体替换。要换已注册的实现，设置同一实例的 `backend`，选项放在 `settings`，依赖的组件实例放在 `refs`。
+
 ## 配置上游密钥
 
 在实际采集数据的进程中配置上游凭据。服务读取启动目录下的私有 `.env` 和启动终端的环境变量。本地 `run` 使用自己的环境，SDK 直接读取当前进程的环境变量。
@@ -172,7 +192,7 @@ finance-mcp start config=app.yaml
 
 ## 查看状态与停止服务
 
-在启动目录执行。自定义配置或工作区时，带上启动时的 `config=app.yaml` 或 `workspace.root=...`。
+在启动目录执行，带上启动时的配置文件和额外指定的 `workspace.root`、`workspace.state_root`、`workspace.instance`。例如上面的配置用 `finance-mcp daemon status config=app.yaml` 查询。使用默认配置时可以直接执行下面的命令。
 
 ```sh
 finance-mcp daemon status

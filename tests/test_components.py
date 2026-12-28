@@ -165,3 +165,14 @@ async def test_do_not_silently_shadow_two_bound_providers(tmp_path):
     ) as app:
         result = await app.call("news_download", sources=["fed"])
         assert result.metadata["error"]["code"] == "invalid_config"
+
+
+async def test_provider_uses_workspace_and_its_own_settings(tmp_path, monkeypatch):
+    monkeypatch.delenv("TUSHARE_TOKEN", raising=False)
+    workspace = {"root": "data", "resource_dir": "feeds"}
+    settings = {"index_codes": {"a_index": ["000300.SH"]}}
+    components = {"tushare": {"finance-tushare.default": {"settings": settings}}}
+    async with FinanceMcpApp(launch=tmp_path, workspace=workspace, components=components) as app:
+        client = await app.component("tushare")
+        assert client.store.root == tmp_path / "data/feeds/tushare"
+        assert client.index_codes["a_index"] == ("000300.SH",)

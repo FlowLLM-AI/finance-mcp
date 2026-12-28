@@ -90,6 +90,26 @@ The default is `.finance-mcp/` under the launch directory. To share local files 
 
 Set `workspace.root` to the workspace root and `workspace.resource_dir` to a relative path under it (default `resource`). For example, `finance-mcp start workspace.root=/data/finance workspace.resource_dir=feeds` puts `market/`, `news/` and `tushare/` under `/data/finance/feeds/`.
 
+To separate data and service state, save this as `app.yaml` and run `finance-mcp config check config=app.yaml`. Both `workspace.root` and an explicit `workspace.state_root` resolve from the launch directory. Omit these fields or use `null` for defaults. Empty strings fail validation. This example puts market data under `finance/feeds/tushare` and logs under `run/logs/local`. Use the same configuration for daemon commands.
+
+```yaml
+extends: default
+workspace:
+  root: ./finance
+  resource_dir: feeds
+  state_root: ./run
+  instance: local
+components:
+  tushare:
+    finance-tushare.default:
+      settings:
+        index_codes:
+          a_index:
+            - 000300.SH
+```
+
+`workspace` controls shared paths. The full component name `finance-tushare.default` targets one provider and replaces its A-share index list. To switch to another registered implementation, set `backend` on that instance, put its options in `settings` and select its dependencies in `refs`.
+
 ## Configure provider keys
 
 Set provider credentials in the collecting process. The service reads them from its launch directory’s private `.env` or the launching shell. A local `run` uses its own environment. The SDK reads process variables directly.
@@ -172,7 +192,7 @@ finance-mcp start config=app.yaml
 
 ## Check or stop the service
 
-From the launch directory, pass the same `config=app.yaml` or `workspace.root=...` used at startup.
+From the launch directory, repeat the startup configuration and any overrides for `workspace.root`, `workspace.state_root` and `workspace.instance`. For example, use `finance-mcp daemon status config=app.yaml` for the configuration above. With default settings, run the following commands.
 
 ```sh
 finance-mcp daemon status

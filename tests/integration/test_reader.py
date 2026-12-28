@@ -11,7 +11,7 @@ from fastmcp import Client
 
 
 async def test_reader_continues_over_mcp_after_http_worker_restart(tmp_path, unused_tcp_port):
-    root = tmp_path / ".finance-mcp/resource/news/cls/2026"
+    root = tmp_path / "data/feeds/news/cls/2026"
     root.mkdir(parents=True)
     stamp = "2026-01-01T12:00:00+08:00"
     items = [
@@ -22,6 +22,7 @@ async def test_reader_continues_over_mcp_after_http_worker_restart(tmp_path, unu
 
     config = {
         "plugins": ["finance-news"],
+        "workspace": {"root": "data", "resource_dir": "feeds", "state_root": "run", "instance": "reader"},
         "daemon": {"drain_timeout": 1},
         "service": {"port": unused_tcp_port},
         # Keep the worker offline across restarts.

@@ -2,10 +2,13 @@
 # For an offline service check, replace the entire extends block with plugins: [].
 extends:
   - default
-# Paths are relative to the private deployment directory.
+# Resolve root and an explicit state_root from the private deployment directory.
+# resource_dir is relative to root. Keep the same workspace for daemon commands.
 workspace:
   root: workspace
   resource_dir: resource
+  # state_root: run
+  # instance: local
 service:
   host: 127.0.0.1
   port: 8080
