@@ -320,7 +320,7 @@ test('navigation stays within tabs and search spans the entire language', () => 
       for (const path of page.pager) assert.ok(paths.has(path), `${page.path} links to another tab via pager`)
     }
     if (!home) continue
-    const file = `search/${page.lang}/index.json`
+    const file = `search/${page.lang}.json`
     const results = JSON.parse(read(file)).map(entry => entry.url.split('#'))
     for (const [path, hash] of results) checkTarget(path, hash, file)
     assert.deepEqual(new Set(results.map(([path]) => path)), paths, file)

@@ -1,4 +1,4 @@
-import { codeBlock, escape, icon, repo } from './ui.mjs'
+import { codeBlock, escape, icon } from '@flowllm-ai/docs'
 import { cards } from './art.mjs'
 import { explorer, timetable } from './sources.mjs'
 
@@ -13,13 +13,13 @@ function hero(page, link, tagline) {
   }).join('')
   return `<section class="hero"><div class="wrap">
     <div class="headline">
-      <a class="repo-link" href="${repo}"><i></i>GitHub<span></span>Python ${python} ${icon('next')}</a>
+      <a class="repo-link" href="${page.repo}"><i></i>GitHub<span></span>Python ${python} ${icon('next')}</a>
       <h1>Finance <span>MCP</span></h1>
       <p class="tagline">${escape(tagline)}</p>
       <p class="lede">${t('Browse ','从 ')}<a href="#data">${catalog.length} ${t('catalog entries','项数据与接口')}</a>${t(' for news, release calendars and prices. Collect records locally and replay what your agent could see at a given time.','中查找快讯、日历和行情。将数据采集到本地，回放 Agent 在某个时刻能看到的记录。')}</p>
       <div class="actions">
-        <a href="#start">${icon('cli')} ${t('Get started','快速开始')}</a>
-        <a href="#replay">${t('Replay a headline','回放一条快讯')} ${icon('arrow')}</a>
+        <a class="primary" href="#start">${icon('cli')} ${t('Get started','快速开始')}</a>
+        <a class="more" href="#replay">${t('Replay a headline','回放一条快讯')} ${icon('arrow')}</a>
       </div>
     </div>
     <div class="flow">
@@ -119,9 +119,9 @@ function replay(t, link) {
   </section>`
 }
 
-export function landing(page, peers, link) {
+export function landing(page, site, link) {
   const { t, catalog } = page
-  const get = key => peers.find(p => p.key === key)
+  const get = key => site.pages.get(key)
   const { setup, source, start, run, snapshot, response } = get('quickstart.md').examples
   const { cli, mcp, http, sdk } = get('api.md').examples
   const more = (key,label) => `<a class="more" href="${link(key)}">${label} ${icon('arrow')}</a>`

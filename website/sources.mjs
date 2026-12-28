@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { parse } from 'yaml'
 import { entries, groups } from './tushare.mjs'
 import { renderRecords, categories } from './assets/records.mjs'
-import { escape, icon } from './ui.mjs'
+import { escape, icon } from '@flowllm-ai/docs'
 
 const read = name => readFileSync(new URL('../finance_mcp/' + name, import.meta.url), 'utf8')
 const news = JSON.parse(read('plugins/news/resources/catalog.json'))
@@ -165,4 +165,29 @@ export function explorer(page) {
       <div><button data-reset>${t('Reset','重置')}</button><button data-prev disabled>← ${t('Previous','上一页')}</button><button data-next disabled>${t('Next','下一页')} →</button></div></div>
     ${home?`<a class="more" data-all href="${guide}sources/">${escape(t('Open full catalog','打开完整目录'))} ${icon('arrow')}</a>`:''}
   </div>`
+}
+
+// Guide shortcuts use the same IDs and access metadata as the searchable catalog.
+const related = {
+  'news.md':['cls','nbs','fed','ecb','hkma','chinanews','coindesk'],
+  'calendars.md':['nbs_calendar','fomc_calendar'],
+  'klines.md':['binance_daily','binance_1min'],
+  'commodities.md':['wti_daily','metals_spot','metals_daily'],
+  'tushare/overview.md':['daily','fund_daily','index_daily','hk_daily','us_daily','index_global'],
+  'tushare/stocks.md':['trade_cal','stock_basic','daily','adj_factor','stk_mins_1min'],
+  'tushare/etf.md':['etf_basic','fund_daily','fund_adj','etf_mins'],
+  'tushare/indices.md':['index_daily','index_dailybasic','index_weight','sw_daily'],
+  'tushare/hk.md':['hk_tradecal','hk_basic','hk_daily','hk_daily_adj'],
+  'tushare/us-global.md':['us_tradecal','us_daily','us_etf_daily','index_global'],
+  'tushare/realtime.md':['rt_k','rt_min','rt_etf_k','rt_etf_min']
+}
+export function guideLinks(page) {
+  const {key,catalog,t,root,lang} = page
+  if (!related[key]) return page.article
+  const links = related[key].map(id=>{
+    const row = catalog.find(r=>r.id===id)
+    if (!row) throw Error('Unknown guide dataset '+id)
+    return `<a title="${escape(row.title+' · '+row.access)}" href="${root}docs/${lang}/sources/?group=${row.group}#${id}">${id} ${icon('next')}</a>`
+  }).join('')
+  return page.article.replace('</p>', `</p><div class="guide-links"><strong>${t('Look up','查接口')}</strong>${links}</div>`)
 }

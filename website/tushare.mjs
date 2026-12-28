@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { parse } from 'csv-parse/sync'
 import { parse as yaml } from 'yaml'
-import { escape, icon } from './ui.mjs'
+import { escape, icon } from '@flowllm-ai/docs'
 import { schedule, track, timeLabel, clock, marketForGroup } from './assets/timeline.mjs'
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8')

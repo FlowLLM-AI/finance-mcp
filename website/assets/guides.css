@@ -1,0 +1,20 @@
+article[data-page="tushare/pitfalls.md"] h3 + p { margin:6px 0 12px; color:var(--muted); line-height:2 }
+article[data-page="tushare/pitfalls.md"] h3 + p code { color:var(--link); white-space:nowrap }
+article[data-page="tushare/pitfalls.md"] h3:target { border-left:3px solid var(--accent); padding-left:12px }
+.docs [data-page="index.md"] h1,.docs [data-page="field-notes.md"] h1,.docs [data-page="downloads.md"] h1 {
+  background:var(--gradient); background-clip:text; color:transparent; width:fit-content; padding-right:3px
+}
+article[data-page="index.md"]>ul:first-of-type { display:grid; list-style:none; padding:0; gap:10px }
+article[data-page="index.md"]>ul:first-of-type li { margin:0; position:relative; display:grid; grid-template-columns:30% 1fr; align-items:center; gap:10px; padding:17px 20px; font-size:15px; line-height:1.55; border:1px solid var(--border); border-radius:13px; background:linear-gradient(106deg,#28cfc30b,#4562ef08) }
+article[data-page="index.md"]>ul:first-of-type a { font-size:18px; font-weight:650 }
+article[data-page="index.md"]>ul:first-of-type a::after { content:''; position:absolute; inset:0 }
+article[data-page="index.md"]>ul:first-of-type li:hover { border-color:var(--link) }
+@media(max-width:680px) {
+  article[data-page="index.md"]>ul:first-of-type li { grid-template-columns:1fr; gap:4px; padding:13px 16px }
+}
+@media(forced-colors:active) { .docs article[data-page] h1 { color:CanvasText } }
+.guide-links { display:flex; flex-wrap:wrap; gap:7px; align-items:center; margin-bottom:25px }
+.guide-links strong { font-size:13px; margin-right:6px }
+.guide-links a { padding:4px 10px; font:13px/1.6 var(--mono); border:1px solid var(--border); background:var(--surface); border-radius:8px }
+.guide-links a:hover { border-color:var(--link); text-decoration:none }
+.guide-links .icon { width:13px; height:13px }

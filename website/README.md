@@ -4,6 +4,8 @@
 
 The navigation links to `docs/{en,zh}/` and its `tushare/` subdirectory. The contribution guide and README come from the repository root, using `_ZH.md` for Chinese. The homepage uses labeled blocks from `quickstart.md` for PyPI, source installation, startup and the first query and `api.md` for the four clients. The news and market schedules use each plugin's manifest and qualified schedule names.
 
+[The site builder](build.mjs) uses [FlowLLM’s documentation package](https://github.com/FlowLLM-AI/flowllm/tree/main/website/theme) for the layout, Markdown, navigation and search. Keep the [dataset search](assets/search.mjs), replay controls and Tushare views here. Update the exact package version and lockfile together.
+
 ## Update a guide
 
 1. Edit both translations. Keep the language links reciprocal, the examples in sync and the heading anchors stable. Link to the Markdown source with relative paths.
@@ -16,7 +18,7 @@ The [offline replay](../docs/en/replay.md) provides the expected results for the
 
 ## Check and publish
 
-Use Node.js 22 and run the following commands at the repository root.
+Use Node.js 22.13 or later and run the following commands at the repository root.
 
 ```sh
 npm ci --ignore-scripts --prefix website

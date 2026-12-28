@@ -1,3 +1,5 @@
+import { translate } from './site.js'
+
 for (const section of document.querySelectorAll('.lessons, #examples, .schedule, #replay, .install')) {
   const buttons = section.querySelectorAll('[data-route]')
   const panels = section.querySelectorAll('[data-panel]')
