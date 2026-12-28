@@ -114,7 +114,7 @@ export function renderPage(page, peers, other) {
   <link rel="alternate" ${alternate}>
   <link rel="preload" href="${root}assets/geist.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="${root}assets/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
-  <script>try { if (localStorage.getItem('theme') === 'dark') document.documentElement.dataset.theme = 'dark' } catch {}</script>
+  <script>try { if (localStorage.getItem('finance-mcp-theme') === 'dark') document.documentElement.dataset.theme = 'dark' } catch {}</script>
   <link rel="stylesheet" href="${root}assets/base.css">
   <link rel="stylesheet" href="${root}assets/${file ? 'docs' : 'landing'}.css">
   <script defer src="${root}assets/site.js"></script>

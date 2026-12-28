@@ -1,7 +1,7 @@
 main { overflow:clip }
 .wrap { width:min(1190px,89%); margin:auto }
 .hero { position:relative; isolation:isolate }
-.hero::before { content:""; position:absolute; inset:0; z-index:-1; pointer-events:none; background:url(streams.svg) center / 100% 100% no-repeat; opacity:.32 }
+[data-theme=dark] .hero::before { content:""; position:absolute; inset:0; z-index:-1; pointer-events:none; background:url(streams.svg) center / 100% 100% no-repeat; opacity:.32 }
 .hero .wrap { display:grid; grid-template-columns:44fr 56fr; align-items:center; min-height:clamp(480px,65svh,660px); padding:38px 0 44px }
 .headline { z-index:1; min-width:0 }
 .repo-link { display:inline-flex; gap:11px; align-items:center; padding:6px 12px; background:color-mix(in srgb,var(--overlay) 69%,transparent); border:1px solid #639fe452; border-radius:30px; font:12px/1.45 var(--mono); color:var(--body) }
@@ -42,7 +42,7 @@ h3 { font-size:21px; font-weight:630; line-height:1.45; letter-spacing:-.025em }
 .metrics b { font:650 38px/1.2 Space,sans-serif; color:var(--ink); letter-spacing:-.05em }
 .next.icon { width:16px }
 .metrics .icon,.features .next { color:var(--muted) }
-.management,#skill { background:linear-gradient(115deg,#27ceef09,#677eff0e) }
+[data-theme=dark] .management { background:linear-gradient(115deg,#27ceef09,#677eff0e) }
 .features { gap:32px; margin:43px 0 }
 .features a>.icon { width:32px; height:32px; color:var(--link); margin-bottom:18px }
 .features a:nth-child(2n)>.icon { color:var(--key) }
@@ -52,7 +52,6 @@ h3 { font-size:21px; font-weight:630; line-height:1.45; letter-spacing:-.025em }
 .runbook>div:first-child { grid-row:span 2 }
 .runbook h3 { margin:12px 0; font-size:25px }
 .runbook pre { white-space:pre-wrap; overflow-wrap:anywhere }
-#skill { background:none }
 .lessons small { color:var(--link); font:12px var(--mono); display:block; margin-bottom:8px }
 .lessons button:not([aria-pressed=true]) span { display:none }
 .note { padding:18px 24px; border:1px solid var(--border); border-radius:14px }
