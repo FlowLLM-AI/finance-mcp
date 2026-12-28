@@ -100,7 +100,6 @@ jobs:
         with:
           artifact-ids: ${{ needs.build.outputs.artifact-id }}
           path: dist
-      - uses: ./.github/actions/reme
       - name: Test the minimum supported runtime versions
         if: matrix.dependencies == 'minimum'
         run: |

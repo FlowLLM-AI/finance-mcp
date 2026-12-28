@@ -16,7 +16,7 @@ function hero(page, link, tagline) {
       <a class="repo-link" href="${repo}"><i></i>GitHub<span></span>Python ${python} ${icon('next')}</a>
       <h1>Finance <span>MCP</span></h1>
       <p class="tagline">${escape(tagline)}</p>
-      <p class="lede">${t('Explore ','查找 ')}<a href="#data">${catalog.length} ${t('catalog entries','项快讯、日历与行情数据')}</a>${t(' across news, calendars and prices. Replay a correction and check for missing minutes before sharing results with your agent.','。回放快讯修订，检查分钟线缺口，让 Agent 从核对过的本地记录中取数。')}</p>
+      <p class="lede">${t('Browse ','从 ')}<a href="#data">${catalog.length} ${t('catalog entries','项数据与接口')}</a>${t(' for news, release calendars and prices. Collect records locally and replay what your agent could see at a given time.','中查找快讯、日历和行情。将数据采集到本地，回放 Agent 在某个时刻能看到的记录。')}</p>
       <div class="actions">
         <a href="#start">${icon('cli')} ${t('Get started','快速开始')}</a>
         <a href="#replay">${t('Replay a headline','回放一条快讯')} ${icon('arrow')}</a>
@@ -99,7 +99,7 @@ function replay(t, link) {
   ]
   return `<section id="replay" class="wrap section">
     <div>
-      <div class="eyebrow">${t('Offline example','离线示例')} · UTC+8</div>
+      <div class="eyebrow">${t('Why Finance MCP?', '为什么用 Finance MCP？')} · ${t('Offline replay', '离线回放')} · UTC+8</div>
       <h2>${t('What could an agent see at ','Agent 在 ')}<em data-cutoff>10:05</em>${t('?',' 能看到什么？')}</h2>
       <p>${t('A CLS headline was published at 10:00. The archive received it at 10:03 and a correction at 10:09. Choose a cutoff to replay this simulated story.','财联社快讯 10:00 发布，存档 10:03 收到原稿、10:09 收到更正。选择截止时刻，回放这条模拟消息。')}</p>
       <a class="more" href="${link('replay.md')}">${t('Run the experiment','运行离线实验')} ${icon('arrow')}</a>
@@ -152,8 +152,8 @@ export function landing(page, peers, link) {
     ${hero(page, link, get('readme').tagline)}
     ${replay(t,link)}
     <section class="wrap section" id="start">
-      <div class="eyebrow">Quickstart</div><h2>${t('Start with the catalog','先查目录，再读数据')}</h2>
-      <p>${t('Choose one install method for Python 3.11+ on Linux or macOS. Starting the service enables 19 schedules, contacts providers and may use your account quota.','在 Linux 或 macOS 的 Python 3.11+ 环境中任选一种安装方式。启动默认服务会开启 19 个定时任务，联网下载并可能消耗账号额度。')}</p>
+      <div class="eyebrow">${t('Quick start', '快速开始')}</div><h2>${t('Start with the catalog','先查目录，再读数据')}</h2>
+      <p>${t('Choose PyPI or source on Linux or macOS with Python 3.11+. Use two terminals in the same environment. The default service runs 19 schedules, contacts providers and may use your account quota.','在 Linux 或 macOS 上选择 PyPI 或源码安装。两个终端使用同一个 Python 3.11+ 环境。默认服务会启动 19 个定时任务，联网下载并可能消耗账号额度。')}</p>
       <div class="install">
         <div class="routes" role="group" aria-label="${t('Installation method','安装方式')}">
           <button data-route="pip" aria-pressed="true">PyPI</button>
@@ -164,7 +164,7 @@ export function landing(page, peers, link) {
       </div>
       <div class="steps">${[start,run,snapshot].map((command,i)=>codeBlock(command,'sh',t,[
         t('02 · Terminal A · Keep running','02 · 终端 A 保持运行'),t('03 · Terminal B · List sources','03 · 终端 B 查目录'),t('04 · Terminal B · Read headlines','04 · 终端 B 读快讯')][i])).join('')}</div>
-      <p>${t('Check answer.cls.last_success in the catalog. The read returns up to five saved articles. An empty list can mean collection has not started yet.','查看目录里的 answer.cls.last_success。查询最多返回 5 条已保存的快讯。首次采集前列表可能为空。')}</p>
+      <p>${t('Run finance-mcp health_check and look for ready = true. A healthy service can still return an empty list before the first download. Check answer.cls.last_success for the latest successful poll.','执行 finance-mcp health_check，确认 ready = true。服务就绪时可能尚无快讯，查看目录里的 answer.cls.last_success 可了解上次成功采集的时间。')}</p>
       ${more('quickstart.md',get('quickstart.md').title)}
       ${more('troubleshooting.md',get('troubleshooting.md').title)}
       <details id="examples">

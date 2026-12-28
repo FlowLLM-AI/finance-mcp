@@ -21,22 +21,24 @@
   <strong>面向 AI Agent 的统一金融数据基础设施。</strong>
 </p>
 
-## Finance MCP 是什么？
+## 💡 Finance MCP 是什么？
 
-Finance MCP 定时采集财经快讯、发布日历和行情，保存在本地。你和 Agent 可以通过 CLI、HTTP、MCP 和 Python 核对同一份记录。
+**10:05 的 Agent 能知道什么？** 一条快讯 10:00 发布，10:03 存入本地，10:09 收到更正。回到 10:05 查询，只能看到原稿。订阅这条快讯的变更，则会依次读到两个版本。
 
-**10:05 的 Agent 能知道什么？** 10:03 收到快讯，10:09 收到更正。回放 10:05 的快照只会看到原稿，订阅者则能读到两版。要把新闻与 BTC 行情对照，还可以先查分钟线有没有缺口。
+**Finance MCP** 定时采集财经快讯、发布日历和行情，把记录保存在本地。你和 Agent 可以通过 CLI、HTTP、MCP 或 Python 查询同一份数据，核对当时收到了什么、何时收到、还缺哪些记录。
 
 [离线回放这条快讯](https://flowllm-ai.github.io/finance-mcp/docs/zh/replay/) · [启动服务](https://flowllm-ai.github.io/finance-mcp/docs/zh/quickstart/) · [跟踪一条数据](https://flowllm-ai.github.io/finance-mcp/docs/zh/lifecycle/)
 
 <img src="docs/figure/readme-catalog.svg" width="100%" alt="300 项数据与接口。10:05 的快照选中财联社原稿。BTC 覆盖检查发现 UTC 12:03 缺了一根分钟线。">
 
-## 为什么用 Finance MCP？
+## ✨ 为什么用 Finance MCP？
 
-- **找到合适的数据。** 在[数据目录](https://flowllm-ai.github.io/finance-mcp/docs/zh/sources/)中按标的、机构或接口名搜索 300 项数据与接口，查看更新频率、时间口径和访问条件。
-- **知道哪里缺数据。** [检查下载结果](https://flowllm-ai.github.io/finance-mcp/docs/zh/downloads/)，找出漏掉的 BTC 分钟线。Tushare 历史分钟下载中断后，可以复用已校验的小批次。
-- **把真实的数据问题变成自动检查。** 有些 15 分钟线一根没少，成交量却放大了约 100 倍。Finance MCP 用日线复核这些历史记录，在[避坑手册](https://flowllm-ai.github.io/finance-mcp/docs/zh/tushare/pitfalls/)里记录样本、验证方法和适用范围。
-- **让 Agent 用对数据。** 内置 [Agent Skill](https://flowllm-ai.github.io/finance-mcp/docs/zh/agents/) 说明如何查询和校验。[数据使用经验](https://flowllm-ai.github.io/finance-mcp/docs/zh/field-notes/)用具体案例解释快讯修订、跨日行情和回测时点。
+| 要弄清的问题 | 怎么核对 |
+| --- | --- |
+| 哪个数据源覆盖我要的标的？ | 按代码、机构或接口名搜索[目录中的 300 项数据与接口](https://flowllm-ai.github.io/finance-mcp/docs/zh/sources/)，核对更新频率、时区和权限。 |
+| 下载完整吗？ | [检查覆盖范围](https://flowllm-ai.github.io/finance-mcp/docs/zh/downloads/)，定位缺失的 BTC 分钟线。Tushare 历史分钟下载中断后，可复用校验通过的小批次。 |
+| 行数对了，数据就对吗？ | 有些 15 分钟线一根没少，成交量却放大了约 100 倍。Finance MCP 用日线复核当天的合计值。[避坑手册](https://flowllm-ai.github.io/finance-mcp/docs/zh/tushare/pitfalls/)列出了样本和适用范围。 |
+| 如何让 Agent 自己核对答案？ | [Agent Skill](https://flowllm-ai.github.io/finance-mcp/docs/zh/agents/) 指导查询与校验。[数据使用经验](https://flowllm-ai.github.io/finance-mcp/docs/zh/field-notes/)讲解快讯修订、跨日行情和回测时点。 |
 
 ## 📰 最新动态
 
@@ -44,15 +46,19 @@ Finance MCP 定时采集财经快讯、发布日历和行情，保存在本地�
 
 ## 🚀 快速开始
 
-在 Linux 或 macOS 上使用 Python 3.11 及以上版本。下面两种方式任选一种，都会安装新闻、行情与 Tushare 三个插件，以及 `reme-ai[core]`。
+在 Linux 或 macOS 上使用 Python 3.11 及以上版本。打开两个终端，使用同一个 Python 环境。
 
-### 从 PyPI 安装
+### 1. 安装 Finance MCP
+
+在终端 A 任选一种方式，都会安装新闻、行情与 Tushare 三个插件，以及 `reme-ai[core]`。
+
+**从 PyPI 安装**
 
 ```sh
 pip install finance-mcp
 ```
 
-### 从源码安装
+**从源码安装**
 
 ```sh
 git clone https://github.com/FlowLLM-AI/finance-mcp.git
@@ -60,7 +66,7 @@ cd finance-mcp
 pip install .
 ```
 
-### 终端 A · 启动服务并保持运行
+### 2. 在终端 A 启动服务
 
 默认开启 19 个定时任务。启动后会联网采集并写入 `.finance-mcp/resource/`。配置 `TUSHARE_TOKEN` 后会使用对应账号的额度。缺少上游密钥时跳过依赖它的采集。启动前可先[配置权限和调度](https://flowllm-ai.github.io/finance-mcp/docs/zh/configuration/)。
 
@@ -70,9 +76,11 @@ pip install .
 finance-mcp start
 ```
 
-### 终端 B · 查目录，再读 5 条快讯
+保持终端 A 运行。
 
-激活同一个 Python 环境。CLI 默认连接 `http://127.0.0.1:8080`。查目录无需等首批新闻下载完成。
+### 3. 在终端 B 验证服务
+
+进入相同目录，执行 `finance-mcp health_check`，确认 `"ready": true`。CLI 默认连接 `http://127.0.0.1:8080`。查目录无需等首批新闻下载完成。
 
 ```sh
 finance-mcp news_catalog --json
@@ -87,6 +95,8 @@ finance-mcp news_catalog --json
   }
 }
 ```
+
+### 试一试 · 读 5 条财联社快讯
 
 ```sh
 finance-mcp news_read source=cls limit=5

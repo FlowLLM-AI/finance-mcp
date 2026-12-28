@@ -4,6 +4,8 @@
 
 A unified financial data infrastructure for AI agents.
 
+Use [PyPI or source](quickstart.md) to start the same service. To explore without a provider connection, [replay a bulletin](replay.md) and compare what was visible before and after a correction.
+
 ## Start with one question
 
 | Goal | First action | What to look for |

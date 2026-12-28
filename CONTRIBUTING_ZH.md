@@ -49,9 +49,9 @@
 
 在 Linux 或 macOS 上使用 Python 3.11 及以上版本。在仓库根目录运行以下命令。
 
-应用和插件从 `reme.app` 导入框架接口。开发环境与发布检查都按 [pyproject.toml](pyproject.toml) 安装 `reme-ai[core]`。应用开发示例见 [FlowLLM 框架手册](https://flowllm-ai.github.io/flowllm/zh/)。
+应用和插件从 `reme.app` 导入 ReMe 0.5 的框架接口。开发环境与发布检查都按 [pyproject.toml](pyproject.toml) 安装 `reme-ai[core]`。应用开发示例见 [FlowLLM 框架手册](https://flowllm-ai.github.io/flowllm/zh/)。
 
-如果软件源中还没有兼容的 `reme-ai`，请先在本地构建并安装 ReMe wheel。常规 CI 会从[固定的 ReMe 提交](.github/actions/reme/action.yml)构建候选 wheel，供 pip 解析依赖。发布检查仅使用软件源中的版本。最低版本检查将 `reme-ai` 固定在项目允许的最低版本。pip 的约束文件不接受可选依赖组，因此由应用 wheel 声明 `core`。
+最低版本测试按 [pyproject.toml](pyproject.toml) 的下限安装 `reme-ai`。应用依赖声明负责启用 `core`，pip 约束文件只指定包名和版本。
 
 ```sh
 pip install -e '.[dev]'

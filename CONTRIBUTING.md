@@ -49,9 +49,9 @@ Bind the catalog name under `defaults.components` in the [news](finance_mcp/plug
 
 Use Python 3.11+ on Linux or macOS. Run these commands from the repository root.
 
-Import application and plugin APIs from `reme.app`. Development and release builds both install `reme-ai[core]` through [pyproject.toml](pyproject.toml). See the [FlowLLM guide](https://flowllm-ai.github.io/flowllm/) for framework examples.
+Import the ReMe 0.5 application and plugin APIs from `reme.app`. Development and release builds both install `reme-ai[core]` through [pyproject.toml](pyproject.toml). See the [FlowLLM guide](https://flowllm-ai.github.io/flowllm/) for framework examples.
 
-If your package index lacks a compatible `reme-ai`, build and install a ReMe wheel locally first. Regular CI offers pip a wheel built from a [pinned ReMe commit](.github/actions/reme/action.yml). Release checks require the package from the index. The minimum-version job pins `reme-ai` to the lowest version allowed by the project. The wheel requests the `core` extra because pip constraints cannot include extras.
+The minimum-version job installs `reme-ai` at the lower bound in [pyproject.toml](pyproject.toml). The application requests the `core` extra, so the pip constraint contains only the package name and version.
 
 ```sh
 pip install -e '.[dev]'
