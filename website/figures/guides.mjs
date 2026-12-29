@@ -34,7 +34,7 @@ function embedded() {
     chain(125,[['cli','Finance MCP','Scheduled jobs'],['download','Collect and check','News and market data'],
       ['folder','Local partitions','Workspace resources']])+
     chain(258,[['agent','Auto Finance','Embedded calls','blue'],['code','Shared providers','Fetch in memory','blue'],
-      ['store','ReMe backend','Chosen by the host','blue']]),450)
+      ['store','Host storage','Chosen by the host','blue']]),450)
 }
 
 function permissions() {

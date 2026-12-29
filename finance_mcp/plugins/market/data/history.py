@@ -13,7 +13,7 @@ from .coverage import check_minutes, reconcile
 from .store import Series, as_day
 
 if TYPE_CHECKING:
-    from ..components.base import BaseMarket
+    from ..components import BaseMarket
 
 
 def bounds(series, now, latest, *, start, end, days, download):

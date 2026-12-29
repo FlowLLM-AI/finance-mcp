@@ -4,17 +4,17 @@
 extends:
   - default
 jobs:
-  finance-news.news_download:
+  news_download:
     expose: true
-  finance-market.market_download:
+  market_download:
     expose: true
-  finance-market.market_realtime:
+  market_realtime:
     expose: true
-  finance-tushare.tushare_download:
+  tushare_download:
     expose: true
-  finance-tushare.tushare_read:
+  tushare_read:
     expose: true
-  finance-tushare.tushare_coverage:
+  tushare_coverage:
     expose: true
-  finance-tushare.tushare_realtime:
+  tushare_realtime:
     expose: true

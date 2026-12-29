@@ -93,5 +93,3 @@ finance-mcp tushare_realtime 'datasets=["rt_k"]' 'params={"ts_code":"600000.SH"}
 | HTTP 404 或 MCP 缺少工具 | 检查插件选择、任务名、`expose` 和 MCP 前缀 |
 
 查看 `finance-mcp help name=news_read` 和[定时配置](configuration.md)。
-
-[配置与调度](configuration.md) · [文档首页](index.md)

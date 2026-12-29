@@ -27,8 +27,8 @@ async def test_reader_continues_over_mcp_after_http_worker_restart(tmp_path, unu
         "service": {"port": unused_tcp_port},
         # Keep the worker offline across restarts.
         "schedules": {
-            "finance-news.news_poll_cron": {"enabled": False},
-            "finance-news.news_calendar_cron": {"enabled": False},
+            "news_poll_cron": {"enabled": False},
+            "news_calendar_cron": {"enabled": False},
         },
     }
     (tmp_path / "test.yaml").write_text(yaml.safe_dump(config))
@@ -65,9 +65,14 @@ async def test_reader_continues_over_mcp_after_http_worker_restart(tmp_path, unu
             async with asyncio.timeout(30):
                 while process.returncode is None:
                     try:
-                        status = await call("health_check")
-                        if status["worker_id"] != previous:
-                            return status["worker_id"]
+                        response = await http.post("/jobs/health_check", json={})
+                        # The previous worker can still accept a connection while draining.
+                        if previous is None or response.status_code != 503:
+                            reply = response.raise_for_status().json()
+                            assert reply["success"], reply["metadata"]
+                            status = reply["answer"]
+                            if status["ready"] and status["worker_id"] != previous:
+                                return status["worker_id"]
                     except httpx.TransportError:
                         pass
                     await asyncio.sleep(0.1)

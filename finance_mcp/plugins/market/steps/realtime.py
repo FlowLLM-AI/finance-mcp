@@ -4,12 +4,12 @@ import asyncio
 from datetime import datetime
 
 from pydantic import Field
-from reme.app import FlowError, Request, register
+from reme_app import FlowError, Request, register
 
 from finance_mcp.core.dates import SHANGHAI
 from finance_mcp.core.files import collecting, commit
 from finance_mcp.core.http import ProviderError
-from finance_mcp.core.steps import collection
+from finance_mcp.core.steps import FixedBatch, collection
 
 from ..data.store import serialize
 from .base import MarketStep
@@ -54,4 +54,4 @@ class MarketRealtime(MarketStep):
 @register("scheduled_market_realtime")
 class ScheduledMarketRealtime(MarketRealtime):
     input_model = None
-    settings_model = collection.FixedBatch[Live]
+    settings_model = FixedBatch[Live]

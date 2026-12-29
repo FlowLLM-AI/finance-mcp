@@ -5,9 +5,9 @@ from functools import cached_property
 from typing import TYPE_CHECKING, Annotated, Literal
 
 from pydantic import Field, StringConstraints
-from reme.app import BaseComponent, FlowError, Settings
+from reme_app import BaseComponent, FlowError, Settings
 
-from ..data.store import Market
+from ..data import Market
 
 if TYPE_CHECKING:
     from pandas import DataFrame

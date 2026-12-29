@@ -38,5 +38,3 @@
 在[下载管理](downloads.md)中，按同一个 UTC 日检查缺失的时间戳、补采、再核对。只数行数会漏掉问题。例如下图两只股票的记录数相同，覆盖的时段却不同。
 
 ![两只股票行数相同，其中一只存在重复和缺失](../figure/coverage.svg)
-
-[行情检查](klines.md) · [Tushare 分区](tushare/workspace.md)

@@ -12,7 +12,7 @@ const scheduled = ['news', 'market'].flatMap(kind => {
   const { jobs, schedules } = parse(read(`plugins/${kind}/plugin.yaml`), { merge: true }).defaults
   return Object.entries(schedules).filter(([,timer]) => timer.enabled !== false)
     .map(([id,timer]) => ({
-      id, plugin: `finance-${kind}`, cron: timer.cron, timezone: timer.timezone,
+      id, cron: timer.cron, timezone: timer.timezone,
       targets: jobs[timer.job].steps.flatMap(({settings: {batch}}) => batch.sources ?? batch.datasets ?? [batch.dataset])
     }))
 })

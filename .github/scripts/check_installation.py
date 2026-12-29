@@ -32,6 +32,8 @@ def main() -> None:
             raise ValueError(f"Incorrect bundled skill for {language}")
     for path in (
         SOURCE / "__init__.py",
+        SOURCE / "__init__.pyi",
+        SOURCE / "_exports.py",
         SOURCE / "py.typed",
         SOURCE / "plugins/tushare/resources/catalog.yaml",
         SOURCE / "plugins/market/resources/catalog.json",

@@ -50,7 +50,7 @@ Use Python 3.11+ on Linux or macOS. Open two terminals in the same Python enviro
 
 ### 1. Install Finance MCP
 
-Choose one method in terminal A. Both install the news, market and Tushare plugins and `reme-ai[core]`.
+Choose one method in terminal A. Both install the news, market and Tushare plugins and `reme-app==0.1.0`.
 
 **Install from PyPI**
 
@@ -153,7 +153,7 @@ Choose a completed UTC date. The end date is exclusive.
 finance-mcp market_coverage dataset=binance_1min symbol=BTCUSDT start=2026-12-15 end=2026-12-16
 ```
 
-If `complete` is false, inspect `days`. Save the [operator example](https://github.com/FlowLLM-AI/finance-mcp/blob/main/docs/examples/operations.yaml) as `operations.yaml` with only `finance-market.market_download` enabled. Run this local download in the launch directory, then repeat the coverage check. It contacts Binance.
+If `complete` is false, inspect `days`. Save the [operator example](https://github.com/FlowLLM-AI/finance-mcp/blob/main/docs/examples/operations.yaml) as `operations.yaml` with only `market_download` enabled. Run this local download in the launch directory, then repeat the coverage check. It contacts Binance.
 
 ```sh
 finance-mcp run config=operations.yaml market_download 'datasets=["binance_1min"]' start=2026-12-15 end=2026-12-16

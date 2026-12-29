@@ -4,7 +4,7 @@
 
 Follow the data from an upstream response to a reproducible read. Decide first whether the service or an embedding application owns scheduling and persistence.
 
-[FinanceMcpApp](../../finance_mcp/core/application.py) inherits from `reme.app.Application`. The name `finance-mcp` selects the `finance_mcp.plugins` entry point group. The [default configuration](../../finance_mcp/builtin/config/default.yaml) enables all three financial plugins. To check just the news plugin without starting collection, run `finance-mcp config check 'plugins=["finance-news"]'`.
+[FinanceMcpApp](../../finance_mcp/core/application.py) inherits from `reme_app.Application`. The name `finance-mcp` selects the `finance_mcp.plugins` entry point group. The [default configuration](../../finance_mcp/builtin/config/default.yaml) enables all three financial plugins. To check just the news plugin without starting collection, run `finance-mcp config check 'plugins=["finance-news"]'`.
 
 After `finance-mcp start`, the remote CLI, HTTP and MCP share the server workspace. The SDK and `run …` run in process. All four interfaces use the same jobs and steps for input validation and data access.
 
@@ -18,11 +18,11 @@ After `finance-mcp start`, the remote CLI, HTTP and MCP share the server workspa
 
 ![Service and embedded storage](../figure/embedded.svg)
 
-Applications can call the [news](../../finance_mcp/plugins/news/providers/) and [market](../../finance_mcp/plugins/market/providers/) providers directly. The caller owns scheduling, deduplication and storage. ReMe’s optional Auto Finance plugin ships its own collectors and keeps its cursors in ReMe. It requires no Finance MCP installation or shared workspace.
+Applications can call the [news](../../finance_mcp/plugins/news/providers/) and [market](../../finance_mcp/plugins/market/providers/) providers directly. The caller owns scheduling, deduplication and storage.
 
 ## How jobs select components
 
-Each domain defines its provider contract in `components/base.py`. Configuration maps named instances to implementations. The Fed and ECB instances below share [RssNews](../../finance_mcp/plugins/news/components/rolling.py) and keep independent collection progress. If two plugins define a component named `fed`, the component reference becomes `finance-news.fed`. The data source and its archive still use `fed`. Bind each source only once per Step.
+Each domain defines its provider contract in `components/base.py`. Configuration maps named instances to implementations. The Fed and ECB instances below share [RssNews](../../finance_mcp/plugins/news/components/rolling.py) and keep independent collection progress. The instance name `fed` is also the catalog and archive key. Within one component type, two plugins cannot declare the same instance name. Bind each source only once per Step.
 
 ```yaml
 components:
@@ -33,9 +33,11 @@ components:
       backend: rss
 ```
 
+To add a provider, subclass the contract exported by its component package. For example, use `from finance_mcp.plugins.news.components import BaseNews, NewsWindow` for a news feed.
+
 A Step declares `Ref(BaseNews, many=True)` or `Ref(BaseMarket, many=True)`. Its manifest lists the bound providers. Before starting I/O, the Step checks the whole request against those providers and validates ranges and symbols. Tushare uses `Ref(BaseTushare)` with the default [TusharePro](../../finance_mcp/plugins/tushare/components/pro.py) instance.
 
-A managed Tushare account keeps its quota and request logs in `<workspace>/<resource_dir>/tushare`. For a standalone account, choose a directory explicitly with `TusharePro(store=Market(account_dir))`. Start the provider before passing it to `FinanceMcpApp(borrowed={"tushare": {"default": provider}})`. Applications sharing the provider share its quota. Each application reads and writes partitions in its own workspace. The host closes the provider.
+A managed Tushare account keeps its quota and request logs in `<workspace>/<resource_dir>/tushare`. For a standalone account, choose a directory explicitly with `TusharePro(store=Market(account_dir))`. A managed application creates its own provider. Use the standalone provider directly for separate account queries.
 
 | Location | Responsibility |
 | --- | --- |
@@ -107,4 +109,4 @@ Use one feed as a small review unit. Compare the [catalog](../../finance_mcp/plu
 python -m pytest tests/test_providers.py tests/test_news.py tests/test_plugins.py -q
 ```
 
-[Development and tests](../../CONTRIBUTING.md) · [Job reference](tools.md) · [Documentation](index.md)
+[Development and tests](../../CONTRIBUTING.md) · [Job reference](tools.md)

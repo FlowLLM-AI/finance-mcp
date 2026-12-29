@@ -30,4 +30,4 @@ finance-mcp news_read source=fed limit=5
 
 先查 `news_catalog` 里的最近成功时间。`scheduled_day` 选预定日期，普通新闻的日期范围选发布日期。仅凭空的 `items` 不能断定当天没有事件，也可能遇到改期。
 
-[查看修订](news.md) · [定时配置](configuration.md)
+[定时配置](configuration.md)

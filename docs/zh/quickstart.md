@@ -6,7 +6,7 @@
 
 ## 1. 选择一种安装方式
 
-在 Linux 或 macOS 上使用 Python 3.11 及以上版本。下面两种方式任选一种，都会安装新闻、行情与 Tushare 三个插件，以及 `reme-ai[core]`。
+在 Linux 或 macOS 上使用 Python 3.11 及以上版本。下面两种方式任选一种，都会安装新闻、行情与 Tushare 三个插件，以及 `reme-app==0.1.0`。
 
 ### 从 PyPI 安装
 
@@ -68,8 +68,6 @@ CLI 默认只输出结果。`items` 为空表示当前还没有符合条件的�
 }
 ```
 
-客户端连不上时，检查终端 A 和[服务地址](configuration.md)。如果 8080 被占用，请同时调整两个终端的端口。快讯缺失时，[核对采集窗口](news.md)。结束后，在启动目录运行 `finance-mcp daemon stop` 停止服务。
+客户端连不上时，检查终端 A 和[服务地址](configuration.md)。如果 8080 被占用，请同时调整两个终端的端口。快讯缺失时，先[核对采集窗口](news.md)，再[排查空结果](troubleshooting.md)。结束后，在启动目录运行 `finance-mcp daemon stop` 停止服务。
 
-[接入 Agent](agents.md) · [对照 CLI、MCP、HTTP 和 Python](api.md) · [排查数据缺口](downloads.md) · [文档首页](index.md)
-
-[为什么查不到结果？](troubleshooting.md) · [离线回放修订](replay.md)
+[接入 Agent](agents.md) · [对照 CLI、MCP、HTTP 和 Python](api.md) · [排查数据缺口](downloads.md)

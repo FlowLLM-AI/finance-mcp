@@ -4,7 +4,7 @@
 
 For a backtest, ask which revision had arrived by the cutoff. For a subscriber, ask which changes have arrived since the last read. Future events belong in [release calendars](calendars.md).
 
-The catalog lists configured sources, precision, last fetch and possible gaps. For the optional local download, first save [operations.yaml](../examples/operations.yaml) and keep only `finance-news.news_download`. The two query jobs read the same archive.
+The catalog lists configured sources, precision, last fetch and possible gaps. For the optional local download, first save [operations.yaml](../examples/operations.yaml) and keep only `news_download`. The two query jobs read the same archive.
 
 Check `news_catalog` before treating an empty response as “no news”. A source with `last_success: null` has no recorded successful collection. A successful empty batch sets `last_success` even when `latest` stays null.
 

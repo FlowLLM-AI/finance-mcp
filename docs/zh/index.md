@@ -38,4 +38,4 @@
 
 从[应用架构](architecture.md)跟踪一次调用。在 [Tushare 组件](data.md)中查看手动下载和定时任务如何共享请求额度。
 
-也欢迎单独[贡献一条数据使用经验](../../CONTRIBUTING_ZH.md)。[返回项目首页](../../README_ZH.md)。
+也欢迎单独[贡献一条数据使用经验](../../CONTRIBUTING_ZH.md)。

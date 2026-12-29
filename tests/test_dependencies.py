@@ -1,4 +1,4 @@
-"""Verify the package requests ReMe core while pip constraints pin only the distribution."""
+"""Verify the standalone framework pin in package metadata and pip constraints."""
 
 import tomllib
 from pathlib import Path
@@ -9,13 +9,16 @@ from packaging.requirements import Requirement
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_reme_core_constraint(capsys):
+def test_framework_constraint(capsys):
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
-    (reme,) = (req for req in map(Requirement, project["dependencies"]) if req.name == "reme-ai")
-    assert reme.extras == {"core"}
-    (minimum,) = (spec.version for spec in reme.specifier if spec.operator == ">=")
+    dependencies = {req.name: req for req in map(Requirement, project["dependencies"])}
+    assert {"reme-ai", "reme-engine", "flowllm"}.isdisjoint(dependencies)
+    framework = dependencies["reme-app"]
+    assert not framework.extras
+    (pin,) = framework.specifier
+    assert pin.operator == "=="
 
     run_path(str(ROOT / ".github/scripts/minimum_dependencies.py"), run_name="__main__")
     constraints = capsys.readouterr().out.splitlines()
-    assert f"{reme.name}=={minimum}" in constraints
+    assert str(framework) in constraints
     assert all(not Requirement(line).extras for line in constraints)

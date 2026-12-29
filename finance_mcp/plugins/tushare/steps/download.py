@@ -2,12 +2,12 @@
 
 from typing import Literal
 
-from reme.app import Settings, register
+from reme_app import Settings, register
 
-from finance_mcp.core.steps import collection
+from finance_mcp.core.steps import FixedBatch, collection
 
 from ..collection.history import History
-from ..data.store import Market
+from ..data import Market
 from .base import Batch, TushareStep
 
 
@@ -45,7 +45,7 @@ class Download(TushareStep):
         return self.finish(ctx, results)
 
 
-class DownloadSettings(WindowSettings, collection.FixedBatch[Batch]):
+class DownloadSettings(WindowSettings, FixedBatch[Batch]):
     pass
 
 

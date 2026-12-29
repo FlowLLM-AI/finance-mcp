@@ -1,6 +1,6 @@
 """Continuous and historical CLS news."""
 
-from reme.app import register
+from reme_app import register
 
 from ..providers import cls
 from .base import BaseNews

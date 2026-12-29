@@ -8,7 +8,8 @@ import pytest
 
 from finance_mcp.core.dates import SHANGHAI
 from finance_mcp.plugins.tushare.audit.runner import _turnover_overlap, audit_day, run
-from finance_mcp.plugins.tushare.data.store import Market, digest
+from finance_mcp.plugins.tushare.data import Market
+from finance_mcp.plugins.tushare.data.store import digest
 from finance_mcp.plugins.tushare.quality.intraday import compare_intervals
 from finance_mcp.plugins.tushare.quality.minutes import grid
 

@@ -6,8 +6,6 @@ Trace a response back to a file using the market, dataset and returned partition
 
 By default, Tushare writes to `.finance-mcp/resource/tushare/` under the launch directory. Remote clients use the server’s [workspace.root and workspace.resource_dir](../configuration.md). Directories appear on first use.
 
-[Catalog](catalog.md) · [Schedule](schedule.md) · [Retention and recovery](storage.md)
-
 For example, `dataset=daily` and `partition="20261218"` point to `a_stock/2026/20261218/daily.parquet` for a standard daily download. To confirm the file’s revision, check the [partition metadata](storage.md) before reading it directly.
 
 ## Root directory

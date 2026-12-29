@@ -5,15 +5,14 @@ import sqlite3
 from datetime import datetime, time, timedelta
 
 from pydantic import Field
-from reme.app import FlowError, register
+from reme_app import FlowError, register
 
 from finance_mcp.core.dates import SHANGHAI
 from finance_mcp.core.files import collecting, commit
 from finance_mcp.core.http import ProviderError
-from finance_mcp.core.steps import collection
-from finance_mcp.core.steps.date_range import DateRange
+from finance_mcp.core.steps import DateRange, FixedBatch, collection
 
-from ..components.base import NewsWindow
+from ..components import NewsWindow
 from ..resources.catalog import SOURCES
 from .base import NewsQuery, NewsStep
 
@@ -86,4 +85,4 @@ class NewsDownload(NewsStep):
 @register("scheduled_news_download")
 class ScheduledNewsDownload(NewsDownload):
     input_model = None
-    settings_model = collection.FixedBatch[NewsBatch]
+    settings_model = FixedBatch[NewsBatch]

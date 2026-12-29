@@ -23,7 +23,7 @@ Check one UTC day through the running service. The end date is exclusive.
 finance-mcp market_coverage dataset=binance_1min symbol=BTCUSDT start=2026-12-15 end=2026-12-16
 ```
 
-Inspect `days` and `complete`. A full day has 1,440 unique closed minutes. For gaps, save [operations.yaml](../examples/operations.yaml) with just `finance-market.market_download` enabled. The following local command contacts Binance. Run it in the service launch directory to use the same workspace.
+Inspect `days` and `complete`. A full day has 1,440 unique closed minutes. For gaps, save [operations.yaml](../examples/operations.yaml) with just `market_download` enabled. The following local command contacts Binance. Run it in the service launch directory to use the same workspace.
 
 ```sh
 finance-mcp run config=operations.yaml market_download 'datasets=["binance_1min"]' start=2026-12-15 end=2026-12-16
@@ -58,4 +58,4 @@ This interval contains exactly one missing open time. After repair, check `statu
 2. Check the [workspace](workspace.md). Tushare minute retries can reuse completed batches. A partial real-time window may still need individual symbols repaired.
 3. Keep the request and `revision`. [Tushare coverage](tushare/storage.md) checks the file against its digest. Check the expected instruments and timestamps separately.
 
-[Plugin visibility](configuration.md) · [Data pitfalls](field-notes.md)
+[Data pitfalls](field-notes.md)

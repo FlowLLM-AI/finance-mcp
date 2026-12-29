@@ -97,7 +97,7 @@ asyncio.run(main())
 
 ## Switch to a candle download
 
-For a remote download, enable `finance-market.market_download` in [the service configuration](configuration.md) and set `FINANCE_MCP_TOKEN` on both server and client. Use an authenticated MCP client. The SDK can call this job internally.
+For a remote download, enable `market_download` in [the service configuration](configuration.md) and set `FINANCE_MCP_TOKEN` on both server and client. Use an authenticated MCP client. The SDK can call this job internally.
 
 ```sh
 finance-mcp market_download 'datasets=["binance_daily"]' days=1
@@ -125,4 +125,4 @@ print(result.answer if result.success else result.metadata["error"])
 
 The job returns a row count and relative paths to changed files. Open Parquet files on the machine that ran the job using the [candle guide](klines.md). When finished, run `finance-mcp daemon stop` from the launch directory.
 
-[Job reference](tools.md) · [Install a Skill and connect an agent](agents.md) · [Documentation](index.md)
+[Install a Skill and connect an agent](agents.md)

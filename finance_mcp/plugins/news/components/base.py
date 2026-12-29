@@ -4,7 +4,7 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from datetime import datetime
 
-from reme.app import BaseComponent
+from reme_app import BaseComponent
 
 from ..resources.catalog import SOURCES
 
@@ -20,13 +20,8 @@ class BaseNews(BaseComponent, ABC):
     component_type = "news"
     supports_history = False
 
-    @property
-    def key(self) -> str:
-        """The catalog key stays local even when the application qualifies a shared component name."""
-        return self.name.rsplit(".", 1)[-1]
-
     async def _start(self):
-        if self.key not in SOURCES or self.supports_history != SOURCES[self.key]["history"]:
+        if self.name not in SOURCES or self.supports_history != SOURCES[self.name]["history"]:
             raise ValueError(f"Incompatible history support for {self.name}")
 
     @abstractmethod

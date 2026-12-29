@@ -15,12 +15,15 @@ def test_embedded_providers_load_without_application_or_storage(tmp_path):
     # The main test process has already imported the service during test collection.
     script = """
 import sys
+from finance_mcp import load_skill
+assert load_skill()
+assert {'reme_app', 'finance_mcp.core.files', 'httpx'}.isdisjoint(sys.modules)
 from finance_mcp.plugins.market.providers import binance, commodities
 from finance_mcp.plugins.news.providers import cls, rolling
 
 
 def assert_runtime_unloaded():
-    assert 'reme.app' not in sys.modules
+    assert 'reme_app' not in sys.modules
     for name in sys.modules:
         if name.startswith('finance_mcp.'):
             assert not {'steps', 'components'}.intersection(name.split('.')), name
@@ -29,10 +32,12 @@ def assert_runtime_unloaded():
 assert_runtime_unloaded()
 assert not any(name.startswith('finance_mcp.plugins.') and name.endswith('.store') for name in sys.modules)
 from finance_mcp import Market, Snapshot
+from finance_mcp.plugins.tushare import data
+assert Market is data.Market and Snapshot is data.Snapshot
 from finance_mcp.plugins.tushare.quality.minutes import grid
 from finance_mcp.plugins.tushare.audit.runner import audit_day
 from finance_mcp.plugins.tushare.query.reader import PartitionView
-from finance_mcp.plugins.market.data.store import Series
+from finance_mcp.plugins.market.data import Series
 assert len(grid("20240103", "1min")) == 241
 assert_runtime_unloaded()
 """

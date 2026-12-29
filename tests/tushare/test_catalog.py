@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock
 
 import pandas as pd
 import pytest
-from reme.app import FlowError
+from reme_app import FlowError
 
 from finance_mcp import FinanceMcpApp, Market
 from finance_mcp.plugins.tushare.components import pro as tushare
@@ -33,7 +33,7 @@ async def test_component_isolation(client, tmp_path, monkeypatch):
         assert second._claim("test", "daily", 1) == 0
 
 
-async def test_borrowed_tushare_shares_quota_but_not_partitions(tmp_path, monkeypatch):
+async def test_standalone_and_managed_tushare_keep_separate_quota_and_partitions(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("TUSHARE_TOKEN", "synthetic")
 
@@ -48,14 +48,14 @@ async def test_borrowed_tushare_shares_quota_but_not_partitions(tmp_path, monkey
 
     account = Market(tmp_path / "account")
     async with TusharePro(store=account) as provider:
-        borrowed = {"tushare": {"default": provider}}
+        await provider.query("daily", {})
         query = {"dataset": "daily", "partition": DAY}
         workspace = {"root": str(tmp_path / "first"), "resource_dir": "feeds"}
-        async with FinanceMcpApp(workspace=workspace, borrowed=borrowed) as first:
+        async with FinanceMcpApp(workspace=workspace) as first:
             assert (await first.call("tushare_download", datasets=["daily"], day=DAY)).success
             assert (await first.call("tushare_read", **query)).success
             assert (await first.call("tushare_coverage", **query)).answer["complete"]
-        async with FinanceMcpApp(workspace={"root": str(tmp_path / "second")}, borrowed=borrowed) as second:
+        async with FinanceMcpApp(workspace={"root": str(tmp_path / "second")}) as second:
             result = await second.call("tushare_read", **query)
             assert result.metadata["error"]["code"] == "not_found"
         assert provider.app is None
@@ -64,7 +64,7 @@ async def test_borrowed_tushare_shares_quota_but_not_partitions(tmp_path, monkey
     assert Market(archive).info("daily", DAY)
     assert account.info("daily", DAY) is None
     assert (account.root / ".quota").is_dir()
-    assert not (archive / ".quota").exists()
+    assert (archive / ".quota").is_dir()
     assert not (tmp_path / "resource").exists()
 
 
@@ -115,7 +115,7 @@ def test_catalog_and_csv_agree_on_automatic_pagination():
 
 def test_tushare_plugin_with_operations():
     settings = FinanceMcpApp.plan(
-        {"schedules": {"finance-tushare.tushare_live_cron": {"enabled": False}}},
+        {"schedules": {"tushare_live_cron": {"enabled": False}}},
         managed=True,
     ).config
     assert {"tushare_download", "manage_service", "news_read"} <= settings.jobs.keys()

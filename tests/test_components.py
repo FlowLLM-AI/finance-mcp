@@ -7,14 +7,14 @@ from unittest.mock import AsyncMock
 
 import pandas as pd
 import pytest
-from reme.app import register
+from reme_app import register
 
 from finance_mcp import FinanceMcpApp
-from finance_mcp.plugins.market.components.base import BaseMarket
+from finance_mcp.plugins.market.components import BaseMarket
 from finance_mcp.plugins.market.resources.catalog import CATALOG
-from finance_mcp.plugins.news.components.base import BaseNews
+from finance_mcp.plugins.news.components import BaseNews
 from finance_mcp.plugins.news.resources.catalog import SOURCES
-from finance_mcp.plugins.tushare.components.base import BaseTushare
+from finance_mcp.plugins.tushare.components import BaseTushare
 
 __all__ = ["ReplayMarket", "ReplayNews", "ReplaySpot", "ReplayTushare"]
 
@@ -62,7 +62,7 @@ class ReplayApp(FinanceMcpApp):
 
 
 async def test_spot_backend_needs_only_live_access(tmp_path):
-    components = {"market": {"finance-market.metals_spot": {"backend": "spot"}}}
+    components = {"market": {"metals_spot": {"backend": "spot"}}}
     async with ReplayApp(workspace={"root": str(tmp_path)}, components=components) as app:
         result = await app.call("market_realtime", dataset="metals_spot", symbols=["XAU"])
         assert result.success
@@ -85,9 +85,9 @@ async def test_configured_backends_match_the_catalog(tmp_path):
 async def test_substitute_backends_without_changing_jobs(tmp_path, monkeypatch):
     monkeypatch.delenv("TUSHARE_TOKEN", raising=False)
     overrides = {
-        "news": {"finance-news.fed": {"backend": "replay"}, "finance-news.ecb": {"backend": "replay"}},
-        "market": {"finance-market.wti_daily": {"backend": "replay"}},
-        "tushare": {"finance-tushare.default": {"backend": "replay"}},
+        "news": {"fed": {"backend": "replay"}, "ecb": {"backend": "replay"}},
+        "market": {"wti_daily": {"backend": "replay"}},
+        "tushare": {"default": {"backend": "replay"}},
     }
     async with ReplayApp(workspace={"root": str(tmp_path)}, components=overrides) as app:
         news = await app.call("news_download", sources=["fed", "ecb", "fed"])
@@ -110,9 +110,7 @@ async def test_substitute_backends_without_changing_jobs(tmp_path, monkeypatch):
 async def test_reject_unbound_target_before_fetching_any_data(tmp_path, monkeypatch, kind, key, names):
     job = kind + "_download"
     step = {"backend": job, "refs": {"providers": names[:1]}}
-    async with FinanceMcpApp(
-        workspace={"root": str(tmp_path)}, jobs={f"finance-{kind}.{job}": {"steps": [step]}}
-    ) as app:
+    async with FinanceMcpApp(workspace={"root": str(tmp_path)}, jobs={job: {"steps": [step]}}) as app:
         provider = await app.component(kind, names[0])
         fetch = AsyncMock()
         monkeypatch.setattr(provider, "fetch" if kind == "news" else "history", fetch)
@@ -132,36 +130,36 @@ async def test_reject_unbound_target_before_fetching_any_data(tmp_path, monkeypa
     ],
 )
 async def test_incompatible_builtin_backend_fails_at_startup(tmp_path, kind, target, backend):
-    components = {kind: {f"finance-{kind}.{target}": {"backend": backend}}}
+    components = {kind: {target: {"backend": backend}}}
     with pytest.raises(ValueError, match=target):
         async with FinanceMcpApp(workspace={"root": str(tmp_path)}, components=components):
             pytest.fail("An incompatible provider was accepted")
 
 
-async def test_catalog_keys_survive_component_name_collisions(tmp_path, monkeypatch):
+async def test_catalog_keys_match_configured_component_names(tmp_path, monkeypatch):
     monkeypatch.delenv("GOLD_API_KEY", raising=False)
     monkeypatch.setenv("FINANCE_METALS_ENABLED", "1")
-    # App and plugin components share names. Only their graph identities are qualified.
+    # Application overrides address the plugin instances by their catalog names.
     components = {
-        "news": {"fed": {"backend": "finance-news.rss"}, "cls": {"backend": "finance-news.cls"}},
-        "market": {"metals_spot": {"backend": "finance-market.metals"}},
+        "news": {"fed": {"backend": "rss"}, "cls": {"backend": "cls"}},
+        "market": {"metals_spot": {"backend": "metals"}},
     }
     async with FinanceMcpApp(workspace={"root": str(tmp_path)}, components=components) as app:
         assert (await app.call("news_catalog")).answer.keys() == SOURCES.keys()
         assert (await app.call("market_catalog")).answer["metals_spot"]["enabled"]
         assert (await app.call("market_read", dataset="metals_spot", symbol="XAU")).success
-        provider = await app.component("news", "finance-news.fed")
+        provider = await app.component("news", "fed")
         monkeypatch.setattr(provider, "fetch", AsyncMock(return_value=[]))
         assert (await app.call("news_download", sources=["fed"])).success
         provider.fetch.assert_awaited_once()
 
 
-async def test_do_not_silently_shadow_two_bound_providers(tmp_path):
-    step = {"backend": "news_download", "refs": {"providers": ["finance-news.fed", "app.fed"]}}
+async def test_duplicate_provider_reference_rejected(tmp_path):
+    step = {"backend": "news_download", "refs": {"providers": ["fed", "fed"]}}
     async with ReplayApp(
         workspace={"root": str(tmp_path)},
-        components={"news": {"fed": {"backend": "replay"}, "finance-news.fed": {"backend": "replay"}}},
-        jobs={"finance-news.news_download": {"steps": [step]}},
+        components={"news": {"fed": {"backend": "replay"}}},
+        jobs={"news_download": {"steps": [step]}},
     ) as app:
         result = await app.call("news_download", sources=["fed"])
         assert result.metadata["error"]["code"] == "invalid_config"
@@ -171,7 +169,7 @@ async def test_provider_uses_workspace_and_its_own_settings(tmp_path, monkeypatc
     monkeypatch.delenv("TUSHARE_TOKEN", raising=False)
     workspace = {"root": "data", "resource_dir": "feeds"}
     settings = {"index_codes": {"a_index": ["000300.SH"]}}
-    components = {"tushare": {"finance-tushare.default": {"settings": settings}}}
+    components = {"tushare": {"default": {"settings": settings}}}
     async with FinanceMcpApp(launch=tmp_path, workspace=workspace, components=components) as app:
         client = await app.component("tushare")
         assert client.store.root == tmp_path / "data/feeds/tushare"

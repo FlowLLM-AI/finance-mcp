@@ -4,8 +4,6 @@
 
 Start with daily bars for one completed A-share session, then choose a view for your question. Use the local trading calendar and security roster for each market.
 
-[Browse 286 APIs](catalog.md) · [Explore the schedule](schedule.md) · [Workspace layout](workspace.md) · [Retention](storage.md) · [Data pitfalls](pitfalls.md)
-
 | Task | Where to start |
 | --- | --- |
 | Query an existing archive | Skip the downloads. Use the saved partition key in the last two commands below. |

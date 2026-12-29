@@ -137,7 +137,7 @@ export function landing(page, site, link) {
     return `<details><summary><b>${when}</b> ${job.label}</summary>
       <code>${job.id}</code>
       <p>${targets.map(dataLink).join(' · ')}</p>
-      ${codeBlock(`finance-mcp start schedules.${job.plugin}.${job.id}.enabled=false`,'sh',t,t('Start without this schedule','启动服务并禁用该定时任务'))}
+      ${codeBlock(`finance-mcp start schedules.${job.id}.enabled=false`,'sh',t,t('Start without this schedule','启动服务并禁用该定时任务'))}
       ${more('configuration.md',get('configuration.md').title)}</details>`
   }
   const count = key => catalog.filter(row=>row.group===key).length

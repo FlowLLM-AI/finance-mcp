@@ -9,13 +9,14 @@ from finance_mcp.core.dates import SHANGHAI
 from finance_mcp.core.files import atomic, commit, read
 from finance_mcp.core.http import ProviderError
 
-from ..data.store import Market, partition
+from ..data import Market
+from ..data.store import partition
 from ..quality.minutes import SLOTS, valid_prices
 from ..resources.api import API_REGISTRY
 from .schedule import calendar
 
 if TYPE_CHECKING:
-    from ..components.base import BaseTushare
+    from ..components import BaseTushare
 
 
 async def snapshot(client, store, datasets, day, params):

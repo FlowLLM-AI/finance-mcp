@@ -6,8 +6,6 @@
 
 文件根目录为 `<workspace.root>/<workspace.resource_dir>/tushare/`。默认资源目录为 `resource`。6 个市场目录和每个接口的具体路径见[接口清单](catalog.md)。
 
-[工作区目录树](workspace.md) · [实时分钟与补缺](realtime.md)
-
 | 遇到的问题 | 先做哪一步 |
 | --- | --- |
 | 相同查询得到了不同结果 | 比对 `partition.revision` 和[保留的版本](#按数据找文件) |

@@ -4,7 +4,7 @@
 
 从上游响应追到本地读取，先确定谁负责调度和存储。服务模式和嵌入模式复用取数函数，数据归各自的应用管理。
 
-[FinanceMcpApp](../../finance_mcp/core/application.py) 继承 `reme.app.Application`。应用名 `finance-mcp` 对应插件入口组 `finance_mcp.plugins`。[默认配置](../../finance_mcp/builtin/config/default.yaml) 启用全部三个金融插件。用 `finance-mcp config check 'plugins=["finance-news"]'` 可单独检查新闻插件，检查时不会启动采集。
+[FinanceMcpApp](../../finance_mcp/core/application.py) 继承 `reme_app.Application`。应用名 `finance-mcp` 对应插件入口组 `finance_mcp.plugins`。[默认配置](../../finance_mcp/builtin/config/default.yaml) 启用全部三个金融插件。用 `finance-mcp config check 'plugins=["finance-news"]'` 可单独检查新闻插件，检查时不会启动采集。
 
 运行 `finance-mcp start` 后，远程 CLI、HTTP 和 MCP 共用服务端工作区。Python SDK 和 `run …` 在当前进程执行。四种入口都由 Job 定义工作内容，再由 Step 校验参数并读写数据。
 
@@ -18,11 +18,11 @@
 
 ![服务模式和嵌入模式的数据归属](../figure/embedded.svg)
 
-嵌入式应用可以直接调用[新闻](../../finance_mcp/plugins/news/providers/)和[行情](../../finance_mcp/plugins/market/providers/)采集函数，自行调度、去重并保存结果。ReMe 的可选插件 Auto Finance 自带采集实现，游标保存在 ReMe 中，无需安装 Finance MCP 或共享工作区。
+嵌入式应用可以直接调用[新闻](../../finance_mcp/plugins/news/providers/)和[行情](../../finance_mcp/plugins/market/providers/)采集函数，自行调度、去重并保存结果。
 
 ## 组件怎么选
 
-`components/base.py` 定义一类数据源的接口。配置把实例名对应到具体实现。例如美联储和欧洲央行各有一个实例，两者共用 [RssNews](../../finance_mcp/plugins/news/components/rolling.py)，各自保存采集进度。若两个插件都有名为 `fed` 的组件，引用时使用全名 `finance-news.fed`，数据源和归档仍用 `fed`。同一 Step 里每个数据源只绑定一次。
+`components/base.py` 定义一类数据源的接口。配置把实例名对应到具体实现。例如美联储和欧洲央行各有一个实例，两者共用 [RssNews](../../finance_mcp/plugins/news/components/rolling.py)，各自保存采集进度。实例名 `fed` 同时用于目录和归档。同一组件类型下，两个插件不能声明同名实例。同一 Step 里每个数据源只绑定一次。
 
 ```yaml
 components:
@@ -33,9 +33,11 @@ components:
       backend: rss
 ```
 
+接入新数据源时，从对应的组件包导入基类。例如，新增新闻源可用 `from finance_mcp.plugins.news.components import BaseNews, NewsWindow`。
+
 新闻和行情的 Step 声明 `Ref(BaseNews, many=True)` 或 `Ref(BaseMarket, many=True)`，清单列出绑定的来源。取数前先检查整批请求的来源、区间和标的。Tushare 通过 `Ref(BaseTushare)` 注入默认的 [TusharePro](../../finance_mcp/plugins/tushare/components/pro.py) 实例。
 
-托管的 Tushare 账号将额度和请求记录保存在 `<workspace>/<resource_dir>/tushare`。独立创建账号时，用 `TusharePro(store=Market(account_dir))` 明确指定目录。先启动实例，再通过 `FinanceMcpApp(borrowed={"tushare": {"default": provider}})` 借用。多个应用共用该账号的额度，各自在自己的工作区读写数据分区。宿主负责关闭实例。
+托管的 Tushare 账号将额度和请求记录保存在 `<workspace>/<resource_dir>/tushare`。独立创建账号时，用 `TusharePro(store=Market(account_dir))` 明确指定目录。应用管理自己的采集组件。独立查询账号时直接调用单独创建的实例。
 
 | 位置 | 负责什么 |
 | --- | --- |
@@ -107,4 +109,4 @@ from finance_mcp.plugins.news.providers import cls, rolling
 python -m pytest tests/test_providers.py tests/test_news.py tests/test_plugins.py -q
 ```
 
-[开发与测试](../../CONTRIBUTING_ZH.md) · [任务参考](tools.md) · [文档首页](index.md)
+[开发与测试](../../CONTRIBUTING_ZH.md) · [任务参考](tools.md)

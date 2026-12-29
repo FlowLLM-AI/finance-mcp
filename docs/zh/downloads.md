@@ -23,7 +23,7 @@
 finance-mcp market_coverage dataset=binance_1min symbol=BTCUSDT start=2026-12-15 end=2026-12-16
 ```
 
-查看 `days` 和 `complete`，完整 UTC 日有 1,440 个互不重复的已收盘分钟。若有缺口，保存 [operations.yaml](../examples/operations.yaml)，只开放 `finance-market.market_download`。在服务启动目录执行以下本地命令，使用同一工作区联网补采。
+查看 `days` 和 `complete`，完整 UTC 日有 1,440 个互不重复的已收盘分钟。若有缺口，保存 [operations.yaml](../examples/operations.yaml)，只开放 `market_download`。在服务启动目录执行以下本地命令，使用同一工作区联网补采。
 
 ```sh
 finance-mcp run config=operations.yaml market_download 'datasets=["binance_1min"]' start=2026-12-15 end=2026-12-16
@@ -58,4 +58,4 @@ finance-mcp run config=operations.yaml market_download 'datasets=["binance_1min"
 2. 检查[工作区](workspace.md)。Tushare 历史分钟线可复用已完成的小批次，实时窗口部分发布后还要查看缺失证券。
 3. 记录请求参数和 `revision`。[Tushare 分区校验](tushare/storage.md)检查文件与摘要是否一致。证券和时间点是否齐全需要单独核实。
 
-[权限配置](configuration.md) · [避坑经验](field-notes.md)
+[避坑经验](field-notes.md)

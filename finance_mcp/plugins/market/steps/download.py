@@ -4,10 +4,9 @@ import asyncio
 from typing import Literal
 
 from pydantic import Field
-from reme.app import FlowError, Settings, register
+from reme_app import FlowError, Settings, register
 
-from finance_mcp.core.steps import collection
-from finance_mcp.core.steps.date_range import DateRange
+from finance_mcp.core.steps import DateRange, FixedBatch, collection
 
 from ..data.history import History
 from .base import MarketStep
@@ -51,7 +50,7 @@ class MarketDownload(MarketStep):
         return collection.finish(ctx, results)
 
 
-class MarketDownloadSettings(WindowSettings, collection.FixedBatch[Batch]):
+class MarketDownloadSettings(WindowSettings, FixedBatch[Batch]):
     pass
 
 

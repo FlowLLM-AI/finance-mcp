@@ -8,17 +8,17 @@
 
 股票和 ETF 的实时行只标出 241 个行情分钟和 15:05 的最终核对。09:00 预检、午休补缺和 15:01–15:04 的补缺不单独画出。详见[实时采集顺序](realtime.md)。
 
-[查看静态时间线](../../figure/tushare-zh.svg) · [定时配置](../../../finance_mcp/plugins/tushare/plugin.yaml) · [共享额度](limits.md)
+[查看静态时间线](../../figure/tushare-zh.svg) · [定时配置](../../../finance_mcp/plugins/tushare/plugin.yaml)
 
 ## 如何调整
 
-配置 `TUSHARE_TOKEN` 后按计划采集并使用账号额度。缺少令牌时自动跳过。首次使用请先确认交易日历与名单已就绪。只关闭股票盘中采集时，将下方内容保存为 `schedule.yaml`。先运行 `finance-mcp config check config=schedule.yaml` 离线核对，再停止当前服务并执行 `finance-mcp start config=schedule.yaml`。其余 18 个定时任务仍会运行。
+配置 `TUSHARE_TOKEN` 后按计划采集并使用账号的[共享额度](limits.md)。缺少令牌时自动跳过。首次使用请先确认交易日历与名单已就绪。只关闭股票盘中采集时，将下方内容保存为 `schedule.yaml`。先运行 `finance-mcp config check config=schedule.yaml` 离线核对，再停止当前服务并执行 `finance-mcp start config=schedule.yaml`。其余 18 个定时任务仍会运行。
 
 ```yaml
 extends:
   - default
 schedules:
-  finance-tushare.tushare_live_cron:
+  tushare_live_cron:
     enabled: false
 ```
 

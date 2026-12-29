@@ -7,7 +7,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import yaml
-from reme.app.config import parse
+from reme_app.services.cli import parse
 
 from finance_mcp import FinanceMcpApp
 
@@ -20,7 +20,7 @@ def check_command(app, command):
     if name in {"plugin", "daemon"}:
         return
     if name in {"start", "config"}:
-        options = parse(args[1:] if name == "config" else args, deployment=True)
+        options = parse(args[1:] if name == "config" else args)
         if "config" not in options:
             FinanceMcpApp.plan(options, managed=True)
         return
@@ -30,7 +30,7 @@ def check_command(app, command):
         launch = []
         while args and "=" in args[0]:
             launch.append(args.pop(0))
-        options = parse(launch, deployment=True)
+        options = parse(launch)
         if options.get("config") == OPERATIONS.name:
             options["config"] = str(OPERATIONS)
         config = FinanceMcpApp.plan(options, managed=False).config

@@ -30,4 +30,4 @@ The first two queries select planned events. The last two show recent announceme
 
 Check `news_catalog` and the last successful update. `scheduled_day` selects the planned date. A normal publication range selects the date of a news item. An empty `items` list alone cannot rule out an event or a change of plan.
 
-[Read revisions](news.md) · [Scheduling](configuration.md)
+[Scheduling](configuration.md)

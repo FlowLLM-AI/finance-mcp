@@ -93,5 +93,3 @@ For the full CLI response, add `--json`. Check `success` before using `answer`. 
 | HTTP 404 or missing MCP tool | Check the plugin selection, job name, `expose` and MCP prefix |
 
 Check `finance-mcp help name=news_read` and [schedule settings](configuration.md).
-
-[Configuration](configuration.md) · [Documentation](index.md)

@@ -2,7 +2,7 @@
 
 import asyncio
 
-from reme.app import register
+from reme_app import JobContext, register
 
 from ..resources.catalog import SOURCES
 from .base import ByConsumer, ByCursor, NewsQuery, NewsStep
@@ -28,7 +28,7 @@ class NewsCatalog(NewsStep):
 class NewsRead(NewsStep):
     input_model = NewsQuery
 
-    async def run(self, ctx):
+    async def run(self, ctx: JobContext[NewsQuery]):
         return await asyncio.to_thread(self.archive(ctx, ctx.request.source).query, ctx.request)
 
 
@@ -36,7 +36,7 @@ class NewsRead(NewsStep):
 class NewsReadChanges(NewsStep):
     input_model = ByCursor | ByConsumer
 
-    async def run(self, ctx):
+    async def run(self, ctx: JobContext[ByCursor | ByConsumer]):
         req = ctx.request
         archive = self.archive(ctx, req.source)
         if isinstance(req, ByCursor):

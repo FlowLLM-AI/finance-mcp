@@ -13,7 +13,7 @@ import httpx
 import pandas as pd
 import pytest
 import yaml
-from reme.app.config import parse
+from reme_app.services.cli import parse
 
 from finance_mcp import FinanceMcpApp, load_skill
 from finance_mcp.core import http
@@ -72,7 +72,7 @@ def test_fixed_batches_require_valid_settings(name):
     job = FinanceMcpApp.plan({}).config.jobs[name].model_dump()
     job["steps"][0]["settings"]["batch"] = {}
     with pytest.raises(ValueError, match=rf"jobs\.{name}\.steps\[0\]\.settings\.batch\."):
-        FinanceMcpApp.plan({"jobs": {f"finance-{name.split('_')[0]}.{name}": job}})
+        FinanceMcpApp.plan({"jobs": {name: job}})
 
 
 async def test_default_collection_jobs(app):

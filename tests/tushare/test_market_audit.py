@@ -11,7 +11,8 @@ from finance_mcp.core.files import atomic, read
 from finance_mcp.plugins.tushare.audit.checks import US_TABLES, live_minutes
 from finance_mcp.plugins.tushare.audit.reports import finish_run, save_report
 from finance_mcp.plugins.tushare.audit.runner import audit_day, run
-from finance_mcp.plugins.tushare.data.store import Market, digest
+from finance_mcp.plugins.tushare.data import Market
+from finance_mcp.plugins.tushare.data.store import digest
 from finance_mcp.plugins.tushare.quality.intraday import daily_units
 from finance_mcp.plugins.tushare.quality.minutes import grid, slots
 

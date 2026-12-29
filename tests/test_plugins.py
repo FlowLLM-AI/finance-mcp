@@ -56,7 +56,7 @@ def test_default_selection_and_explicit_exposure():
     cfg = FinanceMcpApp.plan({}, managed=True).config
     assert cfg.plugins == ["finance-news", "finance-market", "finance-tushare"]
     assert {name for name, job in cfg.jobs.items() if job.expose} == BUILTIN.union(*PUBLIC.values())
-    jobs = {"finance-news.news_download": {"expose": True}}
+    jobs = {"news_download": {"expose": True}}
     override = FinanceMcpApp.plan({"jobs": jobs}, managed=True).config
     assert {name for name, job in override.jobs.items() if job.expose} == BUILTIN.union(
         *PUBLIC.values(), {"news_download"}
@@ -110,7 +110,8 @@ async def test_localized_help_matches_both_news_models(language, tmp_path):
             assert details["description"] == (
                 config.description_zh if language == "zh" else config.description
             )
-            assert details["name"] == "finance-news." + name
+            assert details["name"] == name
+            assert details["full_name"] == "finance-news." + name
             schema = details["parameters"]
             if name == "news_read_changes":
                 assert len(schema["anyOf"]) == 2
@@ -156,7 +157,7 @@ async def test_news_schedules_with_shared_dependency(override, fetch_count, time
         workspace={"root": str(tmp_path / "workspace")},
         plugins=["brief", "finance-news"],
         scheduler=True,
-        schedules={"finance-news." + job: override for job in jobs},
+        schedules=dict.fromkeys(jobs, override),
     )
     assert not fetched
     async with app:

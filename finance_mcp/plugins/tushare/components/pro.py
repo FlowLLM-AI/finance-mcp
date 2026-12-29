@@ -6,7 +6,7 @@ import time
 from datetime import datetime
 from hashlib import sha256
 
-from reme.app import register
+from reme_app import register
 
 from finance_mcp.core.dates import SHANGHAI
 from finance_mcp.core.files import atomic, lock_directory, read

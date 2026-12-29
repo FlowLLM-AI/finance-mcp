@@ -119,7 +119,7 @@ function timelineView(t) {
 
 export function enhance(page) {
   if (['tushare/catalog.md','tushare/schedule.md'].includes(page.key)) {
-    const icons = page.key === 'tushare/catalog.md' ? ['download','timeline','file'] : ['timeline','sliders','http']
+    const icons = page.key === 'tushare/catalog.md' ? ['download','timeline','file'] : ['timeline','sliders']
     page.article = page.article.replace(/<p>(<a .*?)<\/p>/, (_, links) =>
       `<p class="ts-links">${links.replaceAll('</a> · <a ', '</a><a ').replace(/<a [^>]+>/g,
         tag => tag + icon(icons.shift() || 'file'))}</p>`)

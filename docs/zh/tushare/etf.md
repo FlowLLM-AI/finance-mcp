@@ -43,5 +43,3 @@ ETF 与股票共用 `trade_cal`。用 `etf_basic` 和当日 `fund_daily` 的交�
 ## 竞价接口核对
 
 逻辑名称 `etf_auction` 实际调用 `stk_auction` 并传入 `ts_type=ETF`。2026-12-20 经代理与独立 ETF 竞价接口对照，12 月 17 日和 18 日分别有 2,216 和 2,218 行。按证券代码与日期对齐后，7 个共同字段均一致。
-
-[时间线](schedule.md) · [本地文件](storage.md)

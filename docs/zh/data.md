@@ -35,7 +35,7 @@ extends:
   - default
 components:
   tushare:
-    finance-tushare.default:
+    default:
       settings:
         index_codes:
           a_index:
@@ -68,4 +68,4 @@ components:
 
 添加接口时同步核对 [CSV](../data/tushare.csv)、配置与[测试](../../tests/tushare/)。[数据指南](tushare/overview.md)列出仓库与网站共用的文档。
 
-[任务与调度](tools.md) · [应用架构](architecture.md) · [文档首页](index.md)
+[任务与调度](tools.md)

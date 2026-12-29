@@ -22,6 +22,7 @@ function inspect(path) {
   page.activeTabs = []
   page.groups = []
   page.sectionLinks = []
+  page.shortcuts = new Set()
   const base = new URL(path, site)
   function visit(node, nav) {
     const attrs = Object.fromEntries((node.attrs ?? []).map(({ name, value }) => [name, value]))
@@ -50,12 +51,21 @@ function inspect(path) {
     const ref = attrs.href ?? attrs.src
     if (ref !== undefined) {
       const url = new URL(ref, base)
-      if (url.origin === site.origin && !ref.startsWith(site.origin + '/flowllm/')) {
+      if (url.origin === site.origin) {
         assert.ok(!ref.startsWith(site.origin), `${path} leaves the local preview at ${ref}`)
         assert.ok(url.pathname.startsWith(site.pathname), `${path} points outside the project at ${ref}`)
         const to = decodeURIComponent(url.pathname.slice(site.pathname.length))
         page.refs.push([to, decodeURIComponent(url.hash.slice(1))])
         if (attrs.rel === 'alternate') page.translation = to
+        if (node.tagName === 'a' && to === page.translation) assert.equal(attrs.class, 'locale', path)
+        // A single reference or an inline link can explain the current example.
+        const parent = node.parentNode
+        if (node.tagName === 'a' && !url.hash && parent.tagName === 'p' && parent.parentNode.tagName === 'article') {
+          const row = parent.childNodes
+          if (row.length > 1 && row.every(child => child.tagName === 'a' || /^\s*·\s*$/.test(child.value))) {
+            page.shortcuts.add(to)
+          }
+        }
         if (node.tagName === 'a' && attrs.class === 'locale') {
           assert.ok(attrs['aria-label'], path)
           page.switchTo = [to, attrs.hreflang]
@@ -318,6 +328,9 @@ test('navigation stays within tabs and search spans the entire language', () => 
       const i = ordered.indexOf(page.path)
       assert.deepEqual([...page.pager], [ordered[i - 1], ordered[i + 1]].filter(Boolean), page.path)
       for (const path of page.pager) assert.ok(paths.has(path), `${page.path} links to another tab via pager`)
+      for (const target of [entries[0], ...page.pager]) {
+        assert.ok(!page.shortcuts.has(target), `Duplicate navigation from ${page.path} to ${target}`)
+      }
     }
     if (!home) continue
     const file = `search/${page.lang}.json`
@@ -426,8 +439,7 @@ test('scheduled jobs expose clock times and data links', async () => {
   assert.equal(new Set(jobs.flatMap(j=>j.targets)).size,14)
   for (const home of ['', 'zh/']) {
     for (const {id} of jobs) {
-      const plugin = id.startsWith('market_') ? 'finance-market' : 'finance-news'
-      assert.ok(pages.get(home).blocks.includes(`finance-mcp start schedules.${plugin}.${id}.enabled=false`))
+      assert.ok(pages.get(home).blocks.includes(`finance-mcp start schedules.${id}.enabled=false`))
     }
   }
 })

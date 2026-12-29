@@ -8,7 +8,7 @@ Keep one repository, distribution and CLI named `finance-mcp`. The Python packag
 
 Start with what an agent needs to discover, download, verify and read. Document the source, units, time zone, revision rules and limits. Reuse the existing news, market or Tushare operations when a new source fits their contract.
 
-[FinanceMcpApp](finance_mcp/core/application.py) assembles the application. `reme.app.Application` handles CLI, HTTP, MCP and SDK dispatch, authentication, scheduling and worker lifecycle. Keep one implementation of each operation across these entry points.
+[FinanceMcpApp](finance_mcp/core/application.py) assembles the application. `reme_app.Application` handles CLI, HTTP, MCP and SDK dispatch, authentication, scheduling and worker lifecycle. Keep one implementation of each operation across these entry points.
 
 ## Choose where code belongs
 
@@ -27,11 +27,10 @@ Use plain Python modules for reusable functions and stores such as [Archive](fin
 
 ## Share provider code across applications
 
-Put provider requests, parsing and validation beside the domain they serve. Keep embedded imports independent of `reme.app`, workspace creation and local storage. The host decides when to poll and when to persist results.
+Put provider requests, parsing and validation beside the domain they serve. Keep embedded imports independent of `reme_app`, workspace creation and local storage. The host decides when to poll and when to persist results.
 
 - **News and calendars** use [CLS](finance_mcp/plugins/news/providers/cls.py) for time ranges and live changes, and [rolling](finance_mcp/plugins/news/providers/rolling.py) for current news and calendar windows. [NewsDownload](finance_mcp/plugins/news/steps/download.py) saves records through `Archive`. Use `news_read` for snapshots and `news_read_changes` to consume revisions using an explicit cursor or a named consumer.
 - **Market** uses [Binance](finance_mcp/plugins/market/providers/binance.py) and [commodities](finance_mcp/plugins/market/providers/commodities.py) for in-memory prices. [MarketDownload](finance_mcp/plugins/market/steps/download.py) coordinates publication through `Series` and [coverage checks](finance_mcp/plugins/market/data/coverage.py).
-- **Auto Finance** ships its own collectors and persists progress through ReMe. Keep it independent of the Finance MCP package, Jobs and workspace.
 
 Share the [market catalog](finance_mcp/plugins/market/resources/catalog.json) and [news catalog](finance_mcp/plugins/news/resources/catalog.json) with the [website](website/sources.mjs). Tushare retains its own [catalog](finance_mcp/plugins/tushare/resources/catalog.yaml), quotas and storage. When provider contracts change, update embedded callers, package resources, tests and guides together.
 

@@ -7,7 +7,7 @@ from pathlib import Path
 
 from finance_mcp.core.dates import SHANGHAI
 
-from ..data.store import Market
+from ..data import Market
 from .runner import run
 
 

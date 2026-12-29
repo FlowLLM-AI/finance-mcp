@@ -1,11 +1,11 @@
 """Validate the full batch against the configured data sources before any requests."""
 
-from reme.app import FlowError, Ref
+from reme_app import FlowError, Ref
 
-from finance_mcp.core.steps.collection import DataStep, by_key
+from finance_mcp.core.steps import DataStep, collection
 
-from ..components.base import BaseMarket
-from ..data.store import Series
+from ..components import BaseMarket
+from ..data import Series
 from ..resources.catalog import CATALOG, valid_symbol
 
 
@@ -15,7 +15,7 @@ class MarketStep(DataStep):
     def targets(self, ctx, names, symbols=None, *, mode=None):
         if not names or (symbols is not None and len(names) != 1):
             raise FlowError("invalid_request", "Specify symbols for exactly one dataset")
-        providers = by_key(self.providers)
+        providers = collection.by_key(self.providers)
         result = []
         for name in dict.fromkeys(names):
             spec = CATALOG.get(name)

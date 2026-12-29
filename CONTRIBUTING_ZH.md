@@ -49,9 +49,9 @@
 
 在 Linux 或 macOS 上使用 Python 3.11 及以上版本。在仓库根目录运行以下命令。
 
-应用和插件从 `reme.app` 导入 ReMe 0.5 的框架接口。开发环境与发布检查都按 [pyproject.toml](pyproject.toml) 安装 `reme-ai[core]`。应用开发示例见 [FlowLLM 框架手册](https://flowllm-ai.github.io/flowllm/zh/)。
+应用和插件从 `reme_app` 导入框架接口。开发和发布时均按 [pyproject.toml](pyproject.toml) 安装 `reme-app==0.1.0`。示例见[框架手册](https://github.com/agentscope-ai/ReMe/blob/app-v0.1.0/app/README_ZH.md)。
 
-最低版本测试按 [pyproject.toml](pyproject.toml) 的下限安装 `reme-ai`。应用依赖声明负责启用 `core`，pip 约束文件只指定包名和版本。
+最低版本测试按 [pyproject.toml](pyproject.toml) 的下限安装依赖。
 
 ```sh
 pip install -e '.[dev]'
@@ -79,8 +79,8 @@ pip check
 cd "$(mktemp -d)"
 pwd
 finance-mcp start 'plugins=["finance-news"]' \
-  schedules.finance-news.news_poll_cron.enabled=false \
-  schedules.finance-news.news_calendar_cron.enabled=false
+  schedules.news_poll_cron.enabled=false \
+  schedules.news_calendar_cron.enabled=false
 ```
 
 在终端 B 激活相同环境，进入刚才打印的临时目录。`items` 应为空。

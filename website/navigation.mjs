@@ -40,7 +40,7 @@ export const implementation = {
   'index.md': 'finance_mcp/core/application.py',
   'quickstart.md': 'finance_mcp/__main__.py',
   'replay.md': news + 'data/store.py',
-  'agents.md': 'finance_mcp/builtin/skill.py',
+  'agents.md': 'finance_mcp/core/skill.py',
   'sources.md': 'website/sources.mjs',
   'field-notes.md': market + 'data/coverage.py',
   'news.md': news + 'steps/query.py',

@@ -4,13 +4,12 @@ from datetime import date
 from functools import cached_property
 
 from pydantic import AwareDatetime, Field, model_validator
-from reme.app import FlowError, Ref, Request
+from reme_app import FlowError, Ref, Request
 
-from finance_mcp.core.steps.collection import DataStep, by_key
-from finance_mcp.core.steps.date_range import DateRange
+from finance_mcp.core.steps import DataStep, DateRange, collection
 
-from ..components.base import BaseNews
-from ..data.store import Archive
+from ..components import BaseNews
+from ..data import Archive
 from ..resources.catalog import SOURCES
 
 
@@ -71,7 +70,7 @@ class NewsStep(DataStep):
 
     @cached_property
     def sources(self):
-        return by_key(self.providers)
+        return collection.by_key(self.providers)
 
     def has_source(self, key):
         return key in SOURCES and key in self.sources

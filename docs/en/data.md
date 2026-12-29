@@ -35,7 +35,7 @@ extends:
   - default
 components:
   tushare:
-    finance-tushare.default:
+    default:
       settings:
         index_codes:
           a_index:
@@ -68,4 +68,4 @@ Only collection needs `TUSHARE_TOKEN`. The default `TUSHARE_RPM` is 300 requests
 
 When adding an API, update the [CSV](../data/tushare.csv), plugin manifest and [tests](../../tests/tushare/). The [guide](tushare/overview.md) is shared between the repository and website.
 
-[Jobs and schedules](tools.md) · [Application architecture](architecture.md) · [Documentation](index.md)
+[Jobs and schedules](tools.md)

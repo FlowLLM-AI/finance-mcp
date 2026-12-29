@@ -8,17 +8,17 @@ Times use Beijing time throughout. Marks indicate planned requests. Actual avail
 
 The stock and ETF live rows show 241 bar times and the 15:05 final check. The [live jobs](realtime.md) also check rosters at 09:00 and run repairs during lunch and at 15:01–15:04.
 
-[Static timeline](../../figure/tushare-en.svg) · [Schedule plugin manifest](../../../finance_mcp/plugins/tushare/plugin.yaml) · [Shared quota](limits.md)
+[Static timeline](../../figure/tushare-en.svg) · [Schedule plugin manifest](../../../finance_mcp/plugins/tushare/plugin.yaml)
 
 ## Adjust a schedule
 
-Schedules use provider quota when `TUSHARE_TOKEN` is set and skip otherwise. Check calendars and listings first. To disable only live stock collection, save this file as `schedule.yaml`. Verify it offline with `finance-mcp config check config=schedule.yaml`. Stop the current service and use `finance-mcp start config=schedule.yaml` to apply it. The other 18 schedules remain enabled.
+Schedules use the [shared quota](limits.md) when `TUSHARE_TOKEN` is set and skip otherwise. Check calendars and listings first. To disable only live stock collection, save this file as `schedule.yaml`. Verify it offline with `finance-mcp config check config=schedule.yaml`. Stop the current service and use `finance-mcp start config=schedule.yaml` to apply it. The other 18 schedules remain enabled.
 
 ```yaml
 extends:
   - default
 schedules:
-  finance-tushare.tushare_live_cron:
+  tushare_live_cron:
     enabled: false
 ```
 

@@ -61,5 +61,3 @@ Use the [classified auction view](storage.md) to check conflicting or unclassifi
 In the December 20, 2026 proxy check, `margin_detail` returned 2,019 Shanghai, 2,118 Shenzhen and 356 Beijing rows for December 17, totaling 4,493. December 18 returned only 2,019 Shanghai rows. Full-market requests with a missing exchange return `pending`. Inspect `exchange_rows` to identify the gap. The previous complete file remains available while later batches recheck the date.
 
 [Tushare's publication notes](https://tushare.pro/document/2?doc_id=59) explain that Friday's Shenzhen and Beijing data usually arrives on Monday morning. At 08:35 and 09:05 on mainland trading days, request only the previous open session, skipping holidays and weekends. The hourly passes from 16:00 through 22:00 still include the current session and six earlier ones.
-
-[Schedule](schedule.md) · [Storage](storage.md)

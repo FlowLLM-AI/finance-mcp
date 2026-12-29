@@ -50,7 +50,7 @@
 
 ### 1. 安装 Finance MCP
 
-在终端 A 任选一种方式，都会安装新闻、行情与 Tushare 三个插件，以及 `reme-ai[core]`。
+在终端 A 任选一种方式，都会安装新闻、行情与 Tushare 三个插件，以及 `reme-app==0.1.0`。
 
 **从 PyPI 安装**
 
@@ -153,7 +153,7 @@ CLI 默认通过 HTTP 读取服务端文件，MCP 使用同一个服务端工作
 finance-mcp market_coverage dataset=binance_1min symbol=BTCUSDT start=2026-12-15 end=2026-12-16
 ```
 
-若 `complete` 为假，查看 `days`。将[运维示例](https://github.com/FlowLLM-AI/finance-mcp/blob/main/docs/examples/operations.yaml)保存为 `operations.yaml`，只开放 `finance-market.market_download`。在启动目录执行以下本地命令联网补采，然后重新检查覆盖范围。
+若 `complete` 为假，查看 `days`。将[运维示例](https://github.com/FlowLLM-AI/finance-mcp/blob/main/docs/examples/operations.yaml)保存为 `operations.yaml`，只开放 `market_download`。在启动目录执行以下本地命令联网补采，然后重新检查覆盖范围。
 
 ```sh
 finance-mcp run config=operations.yaml market_download 'datasets=["binance_1min"]' start=2026-12-15 end=2026-12-16

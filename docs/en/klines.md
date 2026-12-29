@@ -4,7 +4,7 @@
 
 Use `binance_daily` for yesterday’s close, `market_realtime` for today’s open bar and `binance_1min` to investigate missing minutes. See [oil and metals](commodities.md) for commodity quotes.
 
-Save the [operator example](../examples/operations.yaml) as `operations.yaml`. Keep only `finance-market.market_download` and `finance-market.market_realtime`. Run commands in the service launch directory. `market_catalog` lists symbols, units, keys, time zones and availability. Specify one dataset with `symbols`.
+Save the [operator example](../examples/operations.yaml) as `operations.yaml`. Keep only `market_download` and `market_realtime`. Run commands in the service launch directory. `market_catalog` lists symbols, units, keys, time zones and availability. Specify one dataset with `symbols`.
 
 ```sh
 finance-mcp market_catalog

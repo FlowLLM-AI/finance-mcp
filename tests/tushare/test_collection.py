@@ -53,7 +53,7 @@ async def test_index_codes_from_plugin_and_workspace(client, tmp_path, monkeypat
     original_codes = client.index_codes.copy()
     assert original_codes.keys() == {"a_index", "global"}
     codes = {"a_index": ["000016.SH", "000688.SH", "000016.SH"], "global": ["HSI"]}
-    components = {"tushare": {"finance-tushare.default": {"settings": {"index_codes": codes}}}}
+    components = {"tushare": {"default": {"settings": {"index_codes": codes}}}}
     async with FinanceMcpApp(workspace={"root": str(tmp_path / "custom")}, components=components) as service:
         custom = await service.graph.get("tushare", "default")
         assert custom.index_codes["a_index"] == ("000016.SH", "000688.SH")

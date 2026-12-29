@@ -42,5 +42,3 @@ Daily keys include ticker and session. The `us_adjfactor` key also includes exch
 | `us_adjfactor` | AU | 2026-01-05 | Cumulative factor on the same exchange |
 
 For `XRPNW`, one row lacked the previous close, change and percentage change. All its known fields matched the complete row, which was retained. `NVVE`, `BUXX` and `AU` had different non-null values. Both source rows remain in the same file and the partition is marked `conflicted`. See [conflict handling and reads](storage.md). Row order cannot establish which price or factor is correct.
-
-[Schedule](schedule.md) · [Storage](storage.md)

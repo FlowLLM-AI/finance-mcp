@@ -4,7 +4,7 @@
 
 昨天收盘看 `binance_daily`，今天盘中看 `market_realtime`，排查缺口看 `binance_1min`。原油与贵金属另见[商品报价](commodities.md)。
 
-将[运维配置示例](../examples/operations.yaml)保存为 `operations.yaml`，只保留 `finance-market.market_download` 和 `finance-market.market_realtime`。在服务启动目录执行命令。`market_catalog` 列出标的、单位、主键、时区和启用状态。指定 `symbols` 时只选一个数据集。
+将[运维配置示例](../examples/operations.yaml)保存为 `operations.yaml`，只保留 `market_download` 和 `market_realtime`。在服务启动目录执行命令。`market_catalog` 列出标的、单位、主键、时区和启用状态。指定 `symbols` 时只选一个数据集。
 
 ```sh
 finance-mcp market_catalog

@@ -4,7 +4,7 @@
 
 回测查截止时刻已收到的版本，订阅查上次读取后发生的变化。想知道下一次发布时间，请查[发布日历](calendars.md)。
 
-目录列出已配置的来源、时间精度、上次采集和可能的缺口。若需手动下载，先保存 [operations.yaml](../examples/operations.yaml)，仅保留 `finance-news.news_download`。两个查询任务共用一份新闻存储。
+目录列出已配置的来源、时间精度、上次采集和可能的缺口。若需手动下载，先保存 [operations.yaml](../examples/operations.yaml)，仅保留 `news_download`。两个查询任务共用一份新闻存储。
 
 查询结果为空时，先看 `news_catalog`。某个来源的 `last_success` 为 `null` 表示还没有采集成功的记录。首次采集成功但没有新闻时，`last_success` 会记录时间，`latest` 仍为 `null`。
 

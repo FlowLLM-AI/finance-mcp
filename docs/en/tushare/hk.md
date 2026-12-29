@@ -28,5 +28,3 @@ After the 22:00 batch, combine listed symbols with existing financial files. Ref
 On December 20, 2026 paged requests returned 2,785 listed, 752 delisted and zero suspended listings. The calendar covered 17,532 distinct dates from January 1, 1980 through December 31, 2027. Both tables took about 13 seconds together including page intervals. This sample does not establish publication times.
 
 `hk_mins`, `rt_hk_k`, `hk_income`, `hk_balancesheet` and `hk_cashflow` remain general calls outside the six dedicated datasets.
-
-[Schedule](schedule.md) · [Storage](storage.md)

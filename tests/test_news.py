@@ -96,9 +96,7 @@ async def test_cls_backfill_does_not_move_the_poll_cursor_or_skip_startup(tmp_pa
             }
         ],
     }
-    async with FinanceMcpApp(
-        workspace={"root": str(tmp_path)}, jobs={"finance-news." + job: config}
-    ) as service:
+    async with FinanceMcpApp(workspace={"root": str(tmp_path)}, jobs={job: config}) as service:
         backfill = await service.call("news_download", sources=["cls"], start="2024-01-01", end="2024-01-02")
         assert backfill.success
         manager = service.job_manager
@@ -121,7 +119,7 @@ async def test_nbs_without_calendar_uses_hourly_polling(tmp_path, monkeypatch):
     async with FinanceMcpApp(
         plugins=["finance-news"],
         workspace={"root": str(tmp_path)},
-        jobs={"finance-news." + job: {"steps": [step]}},
+        jobs={job: {"steps": [step]}},
     ) as service:
         skipped = await tick(service.job_manager, job, due="2026-01-07T10:05:00+08:00")
         assert skipped.success

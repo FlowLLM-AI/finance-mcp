@@ -6,8 +6,6 @@ To reproduce a calculation, record the dataset, partition and `revision`. Confir
 
 Files live under `<workspace.root>/<workspace.resource_dir>/tushare/`. The default resource directory is `resource`. The [catalog](catalog.md) lists all six markets and paths.
 
-[Workspace layout](workspace.md) · [Live minutes and repair](realtime.md)
-
 | What changed? | First check |
 | --- | --- |
 | The same query returns a different result | Compare `partition.revision` and [retained versions](#find-a-file) |

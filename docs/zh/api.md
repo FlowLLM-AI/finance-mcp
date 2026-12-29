@@ -97,7 +97,7 @@ asyncio.run(main())
 
 ## 换成下载 K 线
 
-远程下载需要在[服务配置](configuration.md)中开放 `finance-market.market_download`，并在服务端和客户端设置相同的 `FINANCE_MCP_TOKEN`。MCP 客户端带令牌。SDK 可直接在进程内调用此任务。
+远程下载需要在[服务配置](configuration.md)中开放 `market_download`，并在服务端和客户端设置相同的 `FINANCE_MCP_TOKEN`。MCP 客户端带令牌。SDK 可直接在进程内调用此任务。
 
 ```sh
 finance-mcp market_download 'datasets=["binance_daily"]' days=1
@@ -125,4 +125,4 @@ print(result.answer if result.success else result.metadata["error"])
 
 下载返回行数和改写的相对路径。用[分钟线指南](klines.md)中的代码在任务执行端打开 Parquet 文件。结束示例时在启动目录运行 `finance-mcp daemon stop`。
 
-[任务参考](tools.md) · [安装 Skill 和接入 Agent](agents.md) · [文档首页](index.md)
+[安装 Skill 和接入 Agent](agents.md)

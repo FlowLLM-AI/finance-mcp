@@ -43,5 +43,3 @@ Use the [classified auction view](storage.md) to check conflicting or unclassifi
 ## Auction mapping check
 
 The logical name `etf_auction` calls `stk_auction` with `ts_type=ETF`. On December 20, 2026 the proxy comparison against the dedicated ETF auction endpoint yielded 2,216 rows on December 17 and 2,218 on December 18. All seven shared fields matched after alignment by code and date.
-
-[Schedule](schedule.md) · [Storage](storage.md)

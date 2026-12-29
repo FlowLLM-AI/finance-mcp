@@ -5,7 +5,7 @@ from abc import ABC, abstractmethod
 from datetime import datetime
 from typing import Generic, TypeVar
 
-from reme.app import BaseStep, FlowError, Request, Settings
+from reme_app import BaseStep, FlowError, Request, Settings
 
 from ..dates import SHANGHAI
 from ..files import StorageError, checked, lock_directory
@@ -27,7 +27,7 @@ class DataStep(BaseStep, ABC):
 
 def by_key(providers):
     """Each batch must resolve a catalog key to exactly one provider."""
-    result = {provider.key: provider for provider in providers}
+    result = {provider.name: provider for provider in providers}
     if len(result) != len(providers):
         raise FlowError("invalid_config", "Multiple providers for one catalog key")
     return result

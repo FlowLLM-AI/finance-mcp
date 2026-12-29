@@ -24,7 +24,7 @@ async def test_scheduled_step(tmp_path, monkeypatch):
         )
     )
     config = {
-        "finance-tushare.tushare_open_cron": {
+        "tushare_open_cron": {
             "enabled": True,
             "steps": [
                 {

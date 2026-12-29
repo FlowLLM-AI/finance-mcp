@@ -24,8 +24,8 @@ For a remote server, see [SSH deployment and maintenance](maintenance.md).
 
 ```sh
 finance-mcp start 'plugins=["finance-news"]' \
-  schedules.finance-news.news_poll_cron.enabled=false \
-  schedules.finance-news.news_calendar_cron.enabled=false
+  schedules.news_poll_cron.enabled=false \
+  schedules.news_calendar_cron.enabled=false
 ```
 
 ## Startup options and client addresses
@@ -101,14 +101,14 @@ workspace:
   instance: local
 components:
   tushare:
-    finance-tushare.default:
+    default:
       settings:
         index_codes:
           a_index:
             - 000300.SH
 ```
 
-`workspace` controls shared paths. The full component name `finance-tushare.default` targets one provider and replaces its A-share index list. To switch to another registered implementation, set `backend` on that instance, put its options in `settings` and select its dependencies in `refs`.
+`workspace` controls shared paths. Under `components.tushare`, the `default` instance receives a replacement list of A-share indexes. To switch to another registered implementation, set `backend` on that instance, put its options in `settings` and select its dependencies in `refs`.
 
 ## Configure provider keys
 
@@ -168,18 +168,18 @@ finance-mcp run 'plugins=[]' help
 finance-mcp start 'plugins=["finance-news"]'
 ```
 
-Set `expose: true` on the fully qualified job to make it available through local `run`, remote CLI, HTTP and MCP. A valid service token grants access to every published job. It cannot publish hidden jobs or grant provider access. Internal SDK calls and scheduled jobs can still run hidden jobs. For example, save this as `app.yaml` to allow one manual download, skip the immediate news poll and turn off calendar collection entirely.
+Use the short job name under `jobs` and set `expose: true` to make it available through local `run`, remote CLI, HTTP and MCP. A valid service token grants access to every published job. It cannot publish hidden jobs or grant provider access. Internal SDK calls and scheduled jobs can still run hidden jobs. For example, save this as `app.yaml` to allow one manual download, skip the immediate news poll and turn off calendar collection entirely.
 
 ```yaml
 extends:
   - default
 jobs:
-  finance-news.news_download:
+  news_download:
     expose: true
 schedules:
-  finance-news.news_poll_cron:
+  news_poll_cron:
     on_start: false
-  finance-news.news_calendar_cron:
+  news_calendar_cron:
     enabled: false
 ```
 
@@ -199,4 +199,4 @@ finance-mcp daemon status
 finance-mcp daemon stop
 ```
 
-[Connect an agent](agents.md) · [Job reference](tools.md) · [Documentation](index.md)
+[Connect an agent](agents.md) · [Job reference](tools.md)

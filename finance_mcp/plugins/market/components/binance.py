@@ -1,4 +1,4 @@
-from reme.app import register
+from reme_app import register
 
 from ..providers import binance
 from .base import BaseMarket

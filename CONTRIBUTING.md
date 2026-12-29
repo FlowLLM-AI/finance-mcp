@@ -49,9 +49,9 @@ Bind the catalog name under `defaults.components` in the [news](finance_mcp/plug
 
 Use Python 3.11+ on Linux or macOS. Run these commands from the repository root.
 
-Import the ReMe 0.5 application and plugin APIs from `reme.app`. Development and release builds both install `reme-ai[core]` through [pyproject.toml](pyproject.toml). See the [FlowLLM guide](https://flowllm-ai.github.io/flowllm/) for framework examples.
+Import the application and plugin APIs from `reme_app`. [pyproject.toml](pyproject.toml) pins `reme-app==0.1.0` for development and release builds. See the [framework guide](https://github.com/agentscope-ai/ReMe/blob/app-v0.1.0/app/README.md) for examples.
 
-The minimum-version job installs `reme-ai` at the lower bound in [pyproject.toml](pyproject.toml). The application requests the `core` extra, so the pip constraint contains only the package name and version.
+The minimum-version job uses the lower bounds in [pyproject.toml](pyproject.toml).
 
 ```sh
 pip install -e '.[dev]'
@@ -79,8 +79,8 @@ In terminal A, run just the news plugin in a temporary directory. Disable both s
 cd "$(mktemp -d)"
 pwd
 finance-mcp start 'plugins=["finance-news"]' \
-  schedules.finance-news.news_poll_cron.enabled=false \
-  schedules.finance-news.news_calendar_cron.enabled=false
+  schedules.news_poll_cron.enabled=false \
+  schedules.news_calendar_cron.enabled=false
 ```
 
 In terminal B, activate the same environment and enter the printed directory. Expect an empty `items` list.

@@ -24,8 +24,8 @@
 
 ```sh
 finance-mcp start 'plugins=["finance-news"]' \
-  schedules.finance-news.news_poll_cron.enabled=false \
-  schedules.finance-news.news_calendar_cron.enabled=false
+  schedules.news_poll_cron.enabled=false \
+  schedules.news_calendar_cron.enabled=false
 ```
 
 ## 启动参数和客户端地址
@@ -101,14 +101,14 @@ workspace:
   instance: local
 components:
   tushare:
-    finance-tushare.default:
+    default:
       settings:
         index_codes:
           a_index:
             - 000300.SH
 ```
 
-`workspace` 管理共享目录。这里用组件全名 `finance-tushare.default` 修改指数列表，列表会整体替换。要换已注册的实现，设置同一实例的 `backend`，选项放在 `settings`，依赖的组件实例放在 `refs`。
+`workspace` 管理共享目录。这里为 `components.tushare` 下的 `default` 实例整体替换指数列表。要换已注册的实现，设置同一实例的 `backend`，选项放在 `settings`，依赖的组件实例放在 `refs`。
 
 ## 配置上游密钥
 
@@ -168,18 +168,18 @@ finance-mcp run 'plugins=[]' help
 finance-mcp start 'plugins=["finance-news"]'
 ```
 
-用完整任务名设置 `expose: true`，即可通过本地 `run`、远程 CLI、HTTP 和 MCP 调用。持有有效服务令牌即可调用所有公开任务。令牌无法开放隐藏任务或授予上游数据权限。隐藏任务仍能由内部 SDK 和调度器执行。把下面的示例保存为 `app.yaml`，即可开放手动下载新闻，跳过启动时的新闻轮询，同时关闭日历采集。
+在 `jobs` 下用任务短名设置 `expose: true`，即可通过本地 `run`、远程 CLI、HTTP 和 MCP 调用。持有有效服务令牌即可调用所有公开任务。令牌无法开放隐藏任务或授予上游数据权限。隐藏任务仍能由内部 SDK 和调度器执行。把下面的示例保存为 `app.yaml`，即可开放手动下载新闻，跳过启动时的新闻轮询，同时关闭日历采集。
 
 ```yaml
 extends:
   - default
 jobs:
-  finance-news.news_download:
+  news_download:
     expose: true
 schedules:
-  finance-news.news_poll_cron:
+  news_poll_cron:
     on_start: false
-  finance-news.news_calendar_cron:
+  news_calendar_cron:
     enabled: false
 ```
 
@@ -199,4 +199,4 @@ finance-mcp daemon status
 finance-mcp daemon stop
 ```
 
-[接入 Agent](agents.md) · [任务参考](tools.md) · [文档首页](index.md)
+[接入 Agent](agents.md) · [任务参考](tools.md)

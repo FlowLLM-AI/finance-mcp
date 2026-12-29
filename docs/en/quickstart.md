@@ -6,7 +6,7 @@ Check which sources are available, then read up to five saved CLS headlines. Use
 
 ## 1. Choose an installation method
 
-Use Python 3.11+ on Linux or macOS. Choose one installation method. Both install the news, market and Tushare plugins and `reme-ai[core]`.
+Use Python 3.11+ on Linux or macOS. Choose one installation method. Both install the news, market and Tushare plugins and `reme-app==0.1.0`.
 
 ### Install from PyPI
 
@@ -68,8 +68,6 @@ The CLI prints the answer by default. An empty `items` list means there are no m
 }
 ```
 
-If the client cannot connect, check terminal A and the [service address](configuration.md). If port 8080 is busy, change it in both terminals. If articles are missing, [check the collection window](news.md). When finished, stop the service with `finance-mcp daemon stop` from the launch directory.
+If the client cannot connect, check terminal A and the [service address](configuration.md). If port 8080 is busy, change it in both terminals. If articles are missing, [check the collection window](news.md), then [troubleshoot empty results](troubleshooting.md). When finished, stop the service with `finance-mcp daemon stop` from the launch directory.
 
-[Connect an agent](agents.md) · [Compare CLI, MCP, HTTP and Python](api.md) · [Check for gaps](downloads.md) · [Documentation](index.md)
-
-[Why are there no results?](troubleshooting.md) · [Replay a correction offline](replay.md)
+[Connect an agent](agents.md) · [Compare CLI, MCP, HTTP and Python](api.md) · [Check for gaps](downloads.md)

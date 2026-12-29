@@ -39,5 +39,3 @@ Replay results cover 14 sessions from December 1 through 18, 2026, using Novembe
 The replay omitted mid-month rebalancing, divisor adjustments and some corporate actions. Both CSI 300 codes shared the same weights. Use only weight revisions available before the decision. Closing errors cannot establish intraday accuracy.
 
 In the December 20, 2026 proxy check, all seven individual `idx_mins` calls returned 40203. One combined `rt_idx_min` request returned seven December 18 bars stamped 15:00 with a maximum difference of 0.0003 index points from the daily close. `rt_idx_k` returned all seven codes too. These post-close samples cannot establish live latency. No extra intraday index poll is scheduled.
-
-[Schedule](schedule.md) · [Storage](storage.md)

@@ -32,4 +32,4 @@ For UTC daily OHLC, [register for Gold API](https://gold-api.com/signup) and cre
 
 Gold and silver share one rolling 60-minute budget per workspace. Each history attempt reserves a slot before network access, including failed requests and retries. Startup requests up to five days per symbol. Attempt eleven stops locally with `gold_hourly_limit` and leaves missing days pending. Spot quotes use a separate quota. Account for other workspaces or apps sharing the key separately. The local counter lives in `resource/market/.state/metals_daily/requests.json`.
 
-[Coverage and dates](klines.md) · [Credentials](configuration.md)
+[Credentials](configuration.md)

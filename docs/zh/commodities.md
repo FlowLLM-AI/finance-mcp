@@ -32,4 +32,4 @@ XAU 与 XAG 的单位都是美元/金衡盎司。每 5 分钟取一次免密钥�
 
 黄金和白银在同一个工作区共享滚动 60 分钟上限。每次发出历史请求前先预留一次，网络失败和重试也会计数。启动补采时每个标的最多取 5 天。第 11 次会在本机返回 `gold_hourly_limit`，缺口留待后续补采。快照不占历史额度。其他工作区或应用共用同一个密钥时，请合并计算。计数保存在 `resource/market/.state/metals_daily/requests.json`。
 
-[覆盖与日期](klines.md) · [配置密钥](configuration.md)
+[配置密钥](configuration.md)

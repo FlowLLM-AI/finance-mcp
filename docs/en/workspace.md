@@ -38,5 +38,3 @@ Markets store daily series by year and minutes or snapshots by UTC date. Check `
 Use the [download guide](downloads.md) to check missing timestamps, repair the affected UTC day and verify it again. Counts alone can hide gaps. These two stocks have the same number of rows but different coverage.
 
 ![Two stocks with equal counts and different coverage](../figure/coverage.svg)
-
-[Market checks](klines.md) · [Tushare partitions](tushare/workspace.md)

@@ -38,4 +38,4 @@ Search the [catalog](sources.md) by instrument, provider or API. Before a backte
 
 Follow a request through the [application](architecture.md). See how manual and scheduled downloads share a rate limit in the [Tushare component](data.md).
 
-You can also [contribute a field note](../../CONTRIBUTING.md) without writing code. [Return to the project](../../README.md).
+You can also [contribute a field note](../../CONTRIBUTING.md) without writing code.
