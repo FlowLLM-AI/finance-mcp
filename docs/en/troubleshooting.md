@@ -17,7 +17,7 @@ finance-mcp news_read source=cls limit=5
 | --- | --- | --- |
 | Connection fails | Check `finance-mcp daemon status` in the launch directory | Match `FINANCE_MCP_URL` to the host and port in [configuration](configuration.md) |
 | Authentication fails | Check whether both processes have the intended service token | Set `FINANCE_MCP_TOKEN` on the client. Keep provider keys with the collector |
-| Catalog works but a job is absent | Check the selected plugins and `expose` | A default service exposes only the Tushare catalog for that plugin. [Choose the minimum jobs](tushare/overview.md) |
+| Catalog works but a job is absent | Check `finance` and the job’s `expose` setting | The only public Tushare job by default is `tushare_catalog`. [Choose the minimum jobs](tushare/overview.md) |
 | SDK and CLI disagree | Compare the SDK workspace with the service's absolute root | Point the SDK at the [same files](api.md) or query the intended service |
 
 ## Is an empty result expected?

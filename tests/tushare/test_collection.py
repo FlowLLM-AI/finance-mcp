@@ -6,9 +6,9 @@ import pandas as pd
 import pytest
 
 from finance_mcp import FinanceMcpApp, Market
-from finance_mcp.plugins.tushare.components import pro as tushare
-from finance_mcp.plugins.tushare.components.pro import TusharePro
-from finance_mcp.plugins.tushare.resources.api import API_REGISTRY
+from finance_mcp.plugins.finance.components.tushare import pro as tushare
+from finance_mcp.plugins.finance.components.tushare.pro import TusharePro
+from finance_mcp.plugins.finance.resources.tushare.api import API_REGISTRY
 
 from .samples import CODE, DAY, page
 
@@ -55,7 +55,7 @@ async def test_index_codes_from_plugin_and_workspace(client, tmp_path, monkeypat
     codes = {"a_index": ["000016.SH", "000688.SH", "000016.SH"], "global": ["HSI"]}
     components = {"tushare": {"default": {"settings": {"index_codes": codes}}}}
     async with FinanceMcpApp(workspace={"root": str(tmp_path / "custom")}, components=components) as service:
-        custom = await service.graph.get("tushare", "default")
+        custom = await service.component("tushare")
         assert custom.index_codes["a_index"] == ("000016.SH", "000688.SH")
         assert custom.index_codes["global"] == ("HSI",)
         assert client.index_codes == original_codes

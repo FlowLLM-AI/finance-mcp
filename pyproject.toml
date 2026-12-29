@@ -60,9 +60,7 @@ dev = [
 finance-mcp = "finance_mcp:FinanceMcpApp.cli"
 
 [project.entry-points."finance_mcp.plugins"]
-finance-news = "finance_mcp.plugins.news"
-finance-market = "finance_mcp.plugins.market"
-finance-tushare = "finance_mcp.plugins.tushare"
+finance = "finance_mcp.plugins.finance"
 
 [project.urls]
 Homepage = "https://flowllm-ai.github.io/finance-mcp/"
@@ -81,11 +79,11 @@ namespaces = false
 [tool.setuptools.package-data]
 finance_mcp = [
     "py.typed",
-    "plugins/tushare/resources/catalog.yaml",
-    "plugins/market/resources/catalog.json",
-    "plugins/news/resources/catalog.json",
+    "plugins/finance/resources/tushare/catalog.yaml",
+    "plugins/finance/resources/market/catalog.json",
+    "plugins/finance/resources/news/catalog.json",
     "builtin/config/*.yaml",
-    "plugins/*/plugin.yaml",
+    "plugins/finance/plugin.yaml",
     "builtin/skills/*/SKILL.md",
 ]
 

@@ -10,9 +10,9 @@ import pytest
 from finance_mcp import Market
 from finance_mcp.core.dates import SHANGHAI
 from finance_mcp.core.files import atomic
-from finance_mcp.core.steps import collection
-from finance_mcp.plugins.tushare.collection.realtime import LiveSession
-from finance_mcp.plugins.tushare.resources.api import API_REGISTRY
+from finance_mcp.plugins.finance.data.tushare.collection.realtime import LiveSession
+from finance_mcp.plugins.finance.resources.tushare.api import API_REGISTRY
+from finance_mcp.plugins.finance.steps import collection
 
 from ..scheduling import tick
 from .samples import CODE, DAY
@@ -91,7 +91,7 @@ async def test_live_window(app, client, monkeypatch):
     session = LiveSession(client, client.store, "a_stock", DAY)
     deadline = datetime(2024, 1, 3, 9, 45, 57, tzinfo=SHANGHAI)
     monkeypatch.setattr(
-        "finance_mcp.plugins.tushare.collection.realtime.datetime",
+        "finance_mcp.plugins.finance.data.tushare.collection.realtime.datetime",
         SimpleNamespace(now=lambda tz: datetime(2024, 1, 3, 9, 45, 1, tzinfo=tz)),
     )
     assert (await session.poll("rt_min", "0945", [CODE], deadline))[0]["dataset"] == "rt_min_0945"
@@ -117,7 +117,7 @@ async def test_scheduled_live_open_only_collects_minutes(app, client, monkeypatc
     now = datetime(2024, 1, 3, 9, 30, 6, tzinfo=SHANGHAI)
     clock = SimpleNamespace(now=lambda tz: now)
     monkeypatch.setattr(collection, "clock", lambda ctx: now)
-    monkeypatch.setattr("finance_mcp.plugins.tushare.collection.realtime.datetime", clock)
+    monkeypatch.setattr("finance_mcp.plugins.finance.data.tushare.collection.realtime.datetime", clock)
     store = client.store
     store.publish("trade_cal", "static", pd.DataFrame({"cal_date": [DAY], "is_open": [1]}))
     store.publish(
@@ -196,7 +196,7 @@ async def test_unambiguous_view_filters_all_conflicts_before_paging(app, client)
 
 
 def test_realtime_invalid_quotes():
-    from finance_mcp.plugins.tushare.collection.realtime import valid
+    from finance_mcp.plugins.finance.data.tushare.collection.realtime import valid
 
     now = datetime(2024, 1, 3, 10, 0, tzinfo=SHANGHAI)
     row = {

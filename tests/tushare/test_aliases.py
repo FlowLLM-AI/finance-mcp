@@ -4,10 +4,10 @@ import pandas as pd
 import pytest
 
 from finance_mcp import Market
-from finance_mcp.plugins.tushare.collection import batches
-from finance_mcp.plugins.tushare.quality import minutes
-from finance_mcp.plugins.tushare.quality.aliases import historical_codes
-from finance_mcp.plugins.tushare.quality.minutes import grid
+from finance_mcp.plugins.finance.data.tushare.collection import batches
+from finance_mcp.plugins.finance.data.tushare.quality import minutes
+from finance_mcp.plugins.finance.data.tushare.quality.aliases import historical_codes
+from finance_mcp.plugins.finance.data.tushare.quality.minutes import grid
 
 from .samples import DAY, daily_quote
 

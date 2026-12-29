@@ -154,7 +154,7 @@ test('the PyPI README uses public diagrams and the Chinese README previews local
 })
 
 test('the landing page, README and guide use the same local service examples', () => {
-  const news = JSON.parse(readFileSync(new URL('../../finance_mcp/plugins/news/resources/catalog.json', import.meta.url), 'utf8'))
+  const news = JSON.parse(readFileSync(new URL('../../finance_mcp/plugins/finance/resources/news/catalog.json', import.meta.url), 'utf8'))
   for (const [lang, home] of [['en', ''], ['zh', 'zh/']]) {
     const guide = `docs/${lang}/quickstart/`
     const { blocks, sections } = pages.get(guide)

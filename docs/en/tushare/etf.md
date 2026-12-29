@@ -10,7 +10,7 @@ For historical bars, start with the fund’s listing period ([T02](pitfalls.md#t
 
 Share `trade_cal` with mainland equities. Intersect `etf_basic` and that session’s `fund_daily` for historical minutes. Sample auctions at 09:26–09:29. From 16:00 to 22:00 refresh seven sessions of prices, adjustments, shares and auctions hourly. The 20:30 job fetches two sessions. For [manual downloads](../tools.md), use `etf_mins_1min` for one minute and `etf_mins` for five and fifteen minutes.
 
-After a fund conversion, `etf_basic` can omit an earlier listing. Include its valid `fund_daily` row during its [trading interval](../../../finance_mcp/plugins/tushare/quality/aliases.py). Remove the later symbol from the minute roster only when the two daily rows match exactly on open, high, low, close, volume and amount. In that case minute volume must sum to daily volume times 100. Even a one-unit difference requires review.
+After a fund conversion, `etf_basic` can omit an earlier listing. Include its valid `fund_daily` row during its [trading interval](../../../finance_mcp/plugins/finance/data/tushare/quality/aliases.py). Remove the later symbol from the minute roster only when the two daily rows match exactly on open, high, low, close, volume and amount. In that case minute volume must sum to daily volume times 100. Even a one-unit difference requires review.
 
 See [T33](pitfalls.md#t33-a-daily-quote-can-stop-before-the-closing-interval) for the single reviewed volume exception. The 2020-02-25 minutes for `184801.SZ` also require the next session’s `fund_daily` previous close. See the [T34 fund view](storage.md) for separate references to checked volume and closing discrepancies.
 

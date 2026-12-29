@@ -10,8 +10,9 @@ import pytest
 
 from finance_mcp import Market
 from finance_mcp.core.dates import SHANGHAI
-from finance_mcp.plugins.tushare.collection import schedule
-from finance_mcp.plugins.tushare.components import pro as tushare
+from finance_mcp.plugins.finance.components.tushare import pro as tushare
+from finance_mcp.plugins.finance.data.tushare.collection import schedule
+from finance_mcp.plugins.finance.providers.tushare import response
 
 from .samples import CODE, DAY, page
 
@@ -59,7 +60,7 @@ async def test_real_http_retry_gate(client, monkeypatch, check_workers):
     check_workers(
         (httpx.AsyncClient, "__init__"),
         (httpx.Response, "json"),
-        (tushare, "_dataframe"),
+        (response, "_dataframe"),
         (Market, "observe"),
     )
     responses = iter([httpx.Response(429), httpx.Response(200, json=page(["ts_code"], [CODE]))])

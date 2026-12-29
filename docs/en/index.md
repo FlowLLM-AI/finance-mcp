@@ -28,7 +28,7 @@ Search the [catalog](sources.md) by instrument, provider or API. Before a backte
 
 ## Collection and maintenance
 
-- Before startup, [choose plugins and check access and quotas](configuration.md). Review the [Tushare timeline](tushare/schedule.md).
+- Before startup, [check schedules, access and quotas](configuration.md). Review the [Tushare timeline](tushare/schedule.md).
 - If data is missing, [inspect the workspace](workspace.md), [locate Tushare partitions](tushare/workspace.md) and [repair gaps](downloads.md).
 - Check parameters in the [job reference](tools.md). For remote installation, verification and updates, see [SSH maintenance](maintenance.md).
 

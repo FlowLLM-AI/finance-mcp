@@ -71,7 +71,7 @@ The deployment scripts require a nonempty token in the remote `.env`, even on lo
 
 Daily metals require `GOLD_API_KEY` on the server. Local Tushare credentials stay local. Use one literal `KEY=value` per line on the server too. If using NAS, verify the mount before startup. Test a small partition with download, coverage and read jobs and review schedules in the [download guide](tushare/overview.md).
 
-For a first check without collection, replace the entire `extends` block in `config.yaml` with `plugins: []`. Leaving `extends: default` in place still loads all three plugins. After verification, restore the defaults, check storage and quotas and reload with `manage.sh restart`.
+For an initial service check, replace the entire `extends` block in `config.yaml` with `plugins: []` to serve system jobs alone. After verifying storage and quota, restore `extends: default` and run `manage.sh restart`.
 
 ## 3. Start and verify
 

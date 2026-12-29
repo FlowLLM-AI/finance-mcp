@@ -8,11 +8,11 @@ Take the two versions in the [offline replay](replay.md). A user wants to know w
 
 `news_catalog` reports the feeds configured in the current application. For `cls`, `history=true` means the provider supports historical downloads. Check `last_success` separately. A feed can be listed before its first successful poll.
 
-The [manifest](../../finance_mcp/plugins/news/plugin.yaml) separates the schedule from the jobs exposed to clients. A normal client can read the archive. The scheduler can save data even when that client cannot call `news_download`. Setting `expose: true` on an enabled job lets **every authorized client** invoke it. For one repair, use a local [operations file](downloads.md).
+The [manifest](../../finance_mcp/plugins/finance/plugin.yaml) separates the schedule from the jobs exposed to clients. A normal client can read the archive. The scheduler can save data even when that client cannot call `news_download`. Setting `expose: true` on an enabled job lets **every authorized client** invoke it. For one repair, use a local [operations file](downloads.md).
 
 ## Collect and store a version
 
-The [download step](../../finance_mcp/plugins/news/steps/download.py) chooses a provider and a window. The [CLS provider](../../finance_mcp/plugins/news/providers/cls.py) supplies records. The [archive](../../finance_mcp/plugins/news/data/store.py) then compares each `news_id` with its current version.
+The [download step](../../finance_mcp/plugins/finance/steps/news/download.py) chooses a provider and a window. The [CLS provider](../../finance_mcp/plugins/finance/providers/news/cls.py) supplies records. The [archive](../../finance_mcp/plugins/finance/data/news/store.py) then compares each `news_id` with its current version.
 
 | Observation | Counter | Archive effect |
 | --- | --- | --- |

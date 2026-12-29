@@ -10,7 +10,7 @@ Tushare 默认把数据写入启动目录下的 `.finance-mcp/resource/tushare/`
 
 ## 根目录
 
-单个文件的分区信息包含 `dataset`、`day` 和 `revision`。调用 `tushare_read` 时把 `day` 作为 `partition` 传入。核对文件路径时请看 [Market.file](../../../finance_mcp/plugins/tushare/data/store.py)。跨文件的[实时视图](realtime.md)还要保存查询结果和时间。
+单个文件的分区信息包含 `dataset`、`day` 和 `revision`。调用 `tushare_read` 时把 `day` 作为 `partition` 传入。核对文件路径时请看 [Market.file](../../../finance_mcp/plugins/finance/data/tushare/store.py)。跨文件的[实时视图](realtime.md)还要保存查询结果和时间。
 
 ```text
 <workspace.root>/<workspace.resource_dir>/tushare/

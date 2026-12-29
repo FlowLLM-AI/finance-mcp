@@ -71,7 +71,7 @@ bash scripts/deploy/install.sh
 
 本机的 Tushare 凭据不会自动复制。远端也使用每行一个 `KEY=value` 的格式。使用 NAS 时，启动前先确认挂载点。先验证一个小分区的下载、覆盖和读取，并按[下载指南](tushare/overview.md)检查定时任务。
 
-首次只验收服务时，把 `config.yaml` 的整个 `extends` 配置块替换成 `plugins: []`。保留 `extends: default` 会继续加载三个采集插件。通过验收后，恢复默认配置，核对存储和额度，再用 `manage.sh restart` 重新加载。
+首次只验收服务时，把 `config.yaml` 的整个 `extends` 块替换成 `plugins: []`，只开放系统任务。核对存储和额度后，恢复 `extends: default`，再用 `manage.sh restart` 重新加载。
 
 ## 3. 启动与验收
 

@@ -6,7 +6,7 @@
 
 先按[快速开始](quickstart.md)完成安装。前三种客户端共用服务。只用进程内 SDK 查询本地工作区时，可以跳过两个终端的服务操作。
 
-**终端 A**　下方命令开启默认采集，会访问上游。如果只比较客户端，请改用[不联网采集的新闻配置](configuration.md#选择够用的权限)，保持服务运行。
+**终端 A**　下方命令启动服务，会按默认计划访问上游。只读本地数据时，用 `finance-mcp run news_read source=cls limit=5` 或下方 SDK 示例。
 
 ```sh
 finance-mcp start

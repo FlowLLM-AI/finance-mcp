@@ -14,6 +14,8 @@ finance-mcp news_read source=cls limit=5
 finance-mcp news_read source=nbs_calendar scheduled_day=2026-12-15
 ```
 
+`scheduled_day` 仅用于日历来源。传入 `YYYY-MM-DD` 格式的日期，省略 `days`、`start` 和 `end`。时间戳和带时分秒的字符串会被拒绝。
+
 | 我想做什么 | 传什么参数 | 谁记录进度 |
 | --- | --- | --- |
 | 浏览或回看 | `news_read` 可选 `as_of` | 不改变进度 |

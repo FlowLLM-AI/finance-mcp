@@ -8,7 +8,7 @@ from finance_mcp import FinanceMcpApp
 from finance_mcp.core import http
 from finance_mcp.core.dates import SHANGHAI
 from finance_mcp.core.http import ProviderError
-from finance_mcp.plugins.news.providers import cls, rolling
+from finance_mcp.plugins.finance.providers.news import cls, rolling
 
 from .scheduling import tick
 
@@ -78,6 +78,9 @@ async def test_invalid_sources_and_unsupported_ranges_before_io(app, monkeypatch
         {"scheduled_day": "2026-01-02"},
     ):
         assert not (await app.call("news_read", source="fed", **fields)).success
+    for value in (0, "2026-01-02T00:00:00", "2026-02-30"):
+        result = await app.call("news_read", source="nbs_calendar", scheduled_day=value)
+        assert result.metadata["error"]["code"] == "invalid_request"
     request.assert_not_awaited()
 
 
@@ -90,7 +93,7 @@ async def test_cls_backfill_does_not_move_the_poll_cursor_or_skip_startup(tmp_pa
         "enabled": True,
         "steps": [
             {
-                "backend": "scheduled_news_download",
+                "backend": "scheduled_news_download_step",
                 "refs": {"providers": ["cls"]},
                 "settings": {"batch": {"sources": ["cls"]}},
             }
@@ -112,12 +115,11 @@ async def test_nbs_without_calendar_uses_hourly_polling(tmp_path, monkeypatch):
     monkeypatch.setattr(rolling, "download", fetch)
     job = "news_poll_cron"
     step = {
-        "backend": "scheduled_news_download",
+        "backend": "scheduled_news_download_step",
         "refs": {"providers": ["nbs"]},
         "settings": {"batch": {"sources": ["nbs"]}},
     }
     async with FinanceMcpApp(
-        plugins=["finance-news"],
         workspace={"root": str(tmp_path)},
         jobs={job: {"steps": [step]}},
     ) as service:
@@ -217,8 +219,8 @@ async def test_interrupted_index_publication_recovers_from_journal(app, monkeypa
 async def test_independent_cursor_and_consumer_resume_after_restart(tmp_path, monkeypatch):
     provider = AsyncMock(return_value=rss())
     monkeypatch.setattr(http, "request", provider)
-    settings = {"workspace": {"root": str(tmp_path)}, "plugins": ["finance-news"]}
-    async with FinanceMcpApp(**settings) as app:
+    workspace = {"root": str(tmp_path)}
+    async with FinanceMcpApp(workspace=workspace) as app:
         assert (await app.call("news_download", sources=["fed"])).success
         assert (await app.call("news_read", source="fed")).success
         page = (await app.call("news_read_changes", source="fed", cursor="")).answer
@@ -227,7 +229,7 @@ async def test_independent_cursor_and_consumer_resume_after_restart(tmp_path, mo
         provider.return_value = rss("revised")
         assert (await app.call("news_download", sources=["fed"])).success
         assert (await app.call("news_read", source="fed")).answer["items"][0]["title"] == "revised"
-    async with FinanceMcpApp(**settings) as app:
+    async with FinanceMcpApp(workspace=workspace) as app:
         update = (await app.call("news_read_changes", source="fed", cursor=page["next_cursor"])).answer
         assert [item["title"] for item in update["items"]] == ["revised"]
         assert (await app.call("news_read_changes", source="fed", consumer="one")).answer == update

@@ -34,9 +34,9 @@
 
 ## 开发一个新数据源
 
-在[行情目录](finance_mcp/plugins/market/resources/catalog.json)或[新闻与日历目录](finance_mcp/plugins/news/resources/catalog.json)中添加记录。采集代码和官网共用这两份定义。Tushare 继续维护独立的[接口定义](finance_mcp/plugins/tushare/resources/catalog.yaml)和[说明表](docs/data/tushare.csv)。在接口定义中修改请求信息后，运行 `npm run catalog --prefix website` 更新说明表中的六个派生列。
+在[行情目录](finance_mcp/plugins/finance/resources/market/catalog.json)或[新闻与日历目录](finance_mcp/plugins/finance/resources/news/catalog.json)中添加记录。采集代码和官网共用这两份定义。Tushare 继续维护独立的[接口定义](finance_mcp/plugins/finance/resources/tushare/catalog.yaml)和[说明表](docs/data/tushare.csv)。在接口定义中修改请求信息后，运行 `npm run catalog --prefix website` 更新说明表中的六个派生列。
 
-在[新闻插件](finance_mcp/plugins/news/plugin.yaml)或[行情插件](finance_mcp/plugins/market/plugin.yaml)的 `defaults.components` 中以目录名称绑定实例，并加入对应 Step 的 `refs`。优先复用已有后端，例如 `fed: {backend: rss}`。新协议在 `providers/` 中实现独立取数函数，在 `components/base.py` 同级模块中继承 `BaseNews` 或 `BaseMarket`，用 `@register` 声明后端，把定义它的模块（例如 `components.cls`）加入清单的 `backends`。
+在[插件清单](finance_mcp/plugins/finance/plugin.yaml)的 `defaults.components` 中用目录名称绑定实例，加入 Step 的 `refs`。优先复用已有后端。实现新协议时，在 `providers/<domain>/` 编写独立取数函数，在 `components/<domain>/base.py` 的同级模块中继承 `BaseNews` 或 `BaseMarket`。用 `@register` 注册实现，把定义它的模块（如 `components.news.cls`）加入 `backends`。
 
 | 项目 | 提交内容 |
 | --- | --- |
@@ -60,11 +60,11 @@ pip check
 
 | 文件或目录 | 负责什么 |
 | --- | --- |
-| [应用入口](finance_mcp/core/application.py)和[插件清单](finance_mcp/plugins/) | 后端模块、任务说明、开放范围和调度 |
-| [行情组件](finance_mcp/plugins/market/)与[新闻组件](finance_mcp/plugins/news/) | 在内存中取数、解析和校验。各自的 `store.py` 负责存储、合并和读取。 |
-| [数据源 Step](finance_mcp/plugins/) | 校验参数和已配置的目标、选择时间范围、组织下载与读取 |
+| [应用入口](finance_mcp/core/application.py)和[插件清单](finance_mcp/plugins/finance/plugin.yaml) | 后端模块、任务说明、开放范围和调度 |
+| [行情组件](finance_mcp/plugins/finance/components/market/)与[新闻组件](finance_mcp/plugins/finance/components/news/) | 在内存中取数、解析和校验。各自的 `store.py` 负责存储、合并和读取。 |
+| [输入模型](finance_mcp/plugins/finance/schema/)与 [Step](finance_mcp/plugins/finance/steps/) | 模型校验请求和配置。Step 核对已绑定的目标、选择时间范围并组织下载或读取。 |
 | [文件工具](finance_mcp/core/files.py)和 [HTTP 工具](finance_mcp/core/http.py) | 加锁、原子替换、数据源错误和重试 |
-| [Tushare 组件](finance_mcp/plugins/tushare/components/pro.py) | [共享请求限流和行情存储](docs/zh/data.md) |
+| [Tushare 组件](finance_mcp/plugins/finance/components/tushare/pro.py) | [共享请求限流和行情存储](docs/zh/data.md) |
 | [内置 Skill](finance_mcp/builtin/skills/finance-mcp_zh/SKILL.md) | CLI 调用步骤、必要提醒和 MCP 示例 |
 
 1. 参考[应用架构](docs/zh/architecture.md)定义请求模型、稳定的记录标识和时间边界。把网络取数和文件写入分开。
@@ -73,21 +73,19 @@ pip check
 
 ## 检查与测试
 
-在终端 A 启动仅含新闻插件的临时服务。以下命令关闭该插件的两项定时采集，无需访问数据源。
+在终端 A 进入临时目录，先用默认配置读取本地新闻，再用空插件列表启动服务并检查连通性。两步都不会联网采集。
 
 ```sh
 cd "$(mktemp -d)"
 pwd
-finance-mcp start 'plugins=["finance-news"]' \
-  schedules.news_poll_cron.enabled=false \
-  schedules.news_calendar_cron.enabled=false
+finance-mcp run news_read source=cls limit=5
+finance-mcp start 'plugins=[]'
 ```
 
-在终端 B 激活相同环境，进入刚才打印的临时目录。`items` 应为空。
+在终端 B 激活相同环境，进入刚才打印的临时目录，检查服务并关闭。
 
 ```sh
 finance-mcp health_check
-finance-mcp news_read source=cls limit=5
 finance-mcp daemon stop
 ```
 
@@ -124,6 +122,6 @@ python .github/scripts/check_distributions.py
 
 发布前，在最后一条命令中用 `--tag` 指定计划使用的发布标签。推送到 `main` 会运行检查并部署文档改动。发布 GitHub Release 才会启动发包流程。
 
-[安装检查](.github/scripts/check_installation.py)核对随包安装的注册模块、配置、数据目录和两份内置 Skill，并逐个验证插件能否独立加载。[发布流程](.github/workflows/release-python.yml)核对标签，把已测试的文件附到 GitHub Release，正式版还会上传到 PyPI。
+[安装检查](.github/scripts/check_installation.py)核对随包安装的注册模块、配置、数据目录和两份内置 Skill，并核对插件入口、默认任务和定时配置。[发布流程](.github/workflows/release-python.yml)核对标签，把已测试的文件附到 GitHub Release，正式版还会上传到 PyPI。
 
 在 [PR](.github/PULL_REQUEST_TEMPLATE.md) 中说明用户能看到的变化、验证结果和未测试的部分。另见[开发约定](AGENTS.md)和[文档首页](docs/zh/index.md)。

@@ -1,21 +1,17 @@
 // Join public metadata only. The website never opens a workspace or reads credentials.
 import { readFileSync } from 'node:fs'
-import { parse } from 'yaml'
+import { schedulesFor } from './manifest.mjs'
 import { entries, groups } from './tushare.mjs'
 import { renderRecords, categories } from './assets/records.mjs'
 import { escape, icon } from '@flowllm-ai/docs'
 
 const read = name => readFileSync(new URL('../finance_mcp/' + name, import.meta.url), 'utf8')
-const news = JSON.parse(read('plugins/news/resources/catalog.json'))
-const market = JSON.parse(read('plugins/market/resources/catalog.json'))
-const scheduled = ['news', 'market'].flatMap(kind => {
-  const { jobs, schedules } = parse(read(`plugins/${kind}/plugin.yaml`), { merge: true }).defaults
-  return Object.entries(schedules).filter(([,timer]) => timer.enabled !== false)
-    .map(([id,timer]) => ({
-      id, cron: timer.cron, timezone: timer.timezone,
-      targets: jobs[timer.job].steps.flatMap(({settings: {batch}}) => batch.sources ?? batch.datasets ?? [batch.dataset])
-    }))
-})
+const news = JSON.parse(read('plugins/finance/resources/news/catalog.json'))
+const market = JSON.parse(read('plugins/finance/resources/market/catalog.json'))
+const scheduled = schedulesFor('news', 'market').map(({id, cron, timezone, steps}) => ({
+  id, cron, timezone,
+  targets: steps.flatMap(({batch}) => batch.sources ?? batch.datasets ?? [batch.dataset]),
+}))
 const coverage = new Set(scheduled.flatMap(job=>job.targets))
 const names = [...Object.keys(news), ...Object.keys(market)]
 for (const [id,spec] of Object.entries(news)) {
@@ -27,7 +23,7 @@ if (scheduled.some(job => job.timezone !== 'Asia/Shanghai') || scheduled.length 
   throw Error('News and market schedules disagree with the public catalog')
 }
 
-// Only the daily and fixed minute intervals in the plugin manifests have a display format.
+// Only the daily and fixed minute intervals in the plugin manifest have a display format.
 export function timetable(t) {
   const labels = {
     market_minutes_cron:t('BTC minutes','BTC 分钟线'),

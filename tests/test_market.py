@@ -11,10 +11,10 @@ import pytest
 
 from finance_mcp.core.dates import SHANGHAI
 from finance_mcp.core.http import ProviderError
-from finance_mcp.core.steps import collection
-from finance_mcp.plugins.market.data import Series, store
-from finance_mcp.plugins.market.data.coverage import coverage
-from finance_mcp.plugins.market.providers import binance, commodities
+from finance_mcp.plugins.finance.data.market import Series, store
+from finance_mcp.plugins.finance.data.market.coverage import coverage
+from finance_mcp.plugins.finance.providers.market import binance, commodities
+from finance_mcp.plugins.finance.steps import collection
 
 from .scheduling import tick
 

@@ -6,10 +6,10 @@ import pandas as pd
 import pytest
 
 from finance_mcp import Market
-from finance_mcp.plugins.tushare.collection.publication import validate
-from finance_mcp.plugins.tushare.components import pro as tushare
-from finance_mcp.plugins.tushare.resources.api import API_REGISTRY
-from finance_mcp.plugins.tushare.resources.fields import DAILY_FIELDS
+from finance_mcp.plugins.finance.components.tushare import pro as tushare
+from finance_mcp.plugins.finance.data.tushare.collection.publication import validate
+from finance_mcp.plugins.finance.resources.tushare.api import API_REGISTRY
+from finance_mcp.plugins.finance.resources.tushare.fields import DAILY_FIELDS
 
 from .samples import CODE, DAY, page
 
@@ -162,7 +162,7 @@ def test_market_retention_and_claim(tmp_path):
 
 
 def test_publication_rolls_back_metadata_failure(tmp_path, monkeypatch):
-    from finance_mcp.plugins.tushare.data import store
+    from finance_mcp.plugins.finance.data.tushare import store
 
     original = store.atomic
     market = Market(tmp_path)

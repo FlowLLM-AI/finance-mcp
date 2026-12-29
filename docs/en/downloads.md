@@ -37,7 +37,7 @@ If the second check still reports a gap, compare the request dates, symbol and [
 
 ## Read the evidence for a gap
 
-For the example above, the [coverage check](../../finance_mcp/plugins/market/data/coverage.py) reports the missing minute as a half-open interval. Here is an example excerpt from one element of `days`.
+For the example above, the [coverage check](../../finance_mcp/plugins/finance/data/market/coverage.py) reports the missing minute as a half-open interval. Here is an example excerpt from one element of `days`.
 
 ```json
 {

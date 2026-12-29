@@ -192,7 +192,7 @@ async def test_quality_view_excludes_conflicts_and_rejects_other_partitions(app,
 
 
 def test_premarket_only_reads_authorized_inputs(tmp_path, monkeypatch):
-    from finance_mcp.plugins.tushare.quality.partition import inspect_partition
+    from finance_mcp.plugins.finance.data.tushare.quality.partition import inspect_partition
 
     store = Market(tmp_path)
     row = pd.DataFrame(

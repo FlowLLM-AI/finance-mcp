@@ -17,7 +17,7 @@ finance-mcp news_read source=cls limit=5
 | --- | --- | --- |
 | 连接失败 | 在启动目录查 `finance-mcp daemon status` | 让 `FINANCE_MCP_URL` 与[配置](configuration.md)中的主机和端口一致 |
 | 鉴权失败 | 确认两端使用同一个服务令牌 | 客户端配置 `FINANCE_MCP_TOKEN`。上游密钥留在采集端 |
-| 目录正常，找不到任务 | 检查启用的插件和 `expose` | 默认服务对 Tushare 只开放目录。[按需开放最少的任务](tushare/overview.md) |
+| 目录正常，找不到任务 | 检查 `finance` 插件和任务的 `expose` 设置 | 默认服务对 Tushare 只开放目录。[按需开放最少的任务](tushare/overview.md) |
 | SDK 和 CLI 结果不同 | 比较 SDK 工作区和服务使用的绝对路径 | 让 SDK 读取[同一份文件](api.md)，或连接目标服务 |
 
 ## 空结果符合预期吗？

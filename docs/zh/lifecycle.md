@@ -8,11 +8,11 @@
 
 `news_catalog` 返回当前应用配置的来源。`cls` 的 `history=true` 说明上游支持历史下载。采集是否成功要另看 `last_success`。来源刚出现在目录里时，可能一次也没采集过。
 
-[插件清单](../../finance_mcp/plugins/news/plugin.yaml)分别定义调度和对外开放的任务。普通客户端能读存档。即使客户端不能调用 `news_download`，调度仍可以写入。在已启用的任务上设置 `expose: true` 后，**所有获准访问服务的客户端**都能使用它。只补一次时，优先用本地[运维配置](downloads.md)。
+[插件清单](../../finance_mcp/plugins/finance/plugin.yaml)分别定义调度和对外开放的任务。普通客户端能读存档。即使客户端不能调用 `news_download`，调度仍可以写入。在已启用的任务上设置 `expose: true` 后，**所有获准访问服务的客户端**都能使用它。只补一次时，优先用本地[运维配置](downloads.md)。
 
 ## 采集并保存版本
 
-[下载步骤](../../finance_mcp/plugins/news/steps/download.py)选择来源和窗口，[财联社适配器](../../finance_mcp/plugins/news/providers/cls.py)返回记录。[存档](../../finance_mcp/plugins/news/data/store.py)逐条按 `news_id` 与当前版本比对。
+[下载步骤](../../finance_mcp/plugins/finance/steps/news/download.py)选择来源和窗口，[财联社适配器](../../finance_mcp/plugins/finance/providers/news/cls.py)返回记录。[存档](../../finance_mcp/plugins/finance/data/news/store.py)逐条按 `news_id` 与当前版本比对。
 
 | 观察到的记录 | 计数 | 存档变化 |
 | --- | --- | --- |

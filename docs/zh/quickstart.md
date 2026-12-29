@@ -6,7 +6,7 @@
 
 ## 1. 选择一种安装方式
 
-两种方式都会安装新闻、行情、Tushare 三个插件和 `reme-app`。
+两种方式都会安装 `reme-app` 和内置的 `finance` 插件，提供新闻、行情和 Tushare 数据。
 
 ### 从 PyPI 安装
 
@@ -30,10 +30,10 @@ pip install .
 
 ## 2. 在终端 A 启动服务，保持运行
 
-下方的默认启动命令会开启 19 个定时任务，联网采集并写入 `.finance-mcp/`，也可能消耗账号额度。请先[核对密钥和插件](configuration.md)。
+下方的默认启动命令会开启 19 个定时任务，联网采集并写入 `.finance-mcp/`，也可能消耗账号额度。请先[核对密钥和采集计划](configuration.md)。
 
 - 只看目录，直接运行 `finance-mcp run news_catalog` 即可。
-- 只查现有快讯，改用[关闭两项新闻调度的启动命令](configuration.md#选择够用的权限)，然后继续第 3 步。
+- 只查现有快讯，运行 `finance-mcp run news_read source=cls limit=5` 即可，无需启动服务。
 - 需要自动采集，在终端 A 执行下方命令。
 
 <!-- example start -->

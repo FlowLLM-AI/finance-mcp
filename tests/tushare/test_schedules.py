@@ -8,9 +8,9 @@ import pytest
 
 from finance_mcp import FinanceMcpApp, Market
 from finance_mcp.core.dates import SHANGHAI
-from finance_mcp.core.steps import collection
-from finance_mcp.plugins.tushare.collection import schedule
-from finance_mcp.plugins.tushare.resources.api import API_REGISTRY
+from finance_mcp.plugins.finance.data.tushare.collection import schedule
+from finance_mcp.plugins.finance.resources.tushare.api import API_REGISTRY
+from finance_mcp.plugins.finance.steps import collection
 
 from ..scheduling import tick
 from .samples import CODE, DAY
@@ -28,7 +28,7 @@ async def test_scheduled_step(tmp_path, monkeypatch):
             "enabled": True,
             "steps": [
                 {
-                    "backend": "scheduled_tushare_download",
+                    "backend": "scheduled_tushare_download_step",
                     "refs": {"tushare": "default"},
                     "settings": {"batch": {"datasets": ["stk_limit"], "day": DAY}},
                 }
@@ -36,7 +36,7 @@ async def test_scheduled_step(tmp_path, monkeypatch):
         }
     }
     async with FinanceMcpApp(workspace={"root": str(tmp_path)}, jobs=config) as service:
-        client = await service.graph.get("tushare", "default")
+        client = await service.component("tushare")
         monkeypatch.setattr(client, "query", provider)
         manager = service.job_manager
         result = await tick(manager, "tushare_open_cron", "scheduled")

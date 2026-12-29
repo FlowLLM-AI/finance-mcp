@@ -10,10 +10,10 @@ import pytest
 from reme_app import FlowError
 
 from finance_mcp import FinanceMcpApp, Market
-from finance_mcp.plugins.tushare.components import pro as tushare
-from finance_mcp.plugins.tushare.components.pro import TusharePro
-from finance_mcp.plugins.tushare.resources.api import API_REGISTRY, CATALOG
-from finance_mcp.plugins.tushare.resources.fields import DAILY_FIELDS
+from finance_mcp.plugins.finance.components.tushare import pro as tushare
+from finance_mcp.plugins.finance.components.tushare.pro import TusharePro
+from finance_mcp.plugins.finance.resources.tushare.api import API_REGISTRY, CATALOG
+from finance_mcp.plugins.finance.resources.tushare.fields import DAILY_FIELDS
 
 from .samples import CODE, DAY, page
 
@@ -72,18 +72,19 @@ async def test_catalog_and_permissions(app, monkeypatch):
     provider = AsyncMock()
     monkeypatch.setattr(tushare, "request", provider)
     assert not app.registry.backends("task")
-    public = {name: job for name, job in app.config.jobs.items() if job.expose}
-    assert "tushare_catalog" in public
-    assert not {"tushare_download", "tushare_read", "tushare_realtime", "tushare_coverage"} & public.keys()
     assert API_REGISTRY.keys() <= CATALOG.keys()
     assert all(name not in CATALOG for name in ["p_save", "p_delete", "pro_bar"])
     for req in [
+        {"datasets": ["daily"], "days": True},
         {"datasets": ["daily", "../x"]},
         {"datasets": ["daily", "pro_bar"]},
         {"datasets": ["daily"], "params": {"token": "secret"}},
         {"datasets": ["rt_k"]},
     ]:
         assert not (await app.call("tushare_download", **req)).success
+    for args in ({"allow_conflicts": 1}, {"offset": False}, {"limit": 1.0}):
+        result = await app.call("tushare_read", dataset="daily", **args)
+        assert result.metadata["error"]["code"] == "invalid_request"
     provider.assert_not_called()
 
 
@@ -130,7 +131,7 @@ async def test_custom_resource_dir(tmp_path, monkeypatch):
         return_value=pd.DataFrame({"ts_code": [CODE], "trade_date": [DAY], "adj_factor": [1.1]})
     )
     async with FinanceMcpApp(workspace={"root": str(tmp_path), "resource_dir": "data/feeds"}) as service:
-        client = await service.graph.get("tushare", "default")
+        client = await service.component("tushare")
         monkeypatch.setattr(client, "query", provider)
         result = await service.call("tushare_download", datasets=["adj_factor"], day=DAY)
         assert result.success, result

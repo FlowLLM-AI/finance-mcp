@@ -28,7 +28,7 @@ Finance MCP 把快讯、发布日历和行情存进工作区。先用[离线回�
 
 ## 采集与维护
 
-- 启动前先[选择插件、核对权限和额度](configuration.md)，再查看 [Tushare 时间线](tushare/schedule.md)。
+- 启动前先[核对定时采集、权限和额度](configuration.md)，再查看 [Tushare 时间线](tushare/schedule.md)。
 - 数据缺失时，[查看工作区](workspace.md)、[定位 Tushare 分区](tushare/workspace.md)，再[补齐缺口](downloads.md)。
 - 用[任务参考](tools.md)确认参数。远程服务的安装、核对与更新见 [SSH 部署与维护](maintenance.md)。
 

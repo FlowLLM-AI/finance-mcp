@@ -13,10 +13,7 @@ on:
       - CONTRIBUTING.md
       - CONTRIBUTING_ZH.md
       - finance_mcp/builtin/**
-      - finance_mcp/plugins/*/plugin.yaml
-      - finance_mcp/plugins/market/resources/catalog.json
-      - finance_mcp/plugins/news/resources/catalog.json
-      - finance_mcp/plugins/tushare/**
+      - finance_mcp/plugins/**
       - pyproject.toml
   workflow_dispatch:
 

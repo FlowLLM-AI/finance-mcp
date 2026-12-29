@@ -10,8 +10,8 @@ import yaml
 from reme_app.services.cli import parse
 
 from finance_mcp import FinanceMcpApp
-from finance_mcp.plugins.tushare.query.reader import PartitionView
-from finance_mcp.plugins.tushare.resources.api import CATALOG
+from finance_mcp.plugins.finance.data.tushare.query.reader import PartitionView
+from finance_mcp.plugins.finance.resources.tushare.api import CATALOG
 
 ROOT = Path(__file__).resolve().parents[2]
 OPERATIONS = ROOT / "docs/examples/operations.yaml"

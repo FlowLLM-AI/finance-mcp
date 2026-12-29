@@ -1,7 +1,6 @@
 """Audit the plugin boundary, externally available jobs and scheduler startup offline."""
 
 import asyncio
-from itertools import combinations
 from pathlib import Path
 from unittest.mock import AsyncMock
 
@@ -9,58 +8,64 @@ import pytest
 
 from finance_mcp import FinanceMcpApp
 from finance_mcp.core import http
-from finance_mcp.plugins.news.components.cls import ClsNews
-from finance_mcp.plugins.news.components.rolling import RollingNews
-from finance_mcp.plugins.news.resources.catalog import SOURCES
+from finance_mcp.plugins.finance.components.news import ClsNews, RollingNews
+from finance_mcp.plugins.finance.resources.news.catalog import SOURCES
 
-PUBLIC = {
-    "news": {"news_catalog", "news_read", "news_read_changes"},
-    "market": {"market_catalog", "market_read", "market_coverage"},
-    "tushare": {"tushare_catalog"},
+BUILTIN = {"version", "help", "health_check"}
+PUBLIC = BUILTIN | {
+    "news_catalog",
+    "news_read",
+    "news_read_changes",
+    "market_catalog",
+    "market_read",
+    "market_coverage",
+    "tushare_catalog",
 }
 TOTALS = {"news": (6, 2), "market": (10, 4), "tushare": (18, 13)}
-BUILTIN = {"version", "help", "health_check"}
 
 
-@pytest.mark.parametrize("selected", [items for n in range(4) for items in combinations(PUBLIC, n)])
-async def test_independent_plugins_and_public_jobs(selected, tmp_path, monkeypatch):
-    monkeypatch.setenv("FINANCE_MCP_TOKEN", "test-only")
+async def test_finance_plugin_loads_as_a_unit(tmp_path, monkeypatch):
     request = AsyncMock()
     monkeypatch.setattr(http, "request", request)
-    plugins = ["finance-" + key for key in selected]
-    args = {"plugins": plugins, "workspace": {"root": str(tmp_path / "workspace")}}
-    cfg = FinanceMcpApp.plan(args, managed=True).config
-    assert cfg.plugins == plugins
+    workspace = {"root": str(tmp_path / "workspace")}
+    plan = FinanceMcpApp.plan({"workspace": workspace}, managed=True)
+    assert plan.config.plugins == ["finance"]
+    assert set(plan.mcp_tools) == PUBLIC
     assert not (tmp_path / "workspace").exists()
-    public = {name for name, job in cfg.jobs.items() if job.enabled and job.expose}
-    assert public == BUILTIN.union(*(PUBLIC[k] for k in selected))
-    assert "build_skill" not in cfg.jobs
-    for key in PUBLIC:
-        jobs = [n for n in cfg.jobs if n.startswith(key + "_")]
-        schedules = [n for n in cfg.schedules if n.startswith(key + "_")]
-        assert (len(jobs), len(schedules)) == (TOTALS[key] if key in selected else (0, 0))
-        assert (key in cfg.components) == (key in selected)
-    async with FinanceMcpApp(**args) as app:
-        assert set(app.plugins.loaded) == set(plugins)
-        for key in PUBLIC:
-            result = await app.call(key + "_catalog")
-            assert result.success == (key in selected)
-            if key in selected:
-                assert result.answer
-            else:
-                assert not app.registry.backends(key)
+    async with FinanceMcpApp(workspace=workspace) as app:
+        for kind, counts in TOTALS.items():
+            jobs = sum(name.startswith(kind + "_") for name in app.config.jobs)
+            timers = sum(name.startswith(kind + "_") for name in app.config.schedules)
+            assert (jobs, timers) == counts
+            assert (await app.call(kind + "_catalog")).answer
     request.assert_not_awaited()
 
 
-def test_default_selection_and_explicit_exposure():
+def test_system_only_plan():
+    plan = FinanceMcpApp.plan({"plugins": []}, managed=True)
+    assert not plan.plugins.loaded
+    assert not plan.config.schedules
+    assert set(plan.mcp_tools) == BUILTIN
+    for kind in TOTALS:
+        assert kind not in plan.config.components
+        assert not plan.registry.backends(kind)
+
+
+def test_default_schedules_and_explicit_exposure():
     cfg = FinanceMcpApp.plan({}, managed=True).config
-    assert cfg.plugins == ["finance-news", "finance-market", "finance-tushare"]
-    assert {name for name, job in cfg.jobs.items() if job.expose} == BUILTIN.union(*PUBLIC.values())
+    for timer in cfg.schedules.values():
+        assert timer.enabled
+        assert cfg.jobs[timer.job].enabled
+        assert not cfg.jobs[timer.job].expose
+        assert timer.timezone == "Asia/Shanghai"
+        if timer.job.startswith(("market_", "news_")):
+            assert timer.on_start
+        if isinstance(timer.on_start, str):
+            assert cfg.jobs[timer.on_start].enabled
+            assert not cfg.jobs[timer.on_start].expose
     jobs = {"news_download": {"expose": True}}
     override = FinanceMcpApp.plan({"jobs": jobs}, managed=True).config
-    assert {name for name, job in override.jobs.items() if job.expose} == BUILTIN.union(
-        *PUBLIC.values(), {"news_download"}
-    )
+    assert {name for name, job in override.jobs.items() if job.expose} == PUBLIC | {"news_download"}
 
 
 @pytest.mark.parametrize("example", ["docs/examples/operations.yaml", "scripts/deploy/config.example.yaml"])
@@ -76,7 +81,7 @@ def test_service_examples_expose_only_intended_jobs(example, tmp_path, monkeypat
     assert cfg.service.token_env == "FINANCE_MCP_TOKEN"
     assert (cfg.service.host, cfg.service.port) == ("127.0.0.1", 8080)
     assert cfg.workspace.root is not None
-    exposed = BUILTIN.union(*PUBLIC.values())
+    exposed = PUBLIC.copy()
     if path.name == "operations.yaml":
         exposed.update(
             {
@@ -99,10 +104,8 @@ def test_service_examples_expose_only_intended_jobs(example, tmp_path, monkeypat
 
 @pytest.mark.parametrize("language", ["en", "zh"])
 async def test_localized_help_matches_both_news_models(language, tmp_path):
-    async with FinanceMcpApp(
-        plugins=["finance-news"], language=language, workspace={"root": str(tmp_path)}
-    ) as app:
-        for name in PUBLIC["news"]:
+    async with FinanceMcpApp(language=language, workspace={"root": str(tmp_path)}) as app:
+        for name in ("news_catalog", "news_read", "news_read_changes"):
             result = await app.call("help", name=name)
             assert result.success
             details = result.answer
@@ -111,7 +114,7 @@ async def test_localized_help_matches_both_news_models(language, tmp_path):
                 config.description_zh if language == "zh" else config.description
             )
             assert details["name"] == name
-            assert details["full_name"] == "finance-news." + name
+            assert details["full_name"] == "finance." + name
             schema = details["parameters"]
             if name == "news_read_changes":
                 assert len(schema["anyOf"]) == 2
@@ -133,17 +136,9 @@ async def test_localized_help_matches_both_news_models(language, tmp_path):
     ("override", "fetch_count", "timers"),
     [({}, 9, 2), ({"on_start": False}, 0, 2), ({"enabled": False}, 0, 0)],
 )
-async def test_news_schedules_with_shared_dependency(override, fetch_count, timers, tmp_path, monkeypatch):
-    # A second installed plugin also requires the news feeds. It needs no backend of its own.
-    root = tmp_path / "site"
-    info = root / "brief-1.0.dist-info"
-    info.mkdir(parents=True)
-    (info / "METADATA").write_text("Metadata-Version: 2.1\nName: brief\nVersion: 1.0\n")
-    (info / "entry_points.txt").write_text("[finance_mcp.plugins]\nbrief = brief\n")
-    plugin = root / "brief"
-    plugin.mkdir()
-    (plugin / "plugin.yaml").write_text("requires:\n  - finance-news\n")
-    monkeypatch.syspath_prepend(str(root))
+async def test_news_startup_and_scheduled_polling(
+    override, fetch_count, timers, tmp_path, monkeypatch, disabled_schedules
+):
     fetched = []
 
     async def fetch(self, window):
@@ -155,13 +150,11 @@ async def test_news_schedules_with_shared_dependency(override, fetch_count, time
     jobs = ("news_poll_cron", "news_calendar_cron")
     app = FinanceMcpApp(
         workspace={"root": str(tmp_path / "workspace")},
-        plugins=["brief", "finance-news"],
         scheduler=True,
-        schedules=dict.fromkeys(jobs, override),
+        schedules=disabled_schedules | dict.fromkeys(jobs, override),
     )
     assert not fetched
     async with app:
-        assert list(app.plugins.loaded) == ["finance-news", "brief"]
         active = [t for t in app.schedules.timers.values() if t.loop is not None]
         assert len(active) == timers
         for _ in range(500):

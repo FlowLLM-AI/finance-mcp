@@ -1,3 +1,3 @@
-"""Native plugin manifests for financial data services."""
+"""Plugins distributed with Finance MCP."""
 
 __all__ = []

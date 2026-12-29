@@ -6,11 +6,11 @@
 
 55 项专用数据集中，53 项分成 21 个下载组，`rt_k` 和 `rt_etf_k` 仅主动查询。其余 231 项支持按参数请求，不安排专用定时任务。点开接口查看请求字段和存储路径。
 
-[下载完整 CSV · 18 列](../../data/tushare.csv) · [执行时间线](schedule.md) · [上游参数定义](../../../finance_mcp/plugins/tushare/resources/catalog.yaml)
+[下载完整 CSV · 18 列](../../data/tushare.csv) · [执行时间线](schedule.md) · [上游参数定义](../../../finance_mcp/plugins/finance/resources/tushare/catalog.yaml)
 
 ## 接口查询
 
-`finance-mcp tushare_catalog` 返回服务所安装版本的[内置目录](../../../finance_mcp/plugins/tushare/steps/query.py)，读取目录无需上游令牌。它不检查上游账号权限，也不扫描本地存档。`live` 决定使用实时或历史下载，`params` 列出允许的参数。不同频率和 VIP 变体可能共用一个上游接口。
+`finance-mcp tushare_catalog` 返回服务所安装版本的[内置目录](../../../finance_mcp/plugins/finance/steps/tushare/query.py)，读取目录无需上游令牌。它不检查上游账号权限，也不扫描本地存档。`live` 决定使用实时或历史下载，`params` 列出允许的参数。不同频率和 VIP 变体可能共用一个上游接口。
 
 `date` 是下载器根据 `day` 自动填写的日期参数。例如 `fina_indicator_vip` 使用 `ann_date`，整表下载的指数无需自动填日期。`endpoint` 指定与逻辑名称不同的上游接口。`pages: true` 表示由下载组件自动翻页。详见 [25 项分页规则与校验](limits.md)。
 

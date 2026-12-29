@@ -7,11 +7,11 @@ import pandas as pd
 import pytest
 
 from finance_mcp.core.dates import SHANGHAI
-from finance_mcp.plugins.tushare.audit.runner import _turnover_overlap, audit_day, run
-from finance_mcp.plugins.tushare.data import Market
-from finance_mcp.plugins.tushare.data.store import digest
-from finance_mcp.plugins.tushare.quality.intraday import compare_intervals
-from finance_mcp.plugins.tushare.quality.minutes import grid
+from finance_mcp.plugins.finance.data.tushare import Market
+from finance_mcp.plugins.finance.data.tushare.audit.runner import _turnover_overlap, audit_day, run
+from finance_mcp.plugins.finance.data.tushare.quality.intraday import compare_intervals
+from finance_mcp.plugins.finance.data.tushare.quality.minutes import grid
+from finance_mcp.plugins.finance.data.tushare.store import digest
 
 DAY = "20170330"
 NOW = datetime(2017, 3, 30, 22, 40, tzinfo=SHANGHAI)
@@ -177,7 +177,7 @@ def test_older_daily_reference_and_strict_volume_are_not_silently_accepted(store
     bars = pd.read_parquet(store.file(name, DAY)).reset_index(drop=True)
     bars.loc[0, "vol"] += 1
     store.publish(name, DAY, bars)
-    from finance_mcp.plugins.tushare.audit import runner as audit
+    from finance_mcp.plugins.finance.data.tushare.audit import runner as audit
 
     original = audit.compare_intervals
 
@@ -223,7 +223,7 @@ def test_overlap_uses_only_matching_one_minute_warnings():
 
 def test_live_comparison_separates_shifted_trades_from_daily_differences(store):
     from finance_mcp.core.files import atomic
-    from finance_mcp.plugins.tushare.quality.minutes import SLOTS
+    from finance_mcp.plugins.finance.data.tushare.quality.minutes import SLOTS
 
     for prefix, api in (("stk", "rt_min"), ("etf", "rt_etf_min")):
         frame = (

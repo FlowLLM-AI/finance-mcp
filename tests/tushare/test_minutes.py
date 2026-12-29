@@ -11,10 +11,10 @@ import pytest
 from finance_mcp import Market
 from finance_mcp.core.dates import SHANGHAI
 from finance_mcp.core.files import atomic
-from finance_mcp.core.steps import collection
-from finance_mcp.plugins.tushare.collection import batches, publication, schedule
-from finance_mcp.plugins.tushare.collection.realtime import LiveSession
-from finance_mcp.plugins.tushare.quality.minutes import grid, minute_gaps
+from finance_mcp.plugins.finance.data.tushare.collection import batches, publication, schedule
+from finance_mcp.plugins.finance.data.tushare.collection.realtime import LiveSession
+from finance_mcp.plugins.finance.data.tushare.quality.minutes import grid, minute_gaps
+from finance_mcp.plugins.finance.steps import collection
 
 from ..scheduling import tick
 from .samples import CODE, DAY, daily_quote
@@ -181,7 +181,8 @@ async def test_cold_start_repairs_missing_including_halted(app, client, monkeypa
     session = LiveSession(client, client.store, "a_stock", DAY)
     now = datetime(2024, 1, 3, 9, 33, 2, tzinfo=SHANGHAI)
     monkeypatch.setattr(
-        "finance_mcp.plugins.tushare.collection.realtime.datetime", SimpleNamespace(now=lambda tz: now)
+        "finance_mcp.plugins.finance.data.tushare.collection.realtime.datetime",
+        SimpleNamespace(now=lambda tz: now),
     )
 
     def history(code):
@@ -201,7 +202,7 @@ async def test_cold_start_repairs_missing_including_halted(app, client, monkeypa
             ]
         )
 
-    from finance_mcp.plugins.tushare.collection.realtime import valid
+    from finance_mcp.plugins.finance.data.tushare.collection.realtime import valid
 
     codes = [CODE, halted]
     atomic(store.state("rt_min", DAY) / "universe.json", codes)
@@ -236,7 +237,7 @@ async def test_partial_etf_minute_keeps_zero_volume_and_rejects_duplicates(app, 
     atomic(client.store.state("rt_etf_min", DAY) / "universe.json", codes)
     now = datetime(2024, 1, 3, 9, 30, 54, tzinfo=SHANGHAI)
     clock = SimpleNamespace(now=lambda tz: now)
-    monkeypatch.setattr("finance_mcp.plugins.tushare.collection.realtime.datetime", clock)
+    monkeypatch.setattr("finance_mcp.plugins.finance.data.tushare.collection.realtime.datetime", clock)
     row = {
         "ts_code": codes[0],
         "trade_time": "2024-01-03 09:30:00",
@@ -273,7 +274,8 @@ async def test_repeated_repair_keeps_previous_symbols(client, monkeypatch):
     session = LiveSession(client, client.store, "a_stock", DAY)
     now = datetime(2024, 1, 3, 9, 31, 2, tzinfo=SHANGHAI)
     monkeypatch.setattr(
-        "finance_mcp.plugins.tushare.collection.realtime.datetime", SimpleNamespace(now=lambda tz: now)
+        "finance_mcp.plugins.finance.data.tushare.collection.realtime.datetime",
+        SimpleNamespace(now=lambda tz: now),
     )
     codes = [CODE, "600001.SH"]
     for code in codes:
@@ -288,7 +290,7 @@ async def test_repeated_repair_keeps_previous_symbols(client, monkeypatch):
 
 
 async def test_realtime_complete_day_has_no_repairs(client, monkeypatch):
-    from finance_mcp.plugins.tushare.quality.minutes import SLOTS
+    from finance_mcp.plugins.finance.data.tushare.quality.minutes import SLOTS
 
     session = LiveSession(client, client.store, "a_stock", DAY)
     provider = AsyncMock()
@@ -303,13 +305,13 @@ async def test_realtime_complete_day_has_no_repairs(client, monkeypatch):
 
 
 async def test_final_gap_fails_job_and_can_recover(app, client, monkeypatch):
-    from finance_mcp.plugins.tushare.quality.minutes import SLOTS
+    from finance_mcp.plugins.finance.data.tushare.quality.minutes import SLOTS
 
     store = client.store
     now = datetime(2024, 1, 3, 15, 5, 1, tzinfo=SHANGHAI)
     clock = SimpleNamespace(now=lambda tz: now)
     monkeypatch.setattr(collection, "clock", lambda ctx: now)
-    monkeypatch.setattr("finance_mcp.plugins.tushare.collection.realtime.datetime", clock)
+    monkeypatch.setattr("finance_mcp.plugins.finance.data.tushare.collection.realtime.datetime", clock)
     store.publish("trade_cal", "static", pd.DataFrame({"cal_date": [DAY], "is_open": [1]}))
     atomic(store.state("rt_min", DAY) / "universe.json", [CODE])
     atomic(

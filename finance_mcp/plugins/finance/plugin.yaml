@@ -1,0 +1,534 @@
+backends:
+  - components.market.binance
+  - components.market.metals
+  - components.market.wti
+  - components.news.cls
+  - components.news.rolling
+  - components.tushare.pro
+  - steps.market.download
+  - steps.market.query
+  - steps.market.realtime
+  - steps.news.download
+  - steps.news.query
+  - steps.tushare.download
+  - steps.tushare.query
+  - steps.tushare.realtime
+
+defaults:
+  components:
+    news:
+      cls:
+        backend: cls
+      nbs:
+        backend: rss
+      fed:
+        backend: rss
+      ecb:
+        backend: rss
+      hkma:
+        backend: hkma
+      chinanews:
+        backend: rss
+      coindesk:
+        backend: rss
+      nbs_calendar:
+        backend: calendar
+      fomc_calendar:
+        backend: calendar
+
+    market:
+      binance_1min:
+        backend: binance
+      binance_daily:
+        backend: binance
+      wti_daily:
+        backend: wti
+      metals_daily:
+        backend: metals
+      metals_spot:
+        backend: metals
+
+    tushare:
+      default:
+        backend: pro
+        settings:
+          index_codes:
+            # Shared by index_daily, index_dailybasic and index_weight.
+            # Keep polling 000906.SH even when index_dailybasic returns no rows.
+            # Each download reports codes without data in empty_codes.
+            a_index: [399300.SZ, 000905.SH, 000852.SH, 000001.SH, 399006.SZ, 000300.SH, 000906.SH]
+            # Used by index_global.
+            global: [XIN9, HKTECH, DJI, SPX, IXIC, N225, KS11]
+
+  jobs:
+    news_catalog:
+      description: List configured news sources, schedules and last successful downloads.
+      description_zh: 列出已配置的新闻源、更新计划和最近成功采集时间。
+      steps:
+        - backend: news_catalog_step
+          refs: &news_providers
+            providers:
+              - cls
+              - nbs
+              - fed
+              - ecb
+              - hkma
+              - chinanews
+              - coindesk
+              - nbs_calendar
+              - fomc_calendar
+
+    news_download:
+      expose: false
+      description: Refresh news or release calendars. Only CLS supports historical downloads.
+      description_zh: 更新新闻或发布日历。仅财联社支持按日期补采历史快讯。
+      steps:
+        - backend: news_download_step
+          refs: *news_providers
+
+    news_read:
+      description: Read one version per article, latest first, optionally as of a cutoff.
+      description_zh: 按发布时间倒序读取每条新闻的有效版本，可指定历史截止时间。
+      steps:
+        - backend: news_read_step
+          refs: *news_providers
+
+    news_read_changes:
+      description: Read newly received and revised news in local receipt order, by cursor or named consumer.
+      description_zh: 按本地收到的顺序读取新增和修订的新闻，使用游标或具名读者跟踪进度。
+      steps:
+        - backend: news_read_changes_step
+          refs: *news_providers
+
+    news_calendar_cron:
+      expose: false
+      steps:
+        - backend: scheduled_news_download_step
+          refs: *news_providers
+          settings:
+            batch:
+              sources:
+                - nbs_calendar
+                - fomc_calendar
+
+    news_poll_cron:
+      expose: false
+      steps:
+        - backend: scheduled_news_download_step
+          refs: *news_providers
+          settings:
+            batch:
+              sources:
+                - cls
+                - fed
+                - ecb
+                - hkma
+                - chinanews
+                - coindesk
+                - nbs
+
+    market_catalog:
+      description: Discover free market datasets, symbols, units and time zones.
+      description_zh: 查看行情数据集、默认标的、单位和时区。
+      steps:
+        - backend: market_catalog_step
+          refs: &market_providers
+            providers:
+              - binance_1min
+              - binance_daily
+              - wti_daily
+              - metals_daily
+              - metals_spot
+
+    market_download:
+      expose: false
+      description: Download closed bars or daily observations, optionally for a date range.
+      description_zh: 下载已收盘的 K 线或每日报价，可指定日期范围。
+      steps:
+        - backend: market_download_step
+          refs: *market_providers
+
+    market_realtime:
+      expose: false
+      description: Fetch a live daily candle or store a timestamped metal quote.
+      description_zh: 获取未收盘的日线，或保存带时间戳的金银报价。
+      steps:
+        - backend: market_realtime_step
+          refs: *market_providers
+
+    market_read:
+      description: Read archived market rows in ascending time order.
+      description_zh: 按时间升序读取本地行情。
+      steps:
+        - backend: market_read_step
+          refs: *market_providers
+
+    market_coverage:
+      description: Verify local market files and report missing intervals.
+      description_zh: 校验本地行情文件并列出缺失时段。
+      steps:
+        - backend: market_coverage_step
+          refs: *market_providers
+
+    market_minutes_cron:
+      expose: false
+      steps:
+        - backend: scheduled_market_download_step
+          refs: *market_providers
+          settings:
+            batch:
+              datasets:
+                - binance_1min
+              symbols:
+                - BTCUSDT
+
+    market_daily_cron:
+      expose: false
+      steps:
+        - backend: scheduled_market_download_step
+          refs: *market_providers
+          settings:
+            window: daily
+            batch:
+              datasets:
+                - binance_daily
+                - wti_daily
+                - metals_daily
+
+    market_daily_init:
+      expose: false
+      steps:
+        - backend: scheduled_market_download_step
+          refs: *market_providers
+          settings:
+            batch:
+              datasets:
+                - binance_daily
+                - wti_daily
+                - metals_daily
+
+    market_check_cron:
+      expose: false
+      steps:
+        - backend: scheduled_market_download_step
+          refs: *market_providers
+          settings:
+            window: check
+            batch:
+              datasets:
+                - binance_1min
+              symbols:
+                - BTCUSDT
+
+    market_spot_cron:
+      expose: false
+      steps:
+        - backend: scheduled_market_realtime_step
+          refs: *market_providers
+          settings:
+            batch:
+              dataset: metals_spot
+
+  # The provider filters each candidate against the market calendar.
+
+    tushare_catalog:
+      description: List Tushare datasets and accepted parameters.
+      description_zh: 查看 Tushare 数据集和允许的请求参数。
+      steps:
+        - backend: tushare_catalog_step
+
+    tushare_download:
+      expose: false
+      description: Collect historical partitions into the local workspace.
+      description_zh: 将 Tushare 历史数据下载到本地工作区。
+      steps:
+        - backend: tushare_download_step
+
+    tushare_realtime:
+      expose: false
+      description: Collect a live market snapshot.
+      description_zh: 获取 Tushare 实时行情快照。
+      steps:
+        - backend: tushare_realtime_step
+
+    tushare_read:
+      expose: false
+      description: Read a published Tushare partition.
+      description_zh: 读取已发布的 Tushare 分区。
+      steps:
+        - backend: tushare_read_step
+
+    tushare_coverage:
+      expose: false
+      description: Verify a local partition and report its revision.
+      description_zh: 校验本地 Tushare 分区并返回版本号。
+      steps:
+        - backend: tushare_coverage_step
+
+    tushare_reference_cron:
+      expose: false
+      steps:
+        - backend: scheduled_tushare_download_step
+          settings:
+            window: reference
+            batch:
+              datasets:
+                - trade_cal
+                - stock_basic
+                - namechange
+                - etf_basic
+                - index_daily
+                - index_dailybasic
+                - etf_index
+                - index_classify
+                - index_member_all
+                - index_weight
+                - sw_daily
+                - fina_indicator_vip
+
+    tushare_open_cron:
+      expose: false
+      steps:
+        - backend: scheduled_tushare_download_step
+          settings:
+            window: open
+            batch:
+              datasets:
+                - adj_factor
+                - stk_limit
+                - stk_premarket
+                - stock_st
+                - suspend_d
+                - margin_detail
+                - etf_share_size
+
+    tushare_auction_cron:
+      expose: false
+      steps:
+        - backend: scheduled_tushare_download_step
+          settings:
+            window: open
+            batch:
+              datasets:
+                - stk_auction
+                - etf_auction
+
+    tushare_daily_cron:
+      expose: false
+      steps:
+        - backend: scheduled_tushare_download_step
+          settings:
+            window: close
+            batch:
+              datasets:
+                - daily
+                - daily_basic
+                - bak_basic
+                - bak_daily
+                - stk_factor
+                - margin_detail
+                - moneyflow
+                - cyq_perf
+                - adj_factor
+                - stk_limit
+                - stk_premarket
+                - stock_st
+                - suspend_d
+                - stk_auction
+                - fund_daily
+                - fund_adj
+                - etf_share_size
+                - etf_auction
+              days: 7
+
+    tushare_minutes_cron:
+      expose: false
+      steps:
+        - backend: scheduled_tushare_download_step
+          settings:
+            window: close
+            batch:
+              datasets:
+                - stk_mins_1min
+                - etf_mins_1min
+                - stk_mins
+                - etf_mins
+              days: 2
+
+    tushare_hk_reference_cron:
+      expose: false
+      steps:
+        - backend: scheduled_tushare_download_step
+          settings:
+            window: hk_open
+            batch:
+              datasets:
+                - hk_tradecal
+                - hk_basic
+
+    tushare_hk_daily_cron:
+      expose: false
+      steps:
+        - backend: scheduled_tushare_download_step
+          settings:
+            window: hk_close
+            batch:
+              datasets:
+                - hk_daily
+                - hk_daily_adj
+                - hk_adjfactor
+              days: 7
+        - backend: scheduled_tushare_download_step
+          settings:
+            window: hk_financial
+            batch:
+              datasets:
+                - hk_fina_indicator
+
+    tushare_us_reference_cron:
+      expose: false
+      steps:
+        - backend: scheduled_tushare_download_step
+          settings:
+            window: us_open
+            batch:
+              datasets:
+                - us_tradecal
+                - us_basic
+                - us_etf_basic
+
+    tushare_us_daily_cron:
+      expose: false
+      steps:
+        - backend: scheduled_tushare_download_step
+          settings:
+            window: us_close
+            batch:
+              datasets:
+                - us_etf_daily
+                - us_daily
+                - us_daily_adj
+                - us_adjfactor
+              days: 7
+
+    tushare_us_financial_cron:
+      expose: false
+      steps:
+        - backend: scheduled_tushare_download_step
+          settings:
+            window: us_financial
+            batch:
+              datasets:
+                - us_fina_indicator
+
+    tushare_global_cron:
+      expose: false
+      steps:
+        - backend: scheduled_tushare_download_step
+          settings:
+            window: global
+            batch:
+              datasets:
+                - index_global
+
+    tushare_live_cron:
+      expose: false
+      steps:
+        - backend: scheduled_tushare_realtime_step
+          settings:
+            market: a_stock
+
+    tushare_etf_cron:
+      expose: false
+      steps:
+        - backend: scheduled_tushare_realtime_step
+          settings:
+            market: a_etf
+
+  # The provider filters each candidate against the market calendar.
+
+  schedules:
+    news_calendar_cron:
+      job: news_calendar_cron
+      cron: "5 6 * * *"
+      timezone: Asia/Shanghai
+      on_start: true
+    news_poll_cron:
+      job: news_poll_cron
+      cron: "*/5 * * * *"
+      timezone: Asia/Shanghai
+      on_start: true
+
+    market_minutes_cron:
+      job: market_minutes_cron
+      cron: "* * * * *"
+      timezone: Asia/Shanghai
+      on_start: true
+    market_daily_cron:
+      job: market_daily_cron
+      cron: "5 0,8,20 * * *"
+      timezone: Asia/Shanghai
+      on_start: market_daily_init
+    market_check_cron:
+      job: market_check_cron
+      cron: "10 8 * * *"
+      timezone: Asia/Shanghai
+      on_start: true
+    market_spot_cron:
+      job: market_spot_cron
+      cron: "*/5 * * * *"
+      timezone: Asia/Shanghai
+      on_start: true
+
+    tushare_reference_cron:
+      job: tushare_reference_cron
+      cron: "0,10,26 8,9,16-22 * * *"
+      timezone: Asia/Shanghai
+    tushare_open_cron:
+      job: tushare_open_cron
+      cron: "0-25/5,35 8,9 * * 1-5"
+      timezone: Asia/Shanghai
+    tushare_auction_cron:
+      job: tushare_auction_cron
+      cron: "26-29 9 * * 1-5"
+      timezone: Asia/Shanghai
+    tushare_daily_cron:
+      job: tushare_daily_cron
+      cron: "0 16-22 * * 1-5"
+      timezone: Asia/Shanghai
+    tushare_minutes_cron:
+      job: tushare_minutes_cron
+      cron: "30 20 * * 1-5"
+      timezone: Asia/Shanghai
+    tushare_hk_reference_cron:
+      job: tushare_hk_reference_cron
+      cron: "15,25 6-9 * * *"
+      timezone: Asia/Shanghai
+    tushare_hk_daily_cron:
+      job: tushare_hk_daily_cron
+      cron: "0 17-22 * * *"
+      timezone: Asia/Shanghai
+    tushare_us_reference_cron:
+      job: tushare_us_reference_cron
+      cron: "25 18-22 * * *"
+      timezone: Asia/Shanghai
+    tushare_us_daily_cron:
+      job: tushare_us_daily_cron
+      cron: "0,10 1-11,15 * * *"
+      timezone: Asia/Shanghai
+    tushare_us_financial_cron:
+      job: tushare_us_financial_cron
+      cron: "15 15 * * *"
+      timezone: Asia/Shanghai
+    tushare_global_cron:
+      job: tushare_global_cron
+      cron: "0 */2 * * *"
+      timezone: Asia/Shanghai
+    tushare_live_cron:
+      job: tushare_live_cron
+      cron: "* 9-15 * * 1-5"
+      timezone: Asia/Shanghai
+    tushare_etf_cron:
+      job: tushare_etf_cron
+      cron: "* 9-15 * * 1-5"
+      timezone: Asia/Shanghai

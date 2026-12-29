@@ -8,13 +8,13 @@ import pytest
 
 from finance_mcp.core.dates import SHANGHAI
 from finance_mcp.core.files import atomic, read
-from finance_mcp.plugins.tushare.audit.checks import US_TABLES, live_minutes
-from finance_mcp.plugins.tushare.audit.reports import finish_run, save_report
-from finance_mcp.plugins.tushare.audit.runner import audit_day, run
-from finance_mcp.plugins.tushare.data import Market
-from finance_mcp.plugins.tushare.data.store import digest
-from finance_mcp.plugins.tushare.quality.intraday import daily_units
-from finance_mcp.plugins.tushare.quality.minutes import grid, slots
+from finance_mcp.plugins.finance.data.tushare import Market
+from finance_mcp.plugins.finance.data.tushare.audit.checks import US_TABLES, live_minutes
+from finance_mcp.plugins.finance.data.tushare.audit.reports import finish_run, save_report
+from finance_mcp.plugins.finance.data.tushare.audit.runner import audit_day, run
+from finance_mcp.plugins.finance.data.tushare.quality.intraday import daily_units
+from finance_mcp.plugins.finance.data.tushare.quality.minutes import grid, slots
+from finance_mcp.plugins.finance.data.tushare.store import digest
 
 DAY = "20170330"
 

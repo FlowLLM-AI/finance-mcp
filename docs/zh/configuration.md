@@ -19,13 +19,11 @@
 | 需求 | 配置方式 | 结果 |
 | --- | --- | --- |
 | 离线看目录 | `finance-mcp run news_catalog` | 读取当前目录的工作区，不启动调度 |
-| 只提供已保存的快讯 | 按下面命令只选新闻插件，关闭它的两个定时任务 | 可以读取原有快讯，不访问数据源 |
+| 读取本地数据 | 用 `run` 查询当前工作区，见下方命令 | 无需启动服务或定时采集 |
 | 补一个数据集 | [单次本机下载](downloads.md) | 无需对共享服务开放下载任务 |
 
 ```sh
-finance-mcp start 'plugins=["finance-news"]' \
-  schedules.news_poll_cron.enabled=false \
-  schedules.news_calendar_cron.enabled=false
+finance-mcp run news_read source=cls limit=5
 ```
 
 ## 启动参数和客户端地址
@@ -130,11 +128,7 @@ components:
 
 如果上一个示例还在运行，先在启动目录执行 `finance-mcp daemon stop`。
 
-启动时，以下 6 个任务会立即尝试采集或校验。另有 [13 个 Tushare 任务](tushare/schedule.md)按计划时点运行，设置 `TUSHARE_TOKEN` 后会使用账号额度。缺少令牌时跳过并返回 `metadata.skipped=missing_tushare_token`。以下示例只启动新闻和行情插件。
-
-```sh
-finance-mcp start 'plugins=["finance-news","finance-market"]'
-```
+启动时，以下 6 个任务会立即尝试采集或校验。另有 [13 个 Tushare 任务](tushare/schedule.md)按计划时点运行，设置 `TUSHARE_TOKEN` 后会使用账号额度。缺少令牌时跳过并返回 `metadata.skipped=missing_tushare_token`。
 
 | 任务 | 启动时 | 后续执行 |
 | --- | --- | --- |
@@ -149,30 +143,29 @@ finance-mcp start 'plugins=["finance-news","finance-market"]'
 
 [检查工作区文件与待补区间](workspace.md)
 
-## 选择插件和公开的任务
+## 选择采集计划和公开任务
 
-[默认配置](../../finance_mcp/builtin/config/default.yaml)选择三个独立插件。安装、预检、`run` 和默认的进程内 SDK 都不会启动定时采集。启动服务时才会运行启用的时间表。
+[默认配置](../../finance_mcp/builtin/config/default.yaml)加载一个 [`finance` 插件](../../finance_mcp/plugins/finance/plugin.yaml)。新闻、行情和 Tushare 共用服务。安装、配置检查、`run` 和默认的进程内 SDK 都不会启动定时采集。
 
-| 插件 | 默认开放 | 任务数 | 时间表数 |
+| 数据 | 默认公开任务 | 任务数 | 时间表数 |
 | --- | --- | --- | --- |
-| [finance-news](../../finance_mcp/plugins/news/plugin.yaml) | `news_catalog`、`news_read`、`news_read_changes` | 6 | 2 |
-| [finance-market](../../finance_mcp/plugins/market/plugin.yaml) | `market_catalog`、`market_read`、`market_coverage` | 10 | 4 |
-| [finance-tushare](../../finance_mcp/plugins/tushare/plugin.yaml) | `tushare_catalog` | 18 | 13 |
+| 新闻与日历 | `news_catalog`、`news_read`、`news_read_changes` | 6 | 2 |
+| 行情 | `market_catalog`、`market_read`、`market_coverage` | 10 | 4 |
+| Tushare | `tushare_catalog` | 18 | 13 |
 
-加上 `version`、`help` 和 `health_check`，默认共开放 10 个任务。CLI 的 `plugins` 整体替换插件列表。多份 YAML 中的列表按顺序合并去重。要在 YAML 中只启用新闻，直接写 `plugins: [finance-news]`，去掉 `extends: default`。仅启用新闻时开放 6 个，传入空列表时仅开放 3 个系统任务。
+加上 `version`、`help` 和 `health_check`，默认共开放 10 个任务。传入 `plugins=[]` 可只保留 3 个系统公开任务。
 
 ```sh
 finance-mcp plugin list
-finance-mcp config check 'plugins=["finance-news"]'
+finance-mcp config check
 finance-mcp run 'plugins=[]' help
-finance-mcp run 'plugins=["finance-news"]' help
+finance-mcp run help
 ```
 
-在 `jobs` 下把需要的 Job 设为 `expose: true`。本地 `run`、远程 CLI、HTTP 和 MCP 都检查可见性。持有服务令牌的客户端可以调用全部公开 Job。内部 SDK 和调度器仍能执行隐藏 Job。把下面的示例保存为 `app.yaml`。它只加载新闻插件，开放手动下载并关闭日历调度。新闻轮询会跳过启动时的采集，在下一个五分钟刻度恢复。启动前请[配置服务令牌](#什么时候需要-token)。
+`expose` 决定本地 `run`、远程 CLI、HTTP 和 MCP 对任务的可见性。持有服务令牌的客户端可调用全部公开任务。SDK 和调度器仍可执行内部任务。把以下示例保存为 `app.yaml`，它会开放手动新闻下载，把新闻轮询延到下一个五分钟刻度，并关闭日历采集。其他行情与 Tushare 调度仍按默认计划运行。启动前请[配置服务令牌](#什么时候需要-token)。
 
 ```yaml
-plugins:
-  - finance-news
+extends: default
 jobs:
   news_download:
     expose: true

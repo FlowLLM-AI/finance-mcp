@@ -14,6 +14,8 @@ finance-mcp news_read source=cls limit=5
 finance-mcp news_read source=nbs_calendar scheduled_day=2026-12-15
 ```
 
+Use `scheduled_day` only for calendar sources. Supply a `YYYY-MM-DD` date and omit `days`, `start` and `end`. Timestamps and strings containing a time are rejected.
+
 | Goal | Parameter | What happens to the reader position? |
 | --- | --- | --- |
 | Preview or replay | `news_read` with optional `as_of` | Unchanged |

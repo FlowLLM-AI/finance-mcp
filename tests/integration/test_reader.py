@@ -10,7 +10,9 @@ import yaml
 from fastmcp import Client
 
 
-async def test_reader_continues_over_mcp_after_http_worker_restart(tmp_path, unused_tcp_port):
+async def test_reader_continues_over_mcp_after_http_worker_restart(
+    tmp_path, unused_tcp_port, disabled_schedules
+):
     root = tmp_path / "data/feeds/news/cls/2026"
     root.mkdir(parents=True)
     stamp = "2026-01-01T12:00:00+08:00"
@@ -21,15 +23,11 @@ async def test_reader_continues_over_mcp_after_http_worker_restart(tmp_path, unu
     (root / "20260101.jsonl").write_text("".join(json.dumps(item) + "\n" for item in items))
 
     config = {
-        "plugins": ["finance-news"],
+        "extends": "default",
+        "schedules": disabled_schedules,
         "workspace": {"root": "data", "resource_dir": "feeds", "state_root": "run", "instance": "reader"},
         "daemon": {"drain_timeout": 1},
         "service": {"port": unused_tcp_port},
-        # Keep the worker offline across restarts.
-        "schedules": {
-            "news_poll_cron": {"enabled": False},
-            "news_calendar_cron": {"enabled": False},
-        },
     }
     (tmp_path / "test.yaml").write_text(yaml.safe_dump(config))
     url = f"http://127.0.0.1:{unused_tcp_port}"
@@ -84,9 +82,26 @@ async def test_reader_continues_over_mcp_after_http_worker_restart(tmp_path, unu
                 request = http.build_request("POST", route, json={})
                 del request.headers["authorization"]
                 assert (await http.send(request)).status_code == 401
-            public = {"version", "help", "health_check", "news_catalog", "news_read", "news_read_changes"}
+            public = {
+                "version",
+                "help",
+                "health_check",
+                "news_catalog",
+                "news_read",
+                "news_read_changes",
+                "market_catalog",
+                "market_read",
+                "market_coverage",
+                "tushare_catalog",
+            }
             assert {item["name"] for item in await call("help")} == public
-            for hidden in ("news_download", "manage_task", "manage_service", "build_skill", "market_read"):
+            for hidden in (
+                "news_download",
+                "manage_task",
+                "manage_service",
+                "tushare_read",
+                "market_download",
+            ):
                 assert (await http.post("/jobs/" + hidden, json={})).status_code == 404
             args = {"source": "cls", "consumer": "desk", "limit": 1}
             assert (await http.post("/jobs/news_read", json=args)).status_code == 422

@@ -10,11 +10,11 @@ import pytest
 from reme_app import register
 
 from finance_mcp import FinanceMcpApp
-from finance_mcp.plugins.market.components import BaseMarket
-from finance_mcp.plugins.market.resources.catalog import CATALOG
-from finance_mcp.plugins.news.components import BaseNews
-from finance_mcp.plugins.news.resources.catalog import SOURCES
-from finance_mcp.plugins.tushare.components import BaseTushare
+from finance_mcp.plugins.finance.components.market import BaseMarket
+from finance_mcp.plugins.finance.components.news import BaseNews
+from finance_mcp.plugins.finance.components.tushare import BaseTushare
+from finance_mcp.plugins.finance.resources.market.catalog import CATALOG
+from finance_mcp.plugins.finance.resources.news.catalog import SOURCES
 
 __all__ = ["ReplayMarket", "ReplayNews", "ReplaySpot", "ReplayTushare"]
 
@@ -61,32 +61,23 @@ class ReplayApp(FinanceMcpApp):
     backends = (sys.modules[__name__],)
 
 
-async def test_spot_backend_needs_only_live_access(tmp_path):
-    components = {"market": {"metals_spot": {"backend": "spot"}}}
-    async with ReplayApp(workspace={"root": str(tmp_path)}, components=components) as app:
-        result = await app.call("market_realtime", dataset="metals_spot", symbols=["XAU"])
-        assert result.success
-        assert result.answer[0]["price"] == "21"
-
-
-async def test_configured_backends_match_the_catalog(tmp_path):
-    async with FinanceMcpApp(workspace={"root": str(tmp_path)}) as app:
-        for kind, catalog, base in (("news", SOURCES, BaseNews), ("market", CATALOG, BaseMarket)):
-            assert set(app.component_names(kind)) == set(catalog)
-            for name in catalog:
-                assert isinstance(await app.component(kind, name), base)
-        fed = await app.component("news", "fed")
-        ecb = await app.component("news", "ecb")
-        assert type(fed) is type(ecb)
-        assert fed is not ecb
-        assert "replay" not in app.registry.backends("tushare")
+async def test_configured_backends_match_the_catalog(app):
+    for kind, catalog, base in (("news", SOURCES, BaseNews), ("market", CATALOG, BaseMarket)):
+        assert set(app.component_names(kind)) == set(catalog)
+        for name in catalog:
+            assert isinstance(await app.component(kind, name), base)
+    fed = await app.component("news", "fed")
+    ecb = await app.component("news", "ecb")
+    assert type(fed) is type(ecb)
+    assert fed is not ecb
+    assert "replay" not in app.registry.backends("tushare")
 
 
 async def test_substitute_backends_without_changing_jobs(tmp_path, monkeypatch):
     monkeypatch.delenv("TUSHARE_TOKEN", raising=False)
     overrides = {
         "news": {"fed": {"backend": "replay"}, "ecb": {"backend": "replay"}},
-        "market": {"wti_daily": {"backend": "replay"}},
+        "market": {"wti_daily": {"backend": "replay"}, "metals_spot": {"backend": "spot"}},
         "tushare": {"default": {"backend": "replay"}},
     }
     async with ReplayApp(workspace={"root": str(tmp_path)}, components=overrides) as app:
@@ -98,6 +89,9 @@ async def test_substitute_backends_without_changing_jobs(tmp_path, monkeypatch):
         )
         assert market.success
         assert market.answer[0]["latest"] == "2024-01-02"
+        spot = await app.call("market_realtime", dataset="metals_spot", symbols=["XAU"])
+        assert spot.success
+        assert spot.answer[0]["price"] == "21"
         assert (await app.call("tushare_download", datasets=["daily"], day="20240102")).success
         result = await app.call("tushare_read", dataset="daily", partition="20240102")
         assert result.answer["rows"][0]["close"] == 8.0
@@ -109,7 +103,7 @@ async def test_substitute_backends_without_changing_jobs(tmp_path, monkeypatch):
 )
 async def test_reject_unbound_target_before_fetching_any_data(tmp_path, monkeypatch, kind, key, names):
     job = kind + "_download"
-    step = {"backend": job, "refs": {"providers": names[:1]}}
+    step = {"backend": job + "_step", "refs": {"providers": names[:1]}}
     async with FinanceMcpApp(workspace={"root": str(tmp_path)}, jobs={job: {"steps": [step]}}) as app:
         provider = await app.component(kind, names[0])
         fetch = AsyncMock()
@@ -155,7 +149,7 @@ async def test_catalog_keys_match_configured_component_names(tmp_path, monkeypat
 
 
 async def test_duplicate_provider_reference_rejected(tmp_path):
-    step = {"backend": "news_download", "refs": {"providers": ["fed", "fed"]}}
+    step = {"backend": "news_download_step", "refs": {"providers": ["fed", "fed"]}}
     async with ReplayApp(
         workspace={"root": str(tmp_path)},
         components={"news": {"fed": {"backend": "replay"}}},

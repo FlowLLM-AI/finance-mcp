@@ -6,7 +6,7 @@ Read the latest five saved CLS articles without advancing a cursor. Start with t
 
 Follow the [installation steps](quickstart.md) first. The first three clients share a service. For an in-process SDK query, skip both terminal steps and use a local workspace.
 
-**Terminal A**　The command below starts default collection and contacts providers. To compare clients against saved news only, use the [news configuration with polling disabled](configuration.md#pick-the-smallest-access-scope). Leave the service running.
+**Terminal A**　The following command starts the service and contacts providers on the default schedules. To read local data without collection, use `finance-mcp run news_read source=cls limit=5` or the SDK example below.
 
 ```sh
 finance-mcp start

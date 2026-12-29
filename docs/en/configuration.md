@@ -19,13 +19,11 @@ For a remote server, see [SSH deployment and maintenance](maintenance.md).
 | Need | Configuration | Consequence |
 | --- | --- | --- |
 | Inspect the catalog offline | `finance-mcp run news_catalog` | Uses this directory's workspace and starts no schedules |
-| Serve already saved news only | Start only the news plugin with both schedules disabled, as below | Existing articles remain readable without contacting providers |
+| Read saved data | Use `run` in the current workspace, as below | No service or scheduled collection starts |
 | Repair one dataset | [Run one local download](downloads.md) | Keep download jobs off the shared service |
 
 ```sh
-finance-mcp start 'plugins=["finance-news"]' \
-  schedules.news_poll_cron.enabled=false \
-  schedules.news_calendar_cron.enabled=false
+finance-mcp run news_read source=cls limit=5
 ```
 
 ## Startup options and client addresses
@@ -130,11 +128,7 @@ A worker restart reuses the supervisor’s environment. To load edited files or 
 
 If the previous example is still running, first run `finance-mcp daemon stop` from the launch directory.
 
-The six jobs below also run at startup. The [13 Tushare jobs](tushare/schedule.md) run at scheduled times and use account quota when `TUSHARE_TOKEN` is set. Without it they skip with `metadata.skipped=missing_tushare_token`. This example starts only the news and market plugins.
-
-```sh
-finance-mcp start 'plugins=["finance-news","finance-market"]'
-```
+The six jobs below also run at startup. The [13 Tushare jobs](tushare/schedule.md) run at scheduled times and use account quota when `TUSHARE_TOKEN` is set. Without it they skip with `metadata.skipped=missing_tushare_token`.
 
 | Job | At startup | Scheduled runs |
 | --- | --- | --- |
@@ -149,30 +143,29 @@ Schedules use Shanghai time. [News feeds](news.md) have individual polling inter
 
 [Inspect workspace files and retry gaps](workspace.md)
 
-## Choose plugins and public jobs
+## Choose schedules and public jobs
 
-The [default configuration](../../finance_mcp/builtin/config/default.yaml) selects three independent plugins. Installation, preflight, `run` and the embedded SDK launch no scheduled downloads. Starting a service runs the enabled schedules.
+The [default configuration](../../finance_mcp/builtin/config/default.yaml) loads one [`finance` plugin](../../finance_mcp/plugins/finance/plugin.yaml) for news, markets and Tushare. Installation, preflight, `run` and the embedded SDK start no scheduled downloads by default.
 
-| Plugin | Public jobs | Total jobs | Schedules |
+| Data | Public jobs | Total jobs | Schedules |
 | --- | --- | --- | --- |
-| [finance-news](../../finance_mcp/plugins/news/plugin.yaml) | `news_catalog`, `news_read`, `news_read_changes` | 6 | 2 |
-| [finance-market](../../finance_mcp/plugins/market/plugin.yaml) | `market_catalog`, `market_read`, `market_coverage` | 10 | 4 |
-| [finance-tushare](../../finance_mcp/plugins/tushare/plugin.yaml) | `tushare_catalog` | 18 | 13 |
+| News and calendars | `news_catalog`, `news_read`, `news_read_changes` | 6 | 2 |
+| Markets | `market_catalog`, `market_read`, `market_coverage` | 10 | 4 |
+| Tushare | `tushare_catalog` | 18 | 13 |
 
-Together with `version`, `help` and `health_check` this gives 10 public jobs by default. The CLI `plugins` argument replaces the selection. YAML layers combine plugin lists in order, keeping each name once. For a news-only YAML file, use `plugins: [finance-news]` and omit `extends: default`. News alone publishes six jobs. An empty list publishes just the three system jobs.
+Together with `version`, `help` and `health_check`, this gives 10 public jobs. Use `plugins=[]` to expose only the three system jobs.
 
 ```sh
 finance-mcp plugin list
-finance-mcp config check 'plugins=["finance-news"]'
+finance-mcp config check
 finance-mcp run 'plugins=[]' help
-finance-mcp run 'plugins=["finance-news"]' help
+finance-mcp run help
 ```
 
-Set `expose: true` on the jobs you need under `jobs`. Local `run`, remote CLI, HTTP and MCP check visibility. A service token grants access to all published jobs. The SDK and scheduler can still invoke internal jobs. Save the following as `app.yaml`. It selects news alone, publishes manual downloads and disables calendar collection. Polling skips startup and resumes at the next five-minute boundary. [Configure a service token](#when-a-token-is-required) before starting.
+The `expose` flag controls visibility in local `run`, the remote CLI, HTTP and MCP. A service token grants access to all published jobs. The SDK and scheduler can still invoke internal jobs. Save the following as `app.yaml`. It publishes manual news downloads and defers news polling to the next five-minute boundary. The calendar schedule is disabled. Market and Tushare schedules still run with their defaults. [Configure a service token](#when-a-token-is-required) before starting.
 
 ```yaml
-plugins:
-  - finance-news
+extends: default
 jobs:
   news_download:
     expose: true

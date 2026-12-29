@@ -4,9 +4,9 @@ import pandas as pd
 import pytest
 
 from finance_mcp import Market
-from finance_mcp.plugins.tushare.collection import batches
-from finance_mcp.plugins.tushare.quality import minutes
-from finance_mcp.plugins.tushare.quality.minutes import grid, minute_gaps
+from finance_mcp.plugins.finance.data.tushare.collection import batches
+from finance_mcp.plugins.finance.data.tushare.quality import minutes
+from finance_mcp.plugins.finance.data.tushare.quality.minutes import grid, minute_gaps
 
 from .samples import CODE, DAY, daily_quote
 

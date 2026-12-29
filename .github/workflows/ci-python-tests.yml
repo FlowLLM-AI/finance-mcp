@@ -116,7 +116,6 @@ jobs:
           finance-mcp run version
           finance-mcp plugin list
           finance-mcp config check
-          finance-mcp config check 'plugins=["finance-news"]'
           finance-mcp config check 'plugins=[]'
           finance-mcp run news_read_changes source=cls 'cursor=""' limit=1
           python -I "$GITHUB_WORKSPACE/.github/scripts/check_installation.py"

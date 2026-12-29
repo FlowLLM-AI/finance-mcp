@@ -40,7 +40,7 @@
 
 ## Tushare 历史与实时行情
 
-[请求模型](../../finance_mcp/plugins/tushare/steps/base.py)区分批量请求和单个分区查询。
+[请求模型](../../finance_mcp/plugins/finance/steps/tushare/base.py)区分批量请求和单个分区查询。
 
 | 任务 | 必填 | 可选及默认值 |
 | --- | --- | --- |
@@ -58,10 +58,10 @@ finance-mcp tushare_download 'datasets=["stk_mins"]' 'day="20261218"'
 finance-mcp tushare_realtime 'datasets=["rt_k"]' 'params={"ts_code":"600000.SH"}'
 ```
 
-- `tushare_catalog` 读取随包提供的[接口目录](../../finance_mcp/plugins/tushare/resources/catalog.yaml)。`docs` 对应 [Tushare 文档](https://tushare.pro/document/2)的页面编号。286 个逻辑名称包含频率变体和 VIP 接口。55 项使用专用规则，其余使用通用参数转发。目录不代表当前账号全部可用。
+- `tushare_catalog` 读取随包提供的[接口目录](../../finance_mcp/plugins/finance/resources/tushare/catalog.yaml)。`docs` 对应 [Tushare 文档](https://tushare.pro/document/2)的页面编号。286 个逻辑名称包含频率变体和 VIP 接口。55 项使用专用规则，其余使用通用参数转发。目录不代表当前账号全部可用。
 - 历史下载的 `day` 是上海日期，`days` 向前计数并包含当日。静态资料只下载一次。实时查询只允许当天。历史分钟线以日线证券为准，沪深逐代码逐时间点检查，排除北交所。ETF 还需 `etf_basic` 和 `fund_daily`。已完成的小批次可在中断后复用。失败详情见 `metadata.failures`。
 - [本地文件与版本](tushare/storage.md)按市场、交易日和接口组织。读取用 `static`、日期或返回的 `day`。可指定 `columns`、`offset` 和 `limit`（最多 2,000 行）。
-- 默认选择包含 `finance-tushare`。只启用这个插件时，传入 `plugins='["finance-tushare"]'`。
+- `days`、`offset` 和 `limit` 使用整数。`allow_conflicts` 使用布尔值 `true` 或 `false`。
 - [定时任务](tushare/schedule.md)默认开启。先下载日历和名单。历史分钟在 20:30 取两个交易日，实时任务采集 1 分钟行情。
 - `tushare_coverage` 和 `tushare_read` 支持[七种读取方式](tushare/overview.md)。默认 `view=raw`。实时分钟用 `combined` 或 `traded`，竞价用 `classified`，有记录键的日表可用 `unambiguous`。美股按字段取一致值用 `consensus`，盘前或价格核对用 `quality`。只有 `tushare_read` 支持 `allow_conflicts=true`，仅在排查原始冲突行时使用。
 - 自定义分钟查询需指定 `params.ts_code`，可选 `freq`、`start_date` 和 `end_date`。结果单独保存，不覆盖整日分区。

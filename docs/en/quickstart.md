@@ -6,7 +6,7 @@ Check which sources are available, then read up to five saved CLS headlines. Use
 
 ## 1. Choose an installation method
 
-Both options install the news, market and Tushare plugins and `reme-app`.
+Both options install `reme-app` and the built-in `finance` plugin for news, markets and Tushare.
 
 ### Install from PyPI
 
@@ -30,10 +30,10 @@ For editable installs, see [Contributing](../../CONTRIBUTING.md). To explore dat
 
 ## 2. Start the service in terminal A and leave it running
 
-The default start command enables 19 schedules. It contacts providers, writes to `.finance-mcp/` and can use account quota. [Check credentials and plugins](configuration.md) first.
+The default start command enables 19 schedules. It contacts providers, writes to `.finance-mcp/` and can use account quota. [Check credentials and schedules](configuration.md) first.
 
 - To inspect the catalog offline, run `finance-mcp run news_catalog` and stop here.
-- To query saved headlines, [start the news service with both schedules disabled](configuration.md#pick-the-smallest-access-scope) and continue to step 3.
+- To query saved headlines, run `finance-mcp run news_read source=cls limit=5` and skip the service steps.
 - For automatic collection, run the command below in terminal A.
 
 <!-- example start -->

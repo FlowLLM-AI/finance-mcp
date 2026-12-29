@@ -7,37 +7,40 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from finance_mcp.plugins.market.providers import binance, commodities
-from finance_mcp.plugins.news.providers import cls, rolling
+from finance_mcp.plugins.finance.providers.market import binance, commodities
+from finance_mcp.plugins.finance.providers.news import cls, rolling
 
 
 def test_embedded_providers_load_without_application_or_storage(tmp_path):
     # The main test process has already imported the service during test collection.
     script = """
 import sys
+import finance_mcp
 from finance_mcp import load_skill
+assert set(finance_mcp.__all__) <= set(dir(finance_mcp))
 assert load_skill()
 assert {'reme_app', 'finance_mcp.core.files', 'httpx'}.isdisjoint(sys.modules)
-from finance_mcp.plugins.market.providers import binance, commodities
-from finance_mcp.plugins.news.providers import cls, rolling
+from finance_mcp.plugins.finance.providers.market import binance, commodities
+from finance_mcp.plugins.finance.providers.news import cls, rolling
+from finance_mcp.plugins.finance.providers.tushare import response
 
 
 def assert_runtime_unloaded():
     assert 'reme_app' not in sys.modules
     for name in sys.modules:
         if name.startswith('finance_mcp.'):
-            assert not {'steps', 'components'}.intersection(name.split('.')), name
+            assert not {'steps', 'components', 'schema'}.intersection(name.split('.')), name
 
 
 assert_runtime_unloaded()
 assert not any(name.startswith('finance_mcp.plugins.') and name.endswith('.store') for name in sys.modules)
 from finance_mcp import Market, Snapshot
-from finance_mcp.plugins.tushare import data
-assert Market is data.Market and Snapshot is data.Snapshot
-from finance_mcp.plugins.tushare.quality.minutes import grid
-from finance_mcp.plugins.tushare.audit.runner import audit_day
-from finance_mcp.plugins.tushare.query.reader import PartitionView
-from finance_mcp.plugins.market.data import Series
+from finance_mcp.plugins.finance.data import tushare
+assert Market is tushare.Market and Snapshot is tushare.Snapshot
+from finance_mcp.plugins.finance.data.tushare.quality.minutes import grid
+from finance_mcp.plugins.finance.data.tushare.audit.runner import audit_day
+from finance_mcp.plugins.finance.data.tushare.query.reader import PartitionView
+from finance_mcp.plugins.finance.data.market import Series
 assert len(grid("20240103", "1min")) == 241
 assert_runtime_unloaded()
 """

@@ -50,7 +50,7 @@ Use Python 3.11+ on Linux or macOS. Open two terminals in the same Python enviro
 
 ### 1. Install Finance MCP
 
-Choose one method in terminal A. Both install the news, market and Tushare plugins and `reme-app`.
+Choose one method in terminal A. Both install `reme-app` and the built-in `finance` plugin for news, markets and Tushare.
 
 **Install from PyPI**
 
@@ -70,7 +70,7 @@ pip install .
 
 All 19 schedules are enabled by default. Startup contacts providers and writes to `.finance-mcp/resource/`. Tushare uses the quota of the configured `TUSHARE_TOKEN`. Jobs that need a missing provider key skip the affected collection. [Configure access and schedules](https://flowllm-ai.github.io/finance-mcp/docs/en/configuration/) before starting.
 
-One package provides three independent plugins. To start only the news feeds and calendars, use `finance-mcp start 'plugins=["finance-news"]'`. Run `finance-mcp config check` for an offline preflight.
+To query saved data without starting the service, use `finance-mcp run news_read source=cls limit=5`. Run `finance-mcp config check` for an offline preflight.
 
 ```sh
 finance-mcp start

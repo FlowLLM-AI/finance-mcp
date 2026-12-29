@@ -6,8 +6,8 @@ import pandas as pd
 import pytest
 
 from finance_mcp import Market
-from finance_mcp.plugins.tushare.components import pro as tushare
-from finance_mcp.plugins.tushare.resources.api import API_REGISTRY
+from finance_mcp.plugins.finance.components.tushare import pro as tushare
+from finance_mcp.plugins.finance.resources.tushare.api import API_REGISTRY
 
 from .samples import CODE, DAY, page
 

@@ -2,7 +2,7 @@
 
 [English guides](../docs/en/) and [Chinese guides](../docs/zh/) share the navigation in [navigation.mjs](navigation.mjs). The brand links to the homepage. Each tab opens its first guide. The sidebar groups, mobile menu and previous and next links follow the same order. Reordering a guide keeps its public URL.
 
-The navigation links to `docs/{en,zh}/` and its `tushare/` subdirectory. The contribution guide and README come from the repository root, using `_ZH.md` for Chinese. The homepage uses labeled blocks from `quickstart.md` for PyPI, source installation, startup and the first query and `api.md` for the four clients. The news and market schedules use each plugin's manifest and qualified schedule names.
+The navigation links to `docs/{en,zh}/` and its `tushare/` subdirectory. The contribution guide and README come from the repository root, using `_ZH.md` for Chinese. The homepage uses labeled blocks from `quickstart.md` for PyPI, source installation, startup and the first query and `api.md` for the four clients. The [schedule reader](manifest.mjs) gets news, market and Tushare settings from the [Finance manifest](../finance_mcp/plugins/finance/plugin.yaml).
 
 [The site builder](build.mjs) uses [FlowLLM’s documentation package](https://github.com/FlowLLM-AI/flowllm/tree/main/website/theme) for the layout, Markdown, navigation and search. Keep the [dataset search](assets/search.mjs), replay controls and Tushare views here. Update the exact package version and lockfile together.
 

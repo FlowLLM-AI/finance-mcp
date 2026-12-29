@@ -28,7 +28,7 @@ ETF 将 `rt_min` 换成 `rt_etf_min`。两种查询都支持下列 `view` 参数
 
 `combined` 和 `traded` 都依赖当天固定的证券名单 `.state/<接口名>/YYYYMMDD/universe.json`，接口名为 `rt_min` 或 `rt_etf_min`。名单缺失或为空时，校验返回 `complete=false`、`partition=null`，读取返回 `not_found`。仍可用 `raw` 查看已发布的原始窗口。
 
-`combined` 和 `traded` [合并多个窗口](../../../finance_mcp/plugins/tushare/query/live.py)，返回的 `partition` 没有单一 `revision`。如需复查，请保存查询时间、参数和实际结果。归档仍在补采时，校验与读取之间的 `received`、`missing` 可能变化。
+`combined` 和 `traded` [合并多个窗口](../../../finance_mcp/plugins/finance/data/tushare/query/live.py)，返回的 `partition` 没有单一 `revision`。如需复查，请保存查询时间、参数和实际结果。归档仍在补采时，校验与读取之间的 `received`、`missing` 可能变化。
 
 **回测提醒**　10:05 之后补到的早盘记录也会出现在 `combined` 和 `traded` 中。`first_slot` 表示行情分钟，不能证明当时已经收到该记录。
 

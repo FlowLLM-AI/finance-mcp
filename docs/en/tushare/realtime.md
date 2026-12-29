@@ -28,7 +28,7 @@ The last two views read both the feed and repairs. They combine published files 
 
 `combined` and `traded` require the session roster in `.state/<api>/YYYYMMDD/universe.json`, where `<api>` is `rt_min` or `rt_etf_min`. If the roster is missing or empty, coverage returns `complete=false` and `partition=null`, and reads return `not_found`. Published windows remain available with `raw`.
 
-`combined` and `traded` [merge several windows](../../../finance_mcp/plugins/tushare/query/live.py). Their `partition` has no single `revision`. Save the time, parameters and actual result for later review. While repairs are arriving, `received` and `missing` can change between coverage and read.
+`combined` and `traded` [merge several windows](../../../finance_mcp/plugins/finance/data/tushare/query/live.py). Their `partition` has no single `revision`. Save the time, parameters and actual result for later review. While repairs are arriving, `received` and `missing` can change between coverage and read.
 
 **Backtests**　Both `combined` and `traded` can include morning bars repaired after a 10:05 cutoff. The `first_slot` field indicates bar time. It cannot establish when the record arrived.
 

@@ -40,7 +40,7 @@ Use `days` (1–3660) or `start` inclusive and `end` exclusive in `YYYY-MM-DD` f
 
 ## Historical and real-time Tushare data
 
-The [request models](../../finance_mcp/plugins/tushare/steps/base.py) distinguish a dataset batch from a partition selection.
+The [request models](../../finance_mcp/plugins/finance/steps/tushare/base.py) distinguish a dataset batch from a partition selection.
 
 | Job | Required | Optional and defaults |
 | --- | --- | --- |
@@ -58,10 +58,10 @@ finance-mcp tushare_download 'datasets=["stk_mins"]' 'day="20261218"'
 finance-mcp tushare_realtime 'datasets=["rt_k"]' 'params={"ts_code":"600000.SH"}'
 ```
 
-- `tushare_catalog` lists the bundled [catalog](../../finance_mcp/plugins/tushare/resources/catalog.yaml). The `docs` field contains [Tushare documentation](https://tushare.pro/document/2) page IDs. Its 286 logical names include frequency variants and VIP calls. There are 55 specialized contracts and a generic adapter for the remaining entries. Availability depends on the account.
+- `tushare_catalog` lists the bundled [catalog](../../finance_mcp/plugins/finance/resources/tushare/catalog.yaml). The `docs` field contains [Tushare documentation](https://tushare.pro/document/2) page IDs. Its 286 logical names include frequency variants and VIP calls. There are 55 specialized contracts and a generic adapter for the remaining entries. Availability depends on the account.
 - Historical `days` counts backwards from `day` inclusive in Shanghai time. Static tables run once. Real-time calls accept today only. Historical minute collection checks exact symbol and timestamp grids for Shanghai and Shenzhen, excluding Beijing listings. ETF checks also require `etf_basic` and `fund_daily`. Complete chunks survive an interruption. Inspect `metadata.failures` after a failed batch.
 - [Files](tushare/storage.md) are grouped by market, session and API. Read with `static`, the date or the returned `day`. Set `columns`, `offset` and `limit` (up to 2,000 rows).
-- The default selection includes `finance-tushare`. For just this plugin use `plugins='["finance-tushare"]'`.
+- Use integers for `days`, `offset` and `limit`. Pass `allow_conflicts` as a boolean, either `true` or `false`.
 - [Schedules](tushare/schedule.md) are on by default. Fetch calendars and listings first. The 20:30 job covers two sessions. Live jobs collect one-minute bars.
 - `tushare_coverage` and `tushare_read` support [seven views](tushare/overview.md). The default is `view=raw`. Use `combined` or `traded` for live minutes, `classified` for auctions and `unambiguous` for keyed daily tables. Use `consensus` for matching US fields and `quality` for premarket or price checks. Only `tushare_read` accepts `allow_conflicts=true` to inspect conflicting raw rows.
 - A custom minute query requires `params.ts_code` and accepts `freq`, `start_date` and `end_date`. Its results stay separate from complete daily partitions.

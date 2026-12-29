@@ -37,7 +37,7 @@ finance-mcp run config=operations.yaml market_download 'datasets=["binance_1min"
 
 ## 读懂缺口证据
 
-上图中，[覆盖检查](../../finance_mcp/plugins/market/data/coverage.py)按左闭右开区间报告缺口。下面是 `days` 中一天的模拟结果节选。
+上图中，[覆盖检查](../../finance_mcp/plugins/finance/data/market/coverage.py)按左闭右开区间报告缺口。下面是 `days` 中一天的模拟结果节选。
 
 ```json
 {

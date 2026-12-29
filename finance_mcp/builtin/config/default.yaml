@@ -1,4 +1,2 @@
 plugins:
-  - finance-news
-  - finance-market
-  - finance-tushare
+  - finance

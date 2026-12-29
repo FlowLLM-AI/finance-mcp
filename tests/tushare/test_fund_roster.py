@@ -9,11 +9,11 @@ import pytest
 from finance_mcp import Market
 from finance_mcp.core.dates import SHANGHAI
 from finance_mcp.core.files import atomic, read
-from finance_mcp.plugins.tushare.audit.reports import save_fund_gaps
-from finance_mcp.plugins.tushare.collection.history import History
-from finance_mcp.plugins.tushare.collection.roster import queue_fund_gaps
-from finance_mcp.plugins.tushare.collection.schedule import plan
-from finance_mcp.plugins.tushare.quality.minutes import grid
+from finance_mcp.plugins.finance.data.tushare.audit.reports import save_fund_gaps
+from finance_mcp.plugins.finance.data.tushare.collection.history import History
+from finance_mcp.plugins.finance.data.tushare.collection.roster import queue_fund_gaps
+from finance_mcp.plugins.finance.data.tushare.collection.schedule import plan
+from finance_mcp.plugins.finance.data.tushare.quality.minutes import grid
 
 DAY = "20261223"
 NOW = datetime(2026, 12, 29, 20, 30, tzinfo=SHANGHAI)

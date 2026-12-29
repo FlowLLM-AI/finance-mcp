@@ -50,7 +50,7 @@
 
 ### 1. 安装 Finance MCP
 
-在终端 A 任选一种方式，都会安装新闻、行情与 Tushare 三个插件，以及 `reme-app`。
+在终端 A 任选一种方式，都会安装 `reme-app` 和内置的 `finance` 插件。插件提供新闻、行情和 Tushare 数据。
 
 **从 PyPI 安装**
 
@@ -70,7 +70,7 @@ pip install .
 
 默认开启 19 个定时任务。启动后会联网采集并写入 `.finance-mcp/resource/`。配置 `TUSHARE_TOKEN` 后会使用对应账号的额度。缺少上游密钥时跳过依赖它的采集。启动前可先[配置权限和调度](https://flowllm-ai.github.io/finance-mcp/docs/zh/configuration/)。
 
-同一个安装包包含三个独立插件。只启动新闻和日历可用 `finance-mcp start 'plugins=["finance-news"]'`。需要离线预检时运行 `finance-mcp config check`。
+只查已有数据时，直接运行 `finance-mcp run news_read source=cls limit=5`。用 `finance-mcp config check` 可离线检查默认配置。
 
 ```sh
 finance-mcp start

@@ -6,11 +6,11 @@ Look up the logical name and accepted parameters, then check the collection grou
 
 Of 55 dedicated datasets, 53 use 21 collection groups. Request `rt_k` and `rt_etf_k` manually. The other 231 entries accept parameterized requests without dedicated schedules. Provider access depends on the account. Expand an entry to inspect parameters and storage.
 
-[Download the 18-column CSV (Chinese)](../../data/tushare.csv) · [Schedule](schedule.md) · [Parameter definitions](../../../finance_mcp/plugins/tushare/resources/catalog.yaml)
+[Download the 18-column CSV (Chinese)](../../data/tushare.csv) · [Schedule](schedule.md) · [Parameter definitions](../../../finance_mcp/plugins/finance/resources/tushare/catalog.yaml)
 
 ## Find an API
 
-`finance-mcp tushare_catalog` returns the [catalog packaged with the server](../../../finance_mcp/plugins/tushare/steps/query.py) without an upstream token. It performs no entitlement check or local file scan. `live` selects the download mode and `params` lists accepted keys. VIP and frequency variants may share an upstream API.
+`finance-mcp tushare_catalog` returns the [catalog packaged with the server](../../../finance_mcp/plugins/finance/steps/tushare/query.py) without an upstream token. It performs no entitlement check or local file scan. `live` selects the download mode and `params` lists accepted keys. VIP and frequency variants may share an upstream API.
 
 `date` names the parameter filled from `day`. For example, `fina_indicator_vip` uses `ann_date`, while complete index histories have no automatic date filter. `endpoint` identifies the upstream API when its name differs from the catalog entry. `pages: true` enables automatic pagination. See [pagination and checks for all 25 datasets](limits.md).
 

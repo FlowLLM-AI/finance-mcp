@@ -34,9 +34,9 @@ Document the source, access and redistribution rights, coverage, field definitio
 
 ## Develop a new source
 
-Add an entry to the [market catalog](finance_mcp/plugins/market/resources/catalog.json) or the [news and calendar catalog](finance_mcp/plugins/news/resources/catalog.json). The package and website share these files. Tushare uses its own [catalog](finance_mcp/plugins/tushare/resources/catalog.yaml) and [documentation table](docs/data/tushare.csv). Edit request metadata in the catalog and run `npm run catalog --prefix website` to refresh the six derived columns in the table.
+Add an entry to the [market catalog](finance_mcp/plugins/finance/resources/market/catalog.json) or the [news and calendar catalog](finance_mcp/plugins/finance/resources/news/catalog.json). The package and website share these files. Tushare uses its own [catalog](finance_mcp/plugins/finance/resources/tushare/catalog.yaml) and [documentation table](docs/data/tushare.csv). Edit request metadata in the catalog and run `npm run catalog --prefix website` to refresh the six derived columns in the table.
 
-Bind the catalog name under `defaults.components` in the [news](finance_mcp/plugins/news/plugin.yaml) or [market](finance_mcp/plugins/market/plugin.yaml) manifest and add it to the Step’s `refs`. Reuse an existing backend where possible, such as `fed: {backend: rss}`. For a new protocol, implement standalone access in `providers/`, subclass `BaseNews` or `BaseMarket` next to `components/base.py`, apply `@register` and list the defining module (for example, `components.cls`) in the manifest’s `backends`.
+Bind the catalog name under `defaults.components` in the [manifest](finance_mcp/plugins/finance/plugin.yaml) and add it to the Step’s `refs`. Reuse an existing backend where possible. For a new protocol, implement standalone access in `providers/<domain>/`, subclass `BaseNews` or `BaseMarket` next to `components/<domain>/base.py`, apply `@register` and list the defining module (such as `components.news.cls`) in `backends`.
 
 | Item | Include in the change |
 | --- | --- |
@@ -60,11 +60,11 @@ pip check
 
 | File or directory | What to change |
 | --- | --- |
-| [Application](finance_mcp/core/application.py) and [plugin manifests](finance_mcp/plugins/) | Backend modules, job descriptions, visibility and schedules |
-| [Market](finance_mcp/plugins/market/) and [news](finance_mcp/plugins/news/) components | Fetch and normalize data in memory. Keep publication, merges and reads in each domain’s `store.py`. |
-| [Source Steps](finance_mcp/plugins/) | Validate requests and configured targets, select windows and coordinate downloads and reads. |
+| [Application](finance_mcp/core/application.py) and [plugin manifest](finance_mcp/plugins/finance/plugin.yaml) | Backend modules, job descriptions, visibility and schedules |
+| [Market](finance_mcp/plugins/finance/components/market/) and [news](finance_mcp/plugins/finance/components/news/) components | Fetch and normalize data in memory. Keep publication, merges and reads in each domain’s `store.py`. |
+| [Models](finance_mcp/plugins/finance/schema/) and [Steps](finance_mcp/plugins/finance/steps/) | Models validate inputs and settings. Steps check bound targets, select windows and coordinate downloads and reads. |
 | [File](finance_mcp/core/files.py) and [HTTP](finance_mcp/core/http.py) helpers | Locks, atomic replacement, provider errors and retries |
-| [Tushare component](finance_mcp/plugins/tushare/components/pro.py) | [Shared rate limit and market storage](docs/en/data.md) |
+| [Tushare component](finance_mcp/plugins/finance/components/tushare/pro.py) | [Shared rate limit and market storage](docs/en/data.md) |
 | [Bundled Skill](finance_mcp/builtin/skills/finance-mcp/SKILL.md) | CLI workflows, operational cautions and an MCP example |
 
 1. Follow the [application architecture](docs/en/architecture.md). Define a request model, a stable record key and time boundaries. Keep the network fetch separate from writing files.
@@ -73,21 +73,19 @@ pip check
 
 ## Run checks
 
-In terminal A, run just the news plugin in a temporary directory. Disable both schedules to keep the check offline.
+In terminal A, query the empty workspace with the default configuration, then start a service with no plugins to check connectivity. Neither step runs collection.
 
 ```sh
 cd "$(mktemp -d)"
 pwd
-finance-mcp start 'plugins=["finance-news"]' \
-  schedules.news_poll_cron.enabled=false \
-  schedules.news_calendar_cron.enabled=false
+finance-mcp run news_read source=cls limit=5
+finance-mcp start 'plugins=[]'
 ```
 
-In terminal B, activate the same environment and enter the printed directory. Expect an empty `items` list.
+In terminal B, activate the same environment and enter the printed directory. Check the service and stop it.
 
 ```sh
 finance-mcp health_check
-finance-mcp news_read source=cls limit=5
 finance-mcp daemon stop
 ```
 
@@ -124,6 +122,6 @@ python .github/scripts/check_distributions.py
 
 Before publishing, pass the planned release tag to the last command with `--tag`. Pushing to `main` runs CI and deploys documentation changes. Publishing a GitHub Release starts the package release.
 
-The [installation check](.github/scripts/check_installation.py) compares bundled modules, configuration, catalogs and both Skill editions to the checkout, then loads each plugin independently. The [release workflow](.github/workflows/release-python.yml) checks the tag, attaches the tested files to GitHub Releases and publishes stable releases to PyPI.
+The [installation check](.github/scripts/check_installation.py) compares bundled modules, configuration, catalogs and both Skill editions to the checkout, then checks the plugin entry point, default jobs and schedules. The [release workflow](.github/workflows/release-python.yml) checks the tag, attaches the tested files to GitHub Releases and publishes stable releases to PyPI.
 
 In the [pull request](.github/PULL_REQUEST_TEMPLATE.md), describe user-visible changes and verification, including anything you could not test. See [development conventions](AGENTS.md) and the [documentation index](docs/en/index.md).

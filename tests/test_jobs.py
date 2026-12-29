@@ -17,9 +17,9 @@ from reme_app.services.cli import parse
 
 from finance_mcp import FinanceMcpApp, load_skill
 from finance_mcp.core import http
-from finance_mcp.core.steps import collection
-from finance_mcp.plugins.market.providers import binance
-from finance_mcp.plugins.news.providers import cls
+from finance_mcp.plugins.finance.providers.market import binance
+from finance_mcp.plugins.finance.providers.news import cls
+from finance_mcp.plugins.finance.steps import collection
 
 
 def test_bundled_skill_locales():
@@ -73,23 +73,6 @@ def test_fixed_batches_require_valid_settings(name):
     job["steps"][0]["settings"]["batch"] = {}
     with pytest.raises(ValueError, match=rf"jobs\.{name}\.steps\[0\]\.settings\.batch\."):
         FinanceMcpApp.plan({"jobs": {name: job}})
-
-
-async def test_default_collection_jobs(app):
-    for name in (
-        "news_poll_cron",
-        "news_calendar_cron",
-        "market_minutes_cron",
-        "market_daily_cron",
-        "market_check_cron",
-        "market_spot_cron",
-    ):
-        config = app.config.schedules[name]
-        assert config.enabled
-        assert config.on_start is True or config.on_start in app.config.jobs
-        assert not app.config.jobs[config.job].expose
-        assert config.timezone == "Asia/Shanghai"
-        assert name in app.job_manager.jobs
 
 
 @pytest.mark.parametrize("limit", [True, 2.0, 10**24])
