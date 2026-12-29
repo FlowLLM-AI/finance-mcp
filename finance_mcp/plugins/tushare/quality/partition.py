@@ -245,6 +245,7 @@ def complete(info):
     return bool(
         info
         and info.get("status") != "conflicted"
+        and not info.get("retained_keys")
         and not info.get("excluded_rows")
         and not info.get("collapsed_rows")
         and not info.get("quality", {}).get("flagged")

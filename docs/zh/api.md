@@ -6,7 +6,7 @@
 
 先按[快速开始](quickstart.md)完成安装。前三种客户端共用服务。只用进程内 SDK 查询本地工作区时，可以跳过两个终端的服务操作。
 
-**终端 A** 启动服务并保持运行。
+**终端 A**　下方命令开启默认采集，会访问上游。如果只比较客户端，请改用[不联网采集的新闻配置](configuration.md#选择够用的权限)，保持服务运行。
 
 ```sh
 finance-mcp start
@@ -14,7 +14,7 @@ finance-mcp start
 
 **终端 B** 通过 CLI、MCP 或 HTTP 调用 `news_read`，读取服务端已保存的快讯。默认地址为 `http://127.0.0.1:8080`，本机无需令牌。自定义地址或开启鉴权时，按[服务配置](configuration.md)设置 `FINANCE_MCP_URL` 和 `FINANCE_MCP_TOKEN`。Python SDK 可以直接读取本地文件。
 
-新工作区会返回空的 `items` 列表。`news_read` 不会推进阅读进度。需要增量或修订时，使用 `news_read_changes` 并指定 `consumer=desk` 或 `'cursor=""'` 其中之一。详情见[订阅指南](news.md)。
+首次采集前，空工作区返回 `{"items": []}`。这里的四个示例都用 `news_read`，可以重复运行，阅读进度保持不变。[增量订阅](news.md)另用 `news_read_changes`。
 
 | 客户端 | 调用入口 | 成功后在哪里取快讯 |
 | --- | --- | --- |

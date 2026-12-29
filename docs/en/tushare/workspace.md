@@ -10,6 +10,8 @@ For example, `dataset=daily` and `partition="20261218"` point to `a_stock/2026/2
 
 ## Root directory
 
+A single-file partition identifies the `dataset`, `day` and `revision`. For `tushare_read`, pass that `day` as `partition`. Use [Market.file](../../../finance_mcp/plugins/tushare/data/store.py) to check the path. For [live views](realtime.md) spanning several files, also retain the result and query time.
+
 ```text
 <workspace.root>/<workspace.resource_dir>/tushare/
 ├── a_stock/

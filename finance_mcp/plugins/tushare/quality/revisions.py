@@ -25,8 +25,6 @@ def review_revision(path, frame, spec, day, previous, revision, details, *, full
     if "repair" in details and (not isinstance(details["repair"], dict) or not details["repair"]):
         raise ValueError("Expected a nonempty repair record")
     if full_refresh and spec:
-        if old and old != revision and spec.preserve_keys:
-            verify_replacement(path, frame, spec, details)
         if spec.value_fields:
             validate_values(frame, spec)
         # A different Parquet encoder can reproduce the same repaired table.
@@ -51,7 +49,7 @@ def review_revision(path, frame, spec, day, previous, revision, details, *, full
     return revision, bool(repair)
 
 
-def verify_replacement(path, frame, spec: ApiSpec, details):
+def reconcile_replacement(path, frame, spec: ApiSpec, details):
     """Check the previous partition's own identities, independent of other feeds."""
     import pandas as pd
     import pyarrow.parquet as pq
@@ -70,7 +68,7 @@ def verify_replacement(path, frame, spec: ApiSpec, details):
             raise ValueError(
                 f"Missing {len(lost)} previously published codes in {spec.name}: {sorted(lost)[:5]}"
             )
-        return
+        return frame
 
     def identities(rows):
         values = rows[keys]
@@ -80,11 +78,45 @@ def verify_replacement(path, frame, spec: ApiSpec, details):
             values = values.assign(occurrence=values.groupby(keys, dropna=False).cumcount())
         return pd.MultiIndex.from_frame(values)
 
-    missing = identities(old).difference(identities(frame), sort=False)
-    if len(missing):
+    prior = identities(old)
+    missing = prior.difference(identities(frame), sort=False)
+    if not len(missing):
+        return frame
+
+    # The provider can withdraw undated symbols and revise announcement dates.
+    # Keep whole original rows, never invent a delisting or splice two filings.
+    held = pd.read_parquet(path).loc[prior.isin(missing)]
+    if spec.name == "us_basic":
+        # A ticker returning with a new listing date could be a correction or
+        # a new issuer. Neither case justifies inventing a second listing.
+        retired = pd.to_datetime(held.delist_date, format="%Y%m%d", errors="coerce").notna()
+        allowed = (
+            len(missing) < len(prior)
+            and not held.ts_code.isin(frame.ts_code).any()
+            and (held.list_date.isna() | retired).all()
+        )
+    elif spec.name == "us_fina_indicator":
+        # Matching nulls are not evidence of an amendment. Require complete
+        # report identities and real notice dates on both sides.
+        report = [k for k in keys if k != "notice_date"]
+
+        def confirmed(rows):
+            complete = rows[keys].notna().all(axis=1)
+            dated = pd.to_datetime(rows.notice_date, format="%Y%m%d", errors="coerce").notna()
+            return pd.MultiIndex.from_frame(rows.loc[complete & dated, report])
+
+        originals = confirmed(held)
+        allowed = len(originals) == len(held) and originals.isin(confirmed(frame)).all()
+    else:
+        allowed = False
+    if not allowed or details.get("status") or held.duplicated(keys).any() or held.ts_code.isna().any():
         raise ValueError(
             f"Missing {len(missing)} previously published {spec.mode} keys in {spec.name}: {list(missing[:3])}"
         )
+
+    details["retained_keys"] = json.loads(held[keys].to_json(orient="records"))
+    combined = pd.concat([frame, held], ignore_index=True)
+    return combined.sort_values(list(spec.sort_fields), kind="stable", ignore_index=True)
 
 
 def compare_quotes(path, frame, keys, revision):

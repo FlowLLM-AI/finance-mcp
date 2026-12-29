@@ -14,6 +14,22 @@
 
 全球指数每 2 小时查 7 个代码的完整历史。A 股交易日跳过 10、12、14 点。各代码按本地最新交易日独立判断更新。
 
+## 校验已有文件
+
+在[已开放查询的服务](overview.md)上执行，按本地存档替换日期。按纽约交易日查询美股。对同一分区分别查原表和一致值视图，检查分歧字段。`index_global` 使用整表键。
+
+```sh
+finance-mcp tushare_coverage dataset=us_daily 'partition="20261218"'
+finance-mcp tushare_coverage dataset=us_daily 'partition="20261218"' view=consensus
+finance-mcp tushare_coverage dataset=index_global
+```
+
+`consensus` 的 `partition.disputed_keys` 是有分歧的键数。查看具体分歧列还需要查行。用下方命令读取第一页，核对每行的 `conflict_fields`。折叠过重复行时，`complete` 仍为 `false`。
+
+```sh
+finance-mcp tushare_read dataset=us_daily 'partition="20261218"' view=consensus 'columns=["ts_code","close","conflict_fields"]' limit=5
+```
+
 ## 数据集
 
 | 编号 | API | 用途和条件 |

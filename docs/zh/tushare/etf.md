@@ -24,6 +24,16 @@ ETF 与股票共用 `trade_cal`。用 `etf_basic` 和当日 `fund_daily` 的交�
 
 核对股票和 ETF 竞价归属时，使用[竞价分类视图](storage.md)查看冲突与未分类代码。
 
+## 校验已有文件
+
+在[已开放查询的服务](overview.md)上执行，按本地存档替换日期。先查 `etf_basic` 静态名单，再比较同一交易日的日线和一分钟线。检查的是历史分钟的依赖，盘中名单另见[实时分钟](realtime.md)。
+
+```sh
+finance-mcp tushare_coverage dataset=etf_basic
+finance-mcp tushare_coverage dataset=fund_daily 'partition="20261218"'
+finance-mcp tushare_coverage dataset=etf_mins_1min 'partition="20261218"'
+```
+
 ## 数据集
 
 | 编号 | API | 用途和条件 |

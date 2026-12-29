@@ -6,6 +6,8 @@ Check the session and instrument first, then missing rows and fields, then value
 
 For a quick comparison, start with [T01](#t01-daily-and-minute-symbols-disagree) for renamed symbols, [T06](#t06-all-slots-present-volume-still-differs) for volume mismatches, [T13](#t13-conflicting-values-under-one-key) for conflicting rows or [T35](#t35-a-shortened-daily-roster-can-hide-missing-minute-bars) for a short daily roster. Search the [data catalog](../sources.md) by case ID to find the affected APIs.
 
+To reproduce a case, start with `dataset`, `partition`, `view` and the query time. Save the original file version, comparison data and differences. Run a [read-only check](schedule.md) first, then consult the [revision history](storage.md) to see whether the recorded correction applies to this partition.
+
 | Symptom | Start here | Decision |
 | --- | --- | --- |
 | Missing or repeated symbol | [Instrument identity](#instrument-identity) | Verify the listing period and share class |

@@ -6,7 +6,7 @@ from datetime import datetime
 from functools import partial
 from typing import TYPE_CHECKING
 
-from finance_mcp.core.files import atomic, commit
+from finance_mcp.core.files import atomic, commit, read
 from finance_mcp.core.http import ProviderError
 
 from ..data import Market
@@ -15,6 +15,7 @@ from ..quality.minutes import grid
 from ..resources.api import API_REGISTRY, CATALOG, is_financial_history
 from . import batches, publication, schedule
 from .frames import concat_frames
+from .roster import queue_fund_gaps
 from .schedule import calendar
 
 if TYPE_CHECKING:
@@ -38,6 +39,7 @@ class History:
             self.store, datasets, self.now, window=self.window, day=day, count=days, params=params
         )
         results = []
+        planned = set()
         while True:
             try:
                 item = await asyncio.to_thread(next, plan, None)
@@ -47,10 +49,20 @@ class History:
                 break
             if item is None:
                 break
+            planned.add(item[0])
             results.extend(await self.collect_day(*item))
+        # Scan after the normal close jobs so a slow archive cannot delay today's bars.
+        if self.window == "close" and {"etf_mins_1min", "etf_mins"} <= planned:
+            try:
+                queued = await commit(queue_fund_gaps, self.store, self.now.strftime("%Y%m%d"))
+            except (OSError, ValueError, KeyError) as exc:
+                results.append({"dataset": "etf_basic", "stage": "minute_roster", "error": str(exc)})
+            else:
+                for name, session in queued:
+                    results.extend(await self.collect_day(name, session, {}, pending_only=True))
         return results
 
-    async def collect_day(self, name, day, params):
+    async def collect_day(self, name, day, params, *, pending_only=False):
         store = self.store
         started = self.now.isoformat()
         spec = API_REGISTRY.get(name)
@@ -62,17 +74,35 @@ class History:
                 pending = store.checked(".pending", day, name)
 
         def failure(error):
-            return {"dataset": name, "day": day, "params": params, "error": str(error)}
+            result = {"dataset": name, "day": day, "params": params, "error": str(error)}
+            if is_financial_history(spec, params):
+                result["ts_code"] = params["ts_code"]
+            elif name == "us_basic" and params:
+                result["day"] = partition(name, day, params)
+            return result
 
         results = []
         # The claim covers all frequencies sharing the same pending marker.
         try:
             with store.claim(name, partition(name, day, params)):
+                missing_only = False
                 if pending:
-                    await commit(atomic, pending, {"started": started})
+                    marker = await asyncio.to_thread(read, pending)
+                    if pending_only and marker is None:
+                        return []
+                    marker = marker or {}
+                    if "missing_only" in marker:
+                        targets = marker["missing_only"]
+                        if not targets or not set(targets).issubset(frequencies):
+                            raise ValueError(f"Invalid pending frequencies for {name}/{day}")
+                        frequencies = [freq for freq in frequencies if freq in targets]
+                        missing_only = True
+                    await commit(atomic, pending, marker | {"started": started})
                 for freq in frequencies:
                     try:
-                        result = await self.collect_partition(name, day, params, freq)
+                        result = await self.collect_partition(
+                            name, day, params, freq, missing_only=missing_only
+                        )
                     except (ProviderError, ValueError, KeyError, FileNotFoundError) as error:
                         result = failure(error)
                     results.append(result)
@@ -117,7 +147,7 @@ class History:
             frames.append(data)
         return await asyncio.to_thread(concat_frames, frames), empty
 
-    async def collect_partition(self, name, day, params, freq=None):
+    async def collect_partition(self, name, day, params, freq=None, *, missing_only=False):
         store = self.store
         spec = API_REGISTRY.get(name)
         target = f"{name}_{freq}" if freq and not name.endswith("_1min") else name
@@ -135,6 +165,7 @@ class History:
         # A single financial ticker owns an entire history partition. Other
         # parameterized requests write to independent query partitions.
         financial_history = is_financial_history(spec, params)
+        previous = None
         if financial_history:
             previous = await asyncio.to_thread(store.info, name, part) or {}
             if previous.get("cutoff", "") > day:
@@ -144,8 +175,18 @@ class History:
         references = {}
         if freq:
             frame, checkpoint, references = await batches.download(
-                self.client, store, spec, day, freq, target, details, guard=self.admit
+                self.client,
+                store,
+                spec,
+                day,
+                freq,
+                target,
+                details,
+                guard=self.admit,
+                missing_only=missing_only,
             )
+            if frame is None:
+                return dict(result, status="unchanged")
         else:
             frame, empty = await self.download(name, day, params)
             if empty:
@@ -159,6 +200,8 @@ class History:
                 ):
                     return dict(result, error="Missing previously published codes")
             if frame.empty:
+                if previous:
+                    raise ValueError(f"Empty previously published dataset {name}")
                 if not params and self.window:
                     wait = await asyncio.to_thread(
                         publication.publication_check, store, name, day, frame, self.window, self.now
@@ -167,6 +210,7 @@ class History:
                         return result | wait
                 if not params and name in {
                     "stock_basic",
+                    "us_basic",
                     "trade_cal",
                     "namechange",
                     "daily",

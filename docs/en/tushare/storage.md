@@ -73,7 +73,7 @@ Use the same `dataset`, `partition` and `view` for `tushare_coverage` and omit `
 - `hk_daily`, `hk_daily_adj`, `us_daily`, `us_daily_adj`, `us_etf_daily` and static `index_global` distinguish missing or nonfinite OHLC values (`incomplete_ohlc`), range violations (`outside_range`), positive volume with a zero close (`zero_close`) and missing keys (`missing_key`). Leave a return missing when either price is unusable. Keep intervening rows to avoid bridging sessions.
 
 ```sh
-finance-mcp tushare_coverage dataset=stk_premarket 'partition="20261223"'
+finance-mcp tushare_coverage dataset=stk_premarket 'partition="20261223"' view=quality reference_as_of=2026-12-23T09:25:00+08:00
 finance-mcp tushare_read dataset=stk_premarket 'partition="20261223"' view=quality reference_as_of=2026-12-23T09:25:00+08:00 limit=5
 finance-mcp tushare_read dataset=us_daily 'partition="20261221"' view=quality 'columns=["ts_code","close","quality_flags"]' limit=5
 ```
@@ -103,6 +103,8 @@ Validated files are replaced atomically. Unchanged data creates no revision. Emp
 Manual and scheduled full refreshes use the same publication checks. The collector compares the result with the published partition under its lock.
 
 - Mainland stock and fund daily quotes and stock and ETF rosters must retain all published symbols. US listings are identified by symbol and listing date, so names and delisting dates can change. Overseas financial histories must retain every report key.
+- A US directory refresh must share at least one listing with the previous version. If a ticker disappears entirely, its whole rows can carry forward only when they have an unknown listing date or a confirmed delisting date. Ambiguous repeated listings block publication. A US filing can retain distinct valid announcement dates when the symbol, reporting period, report type and date type are all present and match. Missing periods, missing columns and empty responses for published financial histories block publication.
+- `retained_keys` identifies rows carried forward from an earlier version. The partition timestamp does not indicate when those rows were last confirmed. Their presence makes `tushare_coverage` return `complete=false`. A complete provider response clears the marker.
 - Check each mainland, fund, Hong Kong and US adjustment factor table against its own previous version for the session. Include the exchange for US factors. Factor and price tables can cover different symbols, as shown in [T17](pitfalls.md#t17-more-adjustment-factors-than-quotes).
 - Mainland stock and fund daily prices require a finite value in each of the open, high, low and close columns. Each factor table requires a finite factor. Individual nulls are allowed. Missing or entirely unusable columns block publication and fail coverage checks on older files.
 - Historical minutes check the published symbols independently for each session and frequency. Only code substitutions verified against that session are allowed. A shortened daily roster cannot shrink an existing minute partition.

@@ -26,7 +26,7 @@ When both versions have `modified_at`, an older upstream edit also counts as unc
 
 A snapshot includes a version from receipt up to, but excluding, the next receipt. The first version is visible in `[10:03, 10:09)`. The correction wins at 10:09. A change feed reads both in file order. Subscribe with an explicit cursor if replaying a page matters.
 
-![Two readers resume from separate positions](../figure/news-cursor.svg)
+To verify replay, call `news_read_changes` twice with the same explicit `cursor`. An unchanged archive gives the same `items` and `next_cursor`. With a named reader the first nonempty result advances its position. Compare [the two subscription modes](news.md).
 
 ## Repair a gap without changing history
 

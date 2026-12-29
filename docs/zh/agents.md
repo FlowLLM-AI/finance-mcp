@@ -4,17 +4,7 @@
 
 ## 连接服务
 
-按[快速开始](quickstart.md)安装。已有服务可跳过这一步。要启动本机服务，请在终端 A 执行。
-
-```sh
-# HTTP  http://127.0.0.1:8080
-# MCP   http://127.0.0.1:8080/mcp
-# Optional on loopback. Uncomment and replace the token to enable authentication.
-# export FINANCE_MCP_TOKEN="<your-private-token>"
-
-# Host and port are optional. For these defaults, run finance-mcp start.
-finance-mcp start service.host=127.0.0.1 service.port=8080
-```
+使用已有服务时，先在 Agent 将要使用的环境里验证下方命令。首次安装请看[快速开始](quickstart.md)。想在本机只查已有存档，可以[关闭两个新闻调度](configuration.md#选择够用的权限)，避免练习时访问上游。
 
 目录和新闻示例默认无需令牌。开启鉴权后，在终端 B 设置 `FINANCE_MCP_TOKEN`。自定义地址使用 `FINANCE_MCP_URL`。手动下载、实时报价和 Tushare 分区任务需由部署者[显式开放](configuration.md)。
 
@@ -40,7 +30,20 @@ finance-mcp news_read source=cls limit=5
 
 要在 Python 中把内置说明交给 Agent，可以先执行 `from finance_mcp import load_skill`，再调用 `load_skill("zh")` 读取中文正文。`load_skill()` 默认读取英文，也支持 `zh_CN`、`en-US` 等地区写法。返回内容省略安装用的文件头，无需启动服务。
 
-用 `finance-mcp help` 或 MCP 工具列表确认当前服务支持哪些示例。
+如果已用 pip 安装，可以从包内直接取出含文件头的 Skill。在 Agent 的技能目录中执行以下脚本。安装中文版时把脚本中的 `language = "en"` 改成 `language = "zh"`。已有文件时脚本会停止，请先比较本地修改。
+
+```python
+from importlib.resources import files
+from pathlib import Path
+
+language = "en"
+folder = {"en": "finance-mcp", "zh": "finance-mcp_zh"}[language]
+source = files("finance_mcp").joinpath("builtin", "skills", folder, "SKILL.md")
+target = Path("finance-mcp/SKILL.md")
+target.parent.mkdir(exist_ok=True)
+with target.open("xb") as stream:
+    stream.write(source.read_bytes())
+```
 
 ## 让 Agent 核对一条快讯
 

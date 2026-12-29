@@ -12,6 +12,15 @@ Maintain seven codes in [component configuration](../data.md). Keep polling `000
 
 Index estimates based on month-end weights can diverge after rebalancing, dividends, halts or weight drift. Compare with published index closes and store estimates separately.
 
+## Check archived files
+
+Use a [service with queries enabled](overview.md) and substitute archived dates. `index_daily` stores the historical series as a single table. Omit `partition` for that table. For `index_weight` use the published `day` of the monthly weights.
+
+```sh
+finance-mcp tushare_coverage dataset=index_daily
+finance-mcp tushare_coverage dataset=index_weight 'partition="20261130"'
+```
+
 ## Datasets
 
 | ID | API | Purpose |

@@ -6,11 +6,22 @@ Start with daily bars for one completed A-share session, then choose a view for 
 
 | Task | Where to start |
 | --- | --- |
-| Query an existing archive | Skip the downloads. Use the saved partition key in the last two commands below. |
+| Query an existing archive | Use the local check below on the archive host. Enable only `tushare_coverage` and `tushare_read` |
 | Collect your first session | Set up both credentials, then run the full example. |
 | Investigate a missing symbol | Check the [market calendar and listings](stocks.md) before running another download. |
 
 ![55 dedicated rules and 231 on-demand APIs](../../figure/tushare-map.svg)
+
+## Check an existing partition
+
+After [installation](../quickstart.md), save [operations.yaml](../../examples/operations.yaml) in the parent directory of the workspace. Keep only the `tushare_coverage` and `tushare_read` jobs. Substitute an archived date. These local commands start no schedules and require no provider token. Keep the inner double quotes so the CLI reads the eight digits as a string.
+
+```sh
+finance-mcp run config=operations.yaml tushare_coverage dataset=daily 'partition="20261218"'
+finance-mcp run config=operations.yaml tushare_read dataset=daily 'partition="20261218"' 'columns=["ts_code","close"]' limit=5
+```
+
+Inspect the first result before reading. If `complete=false` and `partition=null`, a read of this missing daily partition returns `not_found`. Check the [resource directory and partition key](workspace.md). Skip the download section if you only need archived data.
 
 ## Download and verify one session
 
@@ -18,7 +29,7 @@ Follow the [quickstart](../quickstart.md) and set `TUSHARE_TOKEN` before startin
 
 Direct requests use the [default endpoint](../configuration.md). For a separate [relay](../../../scripts/tushare_proxy.py), install `httpx python-dotenv starlette uvicorn` in its own environment. The relay’s private `.env` beside the script names the upstream endpoint. The collector’s `TUSHARE_BASE_URL` points to the relay’s `/tushare` route. Both use the same `TUSHARE_TOKEN`. Anyone who knows that token can submit upstream requests through the relay. Restrict access and use HTTPS across networks.
 
-Save [operations.yaml](../../examples/operations.yaml) and keep only the Tushare operations below. Set `FINANCE_MCP_TOKEN` in both terminals, then start the service with `finance-mcp start config=operations.yaml`. Run these commands in terminal B. Replace all three dates with the same completed session.
+For downloads and remote queries, keep `tushare_download` alongside the two query jobs in [operations.yaml](../../examples/operations.yaml). Set the same `FINANCE_MCP_TOKEN` in both terminals. Run `finance-mcp start config=operations.yaml` in terminal A, then the following commands in terminal B. Use the same closed session for all three dates. The file’s `extends` still enables default schedules.
 
 ```bash
 finance-mcp tushare_catalog
@@ -32,7 +43,7 @@ For `daily`, a true `complete` means the file passed checksum verification and h
 
 ## Record the evidence
 
-For a reproducible check, record the partition key along with `partition.revision` from coverage. Ensure the read returns the same revision. If collection published between calls, repeat both queries. Record the selected columns and view with the result.
+For a single `daily` file, record the partition key and `partition.revision` from coverage. Repeat both operations if the read returns a different revision. Save the columns and view. For `classified`, inspect `partition.sources`. For `combined` and `traded`, [keep the actual response](realtime.md).
 
 - `partition=null` indicates that coverage could not resolve the requested partition. Check [storage and the partition key](workspace.md) before downloading.
 - A conflict in the raw partition can block reads. Inspect [conflicting keys](storage.md) and choose a view that fits the question. Do not silently discard conflicting rows.

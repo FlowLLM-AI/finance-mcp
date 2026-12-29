@@ -1,4 +1,5 @@
 recursive-include tests *.py
+include .github/scripts/minimum_dependencies.py
 include docs/data/tushare.csv docs/examples/operations.yaml
 include scripts/tushare_proxy.py
 include scripts/deploy/*.py scripts/deploy/*.sh scripts/deploy/config.example.yaml scripts/deploy/.env.example

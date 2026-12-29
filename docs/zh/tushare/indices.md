@@ -12,6 +12,15 @@
 
 月末权重可用于估算盘中变化。调样、分红、停牌与权重漂移都会引入偏差。用已公布的指数日线核对误差，估算值单独保存。
 
+## 校验已有文件
+
+在[已开放查询的服务](overview.md)上执行，按本地存档替换日期。`index_daily` 是按整表保存的历史序列，省略 `partition`。`index_weight` 按权重所属交易日保存，使用发布结果的 `day`。
+
+```sh
+finance-mcp tushare_coverage dataset=index_daily
+finance-mcp tushare_coverage dataset=index_weight 'partition="20261130"'
+```
+
 ## 数据集
 
 | 编号 | API | 用途和条件 |

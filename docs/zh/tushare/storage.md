@@ -73,7 +73,7 @@ finance-mcp tushare_read dataset=us_etf_daily 'partition="20261217"' view=consen
 - `hk_daily`、`hk_daily_adj`、`us_daily`、`us_daily_adj`、`us_etf_daily` 和静态 `index_global` 区分四价不全或非有限值 `incomplete_ohlc`、区间越界 `outside_range`、有量零收盘 `zero_close` 和缺键 `missing_key`。计算收益时，任一端的价格不可用就保留缺值。不要删除中间行后跨日计算。
 
 ```sh
-finance-mcp tushare_coverage dataset=stk_premarket 'partition="20261223"'
+finance-mcp tushare_coverage dataset=stk_premarket 'partition="20261223"' view=quality reference_as_of=2026-12-23T09:25:00+08:00
 finance-mcp tushare_read dataset=stk_premarket 'partition="20261223"' view=quality reference_as_of=2026-12-23T09:25:00+08:00 limit=5
 finance-mcp tushare_read dataset=us_daily 'partition="20261221"' view=quality 'columns=["ts_code","close","quality_flags"]' limit=5
 ```
@@ -103,6 +103,8 @@ finance-mcp tushare_read dataset=fund_daily 'partition="20200225"' view=quality 
 手动和定时全量下载共用发布检查。持有分区锁时，采集器将本次结果与已发布的数据比较。
 
 - A 股和基金日线、股票和 ETF 名单必须包含已发布的证券。美股名单按代码和上市日区分上市记录，允许更名或补录退市日。港美股财务必须保留每个历史报告键。
+- 美股新旧名单至少要有一条相同的上市记录。某个代码完全消失时，仅允许整行沿用缺上市日或已有有效退市日的记录。无法区分同一代码下的多条上市记录时停止发布。美股财务中，代码、报告期、报告类型和日期类型均有值且一致时，保留不同有效公告日的原始行。整期缺失、缺列或已发布的财务历史返回空表时停止发布。
+- `retained_keys` 列出本轮沿用的旧记录。读取时按键核对，不能把分区更新时间当作这些记录的更新时间。存在沿用记录时，`tushare_coverage` 返回 `complete=false`。上游重新返回所有记录后清除标记。
 - A 股、基金、港股和美股复权因子分别核对同一交易日的旧版。美股还要匹配交易所。因子表与报价表的证券范围可能不同，见 [T17](pitfalls.md#t17-复权因子多于当日报价)。
 - A 股和基金日线的开、高、低、收各列，以及上述因子表的复权因子列，都必须有有效数值。个别空值可以保留，缺列或整列无有效数值时拒绝发布。覆盖检查对已发布分区使用相同规则。
 - 历史分钟按交易日、频率独立核对已发布的证券，允许经当日行情核实的代码替换。即使日线缺少证券，也不能据此缩减已发布的分钟分区。

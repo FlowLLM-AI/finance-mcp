@@ -28,6 +28,15 @@ Keep the original daily rows and the actual minute symbols. For adjusted partiti
 
 Use the [classified auction view](storage.md) to check conflicting or unclassified stock and ETF quotes.
 
+## Check archived files
+
+Use a [service with queries enabled](overview.md) and substitute archived dates. Compare the same session in both datasets. If `daily` lacks a symbol, check the roster first. If the daily universe is intact, investigate the missing minute slots.
+
+```sh
+finance-mcp tushare_coverage dataset=daily 'partition="20261218"'
+finance-mcp tushare_coverage dataset=stk_mins_1min 'partition="20261218"'
+```
+
 ## Datasets
 
 | ID | API | Purpose |

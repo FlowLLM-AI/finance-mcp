@@ -49,7 +49,7 @@
 
 在 Linux 或 macOS 上使用 Python 3.11 及以上版本。在仓库根目录运行以下命令。
 
-应用和插件从 `reme_app` 导入框架接口。开发和发布时均按 [pyproject.toml](pyproject.toml) 安装 `reme-app==0.1.0`。示例见[框架手册](https://github.com/agentscope-ai/ReMe/blob/app-v0.1.0/app/README_ZH.md)。
+应用和插件从 `reme_app` 导入框架接口。开发和发布时均按 [pyproject.toml](pyproject.toml) 安装 `reme-app`。示例见[框架手册](https://github.com/agentscope-ai/ReMe/blob/main/app/README_ZH.md)。
 
 最低版本测试按 [pyproject.toml](pyproject.toml) 的下限安装依赖。
 
@@ -100,7 +100,7 @@ python -m pyright
 pre-commit run --all-files
 ```
 
-单独验证 Tushare 采集、审计与发布时运行 `python -m pytest tests/tushare -q`。[示例检查脚本](.github/scripts/check_examples.py)离线校验文档中的请求和部署配置。[代理测试](tests/test_proxy.py)只向内存中的模拟服务转发。
+单独验证 Tushare 采集、审计与发布时运行 `python -m pytest tests/tushare -q`。[示例检查脚本](.github/scripts/check_examples.py)离线校验请求和部署配置。还会把 Tushare 视图与请求中的数据集、分区和参考时间一起校验。[代理测试](tests/test_proxy.py)只向内存中的模拟服务转发。
 
 验证业务行为时使用合成数据。修改阅读进度逻辑后，先通过 HTTP 读一条快讯，重启 Worker，再通过 MCP 确认同一读者能读到下一条。请核对[代码检查](.github/workflows/ci-python-quality.yml)自动修改的内容。
 

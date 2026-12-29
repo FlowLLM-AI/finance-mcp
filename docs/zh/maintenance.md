@@ -81,7 +81,7 @@ bash scripts/deploy/manage.sh status
 bash scripts/deploy/manage.sh verify
 ```
 
-启动时自动执行验收。`status` 应显示 `ready: true`。`verify` 检查匿名请求返回 401、带令牌的健康状态与版本、本地工作进程、已启用的 MCP 工具列表，以及临时目录的 Parquet 读写。验收不调用行情接口，也不能证明 NAS 已挂载。
+启动时会自动验收。`status` 应显示 `ready: true`。[验收脚本](../../scripts/deploy/verify.py)检查匿名请求的 401、携带令牌的健康状态和版本、本地 Worker，以及启用后可见的 MCP 工具。`Parquet OK` 只验证临时样本。实际挂载的数据盘需要另行核对。
 
 从本机访问时，另开终端建立隧道，保留远端回环监听。
 

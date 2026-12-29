@@ -165,14 +165,14 @@ finance-mcp start 'plugins=["finance-news","finance-market"]'
 finance-mcp plugin list
 finance-mcp config check 'plugins=["finance-news"]'
 finance-mcp run 'plugins=[]' help
-finance-mcp start 'plugins=["finance-news"]'
+finance-mcp run 'plugins=["finance-news"]' help
 ```
 
-在 `jobs` 下用任务短名设置 `expose: true`，即可通过本地 `run`、远程 CLI、HTTP 和 MCP 调用。持有有效服务令牌即可调用所有公开任务。令牌无法开放隐藏任务或授予上游数据权限。隐藏任务仍能由内部 SDK 和调度器执行。把下面的示例保存为 `app.yaml`，即可开放手动下载新闻，跳过启动时的新闻轮询，同时关闭日历采集。
+在 `jobs` 下把需要的 Job 设为 `expose: true`。本地 `run`、远程 CLI、HTTP 和 MCP 都检查可见性。持有服务令牌的客户端可以调用全部公开 Job。内部 SDK 和调度器仍能执行隐藏 Job。把下面的示例保存为 `app.yaml`。它只加载新闻插件，开放手动下载并关闭日历调度。新闻轮询会跳过启动时的采集，在下一个五分钟刻度恢复。启动前请[配置服务令牌](#什么时候需要-token)。
 
 ```yaml
-extends:
-  - default
+plugins:
+  - finance-news
 jobs:
   news_download:
     expose: true

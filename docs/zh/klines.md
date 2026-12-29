@@ -4,23 +4,30 @@
 
 昨天收盘看 `binance_daily`，今天盘中看 `market_realtime`，排查缺口看 `binance_1min`。原油与贵金属另见[商品报价](commodities.md)。
 
-将[运维配置示例](../examples/operations.yaml)保存为 `operations.yaml`，只保留 `market_download` 和 `market_realtime`。在服务启动目录执行命令。`market_catalog` 列出标的、单位、主键、时区和启用状态。指定 `symbols` 时只选一个数据集。
+先在已运行的服务上读取存档。`market_catalog` 给出标的、单位、主键、时区和启用状态。
 
 ```sh
 finance-mcp market_catalog
-finance-mcp run config=operations.yaml market_download 'datasets=["binance_1min","binance_daily","wti_daily"]'
 finance-mcp market_read dataset=binance_daily symbol=BTCUSDT days=7 'columns=["open_time","close"]'
 finance-mcp market_coverage dataset=binance_1min symbol=BTCUSDT days=1
-finance-mcp run config=operations.yaml market_realtime dataset=binance_daily 'symbols=["BTCUSDT"]'
 ```
 
-完整 UTC 日有 1,440 个不同的分钟。比较相隔 24 小时的两个收盘价时，要连两端一起取 1,441 根。其他计价单位见[商品指南](commodities.md)。
+分钟线的 `days=1` 从最近一个已收盘分钟的结束时刻向前取 24 小时。它可能跨两个 UTC 日。要核对完整自然日，使用[含起日、不含结束日的日期区间](downloads.md)。显式指定的区间若完全落在尚未收盘的时段，结果带有 `status: "not_closed"`。
+
+![UTC 自然日和滚动 24 小时的起点不同](../figure/minute-window.svg)
+
+需要联网获取数据时，将[运维配置](../examples/operations.yaml)保存为 `operations.yaml`，只保留 `market_download` 和 `market_realtime`。在服务启动目录使用同一个工作区。指定 `symbols` 时只选一个数据集。
+
+```sh
+finance-mcp run config=operations.yaml market_download 'datasets=["binance_1min","binance_daily"]'
+finance-mcp run config=operations.yaml market_realtime dataset=binance_daily 'symbols=["BTCUSDT"]'
+```
 
 ## BTC 三种时间范围
 
 - `binance_daily` 独立下载官方北京时间日线。只保存已收盘日线，首次取最近七天。00:05 更新，08:05 和 20:05 重试待补区间。昨日涨跌比较最后两根日线的收盘价。
 - `market_realtime` 返回北京时间今天的日线，`closed=false`。盘中涨跌比较现价和今日开盘价，不写入历史文件。
-- `binance_1min` 首次取 24 小时，每分钟重叠 5 根。算 24 小时涨跌需 1,441 根连续分钟线。08:10 检查昨日 UTC 分区和缺口，分钟齐全时核对昨日北京时间日线。
+- `binance_1min` 首次取 24 小时，每分钟重叠 5 根。08:10 检查昨日 UTC 分区和缺口，分钟齐全时核对昨日北京时间日线。
 
 ![北京时间一天跨两个 UTC 文件](../figure/utc-day.svg)
 
@@ -39,9 +46,7 @@ finance-mcp run config=operations.yaml market_realtime dataset=binance_daily 'sy
 
 日文件会反复改写，文件修改时间无法还原每根线的首次写入时间。每轮重读 5 根已保存的线时，返回 6 根可能只新增 1 根。核对下载结果中的 `rows` 和 `inserted`。北京时间 08:00 切换 UTC 日文件。
 
-## 油价和金银
-
-WTI 按实际报价日记录。金银快照按报价时间保存，日线按 UTC 日保存。单位、密钥和重试额度见[原油、黄金与白银](commodities.md)。
+比较相隔 24 小时的两个分钟收盘价时，要把两端一起取到，需要 1,441 个连续收盘点。多次请求时记录每页的 `versions`。
 
 ## 存储和查询
 

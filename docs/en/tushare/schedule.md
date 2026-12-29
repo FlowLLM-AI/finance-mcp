@@ -54,7 +54,21 @@ All 13 schedules are enabled by default. One job can run several groups, and an 
 - ETF shares require both mainland exchanges and unique codes. At 09:15 only a missing prior session is queried. The next check is at 16:00. US raw daily quotes follow the US trading date. The final check is at 15:10 on mainland trading days and six hours after the regular US close on mainland holidays. A missed deadline, empty response for a published date or upstream error raises a failure and preserves the prior version.
 - A shifted global index page boundary discards that symbol’s partial response. Restart at page one after two seconds, then after four seconds at most once more. Shared quotas and protected hours still apply. A failed batch retains the previous table.
 
+### Fund roster changes and historical gaps
+
+The 20:30 minute job refreshes two sessions first. Its initial scan checks archived `fund_daily` sessions. When `etf_basic` gains symbols, it revisits affected dates. Conversions can reset listing dates, so the scan uses each day's quotes and the dated symbol rules. Missing symbols in published partitions enter `.pending`. Only missing symbols and frequencies are requested. Additions must pass the timestamp grid and daily volume checks. Failed frequencies remain pending. Entirely unpublished partitions need a regular download. Repairs leave the original live roster and quotes unchanged.
+
+Run this command to check symbol coverage across the fund daily archive. Use the post-close audit for individual bars.
+
+```sh
+python -m finance_mcp.plugins.tushare.audit.cli --root /srv/finance/.finance-mcp/workspace/resource/tushare --output /srv/finance/.finance-mcp/workspace/minute-audit --fund-gaps
+```
+
+Inspect `fund-gaps.json` for missing symbols per frequency, unpublished partitions, unverified dates and traded codes outside the original live roster. Findings return exit code 2. The command makes no provider requests and leaves the queue untouched.
+
 ## Read-only post-close audit
+
+The example assumes the system cron uses Shanghai time. Convert the schedule if it runs in another time zone. Check the installed arguments with `python -m finance_mcp.plugins.tushare.audit.cli --help`.
 
 Schedule the [audit](../../../finance_mcp/plugins/tushare/audit/cli.py) with system cron at 22:40 Beijing time every day. Saturday covers the US Friday session. Supply absolute paths for the installed Python, quote root and report directory. Check the data mount first. Keep reports outside the quote root and restrict access to operators. The audit reads local data, makes no provider requests, changes no quotes and starts no repairs.
 
@@ -79,3 +93,5 @@ Append `--day 20170330` to recheck that session. With `--full` this includes the
 - `review` indicates numerical warnings. Multiply daily lots by 100. Ordinary volume differences must exceed both 50 shares or units and 1% of daily volume. Compare 1 vs 5, 1 vs 15 and 5 vs 15 minutes by interval. Flag one-sided zeros and differences exceeding both 50 and 1% of the larger total. Separately flag non-opening 15-minute intervals with at least 90% zero volume among at least 20 active securities of the same instrument type and exchange.
 - For turnover, use [T29](pitfalls.md#t29-aggregation-can-hide-turnover-outside-the-price-range). Flag a zero in only one of volume and turnover, deviations above both CNY 100 and 1% of the bar's turnover, or deviations above CNY 10,000. Tag deviations above CNY 1 million separately. Reasons may overlap. Each affected bar contributes one turnover warning. Investigate these warnings without inferring replacement values from other frequencies.
 - `turnover_summary` lists counts, percentage, symbols and direction. `implied_price` is turnover divided by volume, null at zero volume. When the daily symbol matches, `session_volume_delta` and `session_amount_delta` give minute totals minus reported daily values in shares or units and CNY. Full audits compare one-minute warnings by market, symbol and timestamp in `turnover_overlap`. The `same_values` count requires equal high, low, volume and turnover. An incomplete check on either side disables the comparison.
+- `feed_comparison` joins historical and live one-minute bars by literal symbol and Beijing timestamp. Only symbols with all 241 slots in both feeds count. `different_rows` counts differences per field without changing either feed. A daily volume difference above 0.000001 shares or units, or a turnover difference above one cent, produces `feed_daily_totals` with historical minus live deltas. If a partition changes during the check, the report omits comparisons for the affected feed.
+- Scheduled `--full` audits read the day's `.observations` for US directory and filing refreshes. `us_refreshes` lists unresolved failures and counts carried-forward records. Failures set `incomplete`, while carried-forward rows alone set `review`. Explicit date checks skip this log review.

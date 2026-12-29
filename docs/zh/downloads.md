@@ -17,7 +17,7 @@
 
 ## 以补齐一天 BTC 分钟线为例
 
-在服务已启动的情况下检查一个 UTC 日。范围包含起日，排除结束日。
+在服务已启动的情况下检查一个 UTC 日。范围包含起日，排除结束日。`days=1` 查询[滚动窗口](klines.md)，可能跨日。
 
 ```sh
 finance-mcp market_coverage dataset=binance_1min symbol=BTCUSDT start=2026-12-15 end=2026-12-16

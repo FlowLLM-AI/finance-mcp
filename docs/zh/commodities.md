@@ -4,10 +4,10 @@
 
 能看到黄金现价却查不到昨日日线时，先在 `market_catalog` 核对 `metals_daily.enabled`。油价缺一天时，先看上游当天是否有报价。
 
-先核对报价单位和日期。下面三条命令读取服务工作区中已有的分区。
+下面的命令只查询存档。省略日期范围时，只查最近有记录的那天。`limit=5` 是行数上限。要对照多个报价日，像第一条命令一样明确给出时间范围。`enabled=false` 会阻止新下载，已有文件仍可读。
 
 ```sh
-finance-mcp market_read dataset=wti_daily symbol=WTI limit=5
+finance-mcp market_read dataset=wti_daily symbol=WTI start=2026-12-04 end=2026-12-09 limit=5
 finance-mcp market_read dataset=metals_daily symbol=XAU limit=5
 finance-mcp market_read dataset=metals_spot symbol=XAG limit=5
 ```

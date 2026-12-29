@@ -219,3 +219,51 @@ def test_overlap_uses_only_matching_one_minute_warnings():
         "live_only": 1,
     }
     assert _turnover_overlap(history, live | {"status": "incomplete"}) is None
+
+
+def test_live_comparison_separates_shifted_trades_from_daily_differences(store):
+    from finance_mcp.core.files import atomic
+    from finance_mcp.plugins.tushare.quality.minutes import SLOTS
+
+    for prefix, api in (("stk", "rt_min"), ("etf", "rt_etf_min")):
+        frame = (
+            pd.read_parquet(store.file(prefix + "_mins_1min", DAY))
+            .sort_values("trade_time")
+            .reset_index(drop=True)
+        )
+        frame["slot"] = SLOTS
+        atomic(store.state(api, DAY) / "universe.json", frame.ts_code.unique().tolist())
+        if prefix == "stk":
+            frame.loc[[0, 1], "vol"] = [50, 150]
+            frame.loc[[0, 1], "amount"] = [500, 1500]
+        else:
+            frame.loc[2, "amount"] += 0.02
+        store.publish(api + "_daily_1505", DAY, frame)
+    history = audit_day(store, DAY)
+    live = audit_day(store, DAY, "live", history=history)
+    assert live["counts"] == {"feed_daily_totals": 1}
+    assert live["status"] == "review"
+    assert live["issues"][0]["ts_code"] == "510300.SH"
+    assert live["issues"][0]["cents_delta"] == -2
+    comparison = live["feed_comparison"]
+    assert comparison["rt_min"]["rows"] == 241
+    assert comparison["rt_min"]["different_rows"]["vol"] == 2
+    assert comparison["rt_min"]["daily_mismatches"] == 0
+    assert comparison["rt_etf_min"]["daily_mismatches"] == 1
+
+    name = "etf_mins_1min"
+    invalid = history | {"partitions": {"stk_mins_1min": history["partitions"]["stk_mins_1min"]}}
+    incomplete = audit_day(store, DAY, "live", history=invalid)
+    assert incomplete["status"] == "incomplete"
+    assert set(incomplete["feed_comparison"]) == {"rt_min"}
+
+    store.publish(name, DAY, pd.read_parquet(store.file(name, DAY)).assign(revised=True))
+    changed = audit_day(store, DAY, "live", history=history)
+    assert changed["counts"] == {"changed_during_audit": 1}
+    assert set(changed["feed_comparison"]) == {"rt_min"}
+
+    history = audit_day(store, DAY)
+    store.publish("etf_basic", "static", pd.DataFrame({"ts_code": ["510300.SH"], "date": DAY}))
+    stale = audit_day(store, DAY, "live", history=history)
+    assert stale["status"] == "incomplete"
+    assert "rt_etf_min" not in stale["feed_comparison"]

@@ -145,6 +145,7 @@ def publish(store, name, day, result, frame, *, full, window, now, details, chec
             frame,
             started=now.isoformat(),
             full_refresh=full,
+            expected_revision=details.get("repair", {}).get("previous_revision"),
             **details,
         )
     # The partition claim covers every generation of this frequency's partials.

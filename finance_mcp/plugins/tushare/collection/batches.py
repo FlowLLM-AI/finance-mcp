@@ -5,11 +5,12 @@ from hashlib import sha256
 
 from finance_mcp.core.files import atomic, commit
 
+from ..quality.intraday import daily_units
 from ..quality.minutes import MINUTE_COLUMNS, grid, minute_gaps, minute_requirements
 from .frames import concat_frames
 
 
-def read_batch(path, day, freq, batch, volumes=None, exception=None):
+def read_batch(path, day, freq, batch, volumes=None, exception=None, schema=None):
     import pandas as pd
 
     if not path.is_file() or path.is_symlink():
@@ -17,6 +18,8 @@ def read_batch(path, day, freq, batch, volumes=None, exception=None):
     # Checkpoints are expendable. An unreadable one must not block every future retry.
     try:
         frame = pd.read_parquet(path)
+        if schema is not None and frame.dtypes.to_dict() != schema:
+            return None
         if not MINUTE_COLUMNS.issubset(frame.columns) or set(frame.ts_code) != set(batch):
             return None
         return None if minute_gaps(frame, day, freq, batch, volumes, exception) else frame
@@ -38,7 +41,55 @@ def save_batch(path, frames):
     return frame
 
 
-async def download(client, store, spec, day, freq, target, details, *, guard):
+def _combine(parts, missing_only):
+    frame = concat_frames(parts)
+    if missing_only:
+        # Concatenation can silently promote columns or create null fields on
+        # the original rows. A roster addition must preserve their exact schema.
+        prior = parts[0]
+        if not frame.iloc[: len(prior)].equals(prior):
+            raise ValueError("Fund additions changed previously published rows or types")
+    return frame
+
+
+def _retain_history(store, target, day, freq, expected, volumes, details, references):
+    """An expansion may add whole symbols only. Do not revise previously published bars."""
+    import pandas as pd
+
+    info = store.info(target, day)
+    if not info:
+        raise FileNotFoundError(f"Missing prior partition {target}/{day}")
+    with store.pinned_path(target, day, info["revision"]) as path:
+        frame = pd.read_parquet(path)
+    if info.get("status") or len(frame) != info["rows"] or not MINUTE_COLUMNS.issubset(frame):
+        raise ValueError(f"Invalid prior partition {target}/{day}")
+    codes = set(frame.ts_code)
+    if codes.difference(expected) or minute_gaps(
+        frame, day, freq, codes, volumes, details.get("volume_exception")
+    ):
+        raise ValueError(f"Cannot extend inconsistent {target}/{day}")
+    missing = sorted(set(expected) - codes)
+    if missing:
+        daily = store.snapshot(["fund_daily"], day, day)
+        if daily.partitions["fund_daily"][day] != references["fund_daily", day]:
+            raise ValueError(f"Changed fund_daily reference on {day}")
+        # A valid timestamp grid alone cannot establish that a newly discovered
+        # fund has the right volume units. Validate every added code in units.
+        strict = {c: volumes[c] for c in missing if c in volumes}
+        quotes = daily.table("fund_daily", day)
+        if not {"ts_code", "trade_date", "vol"}.issubset(quotes.columns):
+            raise ValueError(f"Incomplete fund_daily volume reference on {day}")
+        volumes.update(daily_units(quotes, day, set(missing), strict))
+        details["repair"] = {
+            "previous_revision": info["revision"],
+            "codes": missing,
+            "fund_daily": references["fund_daily", day],
+            "etf_basic": references["etf_basic", "static"],
+        }
+    return frame, missing
+
+
+async def download(client, store, spec, day, freq, target, details, *, guard, missing_only=False):
     references = {}
     pending, dependency, volumes = await asyncio.to_thread(
         minute_requirements, store, spec.market, day, freq, details, references=references
@@ -48,12 +99,21 @@ async def download(client, store, spec, day, freq, target, details, *, guard):
     size = 6000 // len(points)
     checkpoint = store.state(target, day) / "partial"
     parts = []
+    schema = None
+    if missing_only:
+        prior, pending = await asyncio.to_thread(
+            _retain_history, store, target, day, freq, pending, volumes, details, references
+        )
+        if not pending:
+            return None, None, references
+        parts.append(prior)
+        schema = prior.dtypes.to_dict()
     for i in range(0, len(pending), size):
         batch = pending[i : i + size]
         symbols = ",".join(batch)
         fingerprint = sha256((symbols + dependency).encode()).hexdigest()
         path = checkpoint / (fingerprint + ".parquet")
-        frame = await asyncio.to_thread(read_batch, path, day, freq, batch, volumes, exception)
+        frame = await asyncio.to_thread(read_batch, path, day, freq, batch, volumes, exception, schema)
         if frame is not None:
             parts.append(frame)
             continue
@@ -88,4 +148,4 @@ async def download(client, store, spec, day, freq, target, details, *, guard):
         parts.append(frame)
     if not parts:
         raise ValueError("Missing minute quotes")
-    return await asyncio.to_thread(concat_frames, parts), checkpoint, references
+    return await asyncio.to_thread(_combine, parts, missing_only), checkpoint, references

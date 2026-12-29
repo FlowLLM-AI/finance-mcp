@@ -31,7 +31,7 @@
 | `market_coverage` | `dataset`, `symbol` | `days`, `start`, `end` | `days`, `complete` |
 | `news_catalog` | — | — | 来源、精度、回补能力和漏采提示 |
 | `news_download` | `sources` | `days`, `start`, `end` | 各来源新增、修订与未变条数 |
-| `news_read` | `source` | `days`, `start`, `end`, `limit`, `as_of`, `scheduled_day` | `items` |
+| `news_read` | `source` | `days`、`start`、`end`、`limit`、`as_of`、`scheduled_day` | `items`，截止时刻无接收历史时另有 [`status`](replay.md) |
 | `news_read_changes` | `source`, `consumer` 与 `cursor` 二选一 | `limit` | `items`, `next_cursor` |
 
 使用 `days`（1–3660）或一组 `YYYY-MM-DD` 日期，包含 `start`，排除 `end`。批次部分失败时查看 `metadata.completed` 和 `metadata.failures`。时区、分页及示例见[新闻](news.md)和[行情](klines.md)。

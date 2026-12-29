@@ -286,6 +286,8 @@ test('the README and both dataset guides render their diagrams in each language'
       ...readmeFigures.map(name => [home+'readme/', name]),
       [`docs/${lang}/news/`, 'news-cursor.svg'],
       [`docs/${lang}/klines/`, 'utc-day.svg'],
+      [`docs/${lang}/klines/`, 'minute-window.svg'],
+      [`docs/${lang}/replay/`, 'news-history.svg'],
     ]) {
       assert.ok(pages.get(path).refs.some(([ref]) => ref === 'figure/' + name), `${path} needs ${name}`)
     }

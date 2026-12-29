@@ -28,7 +28,7 @@ classifiers = [
 ]
 
 dependencies = [
-    "reme-app==0.1.0",
+    "reme-app==0.1.1",
     "httpx>=0.29.0",
     "lxml>=5.3,<7",
     "polars>=1.40,<2",

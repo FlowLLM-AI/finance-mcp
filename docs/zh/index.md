@@ -4,7 +4,7 @@
 
 面向 AI Agent 的统一金融数据基础设施。
 
-通过 [PyPI 或源码安装](quickstart.md)都能启动同一个服务。想先离线体验，可以[回放一条快讯](replay.md)，比较更正前后能看到的内容。
+Finance MCP 把快讯、发布日历和行情存进工作区。先用[离线回放](replay.md)看一条快讯如何更正，再用[快速开始](quickstart.md)连接自己的存档。网页[数据目录](sources.md)展示项目支持的接口。当前服务开放了哪些任务，以 `finance-mcp help` 为准。
 
 ## 先选一个问题
 

@@ -81,7 +81,7 @@ bash scripts/deploy/manage.sh status
 bash scripts/deploy/manage.sh verify
 ```
 
-Startup runs verification automatically. Expect `ready: true` in status. Verification checks an anonymous 401 response, authenticated health and version, the local worker, the MCP tool list when enabled and a temporary Parquet round trip. It skips upstream requests and cannot confirm the NAS mount.
+Startup runs [verification](../../scripts/deploy/verify.py) automatically. Expect `ready: true` in `status`. Checks cover the anonymous 401, authenticated health and version, the local worker and MCP tools when enabled. `Parquet OK` covers only a temporary sample. Check the mounted archive separately.
 
 Open a tunnel in another terminal to keep the service on loopback.
 

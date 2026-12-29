@@ -6,7 +6,7 @@ Check which sources are available, then read up to five saved CLS headlines. Use
 
 ## 1. Choose an installation method
 
-Use Python 3.11+ on Linux or macOS. Choose one installation method. Both install the news, market and Tushare plugins and `reme-app==0.1.0`.
+Both options install the news, market and Tushare plugins and `reme-app`.
 
 ### Install from PyPI
 
@@ -30,7 +30,11 @@ For editable installs, see [Contributing](../../CONTRIBUTING.md). To explore dat
 
 ## 2. Start the service in terminal A and leave it running
 
-Starting the service enables 19 schedules. It contacts providers, writes to `.finance-mcp/` and can use your account quota. [Check credentials and choose plugins](configuration.md) first. For an offline preview, run `finance-mcp run news_catalog` and skip the service steps.
+The default start command enables 19 schedules. It contacts providers, writes to `.finance-mcp/` and can use account quota. [Check credentials and plugins](configuration.md) first.
+
+- To inspect the catalog offline, run `finance-mcp run news_catalog` and stop here.
+- To query saved headlines, [start the news service with both schedules disabled](configuration.md#pick-the-smallest-access-scope) and continue to step 3.
+- For automatic collection, run the command below in terminal A.
 
 <!-- example start -->
 
@@ -46,7 +50,7 @@ finance-mcp start
 finance-mcp news_catalog --json
 ```
 
-Look for `answer.cls.history: true`. This means CLS supports historical downloads. Check `answer.cls.last_success` to see whether collection has succeeded yet.
+`answer.cls.history: true` means that this source supports historical downloads. Check `last_success` for the latest successful poll and `latest` for the latest publication timestamp observed by the collector. The initial poll may still be in progress.
 
 Now read up to five saved headlines.
 
@@ -68,6 +72,6 @@ The CLI prints the answer by default. An empty `items` list means there are no m
 }
 ```
 
-If the client cannot connect, check terminal A and the [service address](configuration.md). If port 8080 is busy, change it in both terminals. If articles are missing, [check the collection window](news.md), then [troubleshoot empty results](troubleshooting.md). When finished, stop the service with `finance-mcp daemon stop` from the launch directory.
+If port 8080 is busy, append `service.port=8090` to the selected start command in terminal A and `export FINANCE_MCP_URL=http://127.0.0.1:8090` in terminal B. [Diagnose missing results](troubleshooting.md) before downloading. Run `finance-mcp daemon stop` in the launch directory to stop this service. Run `unset FINANCE_MCP_URL` to go back to the default address.
 
 [Connect an agent](agents.md) · [Compare CLI, MCP, HTTP and Python](api.md) · [Check for gaps](downloads.md)

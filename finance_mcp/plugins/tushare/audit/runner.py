@@ -20,7 +20,7 @@ from ..quality.intraday import (
     turnover_context,
 )
 from ..quality.minutes import check_tail_revisions, grid, minute_gaps, minute_requirements, valid_prices
-from .checks import US_TABLES, live_minutes, premarket, us_quotes
+from .checks import US_TABLES, live_minutes, premarket, us_quotes, us_refreshes
 from .reports import finish_run, save_report
 
 
@@ -148,7 +148,7 @@ def _market(store, prefix, day, report):
 ERRORS = (OSError, ValueError, KeyError, TypeError, PolarsError)
 
 
-def audit_day(store, day, scope="minutes", *, previous=()):
+def audit_day(store, day, scope="minutes", *, previous=(), history=None):
     if len(day) != 8 or not day.isascii() or not day.isdigit():
         raise ValueError("Expected YYYYMMDD")
     datetime.strptime(day, "%Y%m%d")
@@ -157,7 +157,7 @@ def audit_day(store, day, scope="minutes", *, previous=()):
     if scope == "minutes":
         jobs = [(k, _market, (store, k, day, report)) for k in ("stk", "etf")]
     elif scope == "live":
-        jobs = [(k, live_minutes, (store, day, k, report)) for k in ("rt_min", "rt_etf_min")]
+        jobs = [(k, live_minutes, (store, day, k, report, history)) for k in ("rt_min", "rt_etf_min")]
     elif scope == "premarket":
         jobs = [("stk_premarket", premarket, (store, day, report))]
     elif scope == "us":
@@ -183,6 +183,18 @@ def audit_day(store, day, scope="minutes", *, previous=()):
             current = None
         if current != v:
             issues.append({"kind": "changed_during_audit", "dataset": name})
+    if scope == "live" and "feed_comparison" in report:
+        # Never report deltas for a pair that changed while we were reading it.
+        for row in issues:
+            if row["kind"] == "changed_during_audit":
+                dataset = row["dataset"]
+                fund = dataset.startswith(("etf_", "fund_", "rt_etf_"))
+                report["feed_comparison"].pop("rt_etf_min" if fund else "rt_min", None)
+        issues[:] = [
+            row
+            for row in issues
+            if row["kind"] != "feed_daily_totals" or row["dataset"] in report["feed_comparison"]
+        ]
     counts = Counter(row["kind"] for row in issues)
     alerts = {
         "daily_volume",
@@ -194,6 +206,7 @@ def audit_day(store, day, scope="minutes", *, previous=()):
         "premarket_unexpected",
         "premarket_fields",
         "live_daily_volume",
+        "feed_daily_totals",
         "us_conflict",
         "us_complementary",
         "us_duplicate",
@@ -278,13 +291,21 @@ def run(store, output, now, day=None, *, full=False):
             if scope == "us":
                 prior = read(output / "us" / f"{date}.json", {})
                 watched = prior.get("issues", []) + prior.get("unverified", [])
-            report = audit_day(store, date, scope, previous=watched)
+            report = audit_day(store, date, scope, previous=watched, history=history.get(date))
             if full and scope == "minutes":
                 history[date] = report
             if scope == "live":
                 report["turnover_overlap"] = _turnover_overlap(history.pop(date), report)
             summary["sessions"].append(save_report(output, scope, report, run_id))
         states = {item["status"] for item in summary["sessions"]}
+        if full and not day:
+            try:
+                if refreshes := us_refreshes(store, now):
+                    summary["us_refreshes"] = refreshes
+                    states.add("incomplete" if refreshes["failed"] else "review")
+            except ERRORS as exc:
+                summary["us_refresh_error"] = str(exc)
+                states.add("incomplete")
         if "calendar_error" in summary or "us_calendar_error" in summary:
             states.add("incomplete")
         summary["status"] = next(

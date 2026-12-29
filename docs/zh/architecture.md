@@ -37,7 +37,7 @@ components:
 
 新闻和行情的 Step 声明 `Ref(BaseNews, many=True)` 或 `Ref(BaseMarket, many=True)`，清单列出绑定的来源。取数前先检查整批请求的来源、区间和标的。Tushare 通过 `Ref(BaseTushare)` 注入默认的 [TusharePro](../../finance_mcp/plugins/tushare/components/pro.py) 实例。
 
-托管的 Tushare 账号将额度和请求记录保存在 `<workspace>/<resource_dir>/tushare`。独立创建账号时，用 `TusharePro(store=Market(account_dir))` 明确指定目录。应用管理自己的采集组件。独立查询账号时直接调用单独创建的实例。
+托管的 Tushare 组件将额度和请求记录保存在 `<workspace>/<resource_dir>/tushare`。需要独立存储的进程可[单独创建 Tushare 组件](data.md)。
 
 | 位置 | 负责什么 |
 | --- | --- |
@@ -76,14 +76,14 @@ asyncio.run(main())
 
 | 任务 | Step | 文件与合并依据 |
 | --- | --- | --- |
-| `news_download`、`news_poll_cron` | [NewsDownload](../../finance_mcp/plugins/news/steps/download.py) | 按北京时间收到日期追加版本 |
-| `market_download`、`market_minutes_cron` | [MarketDownload](../../finance_mcp/plugins/market/steps/download.py) | 日线按年、分钟线按 UTC 日保存 Parquet |
+| `news_download`、`news_poll_cron` | [NewsDownload / ScheduledNewsDownload](../../finance_mcp/plugins/news/steps/download.py) | 按北京时间收到日期追加版本 |
+| `market_download`、`market_minutes_cron` | [MarketDownload / ScheduledMarketDownload](../../finance_mcp/plugins/market/steps/download.py) | 日线按年、分钟线按 UTC 日保存 Parquet |
 
 `schedules` 声明时间、触发的 `job` 和可选的启动任务 `on_start`。内部任务从 `steps[].settings.batch` 校验固定批次，远程任务校验调用参数，两者共用采集逻辑。Step 检查已配置的目标并选择日期，数据源负责取数，存储代码通过[文件工具](../../finance_mcp/core/files.py)加锁并原子替换文件。取消下载时，已开始的写盘操作完成后才会释放占用。
 
 启动采集失败时，调度器记录错误并等待下一次定时触发。部分采集失败时，可查看 `metadata.completed` 和 `metadata.failures`，已发布的数据仍可读取。
 
-每次原子替换只涉及一个文件。长区间 K 线按每批最多 7 天保存。中途打断后，可再次下载同一固定区间，写入时会和已有记录合并。
+原子替换的单位是单个文件。长区间的 BTC 分钟线按[历史窗口](../../finance_mcp/plugins/market/data/history.py)分批保存。中断后重试同一固定区间，写入时会按 `open_time` 与已有记录合并。
 
 ## 嵌入其他应用
 

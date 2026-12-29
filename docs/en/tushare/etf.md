@@ -24,6 +24,16 @@ Check each live minute against the listed Shanghai and Shenzhen ETF roster. Trac
 
 Use the [classified auction view](storage.md) to check conflicting or unclassified stock and ETF quotes.
 
+## Check archived files
+
+Use a [service with queries enabled](overview.md) and substitute archived dates. Check the static `etf_basic` roster, then compare the daily and one-minute files for one session. These are historical dependencies. The [live roster](realtime.md) is separate.
+
+```sh
+finance-mcp tushare_coverage dataset=etf_basic
+finance-mcp tushare_coverage dataset=fund_daily 'partition="20261218"'
+finance-mcp tushare_coverage dataset=etf_mins_1min 'partition="20261218"'
+```
+
 ## Datasets
 
 | ID | API | Purpose |

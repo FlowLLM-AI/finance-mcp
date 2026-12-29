@@ -1,13 +1,14 @@
 """Additional local checks. Never request new quotes or select a winning duplicate."""
 
+import json
 from datetime import datetime
 
 import polars as pl
 
-from finance_mcp.core.files import read
+from finance_mcp.core.files import lock_directory, read
 
 from ..data.store import digest
-from ..quality.intraday import daily_units, inspect_bars, turnover_context
+from ..quality.intraday import compare_feeds, daily_units, inspect_bars, turnover_context
 from ..quality.minutes import minute_gaps, minute_requirements, slots
 from ..quality.partition import PREMARKET_INPUTS, inspect_partition
 from ..query.live import live_view
@@ -110,7 +111,7 @@ def us_quotes(store, day, name, report, previous=()):
         report["issues"].append({"kind": "conflict_metadata", "dataset": name})
 
 
-def live_minutes(store, day, api, report):
+def live_minutes(store, day, api, report, history=None):
     universe = store.state(api, day) / "universe.json"
     before = digest(universe)
     codes = read(universe, [])
@@ -188,3 +189,60 @@ def live_minutes(store, day, api, report):
                     "actual": float(totals[code]),
                 }
             )
+    if history is not None:
+        name = "etf_mins_1min" if fund else "stk_mins_1min"
+        revision = history["revisions"].get(name)
+        if (
+            not revision
+            or name not in history["partitions"]
+            or history["day"] != day
+            or any(history["revisions"].get(ref) != report["revisions"][ref] for ref, _ in refs)
+        ):
+            raise ValueError(f"Missing or inconsistent history reference for {name}")
+        report["revisions"][name] = revision
+        with store.pinned_path(name, day, revision) as path:
+            recorded = pl.read_parquet(path).to_pandas()
+        summary, mismatches = compare_feeds(recorded, data, day)
+        report.setdefault("feed_comparison", {})[api] = summary
+        for row in mismatches:
+            report["issues"].append({"kind": "feed_daily_totals", "dataset": api, **row})
+
+
+def us_refreshes(store, now):
+    """Check the last result per target, including failures that left the old files intact."""
+    log = store.checked(".observations", now.strftime("%Y-%m-%d") + ".jsonl")
+    if not log.exists():
+        return {}
+    pending = {}
+    # A writer may still be appending the final JSON line.
+    with lock_directory(log.parent), log.open(encoding="utf-8") as stream:
+        for line in stream:
+            if '"us_basic"' not in line and '"us_fina_indicator"' not in line:
+                continue
+            event = json.loads(line)
+            name = event.get("dataset")
+            if name not in ("us_basic", "us_fina_indicator"):
+                continue
+            if name == "us_basic":
+                if event["day"].startswith("static-"):
+                    continue
+                symbol = "static"
+            else:
+                symbol = event.get("ts_code") or event["day"]
+            key = (name, symbol)
+            if event.get("error") or event.get("retained_keys"):
+                pending[key] = {
+                    "dataset": name,
+                    "partition": symbol,
+                    "error": event.get("error"),
+                    "retained": len(event.get("retained_keys", [])),
+                }
+            elif event.get("revision"):
+                pending.pop(key, None)
+    if not pending:
+        return {}
+    return {
+        "failed": sum(bool(r["error"]) for r in pending.values()),
+        "retained_keys": sum(r["retained"] for r in pending.values()),
+        "partitions": list(pending.values()),
+    }

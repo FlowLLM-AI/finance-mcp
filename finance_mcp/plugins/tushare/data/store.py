@@ -135,9 +135,11 @@ class Market:
             if exc.errno not in {errno.ENOENT, errno.ENOTEMPTY}:
                 raise
 
-    def publish(self, dataset, day, frame, *, started=None, full_refresh=False, **details) -> dict:
+    def publish(
+        self, dataset, day, frame, *, started=None, full_refresh=False, expected_revision=None, **details
+    ) -> dict:
         """Check the pinned predecessor, then commit the data and its metadata together."""
-        from ..quality.revisions import review_revision
+        from ..quality.revisions import reconcile_replacement, review_revision
         from ..resources.api import API_REGISTRY
 
         if frame.empty:
@@ -153,10 +155,19 @@ class Market:
         backups = spec.backups if spec else 6
         with lock_directory(state):
             old, previous = self._recover(path, state, backups)
+            if expected_revision is not None and old != expected_revision:
+                raise ValueError(f"Changed predecessor for {dataset}/{day}")
             if started and previous.get("started", "") > started:
                 raise ValueError("Superseded batch")
             if old != previous.get("revision") or (previous and not old):
                 raise ValueError(f"Missing or corrupt prior partition {dataset}/{day}")
+
+            if full_refresh and spec and spec.preserve_keys and old and old != revision:
+                candidate = reconcile_replacement(path, frame, spec, details)
+                if candidate is not frame:
+                    frame = candidate
+                    data = frame.to_parquet(index=False, compression="zstd")
+                    revision = hashlib.sha256(data).hexdigest()
 
             revision, archive = review_revision(
                 path, frame, spec, str(day), previous, revision, details, full_refresh=full_refresh

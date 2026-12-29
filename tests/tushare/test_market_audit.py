@@ -235,3 +235,31 @@ def test_us_friday_checked_on_saturday_even_when_china_is_closed(store, tmp_path
     single = run(store, output, now, DAY, full=True)
     assert [x["scope"] for x in single["sessions"]] == ["minutes", "premarket", "live", "us"]
     assert read(output / "latest.json") == res
+
+
+def test_us_refreshes_surface_rejected_and_retained_rows_and_clear_on_success(store, tmp_path):
+    now = datetime(2017, 4, 1, 22, 40, tzinfo=SHANGHAI)
+    store.publish("trade_cal", "static", pd.DataFrame({"cal_date": ["20170401"], "is_open": [0]}))
+    store.publish("us_tradecal", "static", pd.DataFrame({"cal_date": ["20170331"], "is_open": [0]}))
+
+    def audit():
+        return run(store, tmp_path / "reports", now, full=True)
+
+    def observe(**result):
+        store.observe(now.isoformat(), result)
+
+    observe(dataset="us_basic", day="20170401", error="missing keys")
+    observe(dataset="us_basic", day="static-aabbddeeff001122", revision="custom")
+    observe(dataset="us_fina_indicator", day="20170331", ts_code="AAA", error="truncated")
+    observe(
+        dataset="us_fina_indicator", day="BBB", revision="new", retained_keys=[{"notice_date": "20160101"}]
+    )
+    res = audit()
+    assert res["status"] == "incomplete"
+    assert res["us_refreshes"]["failed"] == 2
+    assert res["us_refreshes"]["retained_keys"] == 1
+    observe(dataset="us_basic", day="static", revision="new")
+    observe(dataset="us_fina_indicator", day="AAA", revision="new")
+    assert audit()["status"] == "review"
+    observe(dataset="us_fina_indicator", day="BBB", revision="new")
+    assert "us_refreshes" not in audit()

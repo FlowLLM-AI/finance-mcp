@@ -49,7 +49,7 @@ Bind the catalog name under `defaults.components` in the [news](finance_mcp/plug
 
 Use Python 3.11+ on Linux or macOS. Run these commands from the repository root.
 
-Import the application and plugin APIs from `reme_app`. [pyproject.toml](pyproject.toml) pins `reme-app==0.1.0` for development and release builds. See the [framework guide](https://github.com/agentscope-ai/ReMe/blob/app-v0.1.0/app/README.md) for examples.
+Import the application and plugin APIs from `reme_app`. Use the `reme-app` version in [pyproject.toml](pyproject.toml) for development and releases. See the [framework guide](https://github.com/agentscope-ai/ReMe/blob/main/app/README.md) for examples.
 
 The minimum-version job uses the lower bounds in [pyproject.toml](pyproject.toml).
 
@@ -100,7 +100,7 @@ python -m pyright
 pre-commit run --all-files
 ```
 
-Run `python -m pytest tests/tushare -q` for the Tushare collection, audit and publication tests. The [example checker](.github/scripts/check_examples.py) validates documented requests and deployment snippets offline. [Proxy tests](tests/test_proxy.py) forward only to an in-memory provider.
+Run `python -m pytest tests/tushare -q` for the Tushare collection, audit and publication tests. The [example checker](.github/scripts/check_examples.py) checks documented requests and deployment snippets offline. It also validates each Tushare view against the dataset, partition and reference time in the same request. [Proxy tests](tests/test_proxy.py) forward only to an in-memory provider.
 
 Use synthetic records for behavior tests. For cursor changes, read one article over HTTP, restart the worker and verify that the same reader gets the next article over MCP. Review any edits from the [quality checks](.github/workflows/ci-python-quality.yml).
 

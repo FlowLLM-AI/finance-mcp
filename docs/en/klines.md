@@ -4,23 +4,30 @@
 
 Use `binance_daily` for yesterday’s close, `market_realtime` for today’s open bar and `binance_1min` to investigate missing minutes. See [oil and metals](commodities.md) for commodity quotes.
 
-Save the [operator example](../examples/operations.yaml) as `operations.yaml`. Keep only `market_download` and `market_realtime`. Run commands in the service launch directory. `market_catalog` lists symbols, units, keys, time zones and availability. Specify one dataset with `symbols`.
+Read the archive on a running service first. `market_catalog` lists symbols, units, keys, time zones and collection status.
 
 ```sh
 finance-mcp market_catalog
-finance-mcp run config=operations.yaml market_download 'datasets=["binance_1min","binance_daily","wti_daily"]'
 finance-mcp market_read dataset=binance_daily symbol=BTCUSDT days=7 'columns=["open_time","close"]'
 finance-mcp market_coverage dataset=binance_1min symbol=BTCUSDT days=1
-finance-mcp run config=operations.yaml market_realtime dataset=binance_daily 'symbols=["BTCUSDT"]'
 ```
 
-A full UTC day has 1,440 distinct minutes. Comparing two closing prices exactly 24 hours apart takes 1,441 consecutive bars. See [commodities](commodities.md) for other units.
+For minute bars, `days=1` counts back 24 hours from the end of the latest closed minute. It can span two UTC dates. For a full UTC day, use [an inclusive start and exclusive end](downloads.md). An explicit date range entirely beyond the closed interval returns `status: "not_closed"`.
+
+![A UTC calendar day and a rolling 24-hour window start at different times](../figure/minute-window.svg)
+
+To fetch data, save the [operator example](../examples/operations.yaml) as `operations.yaml`. Keep only `market_download` and `market_realtime`. Work in the service launch directory with the same workspace. Select a single dataset when specifying `symbols`.
+
+```sh
+finance-mcp run config=operations.yaml market_download 'datasets=["binance_1min","binance_daily"]'
+finance-mcp run config=operations.yaml market_realtime dataset=binance_daily 'symbols=["BTCUSDT"]'
+```
 
 ## Three BTC time windows
 
 - `binance_daily` fetches official closed Shanghai days independently. Start with seven days. Update at 00:05 and retry gaps at 08:05 and 20:05 Shanghai time. Compare the last two closes for yesterday’s change.
 - `market_realtime` returns today’s Shanghai candle with `closed=false`. Compare its live close to today’s open. It stays out of historical files.
-- `binance_1min` starts with 24 hours and revisits five minutes each minute. A 24-hour change needs 1,441 consecutive closes. At 08:10 verify yesterday’s UTC minutes, repair gaps and compare a full Shanghai day against the daily bar.
+- `binance_1min` starts with 24 hours and revisits five minutes each minute. At 08:10 verify yesterday’s UTC minutes, repair gaps and compare a full Shanghai day against the daily bar.
 
 ![A Shanghai day spans two UTC files](../figure/utc-day.svg)
 
@@ -39,9 +46,7 @@ These two local BTCUSDT observations use Shanghai time. Network and disk latency
 
 Repeated writes to the daily file make its modification time unsuitable for measuring individual bars. A six-row response can add just one new bar when five overlap. Compare `rows` with `inserted`. UTC files roll over at 08:00 Shanghai time.
 
-## Oil and metals
-
-WTI uses the observation date. Metal snapshots use the quote time and daily bars use UTC. See [oil, gold and silver](commodities.md) for units, keys and retry limits.
+To compare two closes exactly 24 hours apart, include both endpoints for 1,441 consecutive closing prices. Save `versions` on each page.
 
 ## Storage and queries
 

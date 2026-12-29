@@ -4,7 +4,7 @@
 
 读取为空时，先确认服务指向的工作区，再核对数据集与分区日期。根据下载记录决定是否补采。
 
-默认数据位于启动目录的 `.finance-mcp/resource/`。服务与本地单次命令应使用同一个 `workspace.root`。
+默认数据位于启动目录的 `.finance-mcp/resource/`。对照服务和本机 `run` 时，同时核对 `workspace.root` 和 `workspace.resource_dir`。同一目录下的两个实例能共享数据，也能使用不同的 `workspace.state_root` 存放进程状态。
 
 ![三个目录分别管理自己的数据和状态](../figure/workspace.svg)
 

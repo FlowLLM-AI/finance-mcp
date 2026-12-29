@@ -43,6 +43,7 @@ Share the [market catalog](finance_mcp/plugins/market/resources/catalog.json) an
 
 ## Deliver changes
 
+- Keep dependency versions in `pyproject.toml`. Link to it from guides instead of repeating version numbers.
 - Use English for implementation, defaults and errors. Keep this file English-only.
 - Write comments and docstrings in English by default, including comments in configuration files, tests, scripts and documentation examples.
 - Use English for all text in images, including SVG titles, descriptions, labels, charts and badges. Apply this rule to generated images in every language edition.

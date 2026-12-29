@@ -32,7 +32,7 @@ finance-mcp news_read_changes source=cls 'cursor=""' limit=5
 finance-mcp news_read_changes source=cls consumer=desk limit=5
 ```
 
-- `news_read` returns one version per article in `items`, newest publication first. It preserves progress. Use a timezone-aware `as_of` to exclude later arrivals and corrections. Report `insufficient_history` as a gap in local observations. Verify calendar announcements separately.
+- `news_read` returns one version per article in `items`, newest publication first. It preserves progress. Use a timezone-aware `as_of` to exclude later arrivals and corrections. Report `insufficient_history` when no receipt exists by the cutoff. For an empty list alone, report no matching records and check the dates and collection status. Verify calendar announcements separately.
 - `news_read_changes` follows local receipt order. Omit date filters and choose one mode. Start with an empty `cursor` and save `next_cursor` after processing, or pass a `consumer` to advance that reader on a nonempty batch. Use a distinct name for each independent reader.
 
 ### Market prices
@@ -61,7 +61,7 @@ Match the coverage and read `view`. Default to `raw`.
 - Keyed daily tables — `unambiguous` excludes conflicts. Report `excluded_rows`. For US daily consensus check `conflict_fields` with `view=consensus`.
 - Premarket, HK and US daily stocks, US ETFs and global indices — inspect `partition.quality`, `quality_flags` and excluded conflicts with `view=quality`. Check `reference_observed_at`. Keep references separate from originals and `quality.post_close_references` out of premarket results.
 
-Record `partition.revision`. Check `partition.refresh` for changes and `partition.repair` for corrections.
+For a single archive file record `partition.revision`. Check `partition.refresh` for changes and `partition.repair` for corrections. Save `partition.sources` for `classified`. For `combined` and `traded`, retain the query time, arguments and result because there is no single revision.
 
 ## Download and verify
 

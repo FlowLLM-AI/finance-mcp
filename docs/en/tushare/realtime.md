@@ -6,11 +6,13 @@
 
 ## Inspect a session
 
-Use a service with [Tushare reads enabled](overview.md) and replace the date with a session in your archive. The first two commands check and read the same 09:30 minute. The third returns up to five symbols that traded at least once through 10:30.
+Use a service with [Tushare queries enabled](overview.md) and substitute an archived session. Check the single 09:30 window, then the set of symbols traded through 10:30. In each pair, match `dataset`, `partition` and `view` between coverage and read.
 
 ```bash
 finance-mcp tushare_coverage dataset=rt_min_0930 'partition="20261221"' view=combined
 finance-mcp tushare_read dataset=rt_min_0930 'partition="20261221"' view=combined limit=5
+
+finance-mcp tushare_coverage dataset=rt_min_1030 'partition="20261221"' view=traded
 finance-mcp tushare_read dataset=rt_min_1030 'partition="20261221"' view=traded limit=5
 ```
 
@@ -25,6 +27,8 @@ For ETFs replace `rt_min` with `rt_etf_min`. Both jobs accept the views below. O
 The last two views read both the feed and repairs. They combine published files at read time, including later repairs for earlier bars. Check `complete` with `tushare_coverage`. Partition fields `expected` and `received` count symbol-minute pairs. `missing` lists symbols with gaps and `rows` counts results before pagination. Gaps can hide trades or delay the observed first trade.
 
 `combined` and `traded` require the session roster in `.state/<api>/YYYYMMDD/universe.json`, where `<api>` is `rt_min` or `rt_etf_min`. If the roster is missing or empty, coverage returns `complete=false` and `partition=null`, and reads return `not_found`. Published windows remain available with `raw`.
+
+`combined` and `traded` [merge several windows](../../../finance_mcp/plugins/tushare/query/live.py). Their `partition` has no single `revision`. Save the time, parameters and actual result for later review. While repairs are arriving, `received` and `missing` can change between coverage and read.
 
 **Backtests**　Both `combined` and `traded` can include morning bars repaired after a 10:05 cutoff. The `first_slot` field indicates bar time. It cannot establish when the record arrived.
 

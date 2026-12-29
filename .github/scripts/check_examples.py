@@ -10,6 +10,8 @@ import yaml
 from reme_app.services.cli import parse
 
 from finance_mcp import FinanceMcpApp
+from finance_mcp.plugins.tushare.query.reader import PartitionView
+from finance_mcp.plugins.tushare.resources.api import CATALOG
 
 ROOT = Path(__file__).resolve().parents[2]
 OPERATIONS = ROOT / "docs/examples/operations.yaml"
@@ -38,7 +40,13 @@ def check_command(app, command):
     job = config.jobs.get(name)
     if not job or not job.enabled or not job.expose:
         raise ValueError(f"{name} is unavailable for this command")
-    app.job_manager.jobs[name].parse(parse([arg for arg in args if arg != "--json"]))
+    request = app.job_manager.jobs[name].parse(parse([arg for arg in args if arg != "--json"]))
+    if name in {"tushare_read", "tushare_coverage"}:
+        # The request schema accepts a view name before checking its dataset and partition.
+        view = PartitionView(request.dataset, request.partition, request.view, request.reference_as_of)
+        if view.api not in CATALOG:
+            raise ValueError(f"Unknown Tushare dataset: {request.dataset}")
+        view.references(coverage=name == "tushare_coverage")
 
 
 async def check_examples(directory: Path) -> None:
@@ -46,6 +54,7 @@ async def check_examples(directory: Path) -> None:
         *ROOT.glob("README*.md"),
         *ROOT.glob("CONTRIBUTING*.md"),
         *(ROOT / "docs").rglob("*.md"),
+        *(ROOT / "finance_mcp/builtin/skills").glob("*/SKILL.md"),
     ]
     application = FinanceMcpApp(
         config=str(OPERATIONS),
@@ -58,8 +67,12 @@ async def check_examples(directory: Path) -> None:
                 for command in re.findall(r"^finance-mcp (.+)$", body.replace("\\\n", " "), re.MULTILINE):
                     check_command(app, command)
                 for block in re.findall(r"^```yaml\n(.*?)^```", body, re.MULTILINE | re.DOTALL):
-                    # Plugin excerpts show only individual definitions. Deployment examples inherit a preset.
-                    if {"extends", "jobs", "schedules"} & yaml.safe_load(block).keys():
+                    # A deployment can select its plugins directly or inherit a preset.
+                    config = yaml.safe_load(block)
+                    if (
+                        isinstance(config, dict)
+                        and {"plugins", "extends", "jobs", "schedules"} & config.keys()
+                    ):
                         sample = directory / "example.yaml"
                         sample.write_text(block, encoding="utf-8")
                         FinanceMcpApp.plan({"config": str(sample)}, managed=True)

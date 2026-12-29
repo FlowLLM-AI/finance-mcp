@@ -6,7 +6,7 @@ Read the latest five saved CLS articles without advancing a cursor. Start with t
 
 Follow the [installation steps](quickstart.md) first. The first three clients share a service. For an in-process SDK query, skip both terminal steps and use a local workspace.
 
-In **terminal A**, start the service and leave it running.
+**Terminal A**　The command below starts default collection and contacts providers. To compare clients against saved news only, use the [news configuration with polling disabled](configuration.md#pick-the-smallest-access-scope). Leave the service running.
 
 ```sh
 finance-mcp start
@@ -14,7 +14,7 @@ finance-mcp start
 
 In **terminal B**, call `news_read` via CLI, MCP or HTTP to read articles saved on the server. The default address is `http://127.0.0.1:8080` and local calls need no token. For a custom address or authentication, follow the [configuration guide](configuration.md) to set `FINANCE_MCP_URL` and `FINANCE_MCP_TOKEN`. The Python SDK can read local files on its own.
 
-A new workspace returns an empty `items` list. `news_read` never advances a cursor. For new items and corrections use `news_read_changes` with either `consumer=desk` or `'cursor=""'`. The [subscription guide](news.md) covers both options.
+An empty workspace returns `{"items": []}` before the first collection. All four examples use `news_read`, so you can repeat them without advancing a reader. For [incremental updates](news.md), use `news_read_changes`.
 
 | Client | Target | Where to find the articles |
 | --- | --- | --- |

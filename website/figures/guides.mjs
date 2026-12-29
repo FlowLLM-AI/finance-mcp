@@ -172,6 +172,31 @@ function coverage() {
     }),400)
 }
 
+function minuteWindow() {
+  // One tick represents six hours. Both highlighted spans contain 1,440 closed minutes.
+  const x = tick => 270 + 122 * tick
+  const labels = [['UTC day', 'start + end', 'Dec 15 only', 'blue'],
+    ['Rolling day', 'days=1', 'Dec 15 and 16', 'accent']]
+  return guide('Which 24 hours are in the result?', 'clock',
+    'At 06:00 UTC on Dec 16, the last closed minute opened at 05:59.',
+    row(['00:00', '06:00', '12:00', '18:00', '00:00', '06:00'], (time, i) =>
+      rule(i === 0 ? `M${x(i)} 129V146 M${x(i)} 216V336` :
+        i === 5 ? `M${x(i)} 129V250 M${x(i)} 320V336` :
+          `M${x(i)} 129V146 M${x(i)} 216V250 M${x(i)} 320V336`) + mid(x(i), 115, time, 'code', 19)) +
+    mid(x(1.5), 84, 'Dec 15 UTC', 'string', 21) + mid(x(4.5), 84, 'Dec 16 UTC', 'string', 21) +
+    row(labels, ([name, input, detail, tone], i) => {
+      const y = 146 + i * 104
+      const left = x(i), right = x(i + 4)
+      return text(20, y + 25, name, 'heading', 'start', 24) +
+        text(20, y + 57, input, 'code ' + tone, 'start', 20) +
+        panel(left, y, right - left, 70, null) +
+        mid((left + right) / 2, y + 32, detail, tone, 22) +
+        `<path d="M${left} ${y + 55}H${right - 5}" stroke="var(--${tone})" stroke-width="4"/>` +
+        `<circle cx="${left}" cy="${y + 55}" r="6" fill="var(--${tone})"/>` +
+        `<circle cx="${right}" cy="${y + 55}" r="5" stroke="var(--${tone})" stroke-width="3"/>`
+    }), 415)
+}
+
 function utcDay() {
   return guide('One Shanghai day spans two UTC files','btc',
     'Check both UTC files against the separately downloaded daily bar.',
@@ -188,7 +213,8 @@ function utcDay() {
 export function guides() {
   return {
     calendar:calendar(), coverage:coverage(), embedded:embedded(), permissions:permissions(),
-    schedules:schedules(), workspace:workspace(), 'utc-day':utcDay(), 'news-cursor':cursors(),
+    schedules:schedules(), workspace:workspace(), 'utc-day':utcDay(), 'minute-window':minuteWindow(),
+    'news-cursor':cursors(),
     'news-history':snapshots(), 'readme-skill':history(), 'readme-repair':repair()
   }
 }

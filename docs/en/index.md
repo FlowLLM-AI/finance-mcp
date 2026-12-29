@@ -4,7 +4,7 @@
 
 A unified financial data infrastructure for AI agents.
 
-Use [PyPI or source](quickstart.md) to start the same service. To explore without a provider connection, [replay a bulletin](replay.md) and compare what was visible before and after a correction.
+Finance MCP saves news, calendars and prices in a workspace. Start with the [offline replay](replay.md) to see how corrections work, or [connect to your own archive](quickstart.md). The [catalog](sources.md) lists supported datasets. Run `finance-mcp help` to check which jobs this service exposes.
 
 ## Start with one question
 

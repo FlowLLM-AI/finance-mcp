@@ -17,7 +17,7 @@ A catalog entry tells you an API exists. Check the local workspace and the accou
 
 ## Walk through a BTC gap
 
-Check one UTC day through the running service. The end date is exclusive.
+Check one UTC day through the running service. Include the start and exclude the end. `days=1` selects a [rolling window](klines.md) that may cross midnight.
 
 ```sh
 finance-mcp market_coverage dataset=binance_1min symbol=BTCUSDT start=2026-12-15 end=2026-12-16

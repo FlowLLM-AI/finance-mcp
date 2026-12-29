@@ -37,7 +37,7 @@ To add a provider, subclass the contract exported by its component package. For 
 
 A Step declares `Ref(BaseNews, many=True)` or `Ref(BaseMarket, many=True)`. Its manifest lists the bound providers. Before starting I/O, the Step checks the whole request against those providers and validates ranges and symbols. Tushare uses `Ref(BaseTushare)` with the default [TusharePro](../../finance_mcp/plugins/tushare/components/pro.py) instance.
 
-A managed Tushare account keeps its quota and request logs in `<workspace>/<resource_dir>/tushare`. For a standalone account, choose a directory explicitly with `TusharePro(store=Market(account_dir))`. A managed application creates its own provider. Use the standalone provider directly for separate account queries.
+The managed Tushare component keeps its quota and request logs under `<workspace>/<resource_dir>/tushare`. Processes that need separate storage can [create their own Tushare component](data.md).
 
 | Location | Responsibility |
 | --- | --- |
@@ -76,14 +76,14 @@ asyncio.run(main())
 
 | Job | Step | Storage and merge key |
 | --- | --- | --- |
-| `news_download`, `news_poll_cron` | [NewsDownload](../../finance_mcp/plugins/news/steps/download.py) | Append versions by Shanghai receipt day |
-| `market_download`, `market_minutes_cron` | [MarketDownload](../../finance_mcp/plugins/market/steps/download.py) | Daily Parquet by year, minutes by UTC day, keyed by `open_time` |
+| `news_download`, `news_poll_cron` | [NewsDownload / ScheduledNewsDownload](../../finance_mcp/plugins/news/steps/download.py) | Append versions by Shanghai receipt day |
+| `market_download`, `market_minutes_cron` | [MarketDownload / ScheduledMarketDownload](../../finance_mcp/plugins/market/steps/download.py) | Daily Parquet by year, minutes by UTC day, keyed by `open_time` |
 
 The `schedules` section sets the time, the target `job` and an optional `on_start` for startup. Internal jobs validate fixed batches in `steps[].settings.batch`. Remote jobs validate request arguments. Both use the same collection logic. The Step checks the targets and selects dates. Providers fetch data in memory. The archive writer uses [directory locks and atomic replacement](../../finance_mcp/core/files.py). An interrupted download waits for any active write before releasing its claim.
 
 A failed startup collection records the error and waits for the next scheduled run. For a partial failure, inspect `metadata.completed` and `metadata.failures`. Successfully published data remains available.
 
-A write replaces one file at a time. A long candle download saves batches of up to seven days. After an interruption, repeat the fixed range and let the writer merge it with saved rows.
+Each atomic replacement covers one file. Long BTC minute requests are split into [history windows](../../finance_mcp/plugins/market/data/history.py). Retrying the same fixed range after interruption merges rows by `open_time`.
 
 ## Embed providers in another application
 

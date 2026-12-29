@@ -4,7 +4,7 @@
 
 Missing rows and rejected requests call for different checks. Inspect pagination boundaries for truncation and shared account limits for throttling.
 
-Processes sharing the workspace and account share a request budget. The default is `TUSHARE_RPM=300`. Stock and ETF snapshots have minimum intervals of 3 and 1.5 seconds. Combined minute repairs allow 180 requests per minute. Pages and HTTP retries count. Split upstream capacity separately across workspaces.
+Processes using the same `TUSHARE_TOKEN` share rate limits through a common resource directory. The default is `TUSHARE_RPM=300`. Stock and ETF snapshots have minimum intervals of 3 and 1.5 seconds respectively. The two minute repair streams share 180 requests per minute. Pagination and HTTP retries count. Deployments with separate resource directories need separate budgets even if they share a token.
 
 On mainland trading days from 09:20 to 15:10, pause unrelated scheduled traffic. The designated premarket and auction requests still run. First observation records local availability only.
 

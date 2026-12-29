@@ -162,3 +162,49 @@ def compare_intervals(by_step, market, issues):
                             "active": len(group),
                         }
                     )
+
+
+def compare_feeds(history, live, day):
+    """Compare only complete literal code/time pairs. Keep 09:30 as its own bar."""
+    import polars as pl
+
+    from .minutes import SLOTS, minute_gaps
+
+    if history.ts_code.isna().any():
+        raise ValueError("Missing historical minute symbol")
+    codes = set(history.ts_code)
+    invalid = set(minute_gaps(history, day, "1min", codes))
+    valid = codes - invalid
+    local = set(live.ts_code)
+    shared = valid & local
+    keys = ["ts_code", "trade_time"]
+    values = ["open", "high", "low", "close", "vol", "amount"]
+
+    def select(frame):
+        return pl.from_pandas(frame.loc[frame.ts_code.isin(shared), keys + values])
+
+    pairs = select(history).join(select(live), on=keys, how="inner", suffix="_live")
+    if pairs.height != len(shared) * len(SLOTS):
+        raise ValueError("Incomplete live/history join")
+
+    def delta(field):
+        return pl.col(field).cast(pl.Float64) - pl.col(field + "_live").cast(pl.Float64)
+
+    different = pairs.select(
+        [(delta(field).abs() > (0.005 if field == "amount" else 1e-7)).sum().alias(field) for field in values]
+    ).row(0, named=True)
+    # Sum before rounding so sub-cent differences do not disappear minute by minute.
+    totals = pairs.group_by("ts_code").agg(
+        delta("vol").sum().alias("volume_delta"),
+        (delta("amount").sum() * 100).round(5).alias("cents_delta"),
+    )
+    mismatches = totals.filter((pl.col("volume_delta").abs() > 1e-6) | (pl.col("cents_delta").abs() > 1))
+    return {
+        "symbols": len(shared),
+        "rows": pairs.height,
+        "history_only": sorted(valid - local),
+        "live_only": sorted(local - codes),
+        "invalid_history": sorted(invalid),
+        "different_rows": different,
+        "daily_mismatches": mismatches.height,
+    }, mismatches.sort("ts_code").to_dicts()

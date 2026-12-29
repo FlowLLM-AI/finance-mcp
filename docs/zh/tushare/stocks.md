@@ -28,6 +28,15 @@
 
 核对股票和 ETF 竞价归属时，使用[竞价分类视图](storage.md)查看冲突与未分类代码。
 
+## 校验已有文件
+
+在[已开放查询的服务](overview.md)上执行，按本地存档替换日期。先对照同一交易日的两份覆盖结果。`daily` 里缺了代码时，先核对名单。日线齐全而分钟线有缺口时，再检查证券和时点。
+
+```sh
+finance-mcp tushare_coverage dataset=daily 'partition="20261218"'
+finance-mcp tushare_coverage dataset=stk_mins_1min 'partition="20261218"'
+```
+
 ## 数据集
 
 | 编号 | API | 用途和条件 |

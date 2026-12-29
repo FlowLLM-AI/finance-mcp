@@ -19,6 +19,12 @@ finance-mcp news_read source=nbs limit=5
 finance-mcp news_read source=fed limit=5
 ```
 
+Combine `scheduled_day` with `as_of` to recover an earlier plan. The first selects the event date. The second limits calendar revisions to those already received. This example looks at the next day’s schedule as of 18:00 on December 14 in Shanghai.
+
+```sh
+finance-mcp news_read source=nbs_calendar scheduled_day=2026-12-15 as_of=2026-12-14T18:00:00+08:00
+```
+
 The first two queries select planned events. The last two show recent announcements. Match the subject and publication date to the event. If it has fallen out of the latest five, [query the publication range](news.md).
 
 | Calendar | Date meaning | Where to verify |

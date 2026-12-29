@@ -50,7 +50,7 @@
 
 ### 1. 安装 Finance MCP
 
-在终端 A 任选一种方式，都会安装新闻、行情与 Tushare 三个插件，以及 `reme-app==0.1.0`。
+在终端 A 任选一种方式，都会安装新闻、行情与 Tushare 三个插件，以及 `reme-app`。
 
 **从 PyPI 安装**
 
@@ -104,7 +104,7 @@ finance-mcp news_read source=cls limit=5
 
 `items` 最多包含 5 条快讯。如果为空，查看上面目录响应中的 `answer.cls.last_success`。空值表示没有成功采集的记录，有时间戳也可能只是一次返回零条的成功轮询。先[排查空结果](https://flowllm-ai.github.io/finance-mcp/docs/zh/troubleshooting/)，再决定是否补采。
 
-本次查询不会推进阅读进度。订阅修订请用 `news_read_changes`。体验结束后，在启动目录执行 `finance-mcp daemon stop`。
+这次查询会保留阅读进度。要接着体验 Agent，请保持终端 A 运行。只试用到这里时，在启动目录执行 `finance-mcp daemon stop`。订阅每次修订请看 [`news_read_changes`](https://flowllm-ai.github.io/finance-mcp/docs/zh/news/)。
 
 [完整快速开始](https://flowllm-ai.github.io/finance-mcp/docs/zh/quickstart/) · [端口与鉴权](https://flowllm-ai.github.io/finance-mcp/docs/zh/configuration/)
 

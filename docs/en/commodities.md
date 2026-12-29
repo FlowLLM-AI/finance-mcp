@@ -4,10 +4,10 @@
 
 If a live gold price is visible but yesterday’s bar is missing, check `metals_daily.enabled` in `market_catalog`. For oil, verify the observation date first.
 
-Start by checking the units and the observation time. The commands read saved partitions in the service workspace.
+These calls read the archive. Without a date range, each query covers only the latest stored day. `limit=5` caps the number of rows. To compare observation dates, pass a range as in the first command. `enabled=false` prevents new downloads and leaves existing files readable.
 
 ```sh
-finance-mcp market_read dataset=wti_daily symbol=WTI limit=5
+finance-mcp market_read dataset=wti_daily symbol=WTI start=2026-12-04 end=2026-12-09 limit=5
 finance-mcp market_read dataset=metals_daily symbol=XAU limit=5
 finance-mcp market_read dataset=metals_spot symbol=XAG limit=5
 ```

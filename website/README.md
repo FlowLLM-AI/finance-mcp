@@ -14,7 +14,7 @@ The navigation links to `docs/{en,zh}/` and its `tushare/` subdirectory. The con
 
 The bundled [English](../finance_mcp/builtin/skills/finance-mcp/SKILL.md) and [Chinese](../finance_mcp/builtin/skills/finance-mcp_zh/SKILL.md) Skills are the installation sources. Keep `skills/` as a symlink. Check Job arguments and deployment examples from the repository root with `python .github/scripts/check_examples.py` in the [development environment](../CONTRIBUTING.md).
 
-The [offline replay](../docs/en/replay.md) provides the expected results for the interactive cutoffs and the [README overview](figures/overview.mjs). Run its Python example in a new directory with Finance MCP installed. Compare all three results and both cursor positions. Keep SVG titles, descriptions and labels in English. Keep the canvas transparent, including the reduced-motion variants. Restrict fills to diagram elements and the brand mark. Verify labels and connectors against both light and dark backgrounds.
+The [offline replay](../docs/en/replay.md) provides the expected results for the interactive cutoffs and the [README overview](figures/overview.mjs). Run its Python example in a new directory with Finance MCP installed. Compare all three results and both cursor positions. Check that a query for the previous day produces no items despite available receipt history. For the market example, compare the rolling 24-hour window with the explicit UTC dates in [the gap check](../docs/en/downloads.md). Keep SVG titles, descriptions and labels in English. Keep the canvas transparent, including the reduced-motion variants. Restrict fills to diagram elements and the brand mark. Verify labels and connectors against both light and dark backgrounds.
 
 ## Check and publish
 

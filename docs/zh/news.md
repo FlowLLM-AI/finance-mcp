@@ -4,13 +4,12 @@
 
 回测查截止时刻已收到的版本，订阅查上次读取后发生的变化。想知道下一次发布时间，请查[发布日历](calendars.md)。
 
-目录列出已配置的来源、时间精度、上次采集和可能的缺口。若需手动下载，先保存 [operations.yaml](../examples/operations.yaml)，仅保留 `news_download`。两个查询任务共用一份新闻存储。
+目录列出已配置的来源、时间精度、上次采集和可能的缺口。两个查询任务共用一份新闻存储。
 
 查询结果为空时，先看 `news_catalog`。某个来源的 `last_success` 为 `null` 表示还没有采集成功的记录。首次采集成功但没有新闻时，`last_success` 会记录时间，`latest` 仍为 `null`。
 
 ```sh
 finance-mcp news_catalog
-finance-mcp run config=operations.yaml news_download 'sources=["cls","fed","nbs","nbs_calendar"]'
 finance-mcp news_read source=cls limit=5
 finance-mcp news_read source=nbs_calendar scheduled_day=2026-12-15
 ```
@@ -23,15 +22,21 @@ finance-mcp news_read source=nbs_calendar scheduled_day=2026-12-15
 
 ## 怎样核对修订和漏采
 
-[离线回放](replay.md)可以直接比较快照和变更流。实际查询时，记下来源、`news_id`、`published_at` 和 `received_at`。单靠 ID 无法区分修订前后两个版本。
+记下来源、`news_id`、`published_at` 和 `received_at`。一次更正可能保持相同的 ID 和发布时间，却改变本地接收时间。
 
-![10:05 查询只看到 10:03 收到的版本](../figure/news-history.svg)
+如果要动手验证截止时间，运行[回放脚本](replay.md)，再把 `as_of` 调到刚好收到更正的时刻。
 
 [财联社快讯 2563592](https://www.cls.cn/detail/2563592) 的一次记录显示，14:18:26 发布，14:19:12 修改，间隔 46 秒。上游的修改时间不能证明本地何时收到新版。回测时用带时区的 `as_of`，再检查返回版本的 `received_at`。
 
 补采的旧消息会追加到文件末尾。直接读 JSONL 时，先按截止时间筛选，再按 `news_id` 保留最后收到的版本，最后按 `published_at` 排序。标题为空时查看 `content`。需要逐条跟踪修订时保留每一版。
 
 ## 采集窗口
+
+需要主动更新时，先在服务启动目录保存 [operations.yaml](../examples/operations.yaml)，只保留 `news_download`。下方命令在本机联网，写入本地工作区。
+
+```sh
+finance-mcp run config=operations.yaml news_download 'sources=["cls","fed","nbs","nbs_calendar"]'
+```
 
 `news_poll_cron` 每五分钟检查一次。财联社 `cls` 首次取 24 小时，随后每五分钟回看最近 10 个 ID。只有它支持用 `days` 或 `start`、`end` 补历史。其他来源每次读取当前列表，完全没有重叠时标记 `possible_gap`。
 
@@ -46,7 +51,7 @@ finance-mcp news_read_changes source=cls consumer=desk limit=2
 finance-mcp news_read_changes source=cls 'cursor=""' limit=20
 ```
 
-普通查询按北京时间的发布日期筛选，起日包含、结束日排除。`days` 按北京时间向前计数，传入 `as_of` 时包含该时间所在的日期，否则包含今天。即使文章在截止时间前已发布，之后才补采到的版本也不可见。每个 ID 只取截止 `as_of` 时本地已收到的最后一版，按发布时间倒序，默认 50 条，最多 2,000 条。没有当时的记录会提示 `insufficient_history`。
+普通查询按北京时间的发布日期筛选，起日包含、结束日排除。`days` 按北京时间向前计数，传入 `as_of` 时包含该时间所在的日期，否则包含今天。即使文章在截止时间前已发布，之后才补采到的版本也不可见。每个 ID 只取截止 `as_of` 时本地已收到的最后一版，按发布时间倒序，默认 50 条，最多 2,000 条。仅当该来源在截止时刻前和当时均未收到过记录，才返回 `status: "insufficient_history"`。已有历史但日期范围没有命中时只返回 `{"items": []}`。
 
 ![读者 desk 先读 A 和 B，再读 C](../figure/news-cursor.svg)
 

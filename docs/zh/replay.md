@@ -34,7 +34,13 @@ async def replay(root):
             assert result.success, result.metadata
             answer = result.answer
             titles = [item["title"] for item in answer["items"]]
-            print("10:" + minute, answer.get("status") or titles[0])
+            print("10:" + minute, answer.get("status") or (titles[0] if titles else "No match"))
+
+        filtered = await app.call(
+            "news_read", source="cls", as_of=stamp.format("05"),
+            start="2026-12-14", end="2026-12-15",
+        )
+        assert filtered.success and filtered.answer == {"items": []}
 
         cursor = ""
         for _ in range(2):
@@ -62,7 +68,9 @@ with TemporaryDirectory() as root:
 
 ![10:05 的回放选中第一版](../figure/news-history.svg)
 
-整个来源的第一条记录在 10:03 才收到，之前的历史无法判断。10:05 只能看到原稿。到了 10:10，同一个 `news_id` 对应的已经是更正稿。把 `"05"` 改成 `"09"` 再运行，验证**刚好收到时**就能看到更正稿。
+10:02 时这个来源尚无接收记录。10:05 只能看到原稿。10:10 时，同一个 `news_id` 对应更正稿。把循环中的 `"05"` 改成 `"09"` 再试。**刚好收到时**就能看到更正稿。
+
+脚本还验证了另一种空结果。`filtered` 在 10:05 只查前一天发布的新闻。已有 10:03 的接收记录，但发布日期没有命中，所以 `items` 为空且没有 `insufficient_history`。
 
 ## 接着读修订
 

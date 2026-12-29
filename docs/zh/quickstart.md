@@ -6,7 +6,7 @@
 
 ## 1. 选择一种安装方式
 
-在 Linux 或 macOS 上使用 Python 3.11 及以上版本。下面两种方式任选一种，都会安装新闻、行情与 Tushare 三个插件，以及 `reme-app==0.1.0`。
+两种方式都会安装新闻、行情、Tushare 三个插件和 `reme-app`。
 
 ### 从 PyPI 安装
 
@@ -30,7 +30,11 @@ pip install .
 
 ## 2. 在终端 A 启动服务，保持运行
 
-服务默认开启 19 个定时任务，启动后会联网、写入 `.finance-mcp/`，也可能消耗账号额度。请先[核对密钥并选择插件](configuration.md)。只想离线查看目录时，运行 `finance-mcp run news_catalog` 即可，不必继续启动服务。
+下方的默认启动命令会开启 19 个定时任务，联网采集并写入 `.finance-mcp/`，也可能消耗账号额度。请先[核对密钥和插件](configuration.md)。
+
+- 只看目录，直接运行 `finance-mcp run news_catalog` 即可。
+- 只查现有快讯，改用[关闭两项新闻调度的启动命令](configuration.md#选择够用的权限)，然后继续第 3 步。
+- 需要自动采集，在终端 A 执行下方命令。
 
 <!-- example start -->
 
@@ -46,7 +50,7 @@ finance-mcp start
 finance-mcp news_catalog --json
 ```
 
-`answer.cls.history: true` 表示财联社支持历史下载。是否已经成功采集，要看 `answer.cls.last_success`。
+`answer.cls.history: true` 表示该来源支持历史下载。看 `last_success` 判断最近一次成功采集的时间，`latest` 则记录采集到的最新发布时间。刚启动的服务可能还在执行首次采集。
 
 接着从本地存档读最多五条快讯。
 
@@ -68,6 +72,6 @@ CLI 默认只输出结果。`items` 为空表示当前还没有符合条件的�
 }
 ```
 
-客户端连不上时，检查终端 A 和[服务地址](configuration.md)。如果 8080 被占用，请同时调整两个终端的端口。快讯缺失时，先[核对采集窗口](news.md)，再[排查空结果](troubleshooting.md)。结束后，在启动目录运行 `finance-mcp daemon stop` 停止服务。
+8080 被占用时，在终端 A 选好的启动命令末尾加 `service.port=8090`，在终端 B 设置 `export FINANCE_MCP_URL=http://127.0.0.1:8090`。缺少快讯时，[先排查空结果](troubleshooting.md)。在启动目录执行 `finance-mcp daemon stop` 停止本次服务。恢复默认地址前执行 `unset FINANCE_MCP_URL`。
 
 [接入 Agent](agents.md) · [对照 CLI、MCP、HTTP 和 Python](api.md) · [排查数据缺口](downloads.md)

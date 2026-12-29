@@ -4,17 +4,7 @@
 
 ## Connect to the service
 
-Follow the [quickstart](quickstart.md) to install. Skip this step for an existing server. Otherwise run the following in terminal A.
-
-```sh
-# HTTP  http://127.0.0.1:8080
-# MCP   http://127.0.0.1:8080/mcp
-# Optional on loopback. Uncomment and replace the token to enable authentication.
-# export FINANCE_MCP_TOKEN="<your-private-token>"
-
-# Host and port are optional. For these defaults, run finance-mcp start.
-finance-mcp start service.host=127.0.0.1 service.port=8080
-```
+Test the commands below in the same environment as the agent. For a new installation, follow the [quickstart](quickstart.md). To practice with saved articles alone, [disable both news schedules](configuration.md#pick-the-smallest-access-scope) before starting a local service.
 
 By default, the catalog and news examples need no token. Set `FINANCE_MCP_TOKEN` for an authenticated service and `FINANCE_MCP_URL` for a custom address. Manual downloads, live quotes and Tushare partition jobs must be explicitly [published](configuration.md) by the operator.
 
@@ -40,7 +30,20 @@ Choose the [English](../../finance_mcp/builtin/skills/finance-mcp/SKILL.md) or [
 
 In Python, `from finance_mcp import load_skill` lets an embedded agent read the Markdown body without the installation header or a running service. Use `load_skill("en")` for English (the default) or `load_skill("zh")` for Chinese. Regional tags such as `en-US` and `zh_CN` also work.
 
-Use `finance-mcp help` or the MCP tool list to confirm which examples are available on this service.
+With a pip installation, you can copy the complete Skill, including the header, from the package. Run this script in the agent’s skills directory. Set `language` to `"en"` or `"zh"`. An existing file stops the copy so you can review local changes.
+
+```python
+from importlib.resources import files
+from pathlib import Path
+
+language = "en"
+folder = {"en": "finance-mcp", "zh": "finance-mcp_zh"}[language]
+source = files("finance_mcp").joinpath("builtin", "skills", folder, "SKILL.md")
+target = Path("finance-mcp/SKILL.md")
+target.parent.mkdir(exist_ok=True)
+with target.open("xb") as stream:
+    stream.write(source.read_bytes())
+```
 
 ## Ask the agent to verify a headline
 

@@ -4,7 +4,7 @@
 
 If a read returns no rows, check the service workspace, then the dataset and partition date. Use download records to decide whether to retry.
 
-By default the service writes below `.finance-mcp/resource/` in the launch directory. Set `workspace.root` consistently for the service and local commands.
+The default archive is `.finance-mcp/resource/` under the launch directory. Match both `workspace.root` and `workspace.resource_dir` when comparing a service with a local `run`. Two instances can share resources while placing process state in separate `workspace.state_root` paths.
 
 ![Three independent storage trees](../figure/workspace.svg)
 

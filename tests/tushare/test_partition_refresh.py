@@ -384,3 +384,114 @@ def test_interruption_mid_rollback_restores_metadata(tmp_path, existing):
     assert digest(store.file(name)) == result["revision"]
     assert (store.info(name) or {}).get("revision") == result["revision"]
     assert not journal.exists()
+
+
+async def test_us_directory_keeps_undated_rows_and_exposes_incomplete_refresh(app, client, monkeypatch):
+    original = pd.DataFrame(
+        {
+            "ts_code": ["OLD", "KEEP"],
+            "name": ["Former", "Known"],
+            "list_date": [None, "20100101"],
+            "delist_date": None,
+        }
+    )
+    store = client.store
+    before = store.publish("us_basic", "static", original)
+    fresh = original.assign(ts_code=["NEW", "KEEP"], name=["New", "Revised"])
+    fetch = AsyncMock(return_value=fresh)
+    monkeypatch.setattr(client, "fetch", fetch)
+    result = await app.call("tushare_download", datasets=["us_basic"])
+    assert result.success
+    meta = result.answer[0]
+    assert meta["retained_keys"] == [{"ts_code": "OLD", "list_date": None}]
+    assert store.resolve("us_basic", "static", before["revision"]).exists()
+    current = pd.read_parquet(store.file("us_basic")).set_index("ts_code")
+    assert current.name.to_dict() == {"OLD": "Former", "KEEP": "Revised", "NEW": "New"}
+    assert not (await app.call("tushare_coverage", dataset="us_basic")).answer["complete"]
+    same = await app.call("tushare_download", datasets=["us_basic"])
+    assert not same.answer[0]["changed"]
+    fetch.return_value = current.reset_index()[fresh.columns]
+    assert (await app.call("tushare_download", datasets=["us_basic"])).success
+    assert (await app.call("tushare_coverage", dataset="us_basic")).answer["complete"]
+
+
+async def test_us_amended_notice_preserves_both_reports_and_accepts_new_period(app, client, monkeypatch):
+    name = "us_fina_indicator"
+    code = "PVILF!AA"
+    first = pd.DataFrame(
+        [
+            {
+                "ts_code": code,
+                "end_date": "20221231",
+                "report_type": "FY",
+                "date_type": "Y",
+                "notice_date": "20230203",
+                "eps": 1.0,
+            }
+        ]
+    )
+    store = client.store
+    old = store.publish(name, code, first)
+    refresh = pd.concat(
+        [
+            first.assign(notice_date="20230415", eps=2.0),
+            first.assign(end_date="20231231", notice_date=DAY, eps=3.0),
+        ]
+    )
+    monkeypatch.setattr(client, "fetch", AsyncMock(return_value=refresh))
+    result = await app.call("tushare_download", datasets=[name], params={"ts_code": code}, day=DAY)
+    assert result.success
+    assert result.answer[0]["retained_keys"][0]["notice_date"] == "20230203"
+    assert pd.read_parquet(store.file(name, code)).eps.tolist() == [1.0, 2.0, 3.0]
+    assert store.resolve(name, code, old["revision"]).exists()
+
+
+def test_directory_requires_overlap_and_unambiguous_withdrawals(tmp_path):
+    store = Market(tmp_path)
+    original = pd.DataFrame(
+        {"ts_code": ["OLD", "KEEP"], "list_date": None, "delist_date": None, "name": ["One", "Two"]}
+    )
+    before = store.publish("us_basic", "static", original)
+    for replacement in (
+        original.assign(ts_code=["NEW", "OTHER"]),
+        original.assign(list_date=["20050101", None]),
+    ):
+        with pytest.raises(ValueError, match="previously published static keys"):
+            store.publish("us_basic", "static", replacement, full_refresh=True)
+        assert (store.info("us_basic") or {})["revision"] == before["revision"]
+
+
+@pytest.mark.parametrize("field", ["date_type", "report_type", "notice_date"])
+def test_missing_amendment_evidence_cannot_replace_a_filing(tmp_path, field):
+    store = Market(tmp_path)
+    name = "us_fina_indicator"
+    original = pd.DataFrame(
+        [
+            {
+                "ts_code": "AAA",
+                "end_date": "20221231",
+                "date_type": "Y",
+                "report_type": "FY",
+                "notice_date": "20230201",
+            }
+        ]
+    )
+    if field != "notice_date":
+        original[field] = None
+    before = store.publish(name, "AAA", original)
+    replacement = original.assign(notice_date="20230401")
+    replacement[field] = None
+    with pytest.raises(ValueError, match="previously published financial keys"):
+        store.publish(name, "AAA", replacement, full_refresh=True)
+    assert (store.info(name, "AAA") or {})["revision"] == before["revision"]
+
+
+async def test_empty_us_refresh_does_not_hide_missing_filings_or_directory(app, client, monkeypatch):
+    monkeypatch.setattr(client, "fetch", AsyncMock(return_value=pd.DataFrame()))
+    assert not (await app.call("tushare_download", datasets=["us_basic"])).success
+    name = "us_fina_indicator"
+    params = {"ts_code": "AAA"}
+    request = {"datasets": [name], "params": params, "day": DAY}
+    assert (await app.call("tushare_download", **request)).success
+    client.store.publish(name, "AAA", pd.DataFrame([params]))
+    assert not (await app.call("tushare_download", **request)).success

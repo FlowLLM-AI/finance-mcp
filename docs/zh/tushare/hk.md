@@ -12,6 +12,16 @@ A 股开市不代表港股也开市。遇到 `hk_daily` 缺一天，先查 `hk_t
 
 每天 22:00 批次末尾按名单和已有财务文件的证券并集，逐只重拉 20100101 至当天的财务历史。空表或历史报告缺失时保留原文件。成功换版后，上一版保留在[分区状态目录](storage.md)。
 
+## 校验已有文件
+
+在[已开放查询的服务](overview.md)上执行，按本地存档替换日期。先核对港股日历分区，再查同一天的日线。财务分区用原始代码。下方用单引号保留 `!`，避免退市前后的公司混在一起。
+
+```sh
+finance-mcp tushare_coverage dataset=hk_tradecal
+finance-mcp tushare_coverage dataset=hk_daily 'partition="20261218"'
+finance-mcp tushare_coverage dataset=hk_fina_indicator 'partition="00013!.HK"'
+```
+
 ## 数据集
 
 | 编号 | API | 用途和条件 |

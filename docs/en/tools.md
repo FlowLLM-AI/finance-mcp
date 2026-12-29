@@ -31,7 +31,7 @@ For news and market data, `start=2026-12-15 end=2026-12-16` selects December 15.
 | `market_coverage` | `dataset`, `symbol` | `days`, `start`, `end` | `days`, `complete` |
 | `news_catalog` | — | — | Sources, precision, history, gaps |
 | `news_download` | `sources` | `days`, `start`, `end` | Counts by source |
-| `news_read` | `source` | `days`, `start`, `end`, `limit`, `as_of`, `scheduled_day` | `items` |
+| `news_read` | `source` | `days`, `start`, `end`, `limit`, `as_of`, `scheduled_day` | `items` and [`status`](replay.md) if the cutoff precedes all receipts |
 | `news_read_changes` | `source`, exactly one of `consumer` or `cursor` | `limit` | `items`, `next_cursor` |
 
 Use `days` (1–3660) or `start` inclusive and `end` exclusive in `YYYY-MM-DD` format. For partially failed batches, inspect `metadata.completed` and `metadata.failures`. See [news](news.md) and [market data](klines.md) for time zones, pagination and examples.

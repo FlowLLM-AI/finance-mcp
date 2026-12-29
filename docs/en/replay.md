@@ -34,7 +34,13 @@ async def replay(root):
             assert result.success, result.metadata
             answer = result.answer
             titles = [item["title"] for item in answer["items"]]
-            print("10:" + minute, answer.get("status") or titles[0])
+            print("10:" + minute, answer.get("status") or (titles[0] if titles else "No match"))
+
+        filtered = await app.call(
+            "news_read", source="cls", as_of=stamp.format("05"),
+            start="2026-12-14", end="2026-12-15",
+        )
+        assert filtered.success and filtered.answer == {"items": []}
 
         cursor = ""
         for _ in range(2):
@@ -62,7 +68,9 @@ Look for these five lines in the output.
 
 ![A replay at 10:05 selects the first version](../figure/news-history.svg)
 
-The first receipt for this entire source is at 10:03. Before that, the archive cannot answer a historical query. At 10:05 only the original is visible. At 10:10 the same `news_id` points to the correction. Change `"05"` to `"09"` and run again. The correction becomes visible **at** its receipt time.
+The archive has no receipts at 10:02. At 10:05 it can show the original. At 10:10 the same `news_id` points to the correction. Change `"05"` in the loop to `"09"` to see the correction **at** its receipt time.
+
+The `filtered` assertion checks a different empty result. At 10:05 it asks for articles published on the preceding day. A receipt exists at 10:03 but its publication date falls outside the filter, so `items` is empty without `insufficient_history`.
 
 ## Resume after a correction
 

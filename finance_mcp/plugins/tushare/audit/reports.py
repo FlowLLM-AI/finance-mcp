@@ -5,6 +5,8 @@ from collections import Counter
 
 from finance_mcp.core.files import atomic, read
 
+from ..quality.roster import fund_gaps
+
 IDENTITY = ("kind", "dataset", "market", "ts_code", "exchange", "trade_time", "minutes")
 
 
@@ -50,7 +52,7 @@ def save_report(output, scope, report, run_id):
     atomic(path, report)
     return {
         "report": archive,
-        **{k: report[k] for k in ("turnover_summary", "turnover_overlap") if k in report},
+        **{k: report[k] for k in ("turnover_summary", "turnover_overlap", "feed_comparison") if k in report},
         **{
             k: report[k]
             for k in ("scope", "day", "status", "counts", "turnover_reasons", "checked_at", "changes")
@@ -75,4 +77,30 @@ def finish_run(output, summary, run_id, scheduled):
     atomic(output / "runs" / run_id / "summary.json", summary)
     if scheduled:
         atomic(output / "latest.json", summary)
+    return summary
+
+
+def save_fund_gaps(store, output):
+    """Inventory all archived fund sessions without touching the download queue."""
+    output = output.resolve()
+    if output.is_relative_to(store.root):
+        raise ValueError("Store audit reports outside the quote archive")
+    roster = store.snapshot(["etf_basic"])
+    revision = roster.partitions["etf_basic"]["static"]
+    gaps = list(fund_gaps(store, set(roster.table("etf_basic", columns=["ts_code"])["ts_code"])))
+    if (store.info("etf_basic") or {}).get("revision") != revision:
+        raise ValueError("Changed fund roster during scan")
+    missing = Counter()
+    for gap in gaps:
+        missing.update({k: len(v) for k, v in gap.get("missing", {}).items()})
+    summary = {
+        "status": "incomplete" if gaps else "ok",
+        "etf_basic": revision,
+        "affected_sessions": len(gaps),
+        "unverified": sum("error" in gap for gap in gaps),
+        "missing_by_frequency": dict(missing),
+        "unpublished": sum(len(gap.get("unpublished", [])) for gap in gaps),
+        "outside_live_roster": sum(len(gap.get("outside_live_roster", [])) for gap in gaps),
+    }
+    atomic(output / "fund-gaps.json", dict(summary, gaps=gaps))
     return summary

@@ -12,6 +12,16 @@ Refresh listings and calendars at 06:25, 07:25, 08:25 and 09:15 daily. The last 
 
 After the 22:00 batch, combine listed symbols with existing financial files. Refresh full histories from 20100101 through today, one symbol at a time. Keep the current file on empty results or missing historical report keys. After a successful replacement, find the previous version in the [partition state directory](storage.md).
 
+## Check archived files
+
+Use a [service with queries enabled](overview.md) and substitute archived dates. Check the Hong Kong calendar first, then the daily archive. Financial partitions use literal codes. The single quotes preserve the `!` that distinguishes two issuers.
+
+```sh
+finance-mcp tushare_coverage dataset=hk_tradecal
+finance-mcp tushare_coverage dataset=hk_daily 'partition="20261218"'
+finance-mcp tushare_coverage dataset=hk_fina_indicator 'partition="00013!.HK"'
+```
+
 ## Datasets
 
 | ID | API | Purpose |

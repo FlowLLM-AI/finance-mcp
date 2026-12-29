@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="415" viewBox="0 0 960 415" fill="none" stroke-linejoin="round" stroke-linecap="round" role="img" aria-labelledby="title desc">
+  <title id="title">Which 24 hours are in the result?</title>
+  <desc id="desc">At 06:00 UTC on Dec 16, the last closed minute opened at 05:59.</desc>
+  <style>
+    :root {
+      --text:#202933; --dim:#536578; --icon:#344453; --string:#445e87;
+      --accent:#096f66; --blue:#315faf; --amber:#aa5e10; --panel:#c4d3df; --conn:#72879c; --wash:.055;
+    }
+    @media (prefers-color-scheme:dark) {
+      :root {
+        --text:#e1e7ee; --dim:#afc2d5; --icon:#ccd6e0; --string:#b0c6e6;
+        --accent:#7ddaca; --blue:#96bfff; --amber:#ffc279; --panel:#465c73; --conn:#8ea6bb; --wash:.085;
+      }
+    }
+    text { fill:var(--text); font:600 23px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif }
+    .heading { font-size:27px; font-weight:700; letter-spacing:-.55px }
+    .title { font-size:34px; font-weight:700; letter-spacing:-1px }
+    .note { font-size:20px; font-weight:500; fill:var(--dim) }
+    .code { font:19px ui-monospace,"SFMono-Regular",Menlo,Consolas,"Liberation Mono",monospace }
+    .strong { font-weight:700 }
+    .accent { fill:var(--accent) }
+    .string { fill:var(--string) }
+    .blue { fill:var(--blue) }
+    .amber { fill:var(--amber) }
+    .panel,.rule { stroke:var(--panel); stroke-width:1.7 }
+    .panel { fill:var(--highlight,var(--string)); fill-opacity:var(--wash) }
+    .wire { stroke:var(--conn); stroke-width:2.2 }
+    .symbol { stroke:var(--icon); stroke-width:1.8 }
+    .flow { stroke:var(--highlight,var(--accent)); stroke-width:3.2; stroke-dasharray:6 11; opacity:0 }
+    @media(prefers-reduced-motion:no-preference){
+      .flow { animation:dash 1.4s linear infinite, active 16s ease-in-out var(--at) infinite }
+      .stage { animation:edge 16s ease-in-out var(--at) infinite }
+      .eyes { animation:blink 8s ease-in-out infinite }
+    }
+    @keyframes dash { to { stroke-dashoffset:-34 } }
+    @keyframes active { 0%,25%,100% { opacity:0 } 3%,22% { opacity:1 } }
+    @keyframes edge {
+      0%,25%,100% { stroke:var(--panel); stroke-width:1.7 }
+      3%,22% { stroke:var(--highlight,var(--accent)); stroke-width:2.5 }
+    }
+    @keyframes blink { 0%,46%,50%,100% { opacity:1 } 48% { opacity:0 } }
+  </style>
+  <g transform="translate(19 10) scale(1.6667)" class="symbol" style="stroke:var(--accent)"><path d="M22 12a10 10 0 1 1-20 0a10 10 0 1 1 20 0M12 6v6l4 2"/></g><text x="75" y="43" class="title" text-anchor="start">Which 24 hours are in the result?</text>
+  <path d="M270 129V146 M270 216V336" class="rule"/><text x="270" y="115" class="code" text-anchor="middle" style="font-size:19px">00:00</text>
+  <path d="M392 129V146 M392 216V250 M392 320V336" class="rule"/><text x="392" y="115" class="code" text-anchor="middle" style="font-size:19px">06:00</text>
+  <path d="M514 129V146 M514 216V250 M514 320V336" class="rule"/><text x="514" y="115" class="code" text-anchor="middle" style="font-size:19px">12:00</text>
+  <path d="M636 129V146 M636 216V250 M636 320V336" class="rule"/><text x="636" y="115" class="code" text-anchor="middle" style="font-size:19px">18:00</text>
+  <path d="M758 129V146 M758 216V250 M758 320V336" class="rule"/><text x="758" y="115" class="code" text-anchor="middle" style="font-size:19px">00:00</text>
+  <path d="M880 129V250 M880 320V336" class="rule"/><text x="880" y="115" class="code" text-anchor="middle" style="font-size:19px">06:00</text><text x="453" y="84" class="string" text-anchor="middle" style="font-size:21px">Dec 15 UTC</text><text x="819" y="84" class="string" text-anchor="middle" style="font-size:21px">Dec 16 UTC</text><text x="20" y="171" class="heading" text-anchor="start" style="font-size:24px">UTC day</text><text x="20" y="203" class="code blue" text-anchor="start" style="font-size:20px">start + end</text><rect x="270" y="146" width="488" height="70" rx="14" class="panel"/><text x="514" y="178" class="blue" text-anchor="middle" style="font-size:22px">Dec 15 only</text><path d="M270 201H753" stroke="var(--blue)" stroke-width="4"/><circle cx="270" cy="201" r="6" fill="var(--blue)"/><circle cx="758" cy="201" r="5" stroke="var(--blue)" stroke-width="3"/>
+  <text x="20" y="275" class="heading" text-anchor="start" style="font-size:24px">Rolling day</text><text x="20" y="307" class="code accent" text-anchor="start" style="font-size:20px">days=1</text><rect x="392" y="250" width="488" height="70" rx="14" class="panel"/><text x="636" y="282" class="accent" text-anchor="middle" style="font-size:22px">Dec 15 and 16</text><path d="M392 305H875" stroke="var(--accent)" stroke-width="4"/><circle cx="392" cy="305" r="6" fill="var(--accent)"/><circle cx="880" cy="305" r="5" stroke="var(--accent)" stroke-width="3"/><path d="M20 355H940" class="rule"/><text x="480" y="394" class="note" text-anchor="middle">At 06:00 UTC on Dec 16, the last closed minute opened at 05:59.</text>
+</svg>

@@ -32,7 +32,7 @@ finance-mcp news_read_changes source=cls 'cursor=""' limit=5
 finance-mcp news_read_changes source=cls consumer=desk limit=5
 ```
 
-- `news_read` 按发布时间倒序返回 `items`，每篇保留一版，不推进进度。回测用带时区的 `as_of` 排除后来收到的文章和修订。出现 `insufficient_history` 时说明本地观测历史不足。另查公告确认日历事件是否已发生。
+- `news_read` 按发布时间倒序返回 `items`，每篇保留一版，不推进进度。回测用带时区的 `as_of` 排除后来收到的文章和修订。`insufficient_history` 表示截止时刻尚无该来源的接收记录。仅有空列表时说明没有匹配记录，核实日期和采集状态后再下结论。另查公告确认日历事件是否已发生。
 - `news_read_changes` 按本地接收顺序返回修订。不加日期筛选，进度模式二选一。传空 `cursor` 开始，处理成功后保存 `next_cursor`，或传 `consumer` 让服务端在返回非空批次时推进进度。独立读者使用不同的名称。
 
 ### 市场行情
@@ -61,7 +61,7 @@ finance-mcp tushare_read dataset=daily 'partition="20261218"' limit=5
 - 有记录键的日表用 `unambiguous` 排除冲突并报告 `excluded_rows`。美股日表用 `view=consensus` 核对 `conflict_fields`。
 - 盘前、港美股日线、美股 ETF 日线和全球指数用 `view=quality` 检查 `partition.quality`、`quality_flags` 和冲突排除量。检查 `reference_observed_at`，区分参考值与原值。盘前不得使用 `quality.post_close_references`。
 
-记录 `partition.revision`。用 `partition.refresh` 查变更，`partition.repair` 查修正记录。
+单个归档文件记录 `partition.revision`。用 `partition.refresh` 查变更，`partition.repair` 查修正记录。`classified` 保存 `partition.sources`。`combined` 和 `traded` 没有统一的修订号，保留查询时间、参数和结果。
 
 ## 下载和补缺
 

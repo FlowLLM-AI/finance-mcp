@@ -165,14 +165,14 @@ Together with `version`, `help` and `health_check` this gives 10 public jobs by 
 finance-mcp plugin list
 finance-mcp config check 'plugins=["finance-news"]'
 finance-mcp run 'plugins=[]' help
-finance-mcp start 'plugins=["finance-news"]'
+finance-mcp run 'plugins=["finance-news"]' help
 ```
 
-Use the short job name under `jobs` and set `expose: true` to make it available through local `run`, remote CLI, HTTP and MCP. A valid service token grants access to every published job. It cannot publish hidden jobs or grant provider access. Internal SDK calls and scheduled jobs can still run hidden jobs. For example, save this as `app.yaml` to allow one manual download, skip the immediate news poll and turn off calendar collection entirely.
+Set `expose: true` on the jobs you need under `jobs`. Local `run`, remote CLI, HTTP and MCP check visibility. A service token grants access to all published jobs. The SDK and scheduler can still invoke internal jobs. Save the following as `app.yaml`. It selects news alone, publishes manual downloads and disables calendar collection. Polling skips startup and resumes at the next five-minute boundary. [Configure a service token](#when-a-token-is-required) before starting.
 
 ```yaml
-extends:
-  - default
+plugins:
+  - finance-news
 jobs:
   news_download:
     expose: true

@@ -14,6 +14,22 @@ At 15:15 refresh US financials from 20100101 through yesterday. Exclude ETFs. Ke
 
 Refresh full histories for seven global indices every two hours. Skip 10:00, 12:00 and 14:00 on mainland trading days. Track each index’s latest session separately.
 
+## Check archived files
+
+Use a [service with queries enabled](overview.md) and substitute archived dates. Use the New York session date for US quotes. Compare raw and consensus coverage for the same partition and inspect field conflicts. `index_global` uses a single table.
+
+```sh
+finance-mcp tushare_coverage dataset=us_daily 'partition="20261218"'
+finance-mcp tushare_coverage dataset=us_daily 'partition="20261218"' view=consensus
+finance-mcp tushare_coverage dataset=index_global
+```
+
+`partition.disputed_keys` counts keys with disagreements. To inspect individual columns, read the first page below and check each row’s `conflict_fields`. Coverage still reports `complete=false` when it collapsed duplicate rows.
+
+```sh
+finance-mcp tushare_read dataset=us_daily 'partition="20261218"' view=consensus 'columns=["ts_code","close","conflict_fields"]' limit=5
+```
+
 ## Datasets
 
 | ID | API | Purpose |

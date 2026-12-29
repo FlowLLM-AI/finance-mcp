@@ -50,7 +50,7 @@ Use Python 3.11+ on Linux or macOS. Open two terminals in the same Python enviro
 
 ### 1. Install Finance MCP
 
-Choose one method in terminal A. Both install the news, market and Tushare plugins and `reme-app==0.1.0`.
+Choose one method in terminal A. Both install the news, market and Tushare plugins and `reme-app`.
 
 **Install from PyPI**
 
@@ -104,7 +104,7 @@ finance-mcp news_read source=cls limit=5
 
 Expect up to five saved articles in `items`. If it is empty, inspect `answer.cls.last_success` in the catalog response. A null value means no successful collection was recorded. A timestamp can also describe a poll that returned zero articles. [Diagnose an empty result](https://flowllm-ai.github.io/finance-mcp/docs/en/troubleshooting/) before requesting another download.
 
-This query leaves reading positions alone. Use `news_read_changes` for subscriptions. When finished, run `finance-mcp daemon stop` in the launch directory.
+This query preserves the reading position. If you continue to the agent example, leave terminal A running. Otherwise run `finance-mcp daemon stop` in the launch directory. For every revision see [`news_read_changes`](https://flowllm-ai.github.io/finance-mcp/docs/en/news/).
 
 [Full quickstart](https://flowllm-ai.github.io/finance-mcp/docs/en/quickstart/) · [Ports and authentication](https://flowllm-ai.github.io/finance-mcp/docs/en/configuration/)
 
