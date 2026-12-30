@@ -75,3 +75,17 @@ The CLI prints the answer by default. An empty `items` list means there are no m
 If port 8080 is busy, append `service.port=8090` to the selected start command in terminal A and `export FINANCE_MCP_URL=http://127.0.0.1:8090` in terminal B. [Diagnose missing results](troubleshooting.md) before downloading. Run `finance-mcp daemon stop` in the launch directory to stop this service. Run `unset FINANCE_MCP_URL` to go back to the default address.
 
 [Connect an agent](agents.md) · [Compare CLI, MCP, HTTP and Python](api.md) · [Check for gaps](downloads.md)
+
+## Docker
+
+Run Docker Compose from the repository root. Query the catalog and saved records without starting scheduled downloads. An empty archive is normal on the first run.
+
+```sh
+export FINANCE_MCP_TOKEN="$(openssl rand -hex 32)"
+docker compose up --build --wait
+docker compose exec finance-mcp finance-mcp news_catalog
+```
+
+The named volume stores `/app/.finance-mcp` separately from your host archive. The token grants access to published jobs. Manual downloads stay private. To enable [automatic collection](configuration.md), first check provider credentials and quotas in [example.env](../../example.env), then set `FINANCE_MCP_COLLECT=1` in `.env` and rerun `docker compose up --wait`. Set it back to `0` and repeat to pause schedules. Outside Docker, `finance-mcp start` enables schedules by default.
+
+[docker-compose.yml](../../docker-compose.yml) publishes only on `127.0.0.1:8080`. If the port is busy, change `FINANCE_MCP_PUBLISHED_PORT` in `.env`. Host clients use that port in `FINANCE_MCP_URL` and the same `FINANCE_MCP_TOKEN` as the service. In the original shell, run `docker compose down` to stop the service and keep the data.

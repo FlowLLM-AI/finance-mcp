@@ -8,8 +8,33 @@ import sys
 from pathlib import Path
 
 import pytest
+from reme_app.services.cli import parse
+
+from finance_mcp import FinanceMcpApp
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts/deploy"
+
+
+def test_container_collection_requires_opt_in(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.syspath_prepend(str(SCRIPTS.parent))
+    monkeypatch.delenv("FINANCE_MCP_COLLECT", raising=False)
+    monkeypatch.setenv("FINANCE_MCP_TOKEN", "test-only")
+    container = importlib.import_module("finance_container")
+
+    def schedules():
+        executable, action, *options = container.command()
+        assert (executable, action) == ("finance-mcp", "start")
+        return FinanceMcpApp.plan(parse(options), managed=True).config.schedules
+
+    local = schedules()
+    assert local
+    assert not any(item.enabled for item in local.values())
+    monkeypatch.setenv("FINANCE_MCP_COLLECT", "1")
+    assert schedules() == FinanceMcpApp.plan({}, managed=True).config.schedules
+    monkeypatch.setenv("FINANCE_MCP_COLLECT", "invalid")
+    with pytest.raises(SystemExit, match="FINANCE_MCP_COLLECT"):
+        container.command()
 
 
 def test_check_sends_only_templates_and_helpers(tmp_path):

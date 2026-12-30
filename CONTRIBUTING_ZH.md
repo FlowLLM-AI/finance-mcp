@@ -102,6 +102,8 @@ pre-commit run --all-files
 
 验证业务行为时使用合成数据。修改阅读进度逻辑后，先通过 HTTP 读一条快讯，重启 Worker，再通过 MCP 确认同一读者能读到下一条。请核对[代码检查](.github/workflows/ci-python-quality.yml)自动修改的内容。
 
+改动容器配置时，按[本地 Docker 步骤](docs/zh/quickstart.md#docker)验证。保持自动采集关闭，用 `news_catalog` 验证服务，无需提供数据源密钥。
+
 ## 预览文档网站
 
 根目录的 README 和贡献指南使用 `_ZH.md` 后缀标记中文版本。`docs/en/` 和 `docs/zh/` 下的指南路径一致，两版互相链接、示例保持同步。[站点构建脚本](website/build.mjs)直接读取这些文件，[官网首页](website/landing.mjs)还会从快速开始和四种接入方式两页提取示例。

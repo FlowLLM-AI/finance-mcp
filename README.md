@@ -67,6 +67,8 @@ cd finance-mcp
 pip install .
 ```
 
+Use [Docker Compose](https://flowllm-ai.github.io/finance-mcp/docs/en/quickstart/#docker) to query the catalog and local archive with scheduled downloads off by default.
+
 ### 2. Start Finance MCP
 
 **For local reads only**, run `finance-mcp run news_catalog` or `finance-mcp run news_read source=cls limit=5`. These commands read local files without starting a service.

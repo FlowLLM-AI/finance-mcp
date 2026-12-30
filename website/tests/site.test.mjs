@@ -162,7 +162,9 @@ test('the landing page, README and guide use the same local service examples', (
     const landing = pages.get(home).blocks
     const git = 'git clone https://github.com/FlowLLM-AI/finance-mcp.git\ncd finance-mcp\npip install .'
     const steps = ['pip install finance-mcp', git, 'finance-mcp start', 'finance-mcp news_catalog --json']
-    assert.deepEqual(sections.map(i => blocks[i]), [steps[0], ...steps.slice(2)])
+    const entries = sections.map(i => blocks[i])
+    assert.match(entries.pop(), /^export FINANCE_MCP_TOKEN=.*\ndocker compose up --build --wait\ndocker compose exec finance-mcp finance-mcp news_catalog$/)
+    assert.deepEqual(entries, [steps[0], ...steps.slice(2)])
     assert.deepEqual(readme.blocks.slice(0, steps.length), steps)
     assert.ok(pages.get(home + 'contributing/').blocks.includes("pip install -e '.[dev]'\npip check"))
     const sample = JSON.parse(readme.blocks[steps.length])
@@ -171,7 +173,7 @@ test('the landing page, README and guide use the same local service examples', (
     const setup = landing.indexOf(steps[0])
     assert.ok(setup >= 0)
     assert.deepEqual(landing.slice(setup, setup + steps.length), steps)
-    assert.ok(readme.refs.some(([to]) => to === guide))
+    assert.ok(readme.refs.some(([to, id]) => to === guide && id === 'docker'))
     assert.deepEqual(JSON.parse(blocks.find(code => code.startsWith('{'))), {
       success: true, answer: { items: [] }, metadata: { job: 'news_read' },
     })

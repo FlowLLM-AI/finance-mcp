@@ -1,0 +1,12 @@
+**
+!pyproject.toml
+!README.md
+!LICENSE
+!finance_mcp/**/*.py
+!finance_mcp/py.typed
+!finance_mcp/builtin/config/*.yaml
+!finance_mcp/plugins/*/plugin.yaml
+!finance_mcp/builtin/skills/*/SKILL.md
+!finance_mcp/plugins/finance/resources/*/catalog.json
+!finance_mcp/plugins/finance/resources/*/catalog.yaml
+!scripts/finance_container.py

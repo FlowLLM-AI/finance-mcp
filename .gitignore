@@ -1,5 +1,8 @@
 .vscode
 .env*
+*.env
+*.env.*
+!/example.env
 /.doc/
 .DS_Store
 .idea

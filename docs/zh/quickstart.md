@@ -75,3 +75,17 @@ CLI 默认只输出结果。`items` 为空表示当前还没有符合条件的�
 8080 被占用时，在终端 A 选好的启动命令末尾加 `service.port=8090`，在终端 B 设置 `export FINANCE_MCP_URL=http://127.0.0.1:8090`。缺少快讯时，[先排查空结果](troubleshooting.md)。在启动目录执行 `finance-mcp daemon stop` 停止本次服务。恢复默认地址前执行 `unset FINANCE_MCP_URL`。
 
 [接入 Agent](agents.md) · [对照 CLI、MCP、HTTP 和 Python](api.md) · [排查数据缺口](downloads.md)
+
+## Docker
+
+在仓库根目录使用 Docker Compose。可以查询目录和已保存的记录，默认关闭定时下载。首次启动时存档为空。
+
+```sh
+export FINANCE_MCP_TOKEN="$(openssl rand -hex 32)"
+docker compose up --build --wait
+docker compose exec finance-mcp finance-mcp news_catalog
+```
+
+命名卷中的 `/app/.finance-mcp` 与宿主机的存档分开。服务令牌可调用全部公开作业。手动下载作业保持私有。要开启[自动采集](configuration.md)，先对照 [example.env](../../example.env) 检查数据源凭据与额度，再在 `.env` 中设置 `FINANCE_MCP_COLLECT=1` 并重新运行 `docker compose up --wait`。将值改回 `0` 并重复该命令即可暂停定时采集。容器外的 `finance-mcp start` 仍默认开启定时采集。
+
+[docker-compose.yml](../../docker-compose.yml) 只向本机开放 `127.0.0.1:8080`。端口占用时，在 `.env` 中调整 `FINANCE_MCP_PUBLISHED_PORT`。从宿主机访问时，`FINANCE_MCP_URL` 应使用映射后的端口，客户端和服务端使用同一个 `FINANCE_MCP_TOKEN`。在原终端运行 `docker compose down` 停止服务并保留数据。

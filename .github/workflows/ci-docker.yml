@@ -1,0 +1,53 @@
+name: CI / Docker
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/ci-docker.yml
+      - Dockerfile
+      - .dockerignore
+      - docker-compose.yml
+      - pyproject.toml
+      - finance_mcp/**
+      - scripts/finance_container.py
+  pull_request:
+    paths:
+      - .github/workflows/ci-docker.yml
+      - Dockerfile
+      - .dockerignore
+      - docker-compose.yml
+      - pyproject.toml
+      - finance_mcp/**
+      - scripts/finance_container.py
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build and test the local service
+        shell: bash
+        run: |
+          FINANCE_MCP_TOKEN="$(openssl rand -hex 32)"
+          export FINANCE_MCP_TOKEN
+          echo "::add-mask::$FINANCE_MCP_TOKEN"
+          trap 'docker compose down --volumes' EXIT
+          docker compose config --quiet
+          docker compose up --build --wait --wait-timeout 120
+          url=http://127.0.0.1:8080
+          test "$(curl -sS -o /dev/null -w '%{http_code}' --json '{}' "$url/jobs/health_check")" = 401
+          curl -fsS -H "Authorization: Bearer $FINANCE_MCP_TOKEN" --json '{}' "$url/jobs/news_catalog" \
+            | jq -e '.success and .answer.cls.history == true'
+          docker compose exec -T finance-mcp finance-mcp news_read source=cls limit=1

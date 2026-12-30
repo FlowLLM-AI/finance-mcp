@@ -1,0 +1,21 @@
+services:
+  finance-mcp:
+    build: .
+    hostname: finance-mcp
+    init: true
+    stop_grace_period: 60s
+    environment:
+      FINANCE_MCP_TOKEN: "${FINANCE_MCP_TOKEN:?Set FINANCE_MCP_TOKEN before starting Compose}"
+      FINANCE_MCP_COLLECT: "${FINANCE_MCP_COLLECT:-0}"
+      FINANCE_METALS_ENABLED: "${FINANCE_METALS_ENABLED:-1}"
+      GOLD_API_KEY:
+      TUSHARE_TOKEN:
+      TUSHARE_RPM:
+      TUSHARE_BASE_URL:
+    ports:
+      - "127.0.0.1:${FINANCE_MCP_PUBLISHED_PORT:-8080}:8080"
+    volumes:
+      - data:/app/.finance-mcp
+
+volumes:
+  data:

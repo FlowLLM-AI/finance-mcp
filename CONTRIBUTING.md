@@ -102,6 +102,8 @@ Run `python -m pytest tests/tushare -q` for the Tushare collection, audit and pu
 
 Use synthetic records for behavior tests. For cursor changes, read one article over HTTP, restart the worker and verify that the same reader gets the next article over MCP. Review any edits from the [quality checks](.github/workflows/ci-python-quality.yml).
 
+For container changes, follow the [local Docker check](docs/en/quickstart.md#docker). Check `news_catalog` with scheduled downloads off. Keep provider keys unset.
+
 ## Preview the documentation
 
 Keep English and Chinese README and contribution pages paired with their `_ZH.md` files. Mirror guide paths in `docs/en/` and `docs/zh/`, link the translations and keep examples in sync. The [site builder](website/build.mjs) reads these files. The [homepage](website/landing.mjs) also takes examples from the quickstart and interface guides.

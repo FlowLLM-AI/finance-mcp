@@ -67,6 +67,8 @@ cd finance-mcp
 pip install .
 ```
 
+用 [Docker Compose](https://flowllm-ai.github.io/finance-mcp/docs/zh/quickstart/#docker) 在本机查询目录和存档，默认关闭自动采集。
+
 ### 2. 启动 Finance MCP
 
 **只读本地数据**时，直接运行 `finance-mcp run news_catalog` 或 `finance-mcp run news_read source=cls limit=5`，无需启动服务。
