@@ -336,7 +336,11 @@ Refreshing a partition can introduce a new conflict. The US daily archive held o
 
 The LZB response grew from 56 to 57 rows. A join on symbol and period end recovered all 56 earlier periods. Including `report_type` recovered none. For example, the period ending 2026-07-25 moved from `2026/Q1` to `2027/Q1`.
 
-**Check** the symbol, period end, date type, notice date and suffix for every period. Require unique periods, all four suffixes (`Q1`, `Q6`, `Q9`, `FY`) and a uniform one-year shift in either direction. Extra periods must be later. Save the prior bytes, publish the provider's new rows once and record `fiscal_year_revision`. A mixed shift or missing period blocks replacement. The label check does not certify that all financial values stayed the same.
+The December 30 recheck found a second change. The notice date for the period ending 2025-10-25 moved from 2025-11-18 to 2026-11-17, the date on the newly added period ending 2026-10-24. All other fields and null positions matched across the 56 earlier periods. A test that shifts fiscal labels alone misses this case.
+
+**Check** the symbol, period end, date type and suffix for every period. Require unique periods, all four suffixes (`Q1`, `Q6`, `Q9`, `FY`) and a uniform one-year shift in either direction. Extra periods must be later. A mixed shift or missing period blocks replacement.
+
+**When a notice date also changes**, allow only one postponement. Exactly one additional filing must share the revised notice date, which must fall on or before the query cutoff. Require the next fiscal year, the same suffix and date type, and a period ending after the original notice and on or before the revised notice. Every other historical field and null position must match. Otherwise keep the previous version. Publish each new source row once and archive the prior table. `fiscal_year_revision.notice_revision` records the affected period, both notice dates and the related new period. For backtests use the version recorded at the time. Never backdate revised values to the earlier notice.
 
 ## Publication and coverage
 

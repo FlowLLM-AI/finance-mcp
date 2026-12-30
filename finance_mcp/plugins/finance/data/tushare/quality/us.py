@@ -86,7 +86,42 @@ def directory_changes(store, old, held, fresh, previous, as_of):
     return sorted((item for item in changes if targets.count(item["to"]) == 1), key=lambda item: item["from"])
 
 
-def fiscal_revision(old, fresh, previous):
+def _notice_revision(old, current, extra, cutoff):
+    """A comparative period may inherit the next year's announcement date (T38)."""
+    changed = current.loc[old.notice_date.ne(current.notice_date)]
+    if len(changed) != 1 or set(old.columns) != set(current.columns):
+        return None
+    row = changed.iloc[0]
+    prior = old.loc[row.name]
+    year, suffix = row.report_type.split("/")
+    # The new filing must independently anchor the postponed date. A different
+    # notice alone is not enough evidence to discard a historical identity.
+    matches = extra.loc[extra.notice_date.eq(row.notice_date)]
+    if len(matches) != 1:
+        return None
+    filing = matches.iloc[0]
+    if (
+        filing.date_type != row.date_type
+        or filing.report_type != f"{int(year) + 1}/{suffix}"
+        or not row.name <= prior.notice_date < filing.name <= row.notice_date <= cutoff
+    ):
+        return None
+
+    # Compare the complete history, including null positions. Only labels and
+    # the single confirmed notice can differ in this combined revision.
+    fields = old.columns.difference(["report_type", "notice_date"])
+    left, right = old[fields], current[fields]
+    if not (left.eq(right).fillna(False) | (left.isna() & right.isna())).all().all():
+        return None
+    return {
+        "end_date": row.name,
+        "previous_notice_date": prior.notice_date,
+        "notice_date": row.notice_date,
+        "related_end_date": filing.name,
+    }
+
+
+def fiscal_revision(old, fresh, previous, *, cutoff):
     """Only a uniform one-year shift over an entire reporting history is a relabeling."""
     import pandas as pd
 
@@ -101,22 +136,32 @@ def fiscal_revision(old, fresh, previous):
             or not rows.date_type.astype(str).str.strip().ne("").all()
             or not rows.report_type.astype(str).str.fullmatch(r"[0-9]{4}/(FY|Q1|Q6|Q9)").all()
             or any(
-                pd.to_datetime(rows[c], format="%Y%m%d", errors="coerce").isna().any()
+                not all(isinstance(value, str) and len(value) == 8 and value.isdigit() for value in rows[c])
+                or pd.to_datetime(rows[c], format="%Y%m%d", errors="coerce").isna().any()
                 for c in ("end_date", "notice_date")
             )
         ):
             return None
-    # New periods can extend the history, but cannot replace a missing period.
-    labels = old.merge(fresh, on=identity, suffixes=("_old", "_new"))
-    if (
-        len(labels) != len(old)
-        or (fresh.loc[~fresh.end_date.isin(old.end_date), "end_date"] <= old.end_date.max()).any()
-    ):
+    # Align by period before comparing labels. Later periods cannot replace
+    # missing ones, even when the provider returns more rows overall.
+    old = old.set_index("end_date")
+    fresh = fresh.set_index("end_date")
+    extra = fresh.loc[~fresh.index.isin(old.index)]
+    if not old.index.isin(fresh.index).all() or (extra.index <= old.index.max()).any():
         return None
-    before, after = labels.report_type_old.str, labels.report_type_new.str
+    current = fresh.loc[old.index]
+    if not old.ts_code.eq(current.ts_code).all() or not old.date_type.eq(current.date_type).all():
+        return None
+    before, after = old.report_type.str, current.report_type.str
     if set(before[5:]) != {"FY", "Q1", "Q6", "Q9"} or not before[5:].eq(after[5:]).all():
         return None
     shift = after[:4].astype(int) - before[:4].astype(int)
     if shift.nunique() != 1 or abs(shift.iloc[0]) != 1:
         return None
-    return {"previous_revision": previous["revision"], "periods": len(old), "shift": int(shift.iloc[0])}
+    result = {"previous_revision": previous["revision"], "periods": len(old), "shift": int(shift.iloc[0])}
+    if old.notice_date.ne(current.notice_date).any():
+        notice = _notice_revision(old, current, extra, cutoff)
+        if not notice:
+            return None
+        result["notice_revision"] = notice
+    return result

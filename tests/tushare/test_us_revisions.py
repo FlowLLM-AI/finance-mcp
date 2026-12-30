@@ -173,3 +173,99 @@ def test_mixed_or_incomplete_fiscal_revisions_fail_closed(financial, reason):
     with pytest.raises(ValueError, match="previously published financial keys"):
         store.publish(name, "LZB", fresh, full_refresh=True, started=START)
     assert store.info(name, "LZB") == before
+
+
+def comparative_filing(fresh):
+    # The provider returned the prior Q6 with the following Q6 announcement.
+    new = fresh.iloc[[1]].assign(end_date="20261024", report_type="2027/Q6", notice_date="20261117")
+    fresh = fresh.copy()
+    fresh.loc[1, "notice_date"] = "20261117"
+    return pd.concat([fresh, new], ignore_index=True)
+
+
+def test_fiscal_shift_with_comparative_notice_preserves_both_versions(financial):
+    store, old, fresh = financial
+    name = "us_fina_indicator"
+    before = store.info(name, "LZB")
+    candidate = comparative_filing(fresh).iloc[::-1]
+    store.observe(START, {"dataset": name, "ts_code": "LZB", "day": "20261228", "error": "missing"})
+    info = store.publish(name, "LZB", candidate, full_refresh=True, started=START, cutoff="20261228")
+    assert complete(info)
+    assert info["rows"] == len(old) + 2
+    assert info["fiscal_year_revision"] == {
+        "previous_revision": before["revision"],
+        "periods": 4,
+        "shift": 1,
+        "notice_revision": {
+            "end_date": "20251025",
+            "previous_notice_date": "20251118",
+            "notice_date": "20261117",
+            "related_end_date": "20261024",
+        },
+    }
+    store.observe(START, info)
+    same = store.publish(name, "LZB", candidate, full_refresh=True, started=START, cutoff="20261228")
+    assert not same["changed"]
+    assert same["fiscal_year_revision"] == info["fiscal_year_revision"]
+    store.observe(START, same)
+    audit = us_refreshes(store, NOW)
+    assert audit["failed"] == 0
+    assert audit["partitions"][0]["fiscal_year_revision"] == info["fiscal_year_revision"]
+    pd.testing.assert_frame_equal(pd.read_parquet(store.file(name, "LZB")), candidate.reset_index(drop=True))
+    pd.testing.assert_frame_equal(pd.read_parquet(store.resolve(name, "LZB", before["revision"])), old)
+
+
+@pytest.mark.parametrize(
+    "reason",
+    [
+        "wrong_date",
+        "integer_date",
+        "other_type",
+        "other_suffix",
+        "wrong_year",
+        "early",
+        "future",
+        "two_changes",
+        "changed_value",
+        "lost_value",
+        "ambiguous",
+        "unrelated_notice",
+        "no_extension",
+    ],
+)
+def test_notice_shift_requires_independent_evidence_and_unchanged_history(financial, reason):
+    store, _, fresh = financial
+    name = "us_fina_indicator"
+    before = store.info(name, "LZB")
+    candidate = comparative_filing(fresh)
+    cutoff = "20261228"
+    if reason == "wrong_date":
+        candidate.loc[5, "notice_date"] = "20261118"
+    elif reason == "integer_date":
+        candidate["notice_date"] = candidate.notice_date.astype(int)
+    elif reason == "other_type":
+        candidate.loc[5, "date_type"] = "T"
+    elif reason == "other_suffix":
+        candidate.loc[5, "report_type"] = "2027/Q9"
+    elif reason == "wrong_year":
+        candidate.loc[5, "report_type"] = "2028/Q6"
+    elif reason == "early":
+        candidate.loc[[1, 5], "notice_date"] = "20261023"
+    elif reason == "future":
+        cutoff = "20261116"
+    elif reason == "two_changes":
+        candidate.loc[0, "notice_date"] = "20260818"
+    elif reason == "changed_value":
+        candidate.loc[0, "eps"] = 1.100001
+    elif reason == "lost_value":
+        candidate.loc[1, "eps"] = None
+    elif reason == "ambiguous":
+        candidate.loc[4, "notice_date"] = "20261117"
+    elif reason == "unrelated_notice":
+        candidate.loc[1, "notice_date"] = "20260818"
+    else:
+        candidate = candidate.iloc[:4]
+    with pytest.raises(ValueError, match="previously published financial keys"):
+        store.publish(name, "LZB", candidate, full_refresh=True, started=START, cutoff=cutoff)
+    assert store.info(name, "LZB") == before
+    assert not (store.state(name, "LZB") / "repairs").exists()

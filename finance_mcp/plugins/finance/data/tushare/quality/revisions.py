@@ -106,7 +106,7 @@ def reconcile_replacement(path, frame, spec: ApiSpec, details, *, store, previou
         if (
             not details.get("status")
             and len(held) == len(old)
-            and (revision := fiscal_revision(old, frame, previous))
+            and (revision := fiscal_revision(held, frame, previous, cutoff=details.get("cutoff", as_of)))
         ):
             details["fiscal_year_revision"] = revision
             return frame
@@ -116,7 +116,9 @@ def reconcile_replacement(path, frame, spec: ApiSpec, details, *, store, previou
 
         def confirmed(rows):
             complete = rows[keys].notna().all(axis=1)
-            dated = pd.to_datetime(rows.notice_date, format="%Y%m%d", errors="coerce").notna()
+            dated = pd.to_datetime(
+                rows.notice_date.astype("string"), format="%Y%m%d", errors="coerce"
+            ).notna()
             return pd.MultiIndex.from_frame(rows.loc[complete & dated, report])
 
         originals = confirmed(held)
