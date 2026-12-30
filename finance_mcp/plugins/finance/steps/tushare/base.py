@@ -3,6 +3,7 @@
 from reme_app import FlowError, Ref
 
 from finance_mcp.plugins.finance.components.tushare import BaseTushare
+from finance_mcp.plugins.finance.data.tushare.collection.roster import backfill_summary
 from finance_mcp.plugins.finance.resources.tushare.api import CATALOG
 
 from .. import DataStep
@@ -33,9 +34,13 @@ class TushareCollectionStep(DataStep):
     def finish(self, ctx, results):
         batch = ctx.values.setdefault("tushare_results", [])
         batch.extend(results)
-        failures = [item for item in batch if "error" in item]
+        if history := [item for item in batch if item.get("backfill")]:
+            ctx.metadata["history_backfill"] = backfill_summary(history)
+        failures = [item for item in batch if "error" in item and not item.get("backfill")]
         if failures:
-            ctx.metadata["completed"] = [item for item in batch if "error" not in item]
+            ctx.metadata["completed"] = [
+                item for item in batch if "error" not in item and not item.get("backfill")
+            ]
             ctx.metadata["failures"] = failures
             raise FlowError("collection_failed", "One or more partitions failed")
         return batch

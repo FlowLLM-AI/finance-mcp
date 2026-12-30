@@ -132,7 +132,16 @@ class Market:
                 raise
 
     def publish(
-        self, dataset, day, frame, *, started=None, full_refresh=False, expected_revision=None, **details
+        self,
+        dataset,
+        day,
+        frame,
+        *,
+        started=None,
+        full_refresh=False,
+        expected_revision=None,
+        create_only=False,
+        **details,
     ) -> dict:
         """Check the pinned predecessor, then commit the data and its metadata together."""
         from finance_mcp.plugins.finance.resources.tushare.api import API_REGISTRY
@@ -152,6 +161,8 @@ class Market:
         backups = spec.backups if spec else 6
         with lock_directory(state):
             old, previous = self._recover(path, state, backups)
+            if create_only and (old or previous):
+                raise ValueError(f"Partition already exists for {dataset}/{day}")
             if expected_revision is not None and old != expected_revision:
                 raise ValueError(f"Changed predecessor for {dataset}/{day}")
             if started and previous.get("started", "") > started:
@@ -160,7 +171,15 @@ class Market:
                 raise ValueError(f"Missing or corrupt prior partition {dataset}/{day}")
 
             if full_refresh and spec and spec.preserve_keys and old and old != revision:
-                candidate = reconcile_replacement(path, frame, spec, details)
+                candidate = reconcile_replacement(
+                    path,
+                    frame,
+                    spec,
+                    details,
+                    store=self,
+                    previous=previous,
+                    as_of=(started or now.isoformat())[:10].replace("-", ""),
+                )
                 if candidate is not frame:
                     frame = candidate
                     data = frame.to_parquet(index=False, compression="zstd")

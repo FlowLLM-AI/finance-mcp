@@ -122,7 +122,9 @@ def publication_check(store, name, day, frame, window, now):
     return dict(details, error=f"Missing required publication {name}: {reason}")
 
 
-def publish(store, name, day, result, frame, *, full, window, now, details, checkpoint, references):
+def publish(
+    store, name, day, result, frame, *, full, window, now, details, checkpoint, references, create_only=False
+):
     if full:
         wait = publication_check(store, name, day, frame, window, now)
         if wait:
@@ -145,6 +147,7 @@ def publish(store, name, day, result, frame, *, full, window, now, details, chec
             frame,
             started=now.isoformat(),
             full_refresh=full,
+            create_only=create_only,
             expected_revision=details.get("repair", {}).get("previous_revision"),
             **details,
         )

@@ -20,7 +20,7 @@ from ..quality.intraday import (
 )
 from ..quality.minutes import check_tail_revisions, grid, minute_gaps, minute_requirements, valid_prices
 from ..store import digest, source
-from .checks import US_TABLES, live_minutes, premarket, us_quotes, us_refreshes
+from .checks import US_TABLES, history_backfill, live_minutes, premarket, us_quotes, us_refreshes
 from .reports import finish_run, save_report
 
 
@@ -130,7 +130,10 @@ def _market(store, prefix, day, report):
     by_step = {}
     for step in (1, 5, 15):
         name = f"{prefix}_mins_{step}min"
-        if store.checked(".pending", day, source(name)).exists():
+        marker = store.checked(".pending", day, source(name))
+        if marker.exists() and (
+            not fund or f"{step}min" in (read(marker) or {}).get("missing_only", [f"{step}min"])
+        ):
             report["issues"].append({"kind": "pending", "dataset": name})
         try:
             table = _partition(
@@ -299,6 +302,14 @@ def run(store, output, now, day=None, *, full=False):
             summary["sessions"].append(save_report(output, scope, report, run_id))
         states = {item["status"] for item in summary["sessions"]}
         if full and not day:
+            try:
+                if history_result := history_backfill(store, now):
+                    summary["history_backfill"] = history_result
+                    if history_result["issues"]:
+                        states.add("review")
+            except ERRORS as exc:
+                summary["history_backfill_error"] = str(exc)
+                states.add("incomplete")
             try:
                 if refreshes := us_refreshes(store, now):
                     summary["us_refreshes"] = refreshes

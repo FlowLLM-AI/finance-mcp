@@ -52,6 +52,18 @@ def _combine(parts, missing_only):
     return frame
 
 
+def _fund_volumes(store, day, codes, volumes, references):
+    """Check every new ETF against the same daily lots and dated exceptions."""
+    daily = store.snapshot(["fund_daily"], day, day)
+    if daily.partitions["fund_daily"][day] != references["fund_daily", day]:
+        raise ValueError(f"Changed fund_daily reference on {day}")
+    quotes = daily.table("fund_daily", day)
+    if not {"ts_code", "trade_date", "vol"}.issubset(quotes.columns):
+        raise ValueError(f"Incomplete fund_daily volume reference on {day}")
+    strict = {c: volumes[c] for c in codes if c in volumes}
+    return volumes | daily_units(quotes, day, set(codes), strict)
+
+
 def _retain_history(store, target, day, freq, expected, volumes, details, references):
     """An expansion may add whole symbols only. Do not revise previously published bars."""
     import pandas as pd
@@ -70,16 +82,6 @@ def _retain_history(store, target, day, freq, expected, volumes, details, refere
         raise ValueError(f"Cannot extend inconsistent {target}/{day}")
     missing = sorted(set(expected) - codes)
     if missing:
-        daily = store.snapshot(["fund_daily"], day, day)
-        if daily.partitions["fund_daily"][day] != references["fund_daily", day]:
-            raise ValueError(f"Changed fund_daily reference on {day}")
-        # A valid timestamp grid alone cannot establish that a newly discovered
-        # fund has the right volume units. Validate every added code in units.
-        strict = {c: volumes[c] for c in missing if c in volumes}
-        quotes = daily.table("fund_daily", day)
-        if not {"ts_code", "trade_date", "vol"}.issubset(quotes.columns):
-            raise ValueError(f"Incomplete fund_daily volume reference on {day}")
-        volumes.update(daily_units(quotes, day, set(missing), strict))
         details["repair"] = {
             "previous_revision": info["revision"],
             "codes": missing,
@@ -89,7 +91,9 @@ def _retain_history(store, target, day, freq, expected, volumes, details, refere
     return frame, missing
 
 
-async def download(client, store, spec, day, freq, target, details, *, guard, missing_only=False):
+async def download(
+    client, store, spec, day, freq, target, details, *, guard, missing_only=False, create_only=False
+):
     references = {}
     pending, dependency, volumes = await asyncio.to_thread(
         minute_requirements, store, spec.market, day, freq, details, references=references
@@ -100,6 +104,8 @@ async def download(client, store, spec, day, freq, target, details, *, guard, mi
     checkpoint = store.state(target, day) / "partial"
     parts = []
     schema = None
+    unresolved = []
+    expected = len(pending)
     if missing_only:
         prior, pending = await asyncio.to_thread(
             _retain_history, store, target, day, freq, pending, volumes, details, references
@@ -108,6 +114,10 @@ async def download(client, store, spec, day, freq, target, details, *, guard, mi
             return None, None, references
         parts.append(prior)
         schema = prior.dtypes.to_dict()
+    if missing_only or create_only:
+        if spec.market != "a_etf":
+            raise ValueError("Fund repair requires ETF minutes")
+        volumes = await asyncio.to_thread(_fund_volumes, store, day, pending, volumes, references)
     for i in range(0, len(pending), size):
         batch = pending[i : i + size]
         symbols = ",".join(batch)
@@ -137,15 +147,25 @@ async def download(client, store, spec, day, freq, target, details, *, guard, mi
             complete, missing = await asyncio.to_thread(
                 complete_rows, part, day, freq, missing, volumes, exception
             )
-            frames.append(complete)
+            if not complete.empty:
+                frames.append(complete)
             if not missing:
                 break
         if missing:
+            unresolved.extend(missing)
+            if not missing_only:
+                break
+            # A partial batch is never a reusable full-batch checkpoint.
+            parts.extend(frames)
+        else:
+            parts.append(await commit(save_batch, path, frames))
+    if unresolved:
+        if not missing_only or len(unresolved) == len(pending):
             raise ValueError(
-                f"Incomplete {freq} grid or volume mismatch for {len(missing)} securities: {missing[:5]}"
+                f"Incomplete {freq} grid or volume mismatch for {len(unresolved)} securities: {unresolved[:5]}"
             )
-        frame = await commit(save_batch, path, frames)
-        parts.append(frame)
+        details.update(expected=expected, missing=sorted(unresolved))
+        details["repair"]["codes"] = sorted(set(pending) - set(unresolved))
     if not parts:
         raise ValueError("Missing minute quotes")
     return await asyncio.to_thread(_combine, parts, missing_only), checkpoint, references

@@ -182,16 +182,9 @@ def plan(store, datasets, now, *, window, day, count, params):
         days = scheduled_days(store, window, now, count)
     else:
         days = [(end - timedelta(days=i)).strftime("%Y%m%d") for i in range(count)]
-    if days and window == "close" and all(API_REGISTRY[n].mode == "mins" for n in datasets):
-        # Retain failed dates even when they age out of the two-day refresh.
-        for path in sorted(store.checked(".pending").glob("????????")):
-            if path.name.isdigit() and path.name not in days:
-                days.append(path.name)
     for i, day in enumerate(days):
         for name in datasets:
             spec = API_REGISTRY.get(name)
-            if window == "close" and i >= count and not store.checked(".pending", day, name).exists():
-                continue
             if not spec:
                 yield name, day, params
                 continue

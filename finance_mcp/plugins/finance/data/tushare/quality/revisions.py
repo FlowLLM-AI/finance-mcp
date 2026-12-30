@@ -6,6 +6,8 @@ from numbers import Real
 
 from finance_mcp.plugins.finance.resources.tushare.api import ApiSpec
 
+from .us import directory_changes, fiscal_revision
+
 
 def validate_values(frame, spec: ApiSpec):
     """Allow isolated gaps, but never accept a whole column of unusable values."""
@@ -36,7 +38,7 @@ def review_revision(path, frame, spec, day, previous, revision, details, *, full
             revision = old
 
     if revision == old:
-        for key in ("origin", "repair", "refresh"):
+        for key in ("origin", "repair", "refresh", "fiscal_year_revision"):
             if key in previous:
                 details.setdefault(key, previous[key])
         return old, bool(repair and details["repair"] != repair)
@@ -46,11 +48,13 @@ def review_revision(path, frame, spec, day, previous, revision, details, *, full
         if full_refresh and review == "prices" and refresh["removed_keys"] > refresh["added_keys"]:
             raise ValueError(f"Fewer previously published quote keys in {spec.name}")
         details["refresh"] = refresh
-    return revision, bool(repair)
+    return revision, bool(
+        repair or details.get("fiscal_year_revision") or previous.get("fiscal_year_revision")
+    )
 
 
-def reconcile_replacement(path, frame, spec: ApiSpec, details):
-    """Check the previous partition's own identities, independent of other feeds."""
+def reconcile_replacement(path, frame, spec: ApiSpec, details, *, store, previous, as_of):
+    """Preserve the previous identities and require evidence for provider revisions."""
     import pandas as pd
     import pyarrow.parquet as pq
 
@@ -90,12 +94,22 @@ def reconcile_replacement(path, frame, spec: ApiSpec, details):
         # A ticker returning with a new listing date could be a correction or
         # a new issuer. Neither case justifies inventing a second listing.
         retired = pd.to_datetime(held.delist_date, format="%Y%m%d", errors="coerce").notna()
+        changes = directory_changes(store, old, held, frame, previous, as_of)
+        if changes:
+            details["symbol_changes"] = changes
         allowed = (
             len(missing) < len(prior)
             and not held.ts_code.isin(frame.ts_code).any()
-            and (held.list_date.isna() | retired).all()
+            and (held.list_date.isna() | retired | held.ts_code.isin([c["from"] for c in changes])).all()
         )
     elif spec.name == "us_fina_indicator":
+        if (
+            not details.get("status")
+            and len(held) == len(old)
+            and (revision := fiscal_revision(old, frame, previous))
+        ):
+            details["fiscal_year_revision"] = revision
+            return frame
         # Matching nulls are not evidence of an amendment. Require complete
         # report identities and real notice dates on both sides.
         report = [k for k in keys if k != "notice_date"]

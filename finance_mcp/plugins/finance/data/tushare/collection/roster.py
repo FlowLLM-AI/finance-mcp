@@ -45,3 +45,25 @@ def queue_fund_gaps(store, end):
             raise ValueError("Changed fund roster during scan")
         atomic(state, sorted(codes))
         return queued
+
+
+def overdue(store, datasets, before):
+    """Keep earlier retries separate from the normal rolling close window."""
+    return [
+        (name, path.name)
+        for path in sorted(store.checked(".pending").glob("????????"))
+        if path.name.isdigit() and path.name < before
+        for name in datasets
+        if store.checked(".pending", path.name, name).exists()
+    ]
+
+
+def backfill_summary(results):
+    summary = {"completed": 0, "partial": 0, "failed": 0, "issues": []}
+    for item in results:
+        status = "failed" if "error" in item else "partial" if item.get("missing") else "completed"
+        summary[status] += 1
+        if status != "completed":
+            fields = ("backfill", "dataset", "day", "missing", "error")
+            summary["issues"].append({k: item[k] for k in fields if k in item})
+    return summary

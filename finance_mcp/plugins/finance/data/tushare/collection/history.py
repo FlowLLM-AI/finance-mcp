@@ -12,10 +12,10 @@ from finance_mcp.plugins.finance.resources.tushare.api import API_REGISTRY, CATA
 
 from .. import Market
 from ..quality.minutes import grid
-from ..store import partition
-from . import batches, publication, schedule
+from ..store import partition, source
+from . import batches, publication, schedule, unpublished
 from .frames import concat_frames
-from .roster import queue_fund_gaps
+from .roster import overdue, queue_fund_gaps
 from .schedule import calendar
 
 if TYPE_CHECKING:
@@ -39,7 +39,7 @@ class History:
             self.store, datasets, self.now, window=self.window, day=day, count=days, params=params
         )
         results = []
-        planned = set()
+        sessions = set()
         while True:
             try:
                 item = await asyncio.to_thread(next, plan, None)
@@ -49,18 +49,55 @@ class History:
                 break
             if item is None:
                 break
-            planned.add(item[0])
+            sessions.add(item[1])
             results.extend(await self.collect_day(*item))
-        # Scan after the normal close jobs so a slow archive cannot delay today's bars.
-        if self.window == "close" and {"etf_mins_1min", "etf_mins"} <= planned:
-            try:
-                queued = await commit(queue_fund_gaps, self.store, self.now.strftime("%Y%m%d"))
-            except (OSError, ValueError, KeyError) as exc:
-                results.append({"dataset": "etf_basic", "stage": "minute_roster", "error": str(exc)})
-            else:
-                for name, session in queued:
-                    results.extend(await self.collect_day(name, session, {}, pending_only=True))
+        if sessions and self.window == "close" and all(API_REGISTRY[n].mode == "mins" for n in datasets):
+            results.extend(await self.backfill(datasets, min(sessions)))
         return results
+
+    async def backfill(self, datasets, before):
+        """Older dates must not block or change the result of the rolling close window."""
+        results = []
+        funds = {"etf_mins_1min", "etf_mins"}.issubset(datasets)
+        started = self.now.isoformat()
+
+        async def failed(stage, error):
+            result = {"backfill": stage, "dataset": "etf_basic", "day": "static", "error": str(error)}
+            await commit(self.store.observe, started, result)
+            results.append(result)
+
+        if funds:
+            try:
+                await commit(queue_fund_gaps, self.store, self.now.strftime("%Y%m%d"))
+            except (OSError, ValueError, KeyError) as exc:
+                await failed("minute_roster", exc)
+        for name, session in await asyncio.to_thread(overdue, self.store, datasets, before):
+            results.extend(await self.collect_day(name, session, {}, pending_only=True))
+        if funds:
+            try:
+                targets = await commit(unpublished.reserve, self.store, self.now, before)
+            except (OSError, ValueError, KeyError) as exc:
+                await failed("inventory", exc)
+            else:
+                for target, day in targets:
+                    result = await self.collect_unpublished(target, day)
+                    if result:
+                        results.append(result)
+        return results
+
+    async def collect_unpublished(self, target, day):
+        name = source(target)
+        freq = target.rsplit("_", 1)[1]
+        try:
+            with self.store.claim(name, day):
+                if not await asyncio.to_thread(unpublished.vacant, self.store, target, day):
+                    return None
+                result = await self.collect_partition(name, day, {}, freq, create_only=True)
+        except (ProviderError, ValueError, KeyError, OSError) as error:
+            result = {"dataset": target, "day": day, "error": str(error)}
+        result["backfill"] = "unpublished"
+        await commit(self.store.observe, self.now.isoformat(), result)
+        return result
 
     async def collect_day(self, name, day, params, *, pending_only=False):
         store = self.store
@@ -73,8 +110,12 @@ class History:
             if self.window:
                 pending = store.checked(".pending", day, name)
 
-        def failure(error):
+        def failure(error, freq=None):
             result = {"dataset": name, "day": day, "params": params, "error": str(error)}
+            if pending_only:
+                result["backfill"] = "retry"
+            if freq and not name.endswith("_1min"):
+                result["dataset"] = f"{name}_{freq}"
             if is_financial_history(spec, params):
                 result["ts_code"] = params["ts_code"]
             elif name == "us_basic" and params:
@@ -104,11 +145,21 @@ class History:
                             name, day, params, freq, missing_only=missing_only
                         )
                     except (ProviderError, ValueError, KeyError, FileNotFoundError) as error:
-                        result = failure(error)
+                        result = failure(error, freq)
+                    if pending_only:
+                        result["backfill"] = "retry"
                     results.append(result)
                     await commit(store.observe, started, result)
-                if pending and not any("error" in item for item in results):
-                    await commit(store.clear_pending, pending)
+                if pending:
+                    remaining = [
+                        freq
+                        for freq, item in zip(frequencies, results, strict=True)
+                        if "error" in item or item.get("missing")
+                    ]
+                    if not remaining:
+                        await commit(store.clear_pending, pending)
+                    elif missing_only:
+                        await commit(atomic, pending, {"started": started, "missing_only": remaining})
         except (ValueError, FileNotFoundError) as error:
             result = failure(error)
             await commit(store.observe, started, result)
@@ -147,7 +198,7 @@ class History:
             frames.append(data)
         return await asyncio.to_thread(concat_frames, frames), empty
 
-    async def collect_partition(self, name, day, params, freq=None, *, missing_only=False):
+    async def collect_partition(self, name, day, params, freq=None, *, missing_only=False, create_only=False):
         store = self.store
         spec = API_REGISTRY.get(name)
         target = f"{name}_{freq}" if freq and not name.endswith("_1min") else name
@@ -182,8 +233,9 @@ class History:
                 freq,
                 target,
                 details,
-                guard=self.admit,
+                guard=partial(unpublished.admit, self.admit) if create_only else self.admit,
                 missing_only=missing_only,
+                create_only=create_only,
             )
             if frame is None:
                 return dict(result, status="unchanged")
@@ -235,5 +287,6 @@ class History:
             now=self.now,
             details=details,
             checkpoint=checkpoint,
+            create_only=create_only,
             references=references,
         )

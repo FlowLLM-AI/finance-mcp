@@ -1,19 +1,24 @@
 """Roster growth can reveal missing history long after the two-session refresh."""
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from unittest.mock import AsyncMock, Mock
 
 import pandas as pd
 import pytest
+from reme_app import FlowError
 
 from finance_mcp import Market
 from finance_mcp.core.dates import SHANGHAI
 from finance_mcp.core.files import atomic, read
+from finance_mcp.plugins.finance.data.tushare.audit.checks import history_backfill
 from finance_mcp.plugins.finance.data.tushare.audit.reports import save_fund_gaps
+from finance_mcp.plugins.finance.data.tushare.collection import schedule, unpublished
 from finance_mcp.plugins.finance.data.tushare.collection.history import History
-from finance_mcp.plugins.finance.data.tushare.collection.roster import queue_fund_gaps
+from finance_mcp.plugins.finance.data.tushare.collection.roster import overdue, queue_fund_gaps
 from finance_mcp.plugins.finance.data.tushare.collection.schedule import plan
 from finance_mcp.plugins.finance.data.tushare.quality.minutes import grid
+from finance_mcp.plugins.finance.data.tushare.quality.partition import complete
+from finance_mcp.plugins.finance.steps.tushare.download import ScheduledTushareDownloadStep
 
 DAY = "20261223"
 NOW = datetime(2026, 12, 29, 20, 30, tzinfo=SHANGHAI)
@@ -63,7 +68,8 @@ def test_full_scan_is_read_only_and_pending_retries_survive(store, tmp_path):
     assert set(queue_fund_gaps(store, "20261229")) == {(n, DAY) for n in JOBS}
     assert queue_fund_gaps(store, "20261229") == []
     planned = list(plan(store, JOBS, NOW, window="close", day=None, count=2, params={}))
-    assert {(n, d) for n, d, _ in planned[4:]} == {(n, DAY) for n in JOBS}
+    assert len(planned) == 4
+    assert set(overdue(store, JOBS, "20261228")) == {(n, DAY) for n in JOBS}
     with pytest.raises(ValueError, match="outside"):
         save_fund_gaps(store, store.root)
 
@@ -115,10 +121,12 @@ async def test_retry_only_requests_failed_frequency_and_checks_daily_volume(stor
     assert "error" in results[1]
     assert store.info("etf_mins_15min", DAY) == before
     marker = store.checked(".pending", DAY, "etf_mins")
-    assert (read(marker) or {})["missing_only"]
+    assert (read(marker) or {})["missing_only"] == ["15min"]
     client.query = AsyncMock(return_value=bars(DAY, "15min", NEW))
     results = await history.collect_day("etf_mins", DAY, {})
-    assert results[0]["status"] == "unchanged"
+    assert len(results) == 1
+    assert results[0]["dataset"] == "etf_mins_15min"
+    assert results[0]["changed"]
     client.query.assert_awaited_once()
     assert not marker.exists()
 
@@ -186,3 +194,131 @@ async def test_consumed_roster_retry_never_becomes_a_full_refresh(store):
     history = History(client, store, NOW, "close", True)
     assert await history.collect_day("etf_mins", DAY, {}, pending_only=True) == []
     client.query.assert_not_awaited()
+
+
+async def test_verified_symbols_publish_once_and_retry_keeps_the_gap_visible(store):
+    failed = "510500.SH"
+    codes = [OLD, NEW, failed]
+    store.publish("etf_basic", "static", pd.DataFrame({"ts_code": codes}))
+    store.publish("fund_daily", DAY, pd.DataFrame({"ts_code": codes, "trade_date": DAY, "vol": 241.0}))
+    queue_fund_gaps(store, DAY)
+    name = "etf_mins_1min"
+    marker = store.checked(".pending", DAY, name)
+    prior = store.info(name, DAY)
+    good = bars(DAY, "1min", NEW)
+    bad = bars(DAY, "1min", failed).assign(vol=0)
+    query = AsyncMock(side_effect=[pd.concat([good, bad]), bad, bars(DAY, "1min", failed)])
+    history = History(Mock(query=query), store, NOW, "close", True)
+    (partial,) = await history.collect_day(name, DAY, {}, pending_only=True)
+    assert partial["missing"] == [failed]
+    assert partial["expected"] == 3
+    assert partial["repair"]["codes"] == [NEW]
+    assert partial["repair"]["previous_revision"] == prior["revision"]
+    assert not complete(store.info(name, DAY))
+    assert set(pd.read_parquet(store.file(name, DAY)).ts_code) == {OLD, NEW}
+    assert (read(marker) or {})["missing_only"] == ["1min"]
+    assert history_backfill(store, NOW)["partial"] == 1
+    (fixed,) = await history.collect_day(name, DAY, {}, pending_only=True)
+    assert complete(fixed)
+    assert fixed["repair"]["codes"] == [failed]
+    assert fixed["repair"]["previous_revision"] == partial["revision"]
+    assert history_backfill(store, NOW)["completed"] == 1
+    assert [c.args[1]["ts_code"] for c in query.await_args_list] == [f"{NEW},{failed}", failed, failed]
+    assert not marker.exists()
+    assert set(pd.read_parquet(store.file(name, DAY)).ts_code) == set(codes)
+
+
+def test_cold_rechecks_rotate_once_per_day_with_a_minimum_interval(store):
+    sessions = ["20081231", "20090105", "20100104", "20100105", "20100106"]
+    for day in sessions:
+        store.publish("fund_daily", day, pd.DataFrame({"ts_code": [OLD], "vol": 241, "trade_date": day}))
+    for freq in ("1min", "5min", "15min"):
+        anchor = "20100107" if freq == "1min" else "20090106"
+        store.publish(f"etf_mins_{freq}", anchor, bars(anchor, freq, OLD))
+    marker = store.checked(".pending", "20100105", "etf_mins")
+    atomic(marker, {"missing_only": ["15min"]})
+    orphan = store.file("etf_mins_1min", "20100106")
+    atomic(orphan, b"orphan")
+    first = unpublished.reserve(store, NOW, DAY)
+    assert len(first) == 6
+    assert ("etf_mins_1min", "20100104") in first
+    assert not unpublished.reserve(store, NOW, DAY)
+    second = unpublished.reserve(store, NOW + timedelta(days=1), DAY)
+    assert len(second) == 2
+    assert not set(first).intersection(second)
+    assert not unpublished.reserve(store, NOW + timedelta(days=6), DAY)
+    assert unpublished.reserve(store, NOW + timedelta(days=7), DAY) == first
+    assert not any(d == "20081231" or (d == "20090105" and n.endswith("_1min")) for n, d in first + second)
+    assert ("etf_mins_1min", "20100106") not in first + second
+    assert ("etf_mins_5min", "20100105") not in first + second
+
+
+async def test_unpublished_requires_all_symbols_and_never_overwrites_a_concurrent_writer(store):
+    name = "etf_mins_15min"
+    day = "20261228"
+    store.publish("fund_daily", day, pd.DataFrame({"ts_code": [OLD, NEW], "vol": 241, "trade_date": day}))
+    original = bars(day, "15min", OLD)
+    addition = bars(day, "15min", NEW)
+    query = AsyncMock(side_effect=[original, addition.assign(vol=0)])
+    history = History(Mock(query=query), store, NOW, "close", True)
+    result = await history.collect_unpublished(name, day)
+    assert result
+    assert "volume mismatch" in result["error"]
+    assert not store.info(name, day)
+    assert not store.checked(".pending", day).exists()
+
+    async def concurrent(*args, **kwargs):
+        store.publish(name, day, original)
+        return pd.concat([original, addition])
+
+    query.side_effect = concurrent
+    result = await history.collect_unpublished(name, day)
+    assert result
+    assert "already exists" in result["error"]
+    assert await history.collect_unpublished(name, day) is None
+    pd.testing.assert_frame_equal(pd.read_parquet(store.file(name, day)), original)
+    assert history_backfill(store, NOW)["failed"] == 1
+
+
+async def test_close_recovers_one_missing_frequency_and_observes_quota_guard(store, monkeypatch):
+    day = "20261222"
+    days = [day, DAY, "20261228", "20261229"]
+    store.publish("trade_cal", "static", pd.DataFrame({"cal_date": days, "is_open": 1}))
+    for session in (day, "20261228", "20261229"):
+        store.publish(
+            "fund_daily", session, pd.DataFrame({"ts_code": [OLD], "vol": 241, "trade_date": session})
+        )
+    for freq in ("1min", "5min"):
+        store.publish(f"etf_mins_{freq}", day, bars(day, freq, OLD))
+    wait = AsyncMock()
+    guard = AsyncMock()
+    monkeypatch.setattr(unpublished, "asyncio", Mock(sleep=wait))
+    monkeypatch.setattr(schedule, "guard", guard)
+
+    async def fetch(endpoint, params, *args, **kwargs):
+        session = params["start_date"][:10].replace("-", "")
+        if session == day:
+            await kwargs["guard"](endpoint, params)
+        return bars(session, params["freq"], params["ts_code"])
+
+    history = History(Mock(query=fetch), store, NOW, "close", True)
+    results = await history.collect(JOBS, day=None, days=2, params={})
+    cold = [row for row in results if row.get("backfill") == "unpublished"]
+    assert len(cold) == 1
+    assert cold[0]["dataset"] == "etf_mins_15min"
+    assert cold[0]["changed"]
+    assert store.info("etf_mins_15min", day)["rows"] == 17
+    guard.assert_awaited_once()
+    wait.assert_awaited_once_with(1)
+
+
+def test_only_historical_failures_are_separate_from_daily_status():
+    ctx = Mock(values={}, metadata={})
+    failed = {"dataset": JOBS[0], "day": DAY, "error": "empty"}
+    old = {**failed, "backfill": "retry"}
+    step = ScheduledTushareDownloadStep()
+    assert step.finish(ctx, [old]) == [old]
+    assert ctx.metadata["history_backfill"]["issues"] == [old]
+    with pytest.raises(FlowError, match="partitions failed"):
+        step.finish(ctx, [failed])
+    assert ctx.metadata["failures"] == [failed]

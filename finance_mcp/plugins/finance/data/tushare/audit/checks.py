@@ -8,6 +8,7 @@ import polars as pl
 from finance_mcp.core.files import lock_directory, read
 from finance_mcp.plugins.finance.resources.tushare.api import API_REGISTRY
 
+from ..collection.roster import backfill_summary
 from ..quality.intraday import compare_feeds, daily_units, inspect_bars, turnover_context
 from ..quality.minutes import minute_gaps, minute_requirements, slots
 from ..quality.partition import PREMARKET_INPUTS, inspect_partition
@@ -208,6 +209,21 @@ def live_minutes(store, day, api, report, history=None):
             report["issues"].append({"kind": "feed_daily_totals", "dataset": api, **row})
 
 
+def history_backfill(store, now):
+    """Show the last result per historical frequency, separately from current sessions."""
+    log = store.checked(".observations", now.strftime("%Y-%m-%d") + ".jsonl")
+    if not log.exists():
+        return {}
+    latest = {}
+    with lock_directory(log.parent), log.open(encoding="utf-8") as stream:
+        for line in stream:
+            if '"backfill"' in line:
+                event = json.loads(line)
+                if stage := event.get("backfill"):
+                    latest[stage, event["dataset"], event["day"]] = event
+    return backfill_summary(latest.values()) if latest else {}
+
+
 def us_refreshes(store, now):
     """Check the last result per target, including failures that left the old files intact."""
     log = store.checked(".observations", now.strftime("%Y-%m-%d") + ".jsonl")
@@ -230,14 +246,19 @@ def us_refreshes(store, now):
             else:
                 symbol = event.get("ts_code") or event["day"]
             key = (name, symbol)
-            if event.get("error") or event.get("retained_keys"):
+            revision = event.get("fiscal_year_revision") if event.get("changed") else None
+            if event.get("error") or event.get("retained_keys") or revision:
                 pending[key] = {
                     "dataset": name,
                     "partition": symbol,
                     "error": event.get("error"),
                     "retained": len(event.get("retained_keys", [])),
                 }
-            elif event.get("revision"):
+                if revision:
+                    pending[key]["fiscal_year_revision"] = revision
+                if changes := event.get("symbol_changes"):
+                    pending[key]["symbol_changes"] = changes
+            elif event.get("revision") and not pending.get(key, {}).get("fiscal_year_revision"):
                 pending.pop(key, None)
     if not pending:
         return {}

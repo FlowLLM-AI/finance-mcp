@@ -2,7 +2,7 @@
 
 [中文](../../zh/tushare/pitfalls.md)
 
-Check the session and instrument first, then missing rows and fields, then values. Examples use archive and historical endpoint checks from December 21–24, 2026. Sessions use the local exchange date. Schedules use Beijing time. Entitlements, request time and archive versions can change the results.
+Check the session and instrument first, then missing rows and fields, then values. Examples use archive and historical endpoint checks from December 21–30, 2026. Sessions use the local exchange date. Schedules use Beijing time. Entitlements, request time and archive versions can change the results.
 
 For a quick comparison, start with [T01](#t01-daily-and-minute-symbols-disagree) for renamed symbols, [T06](#t06-all-slots-present-volume-still-differs) for volume mismatches, [T13](#t13-conflicting-values-under-one-key) for conflicting rows or [T35](#t35-a-shortened-daily-roster-can-hide-missing-minute-bars) for a short daily roster. Search the [data catalog](../sources.md) by case ID to find the affected APIs.
 
@@ -56,6 +56,14 @@ For all 646 flagged dates between 2016-11-29 and 2019-12-13, symbol queries retu
 Historical limits contained `900xxx.BJ` where the provider now returns `900xxx.SH`. By contrast, `00013!.HK` and `00013.HK` require separate files. Some US daily rows have null symbols, while the literal ticker `NA` also returns quotes.
 
 **Action** Correct a suffix only if the old key disappeared upstream, the new key is free locally and every other field agrees. Preserve punctuation. Check CSV null parsing and leave unidentified rows unassigned.
+
+### T37 A ticker disappears from the US directory
+
+`us_basic` · `us_tradecal` · `us_daily`
+
+The December 29 comparison found nine withdrawals. Six replacements had the same name, including five with no listing date. On December 28, HOWL and AMBX, and SVAQ and EIGQ, each shared open, high, low, close, previous close, volume and turnover. PULM closed at 1.38 on December 24 and MTXL reported 1.38 as its previous close on the next US session, December 28. A matching previous close is weaker evidence than a matching full quote.
+
+**Check** `symbol_changes` for candidate pairs and the supporting daily revisions. Require a unique candidate of the same class with the same listing date. Two undated listings need identical names. A dated listing with a different name also needs matching quotes or consecutive-session price continuity. The collector preserves both raw symbols, leaves the delisting date untouched and reports `retained_keys`. Never join price histories or infer a return from this signal.
 
 ## Minutes and auctions
 
@@ -252,6 +260,16 @@ On 2026-12-23, both the stock and ETF windows at 14:59 had zero turnover through
 
 A separate false alarm concerned volume. On 2026-12-22, daily volume for `588170.SH` was 168,666,721.80 lots, or 16,866,672,180 units. Binary floating-point multiplication by 100 added about 0.000002 units. The audit converts lots from decimal text before comparison and still detects a real one-unit discrepancy.
 
+### T36 One bad fund can hold back other symbols
+
+`fund_daily` · `etf_basic` · `etf_mins_1min` · `etf_mins`
+
+On December 30, 17 published date/frequency partitions lacked 106 symbol groups. Of these, 32 failed the provider recheck. The other 74 passed their individual checks but shared a batch with a failure. These are candidates for another download, not confirmed additions.
+
+**Check** each symbol's full grid, valid values and daily volume in units. For an existing partition, add only whole verified symbols, keep the prior rows and types, and record the predecessor and added codes in `repair`. Inspect `missing` and check coverage again. A retry requests only the remaining gaps. If no symbol passes, the current file stays in place.
+
+Of 3,602 entirely unpublished partitions, 3,157 predate the archive window. The remaining 445 included 177 one-minute, 179 five-minute and 89 fifteen-minute partitions. The December 29 probe found 393 empty responses, four with missing symbols and 48 grid or volume failures. Follow the [scheduled rechecks](schedule.md). A first publication needs every expected symbol. Live rosters stay fixed.
+
 ## Fields and versions
 
 ### T23 A premarket check can pass while resumed and newly listed stocks are missing
@@ -311,6 +329,14 @@ On 2026-12-22, two ETF rows for `SEPQ` agreed on the close but gave previous clo
 Refreshing a partition can introduce a new conflict. The US daily archive held one row for `CRIS` on 2026-12-21. Subsequent date and symbol requests both returned two. One had `adj_factor=0` and a null `pb`, the other a null `adj_factor` and `pb=0.11`. Neither row contains all the other's known fields. Keep both originals without synthesizing a third row.
 
 **Action** Default reads reject flagged conflicts. Use `view=unambiguous` to exclude every row under each conflicting key. Coverage remains incomplete. Use `allow_conflicts=true` only for investigation. Never select the first row arbitrarily. See [duplicate handling](storage.md).
+
+### T38 Fiscal years can change for the same periods
+
+`us_fina_indicator`
+
+The LZB response grew from 56 to 57 rows. A join on symbol and period end recovered all 56 earlier periods. Including `report_type` recovered none. For example, the period ending 2026-07-25 moved from `2026/Q1` to `2027/Q1`.
+
+**Check** the symbol, period end, date type, notice date and suffix for every period. Require unique periods, all four suffixes (`Q1`, `Q6`, `Q9`, `FY`) and a uniform one-year shift in either direction. Extra periods must be later. Save the prior bytes, publish the provider's new rows once and record `fiscal_year_revision`. A mixed shift or missing period blocks replacement. The label check does not certify that all financial values stayed the same.
 
 ## Publication and coverage
 
