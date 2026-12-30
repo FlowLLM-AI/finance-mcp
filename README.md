@@ -23,42 +23,43 @@
 
 ## 💡 What is Finance MCP?
 
-**What could your agent have known at 10:05?** A bulletin was published at 10:00, reached your archive at 10:03 and was corrected at 10:09. A replay at 10:05 shows the original. A subscriber following changes receives both versions in order.
+At 10:05 your agent cites a headline. By lunch the publisher has changed it. **Which version did your agent actually see?**
 
-**Finance MCP** collects financial news, release calendars and market data on a schedule. It keeps the records locally so you can check what arrived, when it arrived and which observations are missing. People and agents can query the same archive through CLI, HTTP, MCP or Python.
+**Finance MCP** collects news, economic calendars and market data in a local archive. You can ask what was available at a particular time, follow revisions as they arrive and check a market series for gaps.
 
-[Try the offline replay](https://flowllm-ai.github.io/finance-mcp/docs/en/replay/) · [Start a service](https://flowllm-ai.github.io/finance-mcp/docs/en/quickstart/) · [Trace a record](https://flowllm-ai.github.io/finance-mcp/docs/en/lifecycle/)
+- **Collect once.** [Scheduled downloads](https://flowllm-ai.github.io/finance-mcp/docs/en/downloads/) save records in your workspace. Each source has its own calendar, frequency and access rules.
+- **Read from the same archive.** Use the CLI, HTTP or MCP to query a service, or use [Python](https://flowllm-ai.github.io/finance-mcp/docs/en/api/) to open a local workspace. For a headline, [trace its publication, arrival and corrections](https://flowllm-ai.github.io/finance-mcp/docs/en/lifecycle/).
 
 <img src="https://raw.githubusercontent.com/flowllm-ai/finance-mcp/main/docs/figure/readme-catalog.svg" width="100%" alt="300 catalog entries. The 10:05 snapshot shows the original CLS bulletin. A BTC coverage check detects a missing 12:03 UTC bar.">
 
-## ✨ Why use Finance MCP?
+## ✨ Why Finance MCP?
 
-| Question | What to check |
-| --- | --- |
-| Which feed covers my instrument? | Search the [300 catalog entries](https://flowllm-ai.github.io/finance-mcp/docs/en/sources/) by symbol, institution or API name. Check frequency, time zone and permissions. |
-| Did a download finish? | [Check coverage](https://flowllm-ai.github.io/finance-mcp/docs/en/downloads/) for missing BTC minutes. Resume a Tushare minute download from verified batches. |
-| Can a complete day still be wrong? | Some 15-minute bars overstated volume about 100-fold. Finance MCP checks session totals against daily data. See the [samples and limits](https://flowllm-ai.github.io/finance-mcp/docs/en/tushare/pitfalls/). |
-| How can an agent verify an answer? | The [Agent Skill](https://flowllm-ai.github.io/finance-mcp/docs/en/agents/) guides queries and checks. [Field notes](https://flowllm-ai.github.io/finance-mcp/docs/en/field-notes/) explain revisions, trading dates and backtest cutoffs. |
+| Question | What to inspect | What the result tells you |
+| --- | --- | --- |
+| Was this headline available at 10:05? | `news_read` with `as_of` | The latest version received by the cutoff |
+| What changed since my last read? | `news_read_changes` with a cursor | New articles and corrections in receipt order |
+| Did I collect every minute? | `market_coverage` | Missing timestamps in a completed UTC day |
+| Does a stock symbol match the trading date? | [Historical symbols](https://flowllm-ai.github.io/finance-mcp/docs/en/tushare/stocks/) and [field notes](https://flowllm-ai.github.io/finance-mcp/docs/en/field-notes/) | Which code was traded on that day and which checks still apply |
 
-## 📰 What’s new
+## 📰 Latest updates
 
-**Tushare**　[Historical bars](https://flowllm-ai.github.io/finance-mcp/docs/en/tushare/stocks/) keep the symbol traded on that date. [Live queries](https://flowllm-ai.github.io/finance-mcp/docs/en/tushare/realtime/) can include repairs or list securities traded through a given minute. [Auction views](https://flowllm-ai.github.io/finance-mcp/docs/en/tushare/storage/) classify quotes using the stock and ETF rosters.
+- **December 2026** · The [finance plugin](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/plugins/finance/plugin.yaml) in the source tree brings news, markets and Tushare together. One configuration selects all three.
 
 ## 🚀 Quick start
 
-Use Python 3.11+ on Linux or macOS. Open two terminals in the same Python environment.
+Use Python 3.11+ on Linux or macOS. Open two terminals in the same Python environment. For a first run without provider access, [replay a synthetic correction](https://flowllm-ai.github.io/finance-mcp/docs/en/replay/) after installation.
 
 ### 1. Install Finance MCP
 
-Choose one method in terminal A. Both install `reme-app` and the built-in `finance` plugin for news, markets and Tushare.
+Choose one method in **terminal A**.
 
-**Install from PyPI**
+**From PyPI**
 
 ```sh
 pip install finance-mcp
 ```
 
-**Install from source**
+**From source**
 
 ```sh
 git clone https://github.com/FlowLLM-AI/finance-mcp.git
@@ -66,27 +67,27 @@ cd finance-mcp
 pip install .
 ```
 
-### 2. Start the service in terminal A
+### 2. Start Finance MCP
 
-All 19 schedules are enabled by default. Startup contacts providers and writes to `.finance-mcp/resource/`. Tushare uses the quota of the configured `TUSHARE_TOKEN`. Jobs that need a missing provider key skip the affected collection. [Configure access and schedules](https://flowllm-ai.github.io/finance-mcp/docs/en/configuration/) before starting.
+**For local reads only**, run `finance-mcp run news_catalog` or `finance-mcp run news_read source=cls limit=5`. These commands read local files without starting a service.
 
-To query saved data without starting the service, use `finance-mcp run news_read source=cls limit=5`. Run `finance-mcp config check` for an offline preflight.
+**For automatic collection**, check [credentials and schedules](https://flowllm-ai.github.io/finance-mcp/docs/en/configuration/) first. The default service enables 19 schedules, contacts providers and writes to `.finance-mcp/resource/`. Tushare downloads consume the quota of the configured `TUSHARE_TOKEN`. Collection that requires a missing credential is skipped.
+
+In **terminal A**, start the service and leave it running.
 
 ```sh
 finance-mcp start
 ```
 
-Leave terminal A running.
+### 3. Verify the service
 
-### 3. Verify the service in terminal B
-
-From the same directory, run `finance-mcp health_check` and look for `"ready": true`. The CLI connects to `http://127.0.0.1:8080` by default. The catalog is available before the first download finishes.
+In **terminal B**, use the same directory and run `finance-mcp health_check`. Once `ready` is `true`, inspect the source catalog. The default address is `http://127.0.0.1:8080`.
 
 ```sh
 finance-mcp news_catalog --json
 ```
 
-**Sample response with `--json`**　This excerpt is from a new workspace. The CLI normally prints only `answer`. The `cls` entry shows a five-minute polling interval and support for historical downloads.
+Look for `answer.cls`. A new workspace can show this excerpt before the first poll completes.
 
 ```json
 {
@@ -96,104 +97,112 @@ finance-mcp news_catalog --json
 }
 ```
 
-### Try it · Read five CLS headlines
+The collector checks CLS every five minutes. `history` describes the source’s ability to fetch older articles. `last_success` records when a poll last succeeded, even if it returned no articles.
+
+### 5-minute demo · Check what your agent could have known
+
+**1. Read the latest saved headlines** in terminal B.
 
 ```sh
 finance-mcp news_read source=cls limit=5
 ```
 
-Expect up to five saved articles in `items`. If it is empty, inspect `answer.cls.last_success` in the catalog response. A null value means no successful collection was recorded. A timestamp can also describe a poll that returned zero articles. [Diagnose an empty result](https://flowllm-ai.github.io/finance-mcp/docs/en/troubleshooting/) before requesting another download.
+Look for up to five articles in `items`. This read leaves subscription cursors unchanged. If the list is empty, [check the last collection](https://flowllm-ai.github.io/finance-mcp/docs/en/troubleshooting/) before requesting more data.
 
-This query preserves the reading position. If you continue to the agent example, leave terminal A running. Otherwise run `finance-mcp daemon stop` in the launch directory. For every revision see [`news_read_changes`](https://flowllm-ai.github.io/finance-mcp/docs/en/news/).
+**2. Move the cutoff.** Imagine a story published at 10:00, first received at 10:03 and corrected at 10:09. Use the [offline replay](https://flowllm-ai.github.io/finance-mcp/docs/en/replay/) to reproduce these results with two synthetic records. All times below are UTC+8.
 
-[Full quickstart](https://flowllm-ai.github.io/finance-mcp/docs/en/quickstart/) · [Ports and authentication](https://flowllm-ai.github.io/finance-mcp/docs/en/configuration/)
-
-## 🤝 Connect your agent
-
-Save the [English SKILL.md](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/builtin/skills/finance-mcp/SKILL.md) as `finance-mcp/SKILL.md` in your agent’s skills directory. The [Chinese edition](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/builtin/skills/finance-mcp_zh/SKILL.md) uses the same name. Install one edition and reload the agent’s skills.
-
-Keep the service running and run `finance-mcp health_check` in your agent’s terminal. Once `ready` is `true`, try this prompt in a new session.
-
-> Use Finance MCP to show the five latest saved CLS headlines with publication times and source links. Keep my reading position. Tell me if the archive is empty.
-
-For MCP, connect to `http://127.0.0.1:8080/mcp` and call `news_read` with `{"source":"cls","limit":5}`.
-
-The CLI normally reads the server’s files over HTTP. MCP uses the same workspace. The Python SDK and `finance-mcp run` use local files. Check the workspace before filling gaps on a different machine.
-
-[Compare the four clients](https://flowllm-ai.github.io/finance-mcp/#examples) · [API reference](https://flowllm-ai.github.io/finance-mcp/docs/en/api/)
-
-## 🔎 How does Finance MCP work?
-
-### 1. Choose a source
-
-| What you need | Try these names in the [catalog](https://flowllm-ai.github.io/finance-mcp/docs/en/sources/) | Before you download |
+| Cutoff | Result | Evidence |
 | --- | --- | --- |
-| [Stocks, ETFs and indices](https://flowllm-ai.github.io/finance-mcp/docs/en/tushare/overview/) | `daily` · `fund_daily` · `index_weight` · `hk_daily` · `us_daily` | Check the market calendar and the security list for that date. |
-| [Macro data, rates and filings](https://flowllm-ai.github.io/finance-mcp/docs/en/tushare/catalog/) | `cn_cpi` · `cn_gdp` · `shibor` · `anns_d` | Match each API’s date or reporting period to your question. |
-| [Bitcoin](https://flowllm-ai.github.io/finance-mcp/docs/en/klines/) | `binance_1min` · `binance_daily` | Minute files use UTC. Official daily bars use Shanghai time. |
-| [Oil, gold and silver](https://flowllm-ai.github.io/finance-mcp/docs/en/commodities/) | `wti_daily` · `metals_daily` · `metals_spot` | WTI uses observation dates. Gold and silver snapshots need no key. Daily bars require `GOLD_API_KEY`. |
-| [News](https://flowllm-ai.github.io/finance-mcp/docs/en/news/) and [calendars](https://flowllm-ai.github.io/finance-mcp/docs/en/calendars/) | `cls` · `fed` · `nbs_calendar` · `fomc_calendar` | A planned date does not confirm publication. Of the seven news feeds, only CLS accepts historical date ranges. |
+| 10:02 | `insufficient_history` | No receipt yet |
+| 10:05 | `Original` | The first copy arrived at 10:03 |
+| 10:10 | `Correction` | The update arrived at 10:09 |
 
-**Tushare accounts for 286 API names.** 55 have dedicated collection rules and 231 take parameters on demand. The [API catalog](https://flowllm-ai.github.io/finance-mcp/docs/en/tushare/catalog/) lists definitions. Access depends on your account.
+**3. Follow the revisions.** The replay returns `20261215:1` for the original and `20261215:2` for the correction. Save `next_cursor` after processing a page to [resume from that point](https://flowllm-ai.github.io/finance-mcp/docs/en/news/).
 
-### 2. Schedule downloads and check for gaps
+In terminal B, read the first two revisions in your own archive using an explicit cursor. This leaves any named subscriber’s position unchanged.
 
-[19 scheduled jobs](https://flowllm-ai.github.io/finance-mcp/docs/en/configuration/) keep the local workspace up to date. Six cover news, calendars and markets. The other 13 follow [Tushare market schedules](https://flowllm-ai.github.io/finance-mcp/docs/en/tushare/schedule/). Manual and scheduled Tushare downloads share the account rate limit within a workspace.
+```sh
+finance-mcp news_read_changes source=cls 'cursor=""' limit=2
+```
 
-**Example · One missing BTC minute.** A complete UTC day has 1,440 closed bars. Retry the affected date and verify the timestamps again. Overlapping downloads merge on `open_time`.
+## 🔌 Connect your agent
+
+Install the [English Skill](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/builtin/skills/finance-mcp/SKILL.md) or the [Chinese Skill](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/builtin/skills/finance-mcp_zh/SKILL.md) as `finance-mcp/SKILL.md` in your agent’s skills directory. Reload the Skill and [configure one connection](https://flowllm-ai.github.io/finance-mcp/docs/en/agents/).
+
+| Connection | How to verify it |
+| --- | --- |
+| CLI | Run `finance-mcp health_check` in the agent’s terminal |
+| MCP | Connect to `http://127.0.0.1:8080/mcp` and call `news_read` with `{"source":"cls","limit":5}` |
+
+> Show the five latest saved CLS headlines with publication times and source links. Keep my reading position. If the archive is empty, say so.
+
+Check that the agent used `news_read`. Compare the result with the terminal output. [Compare all four clients](https://flowllm-ai.github.io/finance-mcp/#examples) · [API examples](https://flowllm-ai.github.io/finance-mcp/docs/en/api/)
+
+## 🔎 How Finance MCP works
+
+### Select the right source
+
+Start with the [300 catalog entries](https://flowllm-ai.github.io/finance-mcp/docs/en/sources/). The [finance manifest](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/plugins/finance/plugin.yaml) connects each job to its data source and schedule.
+
+| Data | Examples | Check first |
+| --- | --- | --- |
+| [News](https://flowllm-ai.github.io/finance-mcp/docs/en/news/) and [release calendars](https://flowllm-ai.github.io/finance-mcp/docs/en/calendars/) | `cls`, `fed`, `fomc_calendar` | A scheduled release date alone cannot establish when a story became available |
+| [Bitcoin](https://flowllm-ai.github.io/finance-mcp/docs/en/klines/) | `binance_1min`, `binance_daily` | Minute partitions use UTC. Daily bars use Shanghai time |
+| [Oil and metals](https://flowllm-ai.github.io/finance-mcp/docs/en/commodities/) | `wti_daily`, `metals_spot`, `metals_daily` | WTI uses observation dates. Daily metal prices require `GOLD_API_KEY` |
+| [Tushare](https://flowllm-ai.github.io/finance-mcp/docs/en/tushare/catalog/) | `daily`, `fund_daily`, `cn_cpi` | Access depends on your account and each dataset’s trading date or reporting period |
+
+### Detect and repair a gap
+
+A full UTC day of BTC minute data has 1,440 closed bars. One duplicate can hide a missing minute in a row count. Check the timestamps, repair the day and repeat the check.
 
 <img src="https://raw.githubusercontent.com/flowllm-ai/finance-mcp/main/docs/figure/readme-repair.svg" width="100%" alt="The 12:03 UTC bar is missing. Retry that day and verify 1,440 distinct minutes.">
 
 <details>
-<summary>Check a BTC day, fill a gap and verify again</summary>
+<summary>Check a completed BTC day and retry a missing minute</summary>
 
-Choose a completed UTC date. The end date is exclusive.
+The end date is exclusive. Inspect `complete` and `days`.
 
 ```sh
 finance-mcp market_coverage dataset=binance_1min symbol=BTCUSDT start=2026-12-15 end=2026-12-16
 ```
 
-If `complete` is false, inspect `days`. Save the [operator example](https://github.com/FlowLLM-AI/finance-mcp/blob/main/docs/examples/operations.yaml) as `operations.yaml` with only `market_download` enabled. Run this local download in the launch directory, then repeat the coverage check. It contacts Binance.
+For a gap, save the [operator configuration](https://github.com/FlowLLM-AI/finance-mcp/blob/main/docs/examples/operations.yaml) as `operations.yaml` and retain only the `market_download` override. Run the following command in the service’s launch directory. It contacts Binance and merges overlapping bars by `open_time`. Repeat the coverage check above.
 
 ```sh
 finance-mcp run config=operations.yaml market_download 'datasets=["binance_1min"]' start=2026-12-15 end=2026-12-16
 ```
 
-For the last seven days of Beijing-time bars, read the separately downloaded `binance_daily` dataset.
+For seven days of Shanghai-time bars, query the separately collected daily series.
 
 ```sh
 finance-mcp market_read dataset=binance_daily symbol=BTCUSDT days=7 'columns=["open_time","close"]'
 ```
 
-[Download management](https://flowllm-ai.github.io/finance-mcp/docs/en/downloads/) · [Find local files](https://flowllm-ai.github.io/finance-mcp/docs/en/workspace/)
-
 </details>
 
-### 3. Replay only what was visible at the time
+### Reconstruct the record at a cutoff
 
-**Could a 10:05 backtest use the corrected headline?** The original arrived at 10:03 and the correction at 10:09. With `as_of` set to 10:05, only the original was available.
+A backfill today can recover a story’s text. Only a recorded receipt can establish when that version reached this archive.
 
 <img src="https://raw.githubusercontent.com/flowllm-ai/finance-mcp/main/docs/figure/readme-skill.svg" width="100%" alt="Use the 10:03 version for a 10:05 query. The correction arrived at 10:09.">
 
 <details>
-<summary>Query CLS as of 10:05 without moving a cursor</summary>
-
-Choose a date with local revision history. A later backfill cannot establish which text was visible at the original cutoff.
+<summary>Read the 10:05 snapshot from a workspace with saved CLS revisions</summary>
 
 ```sh
 finance-mcp news_read source=cls start=2026-12-15 end=2026-12-16 as_of=2026-12-15T10:05:00+08:00
 ```
 
+This query keeps the reader position. An empty date range and a lack of recorded history have [different meanings](https://flowllm-ai.github.io/finance-mcp/docs/en/replay/).
+
 </details>
 
-### 4. Verify symbols and trading dates
-
-A duplicate bar can hide a missing minute in the row count. Check each Shanghai and Shenzhen symbol and timestamp per session. For symbol changes, inspect `raw_missing` for displaced symbols and `aliases` for their historical counterparts.
-
 <details>
-<summary>Download and verify daily A-share prices from Tushare</summary>
+<summary>Verify a daily Tushare partition against the trading calendar</summary>
 
-Save the [operator example](https://github.com/FlowLLM-AI/finance-mcp/blob/main/docs/examples/operations.yaml) as `operations.yaml` and retain only the Tushare operations below. Set `TUSHARE_TOKEN` on the server and the same `FINANCE_MCP_TOKEN` in both terminals. If your previous service is still running, stop it with `finance-mcp daemon stop` in its original directory. Start the new configuration with `finance-mcp start config=operations.yaml`. Use a completed trading date throughout. Downloads consume quota.
+Use a completed trading date. Save the [operator configuration](https://github.com/FlowLLM-AI/finance-mcp/blob/main/docs/examples/operations.yaml) as `operations.yaml` and retain only the Tushare overrides needed below. Set `TUSHARE_TOKEN` on the server and the same `FINANCE_MCP_TOKEN` in both terminals. Any holder of the service token can call all published jobs.
+
+Stop your previous service, then run `finance-mcp start config=operations.yaml` in terminal A. These downloads use account quota. In terminal B, run the checks below.
 
 ```sh
 finance-mcp tushare_catalog
@@ -203,35 +212,34 @@ finance-mcp tushare_coverage dataset=daily 'partition="20261218"'
 finance-mcp tushare_read dataset=daily 'partition="20261218"' 'columns=["ts_code","close"]' limit=5
 ```
 
-A true `complete` means the file passed its checksum check and has no flagged key conflicts. Verify the date, row count and symbols separately. [Tushare guide](https://flowllm-ai.github.io/finance-mcp/docs/en/tushare/overview/)
+A true `complete` confirms the checksum and absence of flagged key conflicts. Check the trading date, symbol list and row count separately. [Tushare first query](https://flowllm-ai.github.io/finance-mcp/docs/en/tushare/overview/)
 
 </details>
 
-### Check status and stop the service
-
-If you started this service, check or stop it from the same launch directory. Repeat `workspace.root=…` if you changed it.
+When finished, check and stop your service from its launch directory.
 
 ```sh
 finance-mcp daemon status
 finance-mcp daemon stop
 ```
 
-## 🤝 Community and contributions
+## 🤝 Community and contributing
 
-Found an unexpected value or a late correction? [Contribute a field note](https://flowllm-ai.github.io/finance-mcp/contributing/) with the dataset, date, expected result and what you observed. Data sources and code changes are welcome too.
-
-[Report an issue](https://github.com/FlowLLM-AI/finance-mcp/issues/new/choose)
+Found a late correction, a gap or a surprising unit? [Share a reproducible field note](https://flowllm-ai.github.io/finance-mcp/contributing/) with the source, date, time zone, query and expected result. Remove credentials and private data before you [open an issue](https://github.com/FlowLLM-AI/finance-mcp/issues/new/choose).
 
 ## 📚 Documentation
 
-| Tab | Guides |
+| Goal | Guides |
 | --- | --- |
-| Get started | [Overview](https://flowllm-ai.github.io/finance-mcp/docs/en/) · [Quickstart](https://flowllm-ai.github.io/finance-mcp/docs/en/quickstart/) · [Agent Skill](https://flowllm-ai.github.io/finance-mcp/docs/en/agents/) |
-| Data guides | [Catalog](https://flowllm-ai.github.io/finance-mcp/docs/en/sources/) · [Field notes](https://flowllm-ai.github.io/finance-mcp/docs/en/field-notes/) · [News](https://flowllm-ai.github.io/finance-mcp/docs/en/news/) · [BTC](https://flowllm-ai.github.io/finance-mcp/docs/en/klines/) |
-| Tushare | [First query](https://flowllm-ai.github.io/finance-mcp/docs/en/tushare/overview/) · [Schedule](https://flowllm-ai.github.io/finance-mcp/docs/en/tushare/schedule/) · [Live minutes](https://flowllm-ai.github.io/finance-mcp/docs/en/tushare/realtime/) · [Revisions](https://flowllm-ai.github.io/finance-mcp/docs/en/tushare/storage/) |
-| Downloads | [Recovery](https://flowllm-ai.github.io/finance-mcp/docs/en/downloads/) · [Configuration](https://flowllm-ai.github.io/finance-mcp/docs/en/configuration/) · [Workspace](https://flowllm-ai.github.io/finance-mcp/docs/en/workspace/) · [SSH deployment](https://flowllm-ai.github.io/finance-mcp/docs/en/maintenance/) |
-| API reference | [Clients](https://flowllm-ai.github.io/finance-mcp/docs/en/api/) · [Jobs and parameters](https://flowllm-ai.github.io/finance-mcp/docs/en/tools/) |
-| Developers | [Architecture](https://flowllm-ai.github.io/finance-mcp/docs/en/architecture/) · [Tushare component](https://flowllm-ai.github.io/finance-mcp/docs/en/data/) · [Contributing](https://flowllm-ai.github.io/finance-mcp/contributing/) |
+| Make a first query | [Overview](https://flowllm-ai.github.io/finance-mcp/docs/en/) · [Installation](https://flowllm-ai.github.io/finance-mcp/docs/en/quickstart/) · [Agent Skill](https://flowllm-ai.github.io/finance-mcp/docs/en/agents/) · [Offline replay](https://flowllm-ai.github.io/finance-mcp/docs/en/replay/) |
+| Interpret a record | [Catalog](https://flowllm-ai.github.io/finance-mcp/docs/en/sources/) · [Field notes](https://flowllm-ai.github.io/finance-mcp/docs/en/field-notes/) · [News](https://flowllm-ai.github.io/finance-mcp/docs/en/news/) · [BTC](https://flowllm-ai.github.io/finance-mcp/docs/en/klines/) |
+| Work with Tushare | [First query](https://flowllm-ai.github.io/finance-mcp/docs/en/tushare/overview/) · [Schedules](https://flowllm-ai.github.io/finance-mcp/docs/en/tushare/schedule/) · [Live minutes](https://flowllm-ai.github.io/finance-mcp/docs/en/tushare/realtime/) · [Revisions](https://flowllm-ai.github.io/finance-mcp/docs/en/tushare/storage/) |
+| Operate a collector | [Recovery](https://flowllm-ai.github.io/finance-mcp/docs/en/downloads/) · [Configuration](https://flowllm-ai.github.io/finance-mcp/docs/en/configuration/) · [Workspace](https://flowllm-ai.github.io/finance-mcp/docs/en/workspace/) · [Deployment](https://flowllm-ai.github.io/finance-mcp/docs/en/maintenance/) |
+| Extend the system | [Job reference](https://flowllm-ai.github.io/finance-mcp/docs/en/tools/) · [Clients](https://flowllm-ai.github.io/finance-mcp/docs/en/api/) · [Architecture](https://flowllm-ai.github.io/finance-mcp/docs/en/architecture/) · [Python data access](https://flowllm-ai.github.io/finance-mcp/docs/en/data/) |
+
+## 👥 Contributors
+
+Thanks to everyone who [contributes code, documentation and real-world data checks](https://github.com/FlowLLM-AI/finance-mcp/graphs/contributors).
 
 ## ⚖️ License
 

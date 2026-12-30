@@ -6,7 +6,7 @@
 
 ## 1. 选择一种安装方式
 
-两种方式都会安装 `reme-app` 和内置的 `finance` 插件，提供新闻、行情和 Tushare 数据。
+两种安装方式都提供 `finance-mcp` 命令，可以查询新闻、市场行情和 Tushare 数据。源码将这三类数据组织在同一个 [finance 插件](../../finance_mcp/plugins/finance/plugin.yaml)中。
 
 ### 从 PyPI 安装
 

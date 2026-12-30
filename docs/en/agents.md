@@ -4,7 +4,7 @@
 
 ## Connect to the service
 
-Test the commands below in the same environment as the agent. For a new installation, follow the [quickstart](quickstart.md). To practice with saved articles alone, [disable both news schedules](configuration.md#pick-the-smallest-access-scope) before starting a local service.
+Test the commands below in the agent’s environment. For a new installation, follow the [quickstart](quickstart.md). To read saved articles without contacting providers, run `finance-mcp run news_read source=cls limit=5` locally. Disabling only the two news schedules leaves the other [schedules](configuration.md#pick-the-smallest-access-scope) active.
 
 By default, the catalog and news examples need no token. Set `FINANCE_MCP_TOKEN` for an authenticated service and `FINANCE_MCP_URL` for a custom address. Manual downloads, live quotes and Tushare partition jobs must be explicitly [published](configuration.md) by the operator.
 

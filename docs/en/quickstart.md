@@ -6,7 +6,7 @@ Check which sources are available, then read up to five saved CLS headlines. Use
 
 ## 1. Choose an installation method
 
-Both options install `reme-app` and the built-in `finance` plugin for news, markets and Tushare.
+Both methods provide the `finance-mcp` command for news, market data and Tushare. The source checkout groups them in the [finance plugin](../../finance_mcp/plugins/finance/plugin.yaml).
 
 ### Install from PyPI
 

@@ -4,7 +4,7 @@
 
 ## 连接服务
 
-使用已有服务时，先在 Agent 将要使用的环境里验证下方命令。首次安装请看[快速开始](quickstart.md)。想在本机只查已有存档，可以[关闭两个新闻调度](configuration.md#选择够用的权限)，避免练习时访问上游。
+在 Agent 使用的环境里验证下方命令。首次安装请看[快速开始](quickstart.md)。只想离线查看已有快讯时，在本地运行 `finance-mcp run news_read source=cls limit=5`。仅关闭两个新闻调度仍会保留[其他定时任务](configuration.md#选择够用的权限)。
 
 目录和新闻示例默认无需令牌。开启鉴权后，在终端 B 设置 `FINANCE_MCP_TOKEN`。自定义地址使用 `FINANCE_MCP_URL`。手动下载、实时报价和 Tushare 分区任务需由部署者[显式开放](configuration.md)。
 
