@@ -28,6 +28,8 @@ def premarket(store, day, report):
         raise ValueError("Repeated premarket symbol")
     quality = summary["quality"]
     report["quality"] = quality
+    for code in summary["listing_conflicts"]:
+        report["issues"].append({"kind": "listing_conflict", "dataset": name, "ts_code": code})
     report["partitions"][name] = {"rows": frame.height, "expected": summary["expected"]}
     sources = quality["sources"]
     for ref in ("daily", "suspend_d", "stk_auction", "rt_min_0930"):
@@ -131,6 +133,8 @@ def live_minutes(store, day, api, report, history=None):
         "universe_sha256": before,
         "amount_types": trace["amount_types"],
     }
+    for code in info.get("listing_conflicts", []):
+        report["issues"].append({"kind": "listing_conflict", "dataset": api, "ts_code": code})
     # Timestamps and slots must agree, even if a swap would leave the whole grid complete.
     stamps = (
         datetime.strptime(day, "%Y%m%d").strftime("%Y-%m-%d ")

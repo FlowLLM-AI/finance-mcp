@@ -1,0 +1,199 @@
+"""A listing transition must not stop the rest of the live market."""
+
+from datetime import datetime
+from types import SimpleNamespace
+
+import pandas as pd
+import pytest
+
+from finance_mcp.core.dates import SHANGHAI
+from finance_mcp.core.files import read
+from finance_mcp.core.http import ProviderError
+from finance_mcp.plugins.finance.data.tushare.collection import realtime
+from finance_mcp.plugins.finance.data.tushare.quality.listings import stock_listings
+from finance_mcp.plugins.finance.data.tushare.query.views import classified
+
+from .samples import CODE, DAY
+
+IPO = "301698.SZ"
+BEIJING = "920316.BJ"
+OTHER = "600001.SH"
+
+
+def pair(code):
+    row = {"ts_code": code, "list_date": DAY, "name": "IPO", "symbol": code[:6]}
+    return [dict(row, list_status="UN", cnspell="old"), dict(row, list_status="L", cnspell="new")]
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"list_status": "D"},
+        {"list_status": "L"},
+        {"symbol": "123456"},
+        {"fullname": "Different"},
+        {"exchange": "SSE"},
+        {"delist_date": DAY},
+        {"list_date": "20240102"},
+    ],
+)
+def test_ambiguous_identity_or_status_is_isolated(change):
+    unlisted, listed = pair(IPO)
+    good = pair(CODE)[1]
+    rows, review = stock_listings([unlisted | change, good, listed], DAY)
+    assert rows == [good]
+    assert review == {"listed_over_unlisted": [], "listing_conflicts": [IPO]}
+
+
+def test_listing_day_and_order():
+    rows = pair(IPO)
+    for records in (rows, rows[::-1]):
+        assert stock_listings(records, "20240102")[0] == []
+        assert stock_listings(records, DAY)[0] == rows[1:]
+        assert stock_listings(records, "20240104")[0] == rows[1:]
+    for value in (None, "20230229", "202312", ""):
+        assert stock_listings([dict(r, list_date=value) for r in rows], DAY)[1]["listing_conflicts"] == [IPO]
+    assert stock_listings([*rows, rows[0]], DAY)[0] == []
+
+
+def bar(code, minute):
+    return {
+        "ts_code": code,
+        "trade_time": f"2024-01-03 09:{minute}:00",
+        "open": 10,
+        "high": 10,
+        "low": 10,
+        "close": 10,
+        "vol": 0,
+        "amount": 0,
+    }
+
+
+@pytest.mark.parametrize("ambiguous", [True, False])
+async def test_scheduled_late_start_and_restart(app, client, monkeypatch, ambiguous):
+    store = client.store
+    store.publish("trade_cal", "static", pd.DataFrame({"cal_date": [DAY], "is_open": [1]}))
+    rows = [*pair(IPO), *pair(BEIJING), pair(CODE)[1], pair(OTHER)[0]]
+    if ambiguous:
+        rows.append(dict(pair(OTHER)[1], name="Other"))
+    info = store.publish("stock_basic", "static", pd.DataFrame(rows), status="conflicted")
+    now = datetime(2024, 1, 3, 9, 31, 3, tzinfo=SHANGHAI)
+    monkeypatch.setattr(realtime, "datetime", SimpleNamespace(now=lambda tz: now))
+    history = []
+
+    async def quote(api, params, fields):
+        if api == "rt_min":
+            assert params["ts_code"] == f"{IPO},{CODE}"
+            return pd.DataFrame([bar(c, now.minute) for c in (IPO, CODE)])
+        assert api == "rt_min_daily"
+        history.append(params["ts_code"])
+        return pd.DataFrame([bar(params["ts_code"], 30)])
+
+    monkeypatch.setattr(client, "query", quote)
+    session = realtime.LiveSession(client, store, "a_stock", DAY)
+    root = store.state("rt_min", DAY)
+    check = await session.collect(now.replace(minute=0))
+    assert check[0]["expected"] == 2
+    assert not (root / "universe.json").exists()
+    results = await session.collect(now)
+    assert [r["rows"] for r in results] == [2, 2]
+    assert history == [IPO, CODE]
+    assert read(root / "universe.json") == [IPO, CODE]
+    review = read(root / "listing-review.json")
+    assert review is not None
+    assert review["revision"] == info["revision"]
+    assert review["listed_over_unlisted"] == [IPO]
+    assert review["listing_conflicts"] == ([OTHER] if ambiguous else [])
+    assert not store.info("rt_min_0930", DAY)
+    args = {"dataset": "rt_min_0930", "partition": DAY, "view": "combined"}
+    result = (await app.call("tushare_coverage", **args)).answer
+    assert result["complete"] is not ambiguous
+    assert result["partition"]["received"] == 2
+    with pytest.raises(ValueError, match="Conflicting records"):
+        store.snapshot(["stock_basic"])
+    assert store.snapshot(["stock_basic"], allow_conflicts=True).table("stock_basic").height == len(rows)
+
+    store.publish("stock_basic", "static", pd.DataFrame([pair(OTHER)[1]]))
+    now = now.replace(minute=32)
+    await realtime.LiveSession(client, store, "a_stock", DAY).collect(now)
+    assert read(root / "listing-review.json") == review
+    assert read(root / "universe.json") == [IPO, CODE]
+    assert history == [IPO, CODE]
+
+
+async def test_shared_listing_policy_keeps_quote_guards(app, client):
+    store = client.store
+    fund = "510300.SH"
+    store.publish("stock_basic", "static", pd.DataFrame(pair(IPO)), status="conflicted")
+    store.publish("etf_basic", "static", pd.DataFrame([pair(fund)[1]]))
+    store.publish("stk_auction", DAY, pd.DataFrame({"ts_code": [IPO], "price": [10]}))
+    store.publish("etf_auction", DAY, pd.DataFrame({"ts_code": [fund], "price": [1]}))
+    row = {"ts_code": IPO, "trade_date": DAY, "pre_close": 10, "up_limit": 11, "down_limit": 9}
+    store.publish("stk_premarket", DAY, pd.DataFrame([row]))
+    for dataset, view in (("stk_auction", "classified"), ("stk_premarket", "quality")):
+        result = await app.call("tushare_coverage", dataset=dataset, partition=DAY, view=view)
+        assert result.answer["complete"], result
+        assert result.answer["partition"]["listed_over_unlisted"] == [IPO]
+    store.publish("stk_auction", DAY, pd.DataFrame({"ts_code": [IPO], "price": [11]}), status="conflicted")
+    with pytest.raises(ValueError, match="Conflicting records"):
+        classified(store, "stk_auction", DAY)
+
+
+async def test_empty_reply_and_provider_failure_cannot_starve_later_symbols(client, monkeypatch):
+    now = datetime(2024, 1, 3, 9, 31, 2, tzinfo=SHANGHAI)
+    monkeypatch.setattr(realtime, "datetime", SimpleNamespace(now=lambda tz: now))
+    calls = []
+    codes = [IPO, CODE, OTHER, "600002.SH"]
+
+    async def quote(api, params, fields):
+        nonlocal now
+        code = params["ts_code"]
+        calls.append(code)
+        if code == IPO:
+            now = now.replace(second=57)
+            return pd.DataFrame()
+        if code == OTHER:
+            raise ProviderError("rejected", retryable=False)
+        return pd.DataFrame([bar(code, 30)])
+
+    monkeypatch.setattr(client, "query", quote)
+    for _ in range(3):
+        now = now.replace(second=2)
+        session = realtime.LiveSession(client, client.store, "a_stock", DAY)
+        await session.repair("rt", "0931", codes, now.replace(second=57))
+    assert calls == [IPO, CODE, OTHER, codes[-1], IPO]
+    assert read(client.store.state("rt_min_daily", DAY) / "gaps.json") == {"0930": [IPO, OTHER]}
+    assert client.store.info("rt_min_daily_0931", DAY)["rows"] == 2
+
+
+async def test_unresolved_listing_remains_visible_at_close(client):
+    from finance_mcp.core.files import atomic
+    from finance_mcp.plugins.finance.data.tushare.quality.minutes import SLOTS
+
+    store = client.store
+    atomic(store.state("rt_min", DAY) / "listing-review.json", {"listing_conflicts": [OTHER]})
+    atomic(store.state("rt_min_daily", DAY) / "gaps.json", {slot: [] for slot in SLOTS})
+    session = realtime.LiveSession(client, store, "a_stock", DAY)
+    [summary] = await session.repair("rt", "1505", [CODE], datetime.now(SHANGHAI))
+    assert summary["remaining"] == 0
+    assert summary["status"] == "incomplete"
+    assert summary["listing_conflicts"] == [OTHER]
+    assert "unresolved" in summary["error"]
+
+
+async def test_malformed_batch_does_not_discard_other_batches(client, monkeypatch):
+    now = datetime(2024, 1, 3, 9, 30, 2, tzinfo=SHANGHAI)
+    monkeypatch.setattr(realtime, "datetime", SimpleNamespace(now=lambda tz: now))
+    codes = [f"{n:06d}.SZ" for n in range(1, 302)]
+
+    async def quote(api, params, fields):
+        if params["ts_code"] == codes[-1]:
+            return pd.DataFrame([bar(codes[-1], 30)])
+        return pd.DataFrame({"code": [codes[0]]})
+
+    monkeypatch.setattr(client, "query", quote)
+    session = realtime.LiveSession(client, client.store, "a_stock", DAY)
+    info, error = await session.poll("rt_min", "0930", codes, now.replace(second=57))
+    assert info["rows"] == 1
+    assert "Malformed" in error["error"]
+    assert info["missing"] == error["symbols"] == codes[:-1]

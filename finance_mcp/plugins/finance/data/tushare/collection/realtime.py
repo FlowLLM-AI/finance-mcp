@@ -1,6 +1,7 @@
 """Collect snapshots, poll current minutes and repair gaps using one fixed daily roster."""
 
 import asyncio
+from bisect import bisect_right
 from dataclasses import dataclass
 from datetime import datetime
 from typing import TYPE_CHECKING
@@ -11,6 +12,7 @@ from finance_mcp.core.http import ProviderError
 from finance_mcp.plugins.finance.resources.tushare.api import API_REGISTRY
 
 from .. import Market
+from ..quality.listings import stock_listings
 from ..quality.minutes import SLOTS, valid_prices
 from ..store import partition
 from .schedule import calendar
@@ -37,17 +39,22 @@ async def snapshot(client, store, datasets, day, params):
 
 def universe(store, day, etf):
     name = "etf_basic" if etf else "stock_basic"
-    frame = store.snapshot([name]).table(name)
-    return sorted(
+    snapshot = store.snapshot([name], allow_conflicts=not etf)
+    rows = [
+        row for row in snapshot.table(name).iter_rows(named=True) if row["ts_code"].endswith((".SH", ".SZ"))
+    ]
+    review = {"source": name, "revision": snapshot.partitions[name]["static"]}
+    if not etf:
+        rows, decisions = stock_listings(rows, day)
+        review.update(decisions)
+    codes = sorted(
         {
             row["ts_code"]
-            for row in frame.iter_rows(named=True)
-            if row["ts_code"].endswith((".SH", ".SZ"))
-            and row["list_status"] == "L"
-            and row.get("list_date")
-            and row["list_date"] <= day
+            for row in rows
+            if row["list_status"] == "L" and row.get("list_date") and row["list_date"] <= day
         }
     )
+    return codes, review
 
 
 def suspended(store, day):
@@ -102,7 +109,12 @@ class LiveSession:
             if not error.retryable:
                 raise
             return None
-        return None if raw.empty else valid(raw, datetime.now(SHANGHAI), symbols)
+        if raw.empty:
+            return None
+        try:
+            return valid(raw, datetime.now(SHANGHAI), symbols)
+        except (KeyError, AttributeError, TypeError, ValueError) as exc:
+            raise ValueError(f"Malformed minute data from {api}") from exc
 
     async def poll(self, api, slot, codes, deadline):
         import pandas as pd
@@ -112,21 +124,32 @@ class LiveSession:
         if store.info(name, self.day):
             return []
         pending = set(codes)
-        frames = []
-        while pending and datetime.now(SHANGHAI) < deadline:
-            batch = sorted(pending)
+        frames, errors = [], []
+        rejected = set()
+        while pending - rejected and datetime.now(SHANGHAI) < deadline:
+            batch = sorted(pending - rejected)
             for i in range(0, len(batch), 300):
-                frame = await self.bars(api, batch[i : i + 300], deadline)
+                symbols = batch[i : i + 300]
+                try:
+                    frame = await self.bars(api, symbols, deadline)
+                except ValueError as exc:
+                    # A malformed batch stays missing for daily repair. Keep polling other batches.
+                    rejected.update(symbols)
+                    errors.append({"dataset": name, "day": self.day, "error": str(exc), "symbols": symbols})
+                    continue
                 if frame is None:
                     continue
                 frame = frame[frame.slot == slot]
                 if not frame.empty:
                     frames.append(frame)
                     pending.difference_update(frame.ts_code)
-            if pending:
+            if pending - rejected:
                 await asyncio.sleep(min(1, max(0, (deadline - datetime.now(SHANGHAI)).total_seconds())))
         if not frames:
-            return [{"dataset": name, "day": self.day, "status": "incomplete", "missing": sorted(pending)}]
+            return [
+                {"dataset": name, "day": self.day, "status": "incomplete", "missing": sorted(pending)},
+                *errors,
+            ]
         info = await commit(
             store.publish,
             name,
@@ -136,7 +159,7 @@ class LiveSession:
             expected=len(codes),
             missing=sorted(pending),
         )
-        return [info]
+        return [info, *errors]
 
     async def repair(self, prefix, slot, codes, deadline):
         import pandas as pd
@@ -153,11 +176,25 @@ class LiveSession:
                 gaps[prior] = set(info["missing"] if info else codes)
             for code in gaps[prior]:
                 pending.setdefault(code, set()).add(prior)
-        frames = []
-        for code, missing in pending.items():
+        # Resume after the last attempt, even when an empty reply left its gaps open.
+        cursor = path.with_name("repair-cursor.json")
+        ordered = sorted(pending)
+        start = bisect_right(ordered, read(cursor, "")) if ordered else 0
+        frames, results = [], []
+        last = None
+        for code in ordered[start:] + ordered[:start]:
             if datetime.now(SHANGHAI) >= deadline:
                 break
-            frame = await self.bars(prefix + "_min_daily", [code], deadline)
+            last = code
+            missing = pending[code]
+            try:
+                frame = await self.bars(prefix + "_min_daily", [code], deadline)
+            except (ProviderError, ValueError, KeyError) as exc:
+                # Keep earlier replies and avoid repeatedly hitting a failing endpoint.
+                results.append(
+                    {"dataset": prefix + "_min_daily", "day": self.day, "ts_code": code, "error": str(exc)}
+                )
+                break
             if frame is None:
                 continue
             frame = frame[frame.slot.isin(missing)]
@@ -165,7 +202,6 @@ class LiveSession:
                 frames.append(frame)
                 for prior in frame.slot:
                     gaps[prior].remove(code)
-        results = []
         if frames:
             name = f"{prefix}_min_daily_{slot}"
             # A retry can fill different gaps in the same repair window.
@@ -177,18 +213,28 @@ class LiveSession:
             results.append(await commit(store.publish, name, self.day, merged))
         if slot == "1505":
             remaining = sum(map(len, gaps.values()))
+            review = read(store.state(prefix + "_min", self.day) / "listing-review.json", {})
+            conflicts = review.get("listing_conflicts", [])
+            problems = []
+            if remaining:
+                problems.append(f"{remaining} minute records still missing")
+            if conflicts:
+                problems.append(f"{len(conflicts)} unresolved stock listings")
             results.append(
                 {
                     "dataset": prefix + "_min_daily",
                     "day": self.day,
-                    "status": "incomplete" if remaining else "complete",
+                    "status": "incomplete" if problems else "complete",
                     "remaining": remaining,
                     "missing": sorted(set().union(*gaps.values())),
-                    **({"error": f"{remaining} minute records still missing"} if remaining else {}),
+                    "listing_conflicts": conflicts,
+                    **({"error": ", ".join(problems)} if problems else {}),
                     "halted": sorted(suspended(store, self.day)) if self.market == "a_stock" else [],
                 }
             )
         await commit(atomic, path, {k: sorted(v) for k, v in gaps.items()})
+        if last is not None:
+            await commit(atomic, cursor, last)
         return results
 
     async def collect(self, now):
@@ -204,14 +250,16 @@ class LiveSession:
             return []
         # Keep the same denominator through restarts and later listing refreshes.
         roster = store.state(prefix + "_min", self.day) / "universe.json"
-        codes = await asyncio.to_thread(read, roster) or await asyncio.to_thread(
-            universe, store, self.day, etf
-        )
+        codes = await asyncio.to_thread(read, roster)
+        review = {}
+        if codes is None:
+            codes, review = await asyncio.to_thread(universe, store, self.day, etf)
         if not codes:
             raise ValueError("Empty live universe")
         if slot == "0900":
-            return [{"market": self.market, "day": self.day, "expected": len(codes)}]
-        if not roster.exists():
+            return [{"market": self.market, "day": self.day, "expected": len(codes), **review}]
+        if review:
+            await commit(atomic, roster.with_name("listing-review.json"), review)
             await commit(atomic, roster, codes)
         deadline = now.replace(second=57, microsecond=0)
         if slot == "1505":

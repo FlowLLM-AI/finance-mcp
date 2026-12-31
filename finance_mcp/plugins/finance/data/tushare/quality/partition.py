@@ -5,6 +5,7 @@ from datetime import datetime
 from math import isfinite
 
 from ..store import source
+from .listings import stock_listings
 
 PREMARKET_INPUTS = (
     "stock_basic",
@@ -78,7 +79,7 @@ def _premarket(store, day, frame, allowed, reference_as_of):
         if source(name) not in allowed:
             return []
         info = store.info(name, part)
-        if not info or info.get("status") == "conflicted":
+        if not info or (info.get("status") == "conflicted" and name != "stock_basic"):
             return []
         with store.pinned_path(name, part, info["revision"]) as path:
             rows = pl.read_parquet(path).to_dicts()
@@ -102,9 +103,10 @@ def _premarket(store, day, frame, allowed, reference_as_of):
         return result
 
     # T23: a factor table alone cannot establish which securities were listed.
+    stocks, review = stock_listings(load("stock_basic", "static"), day)
     listed = keyed(
         row
-        for row in load("stock_basic", "static")
+        for row in stocks
         if row.get("list_date")
         and str(row["list_date"]) <= day
         and (
@@ -133,6 +135,7 @@ def _premarket(store, day, frame, allowed, reference_as_of):
         "sources": sources,
     }
     coverage = {
+        **review,
         "expected": len(listed) - len(suspended),
         "missing": sorted(missing),
         "unexpected": sorted(set(frame["ts_code"]) - listed.keys()),
@@ -245,6 +248,7 @@ def complete(info):
     return bool(
         info
         and info.get("status") != "conflicted"
+        and not info.get("listing_conflicts")
         and not info.get("retained_keys")
         and not info.get("excluded_rows")
         and not info.get("collapsed_rows")

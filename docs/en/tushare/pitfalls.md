@@ -2,7 +2,7 @@
 
 [中文](../../zh/tushare/pitfalls.md)
 
-Check the session and instrument first, then missing rows and fields, then values. Examples use archive and historical endpoint checks from December 21–30, 2026. Sessions use the local exchange date. Schedules use Beijing time. Entitlements, request time and archive versions can change the results.
+Check the session and instrument first, then missing rows and fields, then values. Examples use archive and historical endpoint checks from December 21–31, 2026. Sessions use the local exchange date. Schedules use Beijing time. Entitlements, request time and archive versions can change the results.
 
 For a quick comparison, start with [T01](#t01-daily-and-minute-symbols-disagree) for renamed symbols, [T06](#t06-all-slots-present-volume-still-differs) for volume mismatches, [T13](#t13-conflicting-values-under-one-key) for conflicting rows or [T35](#t35-a-shortened-daily-roster-can-hide-missing-minute-bars) for a short daily roster. Search the [data catalog](../sources.md) by case ID to find the affected APIs.
 
@@ -122,6 +122,14 @@ On 2015-06-02, both `502000.SH` and `502048.SH` had daily quotes with positive v
 A retry of a live snapshot can return a later minute. Fetching a full day for every instrument consumes many requests.
 
 **Action** Pin the session roster, save each snapshot and group gaps by instrument. Use `view=combined` for recovered bars. Zero volume counts as received. Use `view=traded` for symbols with trades through that time. Check historical bars separately after the close. See [live recovery](realtime.md).
+
+### T39 A new listing can appear on two status pages
+
+`stock_basic` · `rt_min` · `rt_min_daily` · `stk_premarket` · `stk_auction`
+
+On 2026-12-31 the 09:10 directory contained both `L` and `UN` for each of `301698.SZ` and `920316.BJ`. Both pairs had the same listing date and matching identities. The 09:00 preflight had passed. Rejecting the entire directory at the open prevented both live requests and recovery. Repeating that check every minute could not help while the directory stayed unchanged.
+
+**Action** Preserve both source rows. For the [daily roster](realtime.md), premarket checks and auction classification, count a verified pair once as listed from its listing date. Only `301698.SZ` belongs to the Shanghai and Shenzhen live feed. Inspect `listing_conflicts` separately from missing quotes. After a late start, verify `view=combined` for 09:30 as well as the latest window. Recovery cannot reconstruct the original arrival time.
 
 ### T28 Live and historical bars can allocate the same daily volume to different minutes
 

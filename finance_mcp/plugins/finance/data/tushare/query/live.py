@@ -11,6 +11,7 @@ def live_view(store, api, day, slots, *, traded=False, audit=None):
     if not codes:
         return None, None
 
+    review = read(store.state(api, day) / "listing-review.json", {})
     frames = []
     columns = ["ts_code", "slot", "vol"] if traded else None
 
@@ -71,6 +72,7 @@ def live_view(store, api, day, slots, *, traded=False, audit=None):
         "day": day,
         "view": "traded" if traded else "combined",
         "rows": rows.height,
+        **{key: review[key] for key in ("listed_over_unlisted", "listing_conflicts") if key in review},
         "expected": expected,
         "received": bars.height,
         "coverage": bars.height / expected,

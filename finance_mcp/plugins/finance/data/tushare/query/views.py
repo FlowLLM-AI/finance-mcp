@@ -1,5 +1,7 @@
 """Read-only projections of published offline partitions."""
 
+from ..quality.listings import stock_listings
+
 US_TABLES = ("us_daily", "us_etf_daily", "us_daily_adj", "us_adjfactor")
 
 
@@ -66,19 +68,24 @@ def classified(store, name, day):
     names = [*AUCTIONS, *AUCTIONS.values()]
     if not all(store.info(n, day if n in AUCTIONS else "static") for n in names):
         return None, None
-    snapshot = store.snapshot(names, day, day)
+    snapshot = store.snapshot([*AUCTIONS, "etf_basic"], day, day)
+    directory = store.snapshot(["stock_basic"], allow_conflicts=True)
+    records, review = stock_listings(directory.table("stock_basic").iter_rows(named=True), day)
 
-    def listed(dataset):
-        rows = snapshot.table(dataset)
+    def listed(rows):
         return {
             row["ts_code"]
-            for row in rows.iter_rows(named=True)
+            for row in rows
             if row["list_date"]
             and row["list_date"] <= day
             and (row["list_status"] == "L" or (row.get("delist_date") or "") > day)
         }
 
-    stocks, funds = (listed(n) for n in AUCTIONS.values())
+    stocks = listed(records)
+    funds = listed(snapshot.table("etf_basic").iter_rows(named=True))
+    if name == "etf_auction":
+        review = {"listing_conflicts": sorted(funds.intersection(review["listing_conflicts"]))}
+    funds -= set(review["listing_conflicts"])
     expected = (stocks if name == "stk_auction" else funds) - (stocks & funds)
     quotes = pl.concat([snapshot.table(n, day) for n in AUCTIONS], how="diagonal_relaxed").unique()
     observed = set(quotes["ts_code"])
@@ -90,7 +97,8 @@ def classified(store, name, day):
         "dataset": name,
         "day": day,
         "view": "classified",
-        "sources": snapshot.partitions,
+        "sources": snapshot.partitions | directory.partitions,
+        **review,
         "rows": clean.height,
         "expected": len(expected),
         "missing": sorted(expected - set(clean["ts_code"])),
