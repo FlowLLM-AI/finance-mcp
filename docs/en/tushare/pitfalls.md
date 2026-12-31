@@ -131,6 +131,14 @@ On 2026-12-31 the 09:10 directory contained both `L` and `UN` for each of `30169
 
 **Action** Preserve both source rows. For the [daily roster](realtime.md), premarket checks and auction classification, count a verified pair once as listed from its listing date. Only `301698.SZ` belongs to the Shanghai and Shenzhen live feed. Inspect `listing_conflicts` separately from missing quotes. After a late start, verify `view=combined` for 09:30 as well as the latest window. Recovery cannot reconstruct the original arrival time.
 
+### T40 An ETF can carry L before its first trading day
+
+`etf_basic` · `rt_etf_min` · `rt_etf_min_daily` · `etf_auction` · `fund_daily` · `etf_mins_1min` · `etf_mins`
+
+Seven retained [ETF directory](https://tushare.pro/document/2?doc_id=385) versions through 2026-12-31 showed nine transitions from pending (`P`) to listed (`L`). All nine still lacked a listing date at that transition. No single version contained duplicate codes. Of the 2,199 rows marked `L` on December 31, 28 had no listing date and four were dated in January. The live roster included 2,167 funds, including new listings `158092.SZ` and `158102.SZ`.
+
+**Action** Check the listing date on the `L` row. A setup date does not establish when trading begins. If two status pages overlap, use the [live rules](realtime.md) and retain both rows. Only the disputed code is withheld when the fund identity or dates disagree. Check [historical coverage](etf.md) against dated quotes independently.
+
 ### T28 Live and historical bars can allocate the same daily volume to different minutes
 
 `rt_min` · `rt_etf_min` · `stk_mins_1min` · `etf_mins_1min` · `stk_mins` · `etf_mins`

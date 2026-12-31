@@ -131,6 +131,14 @@ finance-mcp tushare_read dataset=etf_mins_1min 'partition="20200225"' limit=2
 
 **处理** 保留两条原始记录。[固定名单](realtime.md)、盘前核验和竞价分类从上市日起把符合条件的一对记录按已上市计一次。两只新股中只有 `301698.SZ` 属于沪深实时范围。单独检查 `listing_conflicts` 和行情缺码。盘中恢复后，既要查最新窗口，也要用 `view=combined` 核对 09:30。补采无法还原当时的接收时间。
 
+### T40 ETF 标记为 L 时可能还没上市交易
+
+`etf_basic` · `rt_etf_min` · `rt_etf_min_daily` · `etf_auction` · `fund_daily` · `etf_mins_1min` · `etf_mins`
+
+截至 2026-12-31，保留的 7 版 [ETF 目录](https://tushare.pro/document/2?doc_id=385)中共有 9 次从待上市 `P` 变成上市 `L`，变化当时的上市日全为空。同一版本内没有发现重复代码。12 月 31 日标为 `L` 的 2,199 只中，28 只没有上市日，4 只要到次年 1 月才上市。实时名单共 2,167 只，包含当天上市的 `158092.SZ` 和 `158102.SZ`。
+
+**处理** 核对 `L` 行的上市日期。成立日期不能证明开始交易的时间。两个状态页出现同一代码时，按[实时名单规则](realtime.md)处理并保留原始两行。基金身份或日期有争议时只隔离该代码。另用当日日线检查[历史覆盖](etf.md)。
+
 ### T28 全天量相同，实时和历史分钟的成交分布却不同
 
 `rt_min` · `rt_etf_min` · `stk_mins_1min` · `etf_mins_1min` · `stk_mins` · `etf_mins`

@@ -322,3 +322,35 @@ def test_only_historical_failures_are_separate_from_daily_status():
     with pytest.raises(FlowError, match="partitions failed"):
         step.finish(ctx, [failed])
     assert ctx.metadata["failures"] == [failed]
+
+
+def test_fund_history_uses_unique_codes_across_listing_states(store, tmp_path):
+    from finance_mcp.plugins.finance.data.tushare.quality.minutes import minute_requirements
+
+    directory = pd.DataFrame(
+        {
+            "ts_code": [OLD, NEW, NEW],
+            "list_status": ["D", "P", "L"],
+            "list_date": ["20170101", None, "20270101"],
+        }
+    )
+    info = store.publish("etf_basic", "static", directory, status="conflicted")
+    refs = {}
+    codes, _, _ = minute_requirements(store, "a_etf", DAY, "1min", {}, references=refs)
+    assert set(codes) == {OLD, NEW}
+    assert refs["etf_basic", "static"] == info["revision"]
+    report = save_fund_gaps(store, tmp_path / "audit")
+    assert report["missing_by_frequency"] == {f"etf_mins_{step}min": 1 for step in (1, 5, 15)}
+    assert set(queue_fund_gaps(store, DAY)) == {(name, DAY) for name in JOBS}
+    assert read(store.state("etf_basic", "static") / "minute-roster.json") == sorted([OLD, NEW])
+    store.publish("fund_daily", DAY, pd.DataFrame({"ts_code": [OLD, NEW]}), status="conflicted")
+    with pytest.raises(ValueError, match="Conflicting records"):
+        minute_requirements(store, "a_etf", DAY, "1min", {})
+
+
+def test_bad_etf_keys_stop_a_history_checkpoint(store):
+    prior = store.state("etf_basic", "static") / "minute-roster.json"
+    store.publish("etf_basic", "static", pd.DataFrame({"ts_code": [OLD, None]}))
+    with pytest.raises(ValueError, match="ETF directory"):
+        queue_fund_gaps(store, DAY)
+    assert read(prior) == [OLD]

@@ -5,7 +5,7 @@ from datetime import datetime
 from math import isfinite
 
 from ..store import source
-from .listings import stock_listings
+from .listings import resolve_listings
 
 PREMARKET_INPUTS = (
     "stock_basic",
@@ -103,7 +103,7 @@ def _premarket(store, day, frame, allowed, reference_as_of):
         return result
 
     # T23: a factor table alone cannot establish which securities were listed.
-    stocks, review = stock_listings(load("stock_basic", "static"), day)
+    stocks, review = resolve_listings(load("stock_basic", "static"), day)
     listed = keyed(
         row
         for row in stocks

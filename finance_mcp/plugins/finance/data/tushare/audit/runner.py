@@ -114,10 +114,12 @@ def _market(store, prefix, day, report):
     daily = "fund_daily" if fund else "daily"
     revisions = report["revisions"]
     revisions[daily] = _version(store, daily, day)["revision"]
+    details, references = {}, {}
+    roster, _, strict15 = minute_requirements(store, market, day, "15min", details, references=references)
+    if references[daily, day] != revisions[daily]:
+        raise ValueError(f"Changed daily reference {daily}")
     if fund:
-        revisions["etf_basic"] = _version(store, "etf_basic", "static")["revision"]
-    details = {}
-    roster, _, strict15 = minute_requirements(store, market, day, "15min", details)
+        revisions["etf_basic"] = references["etf_basic", "static"]
     if not roster:
         raise ValueError("Empty reference roster")
     codes = set(roster)

@@ -166,13 +166,19 @@ def live_minutes(store, day, api, report, history=None):
     report["issues"].extend(warnings)
     fund = api == "rt_etf_min"
     name = "fund_daily" if fund else "daily"
-    refs = [(name, day), ("etf_basic", "static")] if fund else [(name, day)]
-    for ref, part in refs:
-        meta = store.info(ref, part)
-        if not meta or meta.get("status"):
-            raise ValueError(f"Missing daily reference {ref}")
-        report["revisions"][ref] = meta["revision"]
-    roster, _, strict = minute_requirements(store, "a_etf" if fund else "a_stock", day, "1min", {})
+    meta = store.info(name, day)
+    if not meta or meta.get("status"):
+        raise ValueError(f"Missing daily reference {name}")
+    refs = {name: meta["revision"]}
+    references = {}
+    roster, _, strict = minute_requirements(
+        store, "a_etf" if fund else "a_stock", day, "1min", {}, references=references
+    )
+    if references[name, day] != refs[name]:
+        raise ValueError(f"Changed daily reference {name}")
+    if fund:
+        refs["etf_basic"] = references["etf_basic", "static"]
+    report["revisions"].update(refs)
     if not roster:
         raise ValueError("Empty daily roster")
     daily = store.snapshot([name], day, day).table(name, day)
@@ -201,7 +207,7 @@ def live_minutes(store, day, api, report, history=None):
             not revision
             or name not in history["partitions"]
             or history["day"] != day
-            or any(history["revisions"].get(ref) != report["revisions"][ref] for ref, _ in refs)
+            or any(history["revisions"].get(ref) != refs[ref] for ref in refs)
         ):
             raise ValueError(f"Missing or inconsistent history reference for {name}")
         report["revisions"][name] = revision

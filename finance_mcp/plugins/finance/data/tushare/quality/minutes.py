@@ -12,6 +12,7 @@ from .aliases import (
     shanghai_volumes,
     tail_mismatch,
 )
+from .listings import historical_etf_symbols
 
 
 def slots(step):
@@ -71,8 +72,7 @@ def minute_requirements(store, market, day, freq, details, *, references=None):
     fund_symbols = None
     if market == "a_etf":
         # A fund conversion can reset list_date while earlier sessions still have trades.
-        etfs = store.snapshot(["etf_basic"])
-        fund_symbols = set(etfs.table("etf_basic", columns=["ts_code"])["ts_code"])
+        fund_symbols, etfs = historical_etf_symbols(store)
         codes.intersection_update(fund_symbols)
         dependency += etfs.version
         references["etf_basic", "static"] = etfs.partitions["etf_basic"]["static"]

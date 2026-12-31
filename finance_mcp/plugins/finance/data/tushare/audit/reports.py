@@ -5,6 +5,7 @@ from collections import Counter
 
 from finance_mcp.core.files import atomic, read
 
+from ..quality.listings import historical_etf_symbols
 from ..quality.roster import fund_gaps
 
 IDENTITY = ("kind", "dataset", "market", "ts_code", "exchange", "trade_time", "minutes")
@@ -85,9 +86,9 @@ def save_fund_gaps(store, output):
     output = output.resolve()
     if output.is_relative_to(store.root):
         raise ValueError("Store audit reports outside the quote archive")
-    roster = store.snapshot(["etf_basic"])
+    codes, roster = historical_etf_symbols(store)
     revision = roster.partitions["etf_basic"]["static"]
-    gaps = list(fund_gaps(store, set(roster.table("etf_basic", columns=["ts_code"])["ts_code"])))
+    gaps = list(fund_gaps(store, codes))
     if (store.info("etf_basic") or {}).get("revision") != revision:
         raise ValueError("Changed fund roster during scan")
     missing = Counter()

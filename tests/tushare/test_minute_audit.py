@@ -267,3 +267,12 @@ def test_live_comparison_separates_shifted_trades_from_daily_differences(store):
     stale = audit_day(store, DAY, "live", history=history)
     assert stale["status"] == "incomplete"
     assert "rt_etf_min" not in stale["feed_comparison"]
+
+
+def test_directory_status_disagreement_does_not_hide_fund_history(store):
+    rows = pd.DataFrame({"ts_code": ["510300.SH"] * 2, "list_status": ["L", "P"]})
+    meta = store.publish("etf_basic", "static", rows, status="conflicted")
+    report = audit_day(store, DAY)
+    assert report["revisions"]["etf_basic"] == meta["revision"]
+    assert report["status"] == "ok"
+    assert len(report["partitions"]) == 6

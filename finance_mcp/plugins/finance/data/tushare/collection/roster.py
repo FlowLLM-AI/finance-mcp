@@ -2,6 +2,7 @@
 
 from finance_mcp.core.files import atomic, read
 
+from ..quality.listings import historical_etf_symbols
 from ..quality.roster import fund_gaps
 from ..store import source
 
@@ -9,8 +10,7 @@ from ..store import source
 def queue_fund_gaps(store, end):
     """Advance the scan checkpoint only after every affected batch has a durable retry."""
     with store.claim("etf_basic", "minute-roster"):
-        roster = store.snapshot(["etf_basic"])
-        codes = set(roster.table("etf_basic", columns=["ts_code"])["ts_code"])
+        codes, roster = historical_etf_symbols(store)
         state = store.state("etf_basic", "static") / "minute-roster.json"
         known = set(read(state, []))
         added = codes - known

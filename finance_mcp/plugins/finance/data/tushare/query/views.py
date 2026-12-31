@@ -1,6 +1,6 @@
 """Read-only projections of published offline partitions."""
 
-from ..quality.listings import stock_listings
+from ..quality.listings import resolve_listings
 
 US_TABLES = ("us_daily", "us_etf_daily", "us_daily_adj", "us_adjfactor")
 
@@ -68,25 +68,29 @@ def classified(store, name, day):
     names = [*AUCTIONS, *AUCTIONS.values()]
     if not all(store.info(n, day if n in AUCTIONS else "static") for n in names):
         return None, None
-    snapshot = store.snapshot([*AUCTIONS, "etf_basic"], day, day)
-    directory = store.snapshot(["stock_basic"], allow_conflicts=True)
-    records, review = stock_listings(directory.table("stock_basic").iter_rows(named=True), day)
+    snapshot = store.snapshot(list(AUCTIONS), day, day)
+    directory = store.snapshot(list(AUCTIONS.values()), allow_conflicts=True)
 
-    def listed(rows):
-        return {
+    def listed(dataset):
+        rows, review = resolve_listings(
+            directory.table(dataset).iter_rows(named=True), day, etf=dataset == "etf_basic"
+        )
+        codes = {
             row["ts_code"]
             for row in rows
             if row["list_date"]
             and row["list_date"] <= day
             and (row["list_status"] == "L" or (row.get("delist_date") or "") > day)
         }
+        return codes, review
 
-    stocks = listed(records)
-    funds = listed(snapshot.table("etf_basic").iter_rows(named=True))
-    if name == "etf_auction":
-        review = {"listing_conflicts": sorted(funds.intersection(review["listing_conflicts"]))}
-    funds -= set(review["listing_conflicts"])
-    expected = (stocks if name == "stk_auction" else funds) - (stocks & funds)
+    other = "etf_basic" if name == "stk_auction" else "stock_basic"
+    own, review = listed(AUCTIONS[name])
+    peer, peer_review = listed(other)
+    # A disputed code in either directory cannot be assigned to the other feed.
+    disputed = set(review["listing_conflicts"]) | set(peer_review["listing_conflicts"])
+    review["listing_conflicts"] = sorted(set(review["listing_conflicts"]) | (own & disputed))
+    expected = own - peer - disputed
     quotes = pl.concat([snapshot.table(n, day) for n in AUCTIONS], how="diagonal_relaxed").unique()
     observed = set(quotes["ts_code"])
     rows = quotes.filter(pl.col("ts_code").is_in(sorted(expected)))
@@ -103,5 +107,5 @@ def classified(store, name, day):
         "expected": len(expected),
         "missing": sorted(expected - set(clean["ts_code"])),
         "conflict_codes": sorted(set(rows.filter(conflicts)["ts_code"])),
-        "unclassified": sorted(observed - (stocks ^ funds)),
+        "unclassified": sorted(observed - ((own ^ peer) - disputed)),
     }, clean

@@ -12,7 +12,7 @@ from finance_mcp.core.http import ProviderError
 from finance_mcp.plugins.finance.resources.tushare.api import API_REGISTRY
 
 from .. import Market
-from ..quality.listings import stock_listings
+from ..quality.listings import resolve_listings
 from ..quality.minutes import SLOTS, valid_prices
 from ..store import partition
 from .schedule import calendar
@@ -39,14 +39,12 @@ async def snapshot(client, store, datasets, day, params):
 
 def universe(store, day, etf):
     name = "etf_basic" if etf else "stock_basic"
-    snapshot = store.snapshot([name], allow_conflicts=not etf)
+    snapshot = store.snapshot([name], allow_conflicts=True)
     rows = [
         row for row in snapshot.table(name).iter_rows(named=True) if row["ts_code"].endswith((".SH", ".SZ"))
     ]
-    review = {"source": name, "revision": snapshot.partitions[name]["static"]}
-    if not etf:
-        rows, decisions = stock_listings(rows, day)
-        review.update(decisions)
+    rows, decisions = resolve_listings(rows, day, etf=etf)
+    review = {"source": name, "revision": snapshot.partitions[name]["static"], **decisions}
     codes = sorted(
         {
             row["ts_code"]
@@ -219,7 +217,7 @@ class LiveSession:
             if remaining:
                 problems.append(f"{remaining} minute records still missing")
             if conflicts:
-                problems.append(f"{len(conflicts)} unresolved stock listings")
+                problems.append(f"{len(conflicts)} unresolved listings")
             results.append(
                 {
                     "dataset": prefix + "_min_daily",
