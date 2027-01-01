@@ -6,15 +6,15 @@ Before retrying missing ETF minutes, verify the symbol in both the ETF directory
 
 ## Which list should I check?
 
-For historical bars, start with the fund’s listing period ([T02](pitfalls.md#t02-fund-conversions-share-classes-and-code-variants)). For live bars, use the day’s fixed ETF roster. For an auction gap, check both the equity and ETF results with `view=classified` ([T09](pitfalls.md#t09-missing-auction-quotes)).
+For historical bars, start with the fund’s listing period ([T02](../../zh/tushare/pitfalls.md#t02-基金转型份额与代码变体)). For live bars, use the day’s fixed ETF roster. For an auction gap, check both the equity and ETF results with `view=classified` ([T09](../../zh/tushare/pitfalls.md#t09-竞价缺口不一定是漏采)).
 
 Share `trade_cal` with mainland equities. Intersect `etf_basic` and that session’s `fund_daily` for historical minutes. Sample auctions at 09:26–09:29. From 16:00 to 22:00 refresh seven sessions of prices, adjustments, shares and auctions hourly. The 20:30 job fetches two sessions. For [manual downloads](../tools.md), use `etf_mins_1min` for one minute and `etf_mins` for five and fifteen minutes.
 
-For historical coverage, gap scans and audits, use the distinct codes in a verified `etf_basic` revision. Conflicting status rows still establish a single code. Only that session’s `fund_daily` and the dated conversion rules establish historical membership. A missing code or a conflicting daily price table still blocks verification. For live membership see [T40](pitfalls.md#t40-an-etf-can-carry-l-before-its-first-trading-day).
+For historical coverage, gap scans and audits, use the distinct codes in a verified `etf_basic` revision. Conflicting status rows still establish a single code. Only that session’s `fund_daily` and the dated conversion rules establish historical membership. A missing code or a conflicting daily price table still blocks verification. For live membership see [T40](../../zh/tushare/pitfalls.md#t40-etf-标记为-l-时可能还没上市交易).
 
 After a fund conversion, `etf_basic` can omit an earlier listing. Include its valid `fund_daily` row during its [trading interval](../../../finance_mcp/plugins/finance/data/tushare/quality/aliases.py). Remove the later symbol from the minute roster only when the two daily rows match exactly on open, high, low, close, volume and amount. In that case minute volume must sum to daily volume times 100. Even a one-unit difference requires review.
 
-See [T33](pitfalls.md#t33-a-daily-quote-can-stop-before-the-closing-interval) for the single reviewed volume exception. The 2020-02-25 minutes for `184801.SZ` also require the next session’s `fund_daily` previous close. See the [T34 fund view](storage.md) for separate references to checked volume and closing discrepancies.
+The volume exceptions apply only on 2020-02-25 to `184801.SZ` in [T33](../../zh/tushare/pitfalls.md#t33-日线可能停在尾盘之前) and the four funds in [T34](../../zh/tushare/pitfalls.md#t34-交易日内的基金日线可能少了尾盘). Verify the next session’s `fund_daily` previous close and the closing bars at each frequency. See the [T34 fund view](storage.md) for separate references to checked volume and closing discrepancies.
 
 When only an extended daily code appears, check the dated pairs in `FUND_DAILY_VARIANTS`. For example, on 2013-02-04 the daily code was `1601231.SZ`. Minute downloads and coverage checks use `160123.SZ` from `etf_basic`, record the pair in `aliases` and check total volume against the original daily row. A six-digit daily quote takes precedence if both exist.
 

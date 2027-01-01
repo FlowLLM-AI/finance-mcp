@@ -6,7 +6,7 @@ A mainland trading day can be a Hong Kong holiday. Check `hk_tradecal` and the l
 
 ## Check an apparent gap
 
-On an open session, compare `hk_basic` and `hk_daily` for the symbol and listing interval. A code in `hk_daily_adj` alone cannot establish that an unadjusted quote is missing. Check the [daily schedule](schedule.md) and the calendar sample below ([T20](pitfalls.md#t20-market-calendars-and-paginated-rosters)).
+On an open session, compare `hk_basic` and `hk_daily` for the symbol and listing interval. A code in `hk_daily_adj` alone cannot establish that an unadjusted quote is missing. Check the [daily schedule](schedule.md) and the calendar sample below ([T20](../../zh/tushare/pitfalls.md#t20-市场日历和名单分页)).
 
 Refresh listings and calendars at 06:25, 07:25, 08:25 and 09:15 daily. The last pass moves to 09:25 on mainland holidays. Include listed, delisted and suspended listings. On `hk_tradecal` sessions refresh seven sessions hourly from 17:00 to 22:00.
 

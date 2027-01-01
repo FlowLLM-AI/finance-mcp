@@ -6,7 +6,7 @@ If one index is missing, inspect `empty_codes` for that batch. Keep the configur
 
 ## Choose the series for the question
 
-Use `index_daily` for the close and `index_weight` for weights as of a specific month end. For historical industry members, keep the classification version and select the membership interval containing the session ([T19](pitfalls.md#t19-index-directories-industry-versions-and-membership)).
+Use `index_daily` for the close and `index_weight` for weights as of a specific month end. For historical industry members, keep the classification version and select the membership interval containing the session ([T19](../../zh/tushare/pitfalls.md#t19-指数目录行业版本与历史成员)).
 
 Maintain seven codes in [component configuration](../data.md). Keep polling `000906.SH` and record missing `index_dailybasic` results in `empty_codes`. Fetch full index histories and query weights for the most recent elapsed month-end session. Include both SW2014 and SW2021 and both historical and current constituents.
 

@@ -4,7 +4,7 @@
 
 Use these examples to check when a record became visible, whether a series is complete and when you can join datasets. See [Agent Skill](agents.md) for commands.
 
-**Investigating Tushare data?** Use the [case guide](tushare/pitfalls.md) for symbol identity, minutes, revisions and publication delays. Search the [catalog](sources.md) by API or case ID, such as `T06` for volume differences.
+**Investigating Tushare data?** Use the [case guide in Chinese](../zh/tushare/pitfalls.md) for symbol identity, minutes, revisions and publication delays. Search the [catalog](sources.md) by API or case ID, such as `T06` for volume differences.
 
 When reporting a result, include the source, time zone, cutoff and gaps. For example, “CLS, Shanghai time, as of 10:05. The 10:09 correction is excluded.”
 

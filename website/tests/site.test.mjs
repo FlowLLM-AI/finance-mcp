@@ -57,7 +57,9 @@ function inspect(path) {
         const to = decodeURIComponent(url.pathname.slice(site.pathname.length))
         page.refs.push([to, decodeURIComponent(url.hash.slice(1))])
         if (attrs.rel === 'alternate') page.translation = to
-        if (node.tagName === 'a' && to === page.translation) assert.equal(attrs.class, 'locale', path)
+        if (node.tagName === 'a' && to === page.translation && path !== 'docs/en/tushare/pitfalls/') {
+          assert.equal(attrs.class, 'locale', path)
+        }
         // A single reference or an inline link can explain the current example.
         const parent = node.parentNode
         if (node.tagName === 'a' && !url.hash && parent.tagName === 'p' && parent.parentNode.tagName === 'article') {
@@ -214,7 +216,11 @@ test('both languages show the same examples and link back to the same tab', () =
     assert.notEqual(page.lang, other.lang, page.path)
     assert.equal(other.translation, page.path)
     assert.equal(other.tab, page.tab, page.path)
-    assert.deepEqual(examples(other), examples(page), page.path)
+    if ([page.path, other.path].includes('docs/en/tushare/pitfalls/')) {
+      assert.deepEqual(pages.get('docs/en/tushare/pitfalls/').blocks, [])
+    } else {
+      assert.deepEqual(examples(other), examples(page), page.path)
+    }
   }
 })
 
@@ -525,21 +531,33 @@ test('README diagrams reflect the public catalog, recovery commands and Skill', 
   }
 })
 
-test('field notes are discoverable by case ID and link back to matching bilingual sections', async () => {
+test('one Chinese handbook supplies both catalogs, the English index and search', async () => {
   const { matches } = await import('../assets/records.mjs')
+  const guide = 'docs/zh/tushare/pitfalls/'
+  const index = 'docs/en/tushare/pitfalls/'
+  const links = pages.get(index).refs
+  const cases = JSON.parse(read('search/zh.json')).filter(item => item.url.startsWith(guide + '#t'))
+  const english = JSON.parse(read('search/en.json')).filter(item => item.url.startsWith(index + '#t'))
+  assert.ok(cases.length)
+  assert.deepEqual(english.map(x => x.section), cases.map(x => x.section))
   for (const lang of ['en', 'zh']) {
     const catalog = JSON.parse(read('data/'+lang+'.json'))
-    const guide = 'docs/'+lang+'/tushare/pitfalls/'
     const directory = pages.get('docs/'+lang+'/sources/')
-    assert.ok(pages.get('docs/'+lang+'/field-notes/').refs.some(([url]) => url===guide))
+    assert.ok(pages.get('docs/'+lang+'/field-notes/').refs.some(([url]) => url === guide))
+    const seen = new Set()
     for (const row of catalog) {
       for (const entry of row.cases ?? []) {
-        const [url, anchor] = entry.url.split('#')
-        assert.equal('docs/'+lang+'/'+url, guide)
-        assert.ok(directory.refs.some(([path, id]) => path===guide && id===anchor), entry.title)
+        const url = new URL(entry.url, new URL('docs/'+lang+'/', site))
+        const anchor = decodeURIComponent(url.hash.slice(1))
+        assert.equal(url.pathname, new URL(guide, site).pathname)
+        for (const refs of [directory.refs, links]) {
+          assert.ok(refs.some(([path, id]) => path === guide && id === anchor), entry.title)
+        }
         assert.ok(matches(catalog, {q:entry.title.split(' ')[0]}).includes(row))
+        seen.add(entry.title)
       }
     }
+    assert.deepEqual(seen, new Set(cases.map(x => x.section)))
     assert.ok(matches(catalog,{q:'T06'}).some(row => row.id==='stk_mins'))
   }
 })

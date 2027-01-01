@@ -6,7 +6,7 @@ For a file received on Saturday morning in Shanghai, start with Friday’s US tr
 
 ## Choose the partition date
 
-Use `us_tradecal` to identify the US session ([T20](pitfalls.md#t20-market-calendars-and-paginated-rosters)). Compare `us_daily` and `us_etf_daily` separately. If the same key has conflicting values, inspect the [consensus view](storage.md) and report the disputed fields ([T13](pitfalls.md#t13-conflicting-values-under-one-key)).
+Use `us_tradecal` to identify the US session ([T20](../../zh/tushare/pitfalls.md#t20-市场日历和名单分页)). Compare `us_daily` and `us_etf_daily` separately. If the same key has conflicting values, inspect the [consensus view](storage.md) and report the disputed fields ([T13](../../zh/tushare/pitfalls.md#t13-同一主键有多个有效版本)).
 
 Run four hourly checks ending five minutes before the regular New York open, at 18:25–21:25 or 19:25–22:25 Beijing time. Use `us_tradecal` and XNYS closing times, including early closes. From the actual close refresh seven sessions hourly until six hours after the regular close (04:00 or 05:00 the next morning). On mainland trading days combine checks after 09:00 into one at 15:10. Saturday morning data belongs to Friday.
 

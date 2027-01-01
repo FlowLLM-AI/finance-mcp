@@ -14,17 +14,7 @@ Add the observation to the corresponding guide in both `docs/en/` and `docs/zh/`
 - Describe what you observed, how you verified it and any account or version limits. Separate observations from hypotheses.
 - Explain how to handle the issue and what remains uncertain. If it is fixed, add the date you checked and any historical impact.
 
-For [Tushare cases](docs/en/tushare/pitfalls.md), replace the example ID with the next unused number. Keep existing IDs stable. Match IDs, order and API lists in both languages. The website links cases to catalog entries automatically. Keep operational logs and private paths local.
-
-```markdown
-### T00 <symptom>
-
-`daily` · `stk_limit`
-
-<date, sample, units, request, observation>
-
-**<action>** <checks, decision, uncertainty>
-```
+Maintain Tushare cases only in the [Chinese handbook](docs/zh/tushare/pitfalls.md#如何更新案例). Update an existing case when the cause recurs. For a new issue, use the next ID and follow the template. Preserve prior evidence and state when the rule applies. The documentation build on `main` updates both catalogs, search and the English index. Keep logs and private paths local.
 
 Keep the CLI examples and MCP mapping in the [English](finance_mcp/builtin/skills/finance-mcp/SKILL.md) and [Chinese](finance_mcp/builtin/skills/finance-mcp_zh/SKILL.md) editions in sync. Both use `name: finance-mcp`. Keep only `SKILL.md` in each directory. Write `description` and `description_zh` together in each public job’s plugin manifest.
 
@@ -106,7 +96,7 @@ For container changes, follow the [local Docker check](docs/en/quickstart.md#doc
 
 ## Preview the documentation
 
-Keep English and Chinese README and contribution pages paired with their `_ZH.md` files. Mirror guide paths in `docs/en/` and `docs/zh/`, link the translations and keep examples in sync. The [site builder](website/build.mjs) reads these files. The [homepage](website/landing.mjs) also takes examples from the quickstart and interface guides.
+Keep English and Chinese README and contribution pages paired with their `_ZH.md` files. Mirror guide paths in `docs/en/` and `docs/zh/`, link the translations and keep examples in sync. The Tushare handbook has Chinese cases and an English index. The [site builder](website/build.mjs) reads these files. The [homepage](website/landing.mjs) also takes examples from the quickstart and interface guides.
 
 Register new guides in [navigation](website/navigation.mjs) once. Edit diagrams in [the generators](website/figures/) and run `npm run figures --prefix website` from the repository root. Use English for all image text. Follow the [website guide](website/README.md) to build, test and preview both themes, phone widths and reduced motion.
 

@@ -4,36 +4,10 @@ import { navigation, implementation } from './navigation.mjs'
 import { landing } from './landing.mjs'
 import { records, explorer, guideLinks } from './sources.mjs'
 import { enhance } from './tushare.mjs'
-
-// A case starts with a numbered heading and one line of API names.
-// The same Markdown drives search, the guide and the links on each dataset.
-function indexCase(page, heading, paragraph) {
-  const code = heading.title.match(/^T\d+\b/)?.[0]
-  const apis = paragraph?.children?.filter(c => c.type === 'code_inline').map(c => c.content)
-  if (!code || !apis?.length || new Set(apis).size !== apis.length || page.cases.has(code)) {
-    throw Error('Check case ' + heading.title)
-  }
-  page.cases.set(code, apis)
-  for (const id of apis) {
-    const row = page.catalog.find(r => r.id === id && r.group === 'tushare')
-    if (!row) throw Error('Check API ' + id + ' in ' + code)
-    row.cases ??= []
-    row.cases.push({ title: heading.title, url: 'tushare/pitfalls/#' + heading.id })
-  }
-}
+import { publishCases } from './pitfalls.mjs'
 
 function finalize(pages, write) {
-  const guides = pages.filter(p => p.cases)
-  if (guides.length !== 2) throw Error('Missing Tushare field notes')
-  for (const page of guides) {
-    const other = guides.find(p => p.lang !== page.lang)
-    if (JSON.stringify([...page.cases]) !== JSON.stringify([...other.cases])) throw Error('Check translated cases')
-    for (const row of page.catalog.filter(row => row.cases)) {
-      const alternate = other.catalog.find(r => r.id === row.id)
-      row.tags += ' ' + [...row.cases, ...alternate.cases].map(c => c.title).join(' ')
-    }
-    write('data/' + page.lang + '.json', JSON.stringify(page.catalog))
-  }
+  publishCases(pages, write)
   for (const page of pages) {
     if (!page.file) continue
     enhance(page)
@@ -87,10 +61,5 @@ buildSite(new URL('../', import.meta.url), {
   implementation({ key }) {
     if (!implementation[key]) throw Error('Missing implementation for ' + key)
     return implementation[key]
-  },
-  heading(page, heading, paragraph) {
-    if (page.key !== 'tushare/pitfalls.md' || heading.tag !== 'h3') return
-    page.cases ??= new Map()
-    indexCase(page, heading, paragraph)
   },
 })

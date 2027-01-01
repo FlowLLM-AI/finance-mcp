@@ -34,7 +34,7 @@ The last two views read both the feed and repairs. They combine published files 
 
 ## Comparing live and historical bars
 
-[T28](pitfalls.md#t28-live-and-historical-bars-can-allocate-the-same-daily-volume-to-different-minutes) and [T29](pitfalls.md#t29-aggregation-can-hide-turnover-outside-the-price-range) cover differences in the minute assigned to a trade and the consistency of price, volume and turnover within a bar. A result of `complete=true` means the applicable coverage checks passed. Run the comparisons below separately.
+[T28](../../zh/tushare/pitfalls.md#t28-全天量相同实时和历史分钟的成交分布却不同) and [T29](../../zh/tushare/pitfalls.md#t29-成交额越界可能在汇总后消失) cover differences in the minute assigned to a trade and the consistency of price, volume and turnover within a bar. A result of `complete=true` means the applicable coverage checks passed. Run the comparisons below separately.
 
 | Purpose | Inputs to retain |
 | --- | --- |

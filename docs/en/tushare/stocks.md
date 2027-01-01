@@ -6,7 +6,7 @@ Missing minute bars for one stock? Check the trading day, suspension status and 
 
 ## Check the roster before counting bars
 
-Confirm the literal symbol and session in `daily`, then compare the traded symbol after any name change ([T01](pitfalls.md#t01-daily-and-minute-symbols-disagree)). If `daily` itself is short, a complete minute file can still omit a stock ([T35](pitfalls.md#t35-a-shortened-daily-roster-can-hide-missing-minute-bars)). Report raw and adjusted coverage separately.
+Confirm the literal symbol and session in `daily`, then compare the traded symbol after any name change ([T01](../../zh/tushare/pitfalls.md#t01-日线用新代码分钟线仍用旧代码)). If `daily` itself is short, a complete minute file can still omit a stock ([T35](../../zh/tushare/pitfalls.md#t35-日线缺码会影响分钟覆盖检查)). Report raw and adjusted coverage separately.
 
 On trading days refresh factors, price limits, premarket data, ST flags and suspension events every five minutes from 09:00 to 09:25. Sample auctions each minute from 09:26 to 09:29. At 16:00–22:00 refresh seven sessions hourly and count margin rows separately for Shanghai, Shenzhen and Beijing. Late markets produce `pending` and leave the previous file untouched. Financial indicators use seven calendar days including weekends. The stock list includes unlisted status UN.
 

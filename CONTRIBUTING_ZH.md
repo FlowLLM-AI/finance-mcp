@@ -8,23 +8,13 @@
 
 ## 分享数据使用经验
 
-把经验写入对应的数据指南，同时更新 `docs/zh/` 和 `docs/en/`。可参考[快讯修订](docs/zh/news.md)、[分钟线写入延迟](docs/zh/klines.md)和 [Tushare 跨表核对](docs/zh/tushare/overview.md)。常见问题可从[数据使用经验](docs/zh/field-notes.md)链接到具体章节。
+一般使用经验写入对应的数据指南，同时更新 `docs/zh/` 和 `docs/en/`。可参考[快讯修订](docs/zh/news.md)、[分钟线写入延迟](docs/zh/klines.md)和 [Tushare 跨表核对](docs/zh/tushare/overview.md)。常见问题可从[数据使用经验](docs/zh/field-notes.md)链接到具体章节。
 
 - 用一个小标题点明现象，注明有关的数据源、字段、单位、市场、时区和日期。
 - 写清楚你看到了什么、如何验证、是否受账号权限或版本限制。把观察到的事实和推测分开。
 - 说明怎么处理、还存在哪些不确定性。若问题已经修复，补上复核日期和仍受影响的历史区间。
 
-在 [Tushare 数据避坑手册](docs/zh/tushare/pitfalls.md)增加案例时，沿用下面的结构。把示例编号改成下一个未用编号，已有编号保持不变。两种语言使用相同编号、顺序和接口列表。网站会自动把案例链接到相关数据目录，运维日志和私有路径留在本地。
-
-```markdown
-### T00 <symptom>
-
-`daily` · `stk_limit`
-
-<date, sample, units, request, observation>
-
-**<action>** <checks, decision, uncertainty>
-```
+Tushare 踩坑案例只在[中文手册](docs/zh/tushare/pitfalls.md#如何更新案例)中维护。相同原因补充原案例，新问题按模板追加编号，保留历史证据和适用范围。中英文数据目录、搜索索引和英文入口随 `main` 的文档构建自动更新。运维日志和私有路径留在本地。
 
 同步更新[中文](finance_mcp/builtin/skills/finance-mcp_zh/SKILL.md)和[英文](finance_mcp/builtin/skills/finance-mcp/SKILL.md)的 CLI 示例和 MCP 参数对照。两份 Skill 都用 `name: finance-mcp`，每个目录只保留 `SKILL.md`。在插件清单中同时维护公开任务的 `description` 和 `description_zh`。
 
@@ -106,7 +96,7 @@ pre-commit run --all-files
 
 ## 预览文档网站
 
-根目录的 README 和贡献指南使用 `_ZH.md` 后缀标记中文版本。`docs/en/` 和 `docs/zh/` 下的指南路径一致，两版互相链接、示例保持同步。[站点构建脚本](website/build.mjs)直接读取这些文件，[官网首页](website/landing.mjs)还会从快速开始和四种接入方式两页提取示例。
+根目录的 README 和贡献指南使用 `_ZH.md` 后缀标记中文版本。`docs/en/` 和 `docs/zh/` 下的指南路径一致，两版互相链接、示例保持同步。Tushare 避坑手册只维护中文案例，英文页只提供入口。[站点构建脚本](website/build.mjs)直接读取这些文件，[官网首页](website/landing.mjs)还会从快速开始和四种接入方式两页提取示例。
 
 新增页面时，只需在[导航定义](website/navigation.mjs)登记一次。修改图表时更新[生成脚本](website/figures/)，在仓库根目录运行 `npm run figures --prefix website`。图中所有文字使用英文。按[网站指南](website/README.md)构建、测试和预览，检查明暗主题、手机宽度和减少动态效果的设置。
 
