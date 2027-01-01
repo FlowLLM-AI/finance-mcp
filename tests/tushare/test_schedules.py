@@ -287,7 +287,7 @@ def test_publication_deadlines_follow_the_local_calendar(tmp_path):
     )
     retry = schedule.publication_retry
     assert retry(store, "etf_share_size", "close", "20261218", now.replace(hour=22)) == now.replace(
-        day=21, minute=15
+        day=19, hour=16
     )
     assert retry(store, "etf_share_size", "close", "20261217", now.replace(hour=16)) is None
     assert retry(store, "us_daily", "us_close", "20261217", now) == now.replace(hour=15, minute=10)

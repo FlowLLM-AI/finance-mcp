@@ -135,7 +135,7 @@ def test_reviewed_etf_tail_is_specific_to_unchanged_references_and_bars(tmp_path
     codes, _, volumes = minutes.minute_requirements(store, "a_etf", day, freq, details)
     assert codes == [code]
     assert volumes == {code: 28100}
-    assert details["volume_exception"]["daily_revision"] == rev
+    assert details["volume_exceptions"][code]["daily_revision"] == rev
     bars = pd.DataFrame(
         {
             "ts_code": code,
@@ -151,21 +151,21 @@ def test_reviewed_etf_tail_is_specific_to_unchanged_references_and_bars(tmp_path
     )
     bars.loc[1, ["vol", "amount"]] = [27000, 2479257.50]
     bars.loc[len(bars) - 1, ["close", "vol", "amount"]] = [91.816, 1100, 101033.4]
-    assert not minute_gaps(bars.iloc[::-1], day, freq, codes, volumes, details["volume_exception"])
+    assert not minute_gaps(bars.iloc[::-1], day, freq, codes, volumes, details["volume_exceptions"])
     for field, value in (("vol", 1099), ("amount", 101034), ("close", 91.82)):
         bad = bars.copy()
         bad.loc[len(bars) - 1, field] = value
-        assert minute_gaps(bad, day, freq, codes, volumes, details["volume_exception"]) == [code]
+        assert minute_gaps(bad, day, freq, codes, volumes, details["volume_exceptions"]) == [code]
     name = f"etf_mins_{freq}"
     info = store.publish(name, day, bars, **details)
     assert not minutes.minute_coverage(store, "a_etf", name, day, info)["missing"]
     store.publish("fund_daily", day, daily.assign(amount=2479.258))
     assert units() == 27000
     with pytest.raises(ValueError, match="Changed fund_daily reference"):
-        minutes.check_tail_revisions(store, details["volume_exception"])
+        minutes.check_tail_revisions(store, details["volume_exceptions"])
     check = minutes.minute_coverage(store, "a_etf", name, day, info)
     assert check["missing"] == [code]
-    assert "volume_exception" not in check
+    assert "volume_exceptions" not in check
     store.publish("fund_daily", day, daily)
     store.publish("fund_daily", following, next_quote.assign(pre_close=91.936))
     assert units() == 27000
@@ -175,7 +175,7 @@ def test_reviewed_etf_tail_is_specific_to_unchanged_references_and_bars(tmp_path
     corrected = store.publish(name, day, bars.assign(amount=0.0))
     ordinary = minutes.minute_coverage(store, "a_etf", name, day, corrected)
     assert not ordinary["missing"]
-    assert "volume_exception" not in ordinary
+    assert "volume_exceptions" not in ordinary
 
 
 async def test_fund_tail_references_preserve_sources_and_require_confirmation(app, client):

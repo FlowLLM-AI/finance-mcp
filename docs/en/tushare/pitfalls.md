@@ -91,11 +91,13 @@ On 2009-01-05, the 49 five-minute bars of `600849.SH` total 4,245,300 shares. Th
 
 For `184801.SZ` on 2020-02-25 the daily record shows 27,000 units, CNY 2,479,257 and a close of 91.936. The 14:45 cumulative volume and close match, with CNY 0.50 more turnover. Another 1,100 units and CNY 101,033.40 traded in the final 15 minutes. The 1-, 5-, 15-, 30- and 60-minute intervals reconcile to 28,100 units and CNY 2,580,290.90 at 15:00. The close of 91.816 matches the next session’s previous close. All five frequencies share a provider, leaving the cause unconfirmed.
 
-**Replay** Keep the original daily record. Only apply 28,100 units to this symbol and date when the daily prices, volume, turnover and next previous close match. Each archived frequency must pass its exact grid and both 14:45 and 15:00 cumulative volume, turnover and close checks. Inspect both daily revisions and the difference in `volume_exception`. Changed daily evidence restores ordinary validation. Reject inconsistent minute evidence and retain the audit warning. Preserve the final 15 minutes.
+**Replay** Keep the original daily record. Only apply 28,100 units to this symbol and date when the daily prices, volume, turnover and next previous close match. Each archived frequency must pass its exact grid and both 14:45 and 15:00 cumulative volume, turnover and close checks. Inspect both daily revisions and the difference in `volume_exceptions`. Changed daily evidence restores ordinary validation. Reject inconsistent minute evidence and retain the audit warning. Preserve the final 15 minutes.
 
 ### T34 Fund daily data can end before the final interval
 
 `fund_daily` · `etf_mins` · `etf_mins_1min`
+
+On 2020-02-25 the daily values for `160726.SZ`, `166024.SZ`, `166025.SZ` and `169106.SZ` match 14:48. All four final closes match the next previous close. Five native frequencies agree on interval volumes, with turnover differences up to CNY 0.01. Limit this exception to these symbols, date and [verified native rows](storage.md), totaling 1,228 bars across the three archived frequencies. On 2016-01-22 `184801.SZ` has a shortfall of 200 units and fails this test.
 
 On 2020-02-25, 201 of 570 funds had lower daily volume than their minute totals. All were Shenzhen funds, including T33. Five more had equal volumes and different closes. Of these 206 funds, 164 had different closing prices. Checks on adjacent fund sessions and same-day Shanghai and Shenzhen stocks did not reproduce the volume discrepancy.
 
@@ -310,6 +312,8 @@ On 2026-12-23, 13 other rows lacked only the previous close. Both individual and
 
 `daily` · `hk_daily` · `hk_daily_adj` · `index_global`
 
+On 2026-12-31, 75 of 2,021 raw Hong Kong rows had only the close outside the range. All matched the factor table and 60 had identical highs and lows. [HKEX closing rules](https://www.hkex.com.hk/Services/Trading/Securities/Overview/Trading-Mechanism?sc_lang=zh-HK) use nominal prices or auctions. Avoid inferring the close from the traded range. See [price checks](storage.md).
+
 Archived lows exceeded the close for `920489.BJ` on 2014-06-18 and 2014-07-28. Both date and symbol queries changed only the low. For `00022.HK` on 2026-12-21, the provider still returned a close above the high.
 
 **Action** Keep the old revision and compare fields on both requests. Flag the Hong Kong case for review without applying mainland minute rules to it. Never infer highs or lows from opening and closing prices.
@@ -321,6 +325,8 @@ On 2026-12-23 the premarket table and symbol rechecks both missed resumptions `3
 ### T24 Positive volume with a zero close
 
 `us_daily` · `us_daily_adj`
+
+Of 973 zero US closes on 2026-12-31, 15 had positive factor-table closes below half a cent. Single-symbol queries for `ANGHW` reproduced zero in both quote tables and 0.0029 in the factor table. Conflicting volumes for `DAVEW` left 14 candidates for separate references. Another 17 positive raw closes differed by over half a cent. For `APXC`, the raw close was 0.54 against 3.18 in the factor table. A matching ticker alone cannot establish identity and price basis.
 
 The raw daily bar for `AACTF` on 2026-12-21 reported volume of 7,727. The adjusted bar for `ANGHW` on 2026-12-22 reported 10,731. Both closes were still zero on individual requests.
 

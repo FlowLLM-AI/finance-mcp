@@ -83,7 +83,11 @@ def previously_published(store, name, part, column, empty):
 
 def publication_check(store, name, day, frame, window, now):
     """Keep a late or partial response out of the archive until a scheduled recheck."""
-    if not window or name not in {"adj_factor", "etf_share_size", "us_daily"}:
+    if name == "margin_detail" and frame.empty and window:
+        retry = publication_retry(store, name, window, day, now)
+        if retry:
+            return {"status": "pending", "reason": "awaiting_publication", "retry_at": retry.isoformat()}
+    if name != "etf_share_size" and (not window or name not in {"adj_factor", "us_daily"}):
         return None
     reason = "awaiting_publication"
     details = {}
@@ -132,8 +136,18 @@ def publish(
     if name == "margin_detail" and full:
         counts = frame.ts_code.str[-2:].value_counts()
         markets = {market: int(counts.get(market, 0)) for market in ("SH", "SZ", "BJ")}
-        if not all(markets.values()):
-            return dict(result, status="pending", exchange_rows=markets, rows=len(frame))
+        if (
+            not all(markets.values())
+            or sum(markets.values()) != len(frame)
+            or frame.ts_code.duplicated().any()
+        ):
+            pending = dict(
+                result, status="pending", exchange_rows=markets, rows=len(frame), reason="incomplete_margin"
+            )
+            retry = publication_retry(store, name, window, day, now)
+            if retry:
+                pending["retry_at"] = retry.isoformat()
+            return pending
         details["exchange_rows"] = markets
     # Keep the exact roster and volume references current until the minute file is visible.
     with ExitStack() as locks:

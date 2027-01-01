@@ -6,6 +6,7 @@ from math import isfinite
 
 from ..store import source
 from .listings import resolve_listings
+from .prices import inspect_prices
 
 PREMARKET_INPUTS = (
     "stock_basic",
@@ -16,37 +17,6 @@ PREMARKET_INPUTS = (
     "daily",
     "stk_premarket",
 )
-OHLC = ("open", "high", "low", "close")
-
-
-def _prices(frame):
-    import polars as pl
-
-    def number(field):
-        if field not in frame.columns:
-            return pl.lit(None, dtype=pl.Float64)
-        return pl.col(field).cast(pl.Float64, strict=False)
-
-    op, high, low, close = map(number, OHLC)
-    volume = number("vol")
-    complete = pl.all_horizontal([x.is_finite() for x in (op, high, low, close)]).fill_null(False)
-    outside = (high < pl.max_horizontal(op, close, low)) | (low > pl.min_horizontal(op, close, high))
-    # T24: a zero close can occur even when open/high/low are all missing.
-    # Keep the observation so downstream returns cannot bridge a missing day.
-    rules = {
-        "incomplete_ohlc": ~complete,
-        "outside_range": complete & outside,
-        "zero_close": (close == 0) & volume.is_finite() & (volume > 0),
-    }
-    # Historical US files can contain a null symbol. Keep the row visible
-    # without inferring a ticker (in particular, "NA" is a valid symbol).
-    if frame["ts_code"].null_count() or frame["trade_date"].null_count():
-        rules["missing_key"] = pl.col("ts_code").is_null() | pl.col("trade_date").is_null()
-    flags = pl.concat_list([pl.when(expr).then(pl.lit(key)) for key, expr in rules.items()])
-    rows = frame.with_columns(flags.list.drop_nulls().alias("quality_flags"))
-    found = rows["quality_flags"]
-    counts = {key: found.list.contains(key).sum() for key in rules}
-    return {"flagged": (found.list.len() > 0).sum(), **counts}, rows
 
 
 def _positive(value):
@@ -239,7 +209,7 @@ def inspect_partition(store, dataset, day, info, frame, allowed, reference_as_of
         coverage, quality, rows = _premarket(store, day, frame, allowed, reference_as_of)
         info = info | coverage
     else:
-        quality, rows = _prices(frame)
+        quality, rows = inspect_prices(store, dataset, day, info, frame, allowed, reference_as_of)
     report: dict = dict(info, quality=quality)
     return report, rows
 
@@ -252,7 +222,7 @@ def complete(info):
         and not info.get("retained_keys")
         and not info.get("excluded_rows")
         and not info.get("collapsed_rows")
-        and not info.get("quality", {}).get("flagged")
+        and info.get("quality", {}).get("flagged", 0) == info.get("quality", {}).get("advisory", 0)
         and not info.get("quality", {}).get("withheld")
         and info.get("expected") != 0
         and info.get("missing", []) == []

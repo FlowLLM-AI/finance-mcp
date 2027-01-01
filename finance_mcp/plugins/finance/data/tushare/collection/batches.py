@@ -77,7 +77,7 @@ def _retain_history(store, target, day, freq, expected, volumes, details, refere
         raise ValueError(f"Invalid prior partition {target}/{day}")
     codes = set(frame.ts_code)
     if codes.difference(expected) or minute_gaps(
-        frame, day, freq, codes, volumes, details.get("volume_exception")
+        frame, day, freq, codes, volumes, details.get("volume_exceptions")
     ):
         raise ValueError(f"Cannot extend inconsistent {target}/{day}")
     missing = sorted(set(expected) - codes)
@@ -98,13 +98,14 @@ async def download(
     pending, dependency, volumes = await asyncio.to_thread(
         minute_requirements, store, spec.market, day, freq, details, references=references
     )
-    exception = details.get("volume_exception")
+    exception = details.get("volume_exceptions")
     points = grid(day, freq)
     size = 6000 // len(points)
     checkpoint = store.state(target, day) / "partial"
     parts = []
     schema = None
     unresolved = []
+    causes = {}
     expected = len(pending)
     if missing_only:
         prior, pending = await asyncio.to_thread(
@@ -129,6 +130,7 @@ async def download(
             continue
         missing = batch
         frames = []
+        part = None
         for _ in range(2):
             args = {
                 "ts_code": ",".join(missing),
@@ -151,8 +153,17 @@ async def download(
                 frames.append(complete)
             if not missing:
                 break
-        if missing:
+        if missing and part is not None:
             unresolved.extend(missing)
+            present = set(part.ts_code) if not part.empty else set()
+            invalid = set(minute_gaps(part.assign(freq=freq), day, freq, missing)) if present else set()
+            for code in missing:
+                if code not in present:
+                    causes[code] = "empty"
+                elif code in invalid:
+                    causes[code] = "invalid grid or price"
+                else:
+                    causes[code] = "volume mismatch or failed checkpoint"
             if not missing_only:
                 break
             # A partial batch is never a reusable full-batch checkpoint.
@@ -162,9 +173,9 @@ async def download(
     if unresolved:
         if not missing_only or len(unresolved) == len(pending):
             raise ValueError(
-                f"Incomplete {freq} grid or volume mismatch for {len(unresolved)} securities: {unresolved[:5]}"
+                f"Incomplete {freq} for {len(unresolved)} securities: {dict(list(causes.items())[:5])}"
             )
-        details.update(expected=expected, missing=sorted(unresolved))
+        details.update(expected=expected, missing=sorted(unresolved), missing_reasons=causes)
         details["repair"]["codes"] = sorted(set(pending) - set(unresolved))
     if not parts:
         raise ValueError("Missing minute quotes")

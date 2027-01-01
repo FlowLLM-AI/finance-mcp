@@ -2,7 +2,7 @@
 
 import asyncio
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from functools import partial
 from typing import TYPE_CHECKING
 
@@ -62,7 +62,12 @@ class History:
         started = self.now.isoformat()
 
         async def failed(stage, error):
-            result = {"backfill": stage, "dataset": "etf_basic", "day": "static", "error": str(error)}
+            result = {
+                "backfill": stage,
+                "dataset": "stock_basic" if stage == "stock_sample" else "etf_basic",
+                "day": "static",
+                "error": str(error),
+            }
             await commit(self.store.observe, started, result)
             results.append(result)
 
@@ -83,6 +88,21 @@ class History:
                     result = await self.collect_unpublished(target, day)
                     if result:
                         results.append(result)
+        if {"stk_mins", "stk_mins_1min"}.issubset(datasets):
+            try:
+                targets = await commit(unpublished.reserve, self.store, self.now, before, stock=True)
+                for target, day in targets:
+                    with self.store.claim(source(target), day):
+                        if not await asyncio.to_thread(unpublished.vacant, self.store, target, day):
+                            continue
+                        sample = await unpublished.probe_stock(
+                            self.client, self.store, target, day, partial(unpublished.admit, self.admit)
+                        )
+                        result = {"backfill": "stock_sample", "day": day, "dataset": target, **sample}
+                        await commit(self.store.observe, started, result)
+                        results.append(result)
+            except (ProviderError, OSError, ValueError, KeyError) as exc:
+                await failed("stock_sample", exc)
         return results
 
     async def collect_unpublished(self, target, day):
@@ -127,11 +147,14 @@ class History:
         try:
             with store.claim(name, partition(name, day, params)):
                 missing_only = False
+                marker = {}
                 if pending:
                     marker = await asyncio.to_thread(read, pending)
                     if pending_only and marker is None:
                         return []
                     marker = marker or {}
+                    if pending_only and marker.get("retry_after", "") > self.now.strftime("%Y%m%d"):
+                        return []
                     if "missing_only" in marker:
                         targets = marker["missing_only"]
                         if not targets or not set(targets).issubset(frequencies):
@@ -159,7 +182,21 @@ class History:
                     if not remaining:
                         await commit(store.clear_pending, pending)
                     elif missing_only:
-                        await commit(atomic, pending, {"started": started, "missing_only": remaining})
+                        retry = {"started": started, "missing_only": remaining}
+                        if pending_only and all("error" in item for item in results):
+                            # Cap retries for the same unproductive repair. A roster
+                            # expansion, a partial success or a new failure resets the delay.
+                            errors = [item["error"] for item in results]
+                            attempts = 1 + (
+                                marker.get("attempts", 0) if marker.get("errors") == errors else 0
+                            )
+                            delay = (1, 2, 4, 7)[min(attempts, 4) - 1]
+                            retry.update(
+                                attempts=attempts,
+                                errors=errors,
+                                retry_after=(self.now + timedelta(days=delay)).strftime("%Y%m%d"),
+                            )
+                        await commit(atomic, pending, retry)
         except (ValueError, FileNotFoundError) as error:
             result = failure(error)
             await commit(store.observe, started, result)

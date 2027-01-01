@@ -118,17 +118,19 @@ def publication_retry(store, name, window, day, now):
     at = now.hour * 100 + now.minute
     if name == "adj_factor" and window == "open" and day == today and 900 <= at < 925:
         return now + timedelta(minutes=5)
-    if name == "etf_share_size":
-        if window == "open" and at == 915:
-            return now.replace(hour=16, minute=0)
-        if window == "close" and day == today:
-            if now.hour < 22:
-                return now + timedelta(hours=1)
-            days = calendar(store)
-            # The calendar may end at year-end. Do not promise a date beyond it.
-            next_day = min((d for d, opened in days.items() if opened and d > today), default=None)
-            if next_day:
-                return datetime.strptime(next_day, "%Y%m%d").replace(tzinfo=SHANGHAI, hour=9, minute=15)
+    if name in {"etf_share_size", "margin_detail"} and window == "close":
+        if day == today and now.hour < 22:
+            return now + timedelta(hours=1)
+        days = calendar(store)
+        if day == today or (at == 1600 and not days[today]):
+            tomorrow = now + timedelta(days=1)
+            opened = days.get(tomorrow.strftime("%Y%m%d"))
+            if opened is not None:
+                morning = (9, 15) if name == "etf_share_size" else (8, 35)
+                hour, minute = morning if opened else (16, 0)
+                return tomorrow.replace(hour=hour, minute=minute, second=0, microsecond=0)
+    if name == "etf_share_size" and window == "open" and at == 915:
+        return now.replace(hour=16, minute=0)
     if name == "us_daily" and window == "us_close" and day == (now - timedelta(days=1)).strftime("%Y%m%d"):
         if at >= 1510:
             return None
@@ -180,6 +182,15 @@ def plan(store, datasets, now, *, window, day, count, params):
         return
     if window:
         days = scheduled_days(store, window, now, count)
+        # Closed mainland sessions still receive late data. Probe only missing
+        # tables once at 16:00, never the whole seven-session refresh window.
+        if window == "close" and not days and (now.hour, now.minute) == (16, 0):
+            for name in ("margin_detail", "etf_share_size"):
+                if name not in datasets:
+                    continue
+                previous = trading_days(calendar(store), now, 1)[0]
+                if not store.info(name, previous) and not store.file(name, previous).exists():
+                    yield name, previous, params
     else:
         days = [(end - timedelta(days=i)).strftime("%Y%m%d") for i in range(count)]
     for i, day in enumerate(days):

@@ -10,11 +10,43 @@ from finance_mcp.plugins.finance.resources.tushare.api import API_REGISTRY
 
 from ..collection.roster import backfill_summary
 from ..quality.intraday import compare_feeds, daily_units, inspect_bars, turnover_context
+from ..quality.listings import historical_etf_symbols
 from ..quality.minutes import minute_gaps, minute_requirements, slots
 from ..quality.partition import PREMARKET_INPUTS, inspect_partition
+from ..quality.prices import OHLC, PRICE_INPUTS, inspect_prices
 from ..query.live import live_view
 from ..query.views import US_TABLES as US_TABLES
 from ..store import digest
+
+
+def _recovered_open(store, day, report):
+    """A replay can explain missing raw evidence but must never supply a pre-open field."""
+    universe = store.state("rt_min", day) / "universe.json"
+    before = digest(universe)
+    codes = read(universe, [])
+    if not before or not codes or len(codes) != len(set(codes)):
+        return False
+    trace = {"revisions": {}, "amount_types": {}}
+    info, rows = live_view(store, "rt_min", day, ["0930"], audit=trace)
+    if (
+        not info
+        or info.get("listing_conflicts")
+        or info["missing"]
+        or rows is None
+        or "rt_min_0930" in trace["revisions"]
+        or digest(universe) != before
+    ):
+        return False
+    stamp = datetime.strptime(day, "%Y%m%d").strftime("%Y-%m-%d 09:30:00")
+    if rows["trade_time"].null_count() or not rows["trade_time"].eq(stamp).all():
+        return False
+    report["revisions"].update(trace["revisions"])
+    report["partitions"]["rt_min_0930"] = {
+        "raw_rows": 0,
+        "repaired_rows": rows.height,
+        "universe_sha256": before,
+    }
+    return True
 
 
 def premarket(store, day, report):
@@ -34,7 +66,10 @@ def premarket(store, day, report):
     sources = quality["sources"]
     for ref in ("daily", "suspend_d", "stk_auction", "rt_min_0930"):
         if ref not in sources:
-            report["issues"].append({"kind": "missing_reference", "dataset": ref})
+            recovered = ref == "rt_min_0930" and _recovered_open(store, day, report)
+            report["issues"].append(
+                {"kind": "recovered_open" if recovered else "missing_reference", "dataset": ref}
+            )
     for key in ("missing", "unexpected"):
         for code in summary[key]:
             flags = [
@@ -65,12 +100,53 @@ def premarket(store, day, report):
             report["issues"].append({"kind": "changed_during_audit", "dataset": ref})
 
 
+def _price_review(store, day, name, info, frame, report):
+    quality, rows = inspect_prices(store, name, day, info, frame, set(PRICE_INPUTS.get(name, ())))
+    report.setdefault("price_quality", {})[name] = quality
+    for key, meta in quality.get("sources", {}).items():
+        if report["revisions"].setdefault(key, meta["revision"]) != meta["revision"]:
+            raise ValueError(f"Changed price input {key}")
+    if quality["flagged"]:
+        report["issues"].append(
+            {
+                "kind": "price_review",
+                "dataset": name,
+                "review": quality["flagged"] - quality.get("advisory", 0),
+                "advisory": quality.get("advisory", 0),
+            }
+        )
+    if quality.get("cross_table_close"):
+        for code in rows.filter(pl.col("quality_flags").list.contains("cross_table_close"))["ts_code"]:
+            report["issues"].append({"kind": "cross_table_close", "dataset": name, "ts_code": code})
+
+
+def hk_quotes(store, day, name, report):
+    info = store.info(name, day)
+    if not info or info.get("status"):
+        raise ValueError("No usable Hong Kong partition")
+    if report["revisions"].setdefault(name, info["revision"]) != info["revision"]:
+        raise ValueError(f"Changed price input {name}")
+    with store.pinned_path(name, day, info["revision"]) as path:
+        frame = pl.read_parquet(path)
+    if (
+        not len(frame)
+        or len(frame) != info["rows"]
+        or frame["ts_code"].null_count()
+        or frame["ts_code"].is_duplicated().any()
+        or not frame["trade_date"].cast(pl.String).eq(day).fill_null(False).all()
+    ):
+        raise ValueError("Invalid Hong Kong partition")
+    report["partitions"][name] = {"rows": len(frame)}
+    _price_review(store, day, name, info, frame, report)
+
+
 def us_quotes(store, day, name, report, previous=()):
     # Only this explicit inspection can see every conflicting row. User reads stay protected.
     info = store.info(name, day)
     if not info or info.get("status") not in (None, "conflicted"):
         raise ValueError("No usable US partition")
-    report["revisions"][name] = info["revision"]
+    if report["revisions"].setdefault(name, info["revision"]) != info["revision"]:
+        raise ValueError(f"Changed price input {name}")
     with store.pinned_path(name, day, info["revision"]) as path:
         frame = pl.read_parquet(path)
     keys = list(API_REGISTRY[name].sort_fields)
@@ -81,6 +157,8 @@ def us_quotes(store, day, name, report, previous=()):
         or not frame["trade_date"].cast(pl.String).eq(day).all()
     ):
         raise ValueError("Invalid US keys, date or row count")
+    if name != "us_adjfactor" and set(OHLC) <= set(frame.columns):
+        _price_review(store, day, name, info, frame, report)
     # A vanished symbol is not evidence that the supplier fixed the conflicting values.
     watched = {
         tuple(row[k] for k in keys)
@@ -132,6 +210,13 @@ def live_minutes(store, day, api, report, history=None):
         "expected": info["expected"],
         "universe_sha256": before,
         "amount_types": trace["amount_types"],
+    }
+    report.setdefault("live_coverage", {})[api] = {
+        "expected": info["expected"],
+        "raw_rows": trace["raw_rows"],
+        "raw_missing_slots": trace["raw_missing_slots"],
+        "repaired_rows": bars.height - trace["raw_rows"],
+        "missing_rows": info["expected"] - bars.height,
     }
     for code in info.get("listing_conflicts", []):
         report["issues"].append({"kind": "listing_conflict", "dataset": api, "ts_code": code})
@@ -217,6 +302,41 @@ def live_minutes(store, day, api, report, history=None):
         report.setdefault("feed_comparison", {})[api] = summary
         for row in mismatches:
             report["issues"].append({"kind": "feed_daily_totals", "dataset": api, **row})
+
+
+def fund_roster_review(store, days):
+    """Revisit dated trades when the directory grows after a live universe was frozen."""
+    codes, directory = historical_etf_symbols(store)
+    revision = directory.partitions["etf_basic"]["static"]
+    gaps = {}
+    for day in days:
+        path = store.state("rt_etf_min", day) / "universe.json"
+        before = digest(path)
+        if not before:
+            continue
+        fixed = read(path)
+        if not fixed or len(fixed) != len(set(fixed)):
+            raise ValueError(f"Invalid live fund roster on {day}")
+        snapshot = store.snapshot(["fund_daily"], day, day)
+        frame = snapshot.table("fund_daily", day)
+        active = set(frame.filter(pl.col("vol") > 0)["ts_code"])
+        missing = sorted((active & codes) - set(fixed))
+        daily_revision = snapshot.partitions["fund_daily"][day]
+        if digest(path) != before or (store.info("fund_daily", day) or {}).get("revision") != daily_revision:
+            raise ValueError(f"Changed fund inputs on {day}")
+        if missing:
+            gaps[day] = {
+                "outside_live_roster": missing,
+                "universe_sha256": before,
+                "daily_revision": daily_revision,
+            }
+    if (store.info("etf_basic") or {}).get("revision") != revision:
+        raise ValueError("Changed ETF directory during review")
+    return {
+        "directory_revision": revision,
+        "sessions": gaps,
+        "symbol_days": sum(len(r["outside_live_roster"]) for r in gaps.values()),
+    }
 
 
 def history_backfill(store, now):

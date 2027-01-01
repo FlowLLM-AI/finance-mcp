@@ -61,6 +61,22 @@ def overdue(store, datasets, before):
 def backfill_summary(results):
     summary = {"completed": 0, "partial": 0, "failed": 0, "issues": []}
     for item in results:
+        if item.get("status") == "sampled":
+            summary.setdefault("stock_samples", []).append(
+                {
+                    key: item[key]
+                    for key in (
+                        "day",
+                        "dataset",
+                        "sampled",
+                        "absent",
+                        "invalid",
+                        "volume_deltas",
+                        "daily_revision",
+                    )
+                }
+            )
+            continue
         status = "failed" if "error" in item else "partial" if item.get("missing") else "completed"
         summary[status] += 1
         if status != "completed":

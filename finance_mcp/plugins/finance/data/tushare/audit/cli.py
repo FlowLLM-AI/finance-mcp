@@ -20,7 +20,7 @@ def main():
     scope.add_argument("--fund-gaps", action="store_true", help="Scan fund symbols across the daily archive")
     scope.add_argument("--day", help="Audit one YYYYMMDD instead of the scheduled two sessions")
     parser.add_argument(
-        "--full", action="store_true", help="Also inspect premarket, live minutes and US daily conflicts"
+        "--full", action="store_true", help="Also inspect premarket, live minutes, US and Hong Kong quotes"
     )
     args = parser.parse_args()
     store = Market(args.root)

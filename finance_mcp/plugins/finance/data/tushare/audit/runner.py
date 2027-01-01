@@ -10,7 +10,6 @@ from finance_mcp.core.dates import SHANGHAI
 from finance_mcp.core.files import lock_directory, read
 
 from ..collection.schedule import calendar, trading_days
-from ..quality.aliases import TAIL_CODE, tail_mismatch
 from ..quality.intraday import (
     compare_intervals,
     daily_units,
@@ -18,9 +17,19 @@ from ..quality.intraday import (
     intervals,
     turnover_context,
 )
-from ..quality.minutes import check_tail_revisions, grid, minute_gaps, minute_requirements, valid_prices
+from ..quality.minutes import grid, minute_gaps, minute_requirements, valid_prices
+from ..quality.tails import check_tail_revisions, tail_mismatches
 from ..store import digest, source
-from .checks import US_TABLES, history_backfill, live_minutes, premarket, us_quotes, us_refreshes
+from .checks import (
+    US_TABLES,
+    fund_roster_review,
+    history_backfill,
+    hk_quotes,
+    live_minutes,
+    premarket,
+    us_quotes,
+    us_refreshes,
+)
 from .reports import finish_run, save_report
 
 
@@ -96,8 +105,8 @@ def _partition(store, day, name, step, codes, volumes, strict, report, daily):
     if len(good) != frame.ts_code.nunique():
         frame = frame[frame.ts_code.isin(good)]
     roster = report["rosters"][name.split("_", 1)[0]]
-    if tail_mismatch(frame, day, roster.get("volume_exception")):
-        issues.append({"kind": "tail_mismatch", "dataset": name, "ts_code": TAIL_CODE})
+    for code in sorted(tail_mismatches(frame, day, roster.get("volume_exceptions"))):
+        issues.append({"kind": "tail_mismatch", "dataset": name, "ts_code": code})
     start = len(issues)
     inspect_bars(frame, name, volumes, strict, issues)
     turnover_context(frame, daily, [r for r in issues[start:] if r["kind"] == "turnover"])
@@ -127,8 +136,9 @@ def _market(store, prefix, day, report):
     exact = details.get("expected_volume", {})
     volumes = daily_units(frame, day, codes, exact)
     report["rosters"][prefix] = details
-    if exception := details.get("volume_exception"):
-        report["issues"].append({"kind": "volume_exception", "dataset": daily, **exception})
+    exceptions = details.get("volume_exceptions", {})
+    for code, exception in exceptions.items():
+        report["issues"].append({"kind": "volume_exception", "dataset": daily, "ts_code": code, **exception})
     by_step = {}
     for step in (1, 5, 15):
         name = f"{prefix}_mins_{step}min"
@@ -146,8 +156,7 @@ def _market(store, prefix, day, report):
         except (OSError, ValueError, KeyError, TypeError, PolarsError) as exc:
             report["issues"].append({"kind": "unavailable", "dataset": name, "error": str(exc)})
     compare_intervals(by_step, prefix, report["issues"])
-    if exception:
-        check_tail_revisions(store, exception)
+    check_tail_revisions(store, exceptions)
 
 
 ERRORS = (OSError, ValueError, KeyError, TypeError, PolarsError)
@@ -165,6 +174,8 @@ def audit_day(store, day, scope="minutes", *, previous=(), history=None):
         jobs = [(k, live_minutes, (store, day, k, report, history)) for k in ("rt_min", "rt_etf_min")]
     elif scope == "premarket":
         jobs = [("stk_premarket", premarket, (store, day, report))]
+    elif scope == "hk":
+        jobs = [(k, hk_quotes, (store, day, k, report)) for k in ("hk_daily", "hk_daily_adj")]
     elif scope == "us":
         jobs = [(k, us_quotes, (store, day, k, report, previous)) for k in US_TABLES]
     else:
@@ -210,6 +221,9 @@ def audit_day(store, day, scope="minutes", *, previous=(), history=None):
         "premarket_missing",
         "premarket_unexpected",
         "premarket_fields",
+        "recovered_open",
+        "price_review",
+        "cross_table_close",
         "live_daily_volume",
         "feed_daily_totals",
         "us_conflict",
@@ -270,6 +284,7 @@ def run(store, output, now, day=None, *, full=False):
     with lock_directory(output):
         run_id = datetime.now(SHANGHAI).strftime("%Y%m%dT%H%M%S%f")
         summary: dict = {"started": now.isoformat(), "sessions": [], "run": run_id}
+        local = {}
         if day:
             china = [day]
         else:
@@ -282,6 +297,14 @@ def run(store, output, now, day=None, *, full=False):
         plan = [("minutes", d) for d in china]
         if full:
             plan.extend((scope, d) for d in china for scope in ("premarket", "live"))
+            try:
+                if store.info("hk_tradecal", "static"):
+                    hk = calendar(store, "hk_tradecal")
+                    end = datetime.strptime(day, "%Y%m%d") if day else now
+                    if hk[end.strftime("%Y%m%d")]:
+                        plan.extend(("hk", d) for d in trading_days(hk, end, 1 if day else 2))
+            except ERRORS as exc:
+                summary["hk_calendar_error"] = str(exc)
             try:
                 # The US close job refreshes seven sessions and can run on a Chinese holiday.
                 us = calendar(store, "us_tradecal")
@@ -304,10 +327,19 @@ def run(store, output, now, day=None, *, full=False):
             summary["sessions"].append(save_report(output, scope, report, run_id))
         states = {item["status"] for item in summary["sessions"]}
         if full and not day:
+            if china and store.info("etf_basic"):
+                try:
+                    review = fund_roster_review(store, trading_days(local, now, 7))
+                    summary["fund_roster"] = review
+                    if review["symbol_days"]:
+                        states.add("review")
+                except ERRORS as exc:
+                    summary["fund_roster_error"] = str(exc)
+                    states.add("incomplete")
             try:
                 if history_result := history_backfill(store, now):
                     summary["history_backfill"] = history_result
-                    if history_result["issues"]:
+                    if history_result["issues"] or history_result.get("stock_samples"):
                         states.add("review")
             except ERRORS as exc:
                 summary["history_backfill_error"] = str(exc)
@@ -319,7 +351,7 @@ def run(store, output, now, day=None, *, full=False):
             except ERRORS as exc:
                 summary["us_refresh_error"] = str(exc)
                 states.add("incomplete")
-        if "calendar_error" in summary or "us_calendar_error" in summary:
+        if any(key.endswith("calendar_error") for key in summary):
             states.add("incomplete")
         summary["status"] = next(
             (state for state in ("incomplete", "review", "ok") if state in states), "closed"

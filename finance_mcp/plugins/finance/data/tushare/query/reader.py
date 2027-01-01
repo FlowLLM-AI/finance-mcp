@@ -6,11 +6,12 @@ from datetime import datetime
 
 from finance_mcp.plugins.finance.resources.tushare.api import API_REGISTRY
 
-from ..quality.aliases import TAIL_DAY
 from ..quality.funds import fund_close
 from ..quality.minutes import SLOTS, minute_coverage
 from ..quality.partition import PREMARKET_INPUTS, complete, inspect_partition
+from ..quality.prices import PRICE_INPUTS
 from ..quality.revisions import validate_values
+from ..quality.tails import TAIL_DAY
 from ..store import source
 from .live import live_view
 from .views import AUCTIONS, US_TABLES, classified, consensus, unambiguous
@@ -51,8 +52,10 @@ class PartitionView:
         """Validate the selection and declare required and optional sources before reading."""
         if self.reviewed_fund:
             return ("etf_mins", "etf_mins_1min"), ()
-        if self.reference_as_of is not None and (self.view != "quality" or self.api != "stk_premarket"):
-            raise ValueError("Use reference_as_of with the stk_premarket or reviewed fund_daily quality view")
+        if self.reference_as_of is not None and (
+            self.view != "quality" or self.api not in {"stk_premarket", *PRICE_INPUTS}
+        ):
+            raise ValueError("Use reference_as_of with a supported quality view")
         if self.view == "quality" and not self.inspect(coverage):
             raise ValueError("No quality view for this partition")
         spec = API_REGISTRY.get(self.api)
@@ -72,6 +75,8 @@ class PartitionView:
                 raise ValueError("Use a scheduled minute such as rt_min_0930 with a YYYYMMDD partition")
             return (self.api + "_daily",), ()
 
+        if self.api in PRICE_INPUTS and self.inspect(coverage):
+            return (), PRICE_INPUTS[self.api]
         if self.api == "stk_premarket" and self.inspect(coverage):
             return ("stock_basic",), PREMARKET_INPUTS
         if coverage and spec and spec.mode == "mins" and self.dated:

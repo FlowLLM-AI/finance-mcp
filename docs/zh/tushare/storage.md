@@ -65,17 +65,20 @@ finance-mcp tushare_read dataset=us_etf_daily 'partition="20261217"' view=consen
 
 ## 盘前与价格检查
 
-`tushare_coverage` 自动检查下列完整归档，返回 `partition.quality`。缺少应有记录、发现异常字段或排除冲突行时，`complete=false`。按参数保存的单码查询不参加检查。原始 `tushare_read` 不改列。需要定位到行时使用 `view=quality`，在分页前排除冲突键，给其余行附加 `quality_flags`。异常行保留原值。先看 `flagged` 去重行数，一行可以命中多个原因。
+`tushare_coverage` 自动检查下列完整归档，返回 `partition.quality`。缺少应有记录、发现需要复核的异常字段或排除冲突行时，`complete=false`。按参数保存的单码查询不参加检查。原始 `tushare_read` 不改列。需要定位到行时使用 `view=quality`，在分页前排除冲突键，给其余行附加 `quality_flags`。异常行保留原值。先看 `flagged` 去重行数，一行可以命中多个原因。
 
 - `stk_premarket` 依赖本地的 `stock_basic`。按上市区间核对 `expected`、`missing`、`unexpected`。只使用已发布的停复牌、竞价、09:30 分钟和日线证据。仅有全天停牌标记且没有复牌或成交证据的缺行单列在 `quality.suspended`。复牌、新股及有成交的缺行分别见 `resumed_missing`、`listing_day_missing`、`traded_missing`。缺行不会生成虚拟行情。已有行的前收及涨跌停价若缺失或不是有效正数，标记相应字段名。
 - 前收为空时，仅在交易日历所指上个交易日的收盘和当日竞价前收均为正且完全一致时提供 `reference_pre_close`，排除复牌和首日上市。需有 `trade_cal`、`daily` 和 `stk_auction` 的数据。来源版本见 `quality.sources`。参考时间为三者中最晚的版本观测时间。可传带时区的 `reference_as_of` 隐藏此后才可见的参考值。名单和原始字段仍按当前归档读取，不能据此还原历史快照。
 - 前收为空时查看 `pre_close_context` 和 `changed_shares`。分类有上市首日、复牌、与前一交易日相比股本变化及未知。股本变化只是同时观察到的现象。缺行的复牌股在竞价和日线前收一致且为正时，才写入独立的 `quality.post_close_references`。核对来源与 `reference_observed_at`。`reference_as_of` 也限制上述参考值与前一交易日股本的使用。原表缺行、空值和覆盖状态保持不变。
 - `hk_daily`、`hk_daily_adj`、`us_daily`、`us_daily_adj`、`us_etf_daily` 和静态 `index_global` 区分四价不全或非有限值 `incomplete_ohlc`、区间越界 `outside_range`、有量零收盘 `zero_close` 和缺键 `missing_key`。计算收益时，任一端的价格不可用就保留缺值。不要删除中间行后跨日计算。
+- 美股原始日线与同日唯一的 `us_adjfactor.close_price` 均为正且相差超过 0.005 美元时，标记 `cross_table_close`。两张行情表均收零、成交量相同且为正、复权行情和因子表交易所相同、两表因子都为 1，且因子表收盘在 0 与 0.005 美元之间时，单列 `reference_close`。同码多行或对照缺失时不提供参考。保留原始收盘及其告警。
+- 港股原始日线仅收盘越界、开盘在有效区间内且 `hk_adjfactor.close_price` 完全相符时，记为 `close_range_advisory`。仍保留 `outside_range`，仅这类提示不会阻止覆盖通过。查看 `quality.advisory` 统计。
+- 两类核对都使用同日已发布的本地版本。`quality.sources` 记录版本与观测时间。给 `view=quality` 传带时区的 `reference_as_of` 可隐藏晚于该时间的参考和跨表标记。
 
 ```sh
 finance-mcp tushare_coverage dataset=stk_premarket 'partition="20261223"' view=quality reference_as_of=2026-12-23T09:25:00+08:00
 finance-mcp tushare_read dataset=stk_premarket 'partition="20261223"' view=quality reference_as_of=2026-12-23T09:25:00+08:00 limit=5
-finance-mcp tushare_read dataset=us_daily 'partition="20261221"' view=quality 'columns=["ts_code","close","quality_flags"]' limit=5
+finance-mcp tushare_read dataset=us_daily 'partition="20261231"' view=quality 'columns=["ts_code","close","quality_flags","reference_close","reference_observed_at"]' limit=5
 ```
 
 上述数据集和 `us_adjfactor` 的整表版本变动时，`partition.refresh` 记录上一版本摘要、增删键数、新增和解除的冲突、唯一同键修订及各字段变动数。每类最多列 20 个键。冲突键消失计删除，不计已解决。相同内容重查保留最近一次变动摘要，查看本次下载的 `changed` 判断是否新发生。首次发布或旧档尚无比较结果时没有该摘要。
@@ -83,6 +86,8 @@ finance-mcp tushare_read dataset=us_daily 'partition="20261221"' view=quality 'c
 ## 2020-02-25 基金尾盘核对
 
 [案例 T34](pitfalls.md#t34-交易日内的基金日线可能少了尾盘) 的 `fund_daily` 完整分区可选 `view=quality`，使用日线、`etf_mins` 和 `etf_mins_1min` 数据。仅这次复核的日期启用。按原代码检查本地三频归档，取 2 月 26 至 28 日首条同代码前收。原表和默认读取不变。质量视图有差异时覆盖仍为不完整，`quality.sources` 列出依赖版本。
+
+重放四只补录基金时，先按[尾盘核对表](../../../finance_mcp/plugins/finance/data/tushare/quality/tails.py)逐字段比对当日日线与次日前收。复查原生 1、5、15、30、60 分钟，09:30 单列，以每段末尾时间对齐。三张归档各自核对 14:45 和 15:00 的累计量额与收盘，1 分钟另核对 14:48。`166025.SZ` 原生 5 分钟在这两个端点的累计额均比 1 分钟少 0.01 元。保留各自原值。只在名单缺口中追加通过的整只证券，检查 `repair.previous_revision`、`repair.codes` 和 `volume_exceptions`。
 
 ```sh
 finance-mcp tushare_coverage dataset=fund_daily 'partition="20200225"' view=quality

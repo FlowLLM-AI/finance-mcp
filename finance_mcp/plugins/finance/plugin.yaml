@@ -494,7 +494,7 @@ defaults:
       timezone: Asia/Shanghai
     tushare_daily_cron:
       job: tushare_daily_cron
-      cron: "0 16-22 * * 1-5"
+      cron: "0 16-22 * * *"
       timezone: Asia/Shanghai
     tushare_minutes_cron:
       job: tushare_minutes_cron

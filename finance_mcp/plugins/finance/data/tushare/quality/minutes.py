@@ -2,17 +2,9 @@
 
 from datetime import datetime
 
-from .aliases import (
-    SHANGHAI_VOLUME_DAYS,
-    TAIL_CODE,
-    TAIL_DAY,
-    TAIL_NEXT,
-    historical_codes,
-    reviewed_tail,
-    shanghai_volumes,
-    tail_mismatch,
-)
+from .aliases import SHANGHAI_VOLUME_DAYS, historical_codes, shanghai_volumes
 from .listings import historical_etf_symbols
+from .tails import TAIL_DAY, TAIL_NEXT, check_tail_revisions, reviewed_tails, tail_mismatches
 
 
 def slots(step):
@@ -54,8 +46,7 @@ def minute_gaps(frame, day, freq, codes, volumes=None, exception=None):
     if volumes and (check := volumes.keys() & set(good)):
         totals = frame.groupby("ts_code").vol.sum()
         missing.update(c for c in check if totals[c] != volumes[c])
-        if TAIL_CODE in check and tail_mismatch(frame, day, exception):
-            missing.add(TAIL_CODE)
+        missing.update(tail_mismatches(frame, day, exception) & check)
     return sorted(missing)
 
 
@@ -79,12 +70,12 @@ def minute_requirements(store, market, day, freq, details, *, references=None):
     codes = historical_codes(
         frame, day, codes, fund=market == "a_etf", details=details, fund_symbols=fund_symbols
     )
-    volumes = details.get("expected_volume", {})
-    if market == "a_etf" and day == TAIL_DAY and volumes.get(TAIL_CODE) == 27000:
-        next_revision = reviewed_tail(store, frame, daily.partitions[source][day], details)
+    if market == "a_etf" and day == TAIL_DAY:
+        next_revision = reviewed_tails(store, frame, codes, daily.partitions[source][day], details)
         if next_revision:
             dependency += next_revision
             references["fund_daily", TAIL_NEXT] = next_revision
+    volumes = details.get("expected_volume", {})
     if freq == "15min" and day in SHANGHAI_VOLUME_DAYS:
         # Keep thousands of daily values out of the metadata and observation log.
         extra = shanghai_volumes(frame, day, codes, fund=market == "a_etf")
@@ -95,16 +86,6 @@ def minute_requirements(store, market, day, freq, details, *, references=None):
             "revision": daily.partitions[source][day],
         }
     return sorted(codes), dependency, volumes
-
-
-def check_tail_revisions(store, exception):
-    """Do not accept a tail decision that raced a daily revision."""
-    for day, revision in (
-        (exception["day"], exception["daily_revision"]),
-        (exception["next_day"], exception["next_revision"]),
-    ):
-        if (store.info("fund_daily", day) or {}).get("revision") != revision:
-            raise ValueError(f"Changed fund_daily reference on {day}")
 
 
 def minute_coverage(store, market, dataset, day, info):
@@ -120,11 +101,12 @@ def minute_coverage(store, market, dataset, day, info):
         frame = pd.read_parquet(path)
     if not MINUTE_COLUMNS.issubset(frame.columns) or len(frame) != info["rows"] or frame.ts_code.isna().any():
         raise ValueError("Invalid minute partition")
-    missing = minute_gaps(frame, day, freq, codes, volumes, details.get("volume_exception"))
+    missing = minute_gaps(frame, day, freq, codes, volumes, details.get("volume_exceptions"))
     unexpected = sorted(set(frame.ts_code) - set(codes))
-    if exception := details.get("volume_exception"):
+    if exception := details.get("volume_exceptions"):
         check_tail_revisions(store, exception)
     # Recompute the exception from current references, even on an old partition.
-    if "volume_exception" in info:
-        info = {k: v for k, v in info.items() if k not in {"volume_exception", "expected_volume"}}
+    info = {
+        k: v for k, v in info.items() if k not in {"volume_exception", "volume_exceptions", "expected_volume"}
+    }
     return dict(info | details, expected=len(codes), missing=missing, unexpected=unexpected)

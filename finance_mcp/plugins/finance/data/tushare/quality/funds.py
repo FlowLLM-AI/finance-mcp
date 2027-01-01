@@ -5,9 +5,9 @@ from math import isfinite
 
 from finance_mcp.core.dates import SHANGHAI
 
-from .aliases import TAIL_DAY, TAIL_NEXT
 from .intraday import inspect_bars
 from .minutes import minute_gaps
+from .tails import TAIL_DAY, TAIL_NEXT
 
 # Two funds had no next-session quote. Check the first subsequent
 # observation in order, without skipping a disagreeing previous close.

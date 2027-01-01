@@ -354,3 +354,48 @@ def test_bad_etf_keys_stop_a_history_checkpoint(store):
     with pytest.raises(ValueError, match="ETF directory"):
         queue_fund_gaps(store, DAY)
     assert read(prior) == [OLD]
+
+
+async def test_duplicate_repair_failure_backs_off_without_losing_its_target(store):
+    queue_fund_gaps(store, "20261229")
+    client = Mock(query=AsyncMock(return_value=pd.DataFrame()))
+    marker = store.checked(".pending", DAY, "etf_mins_1min")
+
+    async def retry(days):
+        return await History(client, store, NOW + timedelta(days=days), "close", True).collect_day(
+            "etf_mins_1min", DAY, {}, pending_only=True
+        )
+
+    assert (await retry(0))[0]["error"]
+    assert (read(marker) or {})["retry_after"] == "20261230"
+    assert (await retry(1))[0]["error"]
+    assert (read(marker) or {})["retry_after"] == "20270101"
+    client.query.reset_mock()
+    assert not await retry(2)
+    client.query.assert_not_awaited()
+    client.query.return_value = bars(DAY, "1min", NEW)
+    assert (await retry(3))[0]["changed"]
+    assert not marker.exists()
+
+
+async def test_bounded_stock_sample_cannot_publish_a_partial_session(store):
+    day = "20261222"
+    name = "stk_mins_5min"
+    code = "600000.SH"
+    quotes = pd.DataFrame({"ts_code": [code, "600001.SH"], "vol": [242, 241], "trade_date": day})
+    store.publish("daily", day, quotes)
+    store.publish(name, DAY, bars(DAY, "5min", code))
+    client = Mock(query=AsyncMock(return_value=bars(day, "5min", code)))
+    history = History(client, store, NOW, "close", True)
+    results = await history.backfill(["stk_mins_1min", "stk_mins"], DAY)
+    (sample,) = results
+    assert sample["status"] == "sampled"
+    assert sample["absent"] == ["600001.SH"]
+    assert sample["volume_deltas"] == {code: -100.0}
+    assert not store.info(name, day)
+    assert not store.file(name, day).exists()
+    assert not await history.backfill(["stk_mins_1min", "stk_mins"], DAY)
+    client.query.assert_awaited_once()
+    summary = history_backfill(store, NOW)
+    assert summary["completed"] == 0
+    assert summary["stock_samples"][0]["sampled"] == 2
