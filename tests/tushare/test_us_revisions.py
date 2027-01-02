@@ -106,7 +106,9 @@ def test_weak_or_ambiguous_directory_match_keeps_the_prior_revision(directory_st
         else:
             daily.loc[2, "pre_close"] = 1.99
         store.publish("us_daily", DAY, daily)
-    with pytest.raises(ValueError, match=r"previously published static keys|Corrupt or expired partition"):
+    with pytest.raises(
+        ValueError, match=r"previously published static keys|Corrupt or unavailable partition"
+    ):
         store.publish("us_basic", "static", fresh, full_refresh=True, started=START)
     assert store.info("us_basic") == before
 

@@ -19,7 +19,7 @@ def validate_values(frame, spec: ApiSpec):
 
 
 def review_revision(path, frame, spec, day, previous, revision, details, *, full_refresh):
-    """Validate the candidate and decide whether its predecessor needs a repair archive."""
+    """Validate the candidate and preserve prior repair evidence on identical content."""
     import pandas as pd
 
     old = previous.get("revision")
@@ -41,16 +41,14 @@ def review_revision(path, frame, spec, day, previous, revision, details, *, full
         for key in ("origin", "repair", "refresh", "fiscal_year_revision"):
             if key in previous:
                 details.setdefault(key, previous[key])
-        return old, bool(repair and details["repair"] != repair)
+        return old
 
     if old and spec and (review := spec.review_for(day)):
         refresh = compare_quotes(path, frame, list(spec.sort_fields), old)
         if full_refresh and review == "prices" and refresh["removed_keys"] > refresh["added_keys"]:
             raise ValueError(f"Fewer previously published quote keys in {spec.name}")
         details["refresh"] = refresh
-    return revision, bool(
-        repair or details.get("fiscal_year_revision") or previous.get("fiscal_year_revision")
-    )
+    return revision
 
 
 def reconcile_replacement(path, frame, spec: ApiSpec, details, *, store, previous, as_of):

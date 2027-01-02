@@ -23,17 +23,18 @@ def test_live_archive_isolates_minutes_repairs_and_queries(tmp_path, market, pre
     store = Market(tmp_path)
     root = tmp_path / market / "realtime" / DAY
     paths = {
-        f"{prefix}_min_0930": root / f"{prefix}_min/0930.parquet",
-        f"{prefix}_min_0945": root / f"{prefix}_min/0945.parquet",
-        f"{prefix}_min_daily_0945": root / f"{prefix}_min_daily/0945.parquet",
-        f"{prefix}_k": tmp_path / "queries" / f"{prefix}_k" / f"{DAY}.parquet",
-        f"{prefix}_min": tmp_path / "queries" / f"{prefix}_min" / f"{DAY}.parquet",
+        f"{prefix}_min_0930": root / f"{prefix}_min/0930.json",
+        f"{prefix}_min_0945": root / f"{prefix}_min/0945.json",
+        f"{prefix}_min_daily_0945": root / f"{prefix}_min_daily/0945.json",
+        f"{prefix}_k": tmp_path / "queries" / f"{prefix}_k" / f"{DAY}.json",
+        f"{prefix}_min": tmp_path / "queries" / f"{prefix}_min" / f"{DAY}.json",
     }
     for name in paths:
         store.publish(name, DAY, pd.DataFrame({"origin": [name]}))
     pinned = store.snapshot(list(paths))
     for name, path in paths.items():
-        assert pinned.path(name, DAY) == path
+        assert store.metadata(name, DAY) == path
+        assert pinned.path(name, DAY) == path.with_suffix(f".{pinned.partitions[name][DAY]}.parquet")
         assert pinned.table(name, DAY)["origin"].to_list() == [name]
 
 
@@ -158,7 +159,7 @@ async def test_scheduled_live_open_only_collects_minutes(app, client, monkeypatc
     window = api + "_0930"
     assert [r["dataset"] for r in result.answer] == [window]
     assert result.answer[0]["missing"] == []
-    assert list(store.root.rglob(f"{DAY}/info.json")) == [store.state(window, DAY) / "info.json"]
+    assert list(store.root.glob(f"*/realtime/{DAY}/*/*.json")) == [store.metadata(window, DAY)]
 
 
 async def test_classified_auction_combines_feeds_without_overwriting(app, client):

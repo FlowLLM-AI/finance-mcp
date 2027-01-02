@@ -189,7 +189,7 @@ def plan(store, datasets, now, *, window, day, count, params):
                 if name not in datasets:
                     continue
                 previous = trading_days(calendar(store), now, 1)[0]
-                if not store.info(name, previous) and not store.file(name, previous).exists():
+                if not store.has_files(name, previous):
                     yield name, previous, params
     else:
         days = [(end - timedelta(days=i)).strftime("%Y%m%d") for i in range(count)]
@@ -209,7 +209,7 @@ def plan(store, datasets, now, *, window, day, count, params):
             elif spec.mode == "financial" and not params:
                 source = spec.market + "_basic"
                 codes = store.snapshot([source]).table(source, columns=["ts_code"])["ts_code"]
-                existing = store.checked(spec.market, name).glob("*.parquet")
+                existing = store.checked(spec.market, name).glob("*.json")
                 for code in sorted(set(codes) | {path.stem for path in existing}):
                     yield name, day, {"ts_code": code}
             else:

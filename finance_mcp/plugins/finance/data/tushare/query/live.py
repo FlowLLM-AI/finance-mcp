@@ -48,8 +48,8 @@ def live_view(store, api, day, slots, *, traded=False, audit=None):
         audit["raw_rows"] = sum(frame.height for frame in frames)
         audit["raw_missing_slots"] = [s for s in slots if f"{api}_{s}" not in audit["revisions"]]
 
-    folder = store.file(f"{api}_daily_1505", day).parent
-    for path in sorted(folder.glob("[0-9][0-9][0-9][0-9].parquet")):
+    folder = store.metadata(f"{api}_daily_1505", day).parent
+    for path in sorted(folder.glob("[0-9][0-9][0-9][0-9].json")):
         if path.stem <= slots[0]:
             continue
         name = f"{api}_daily_{path.stem}"

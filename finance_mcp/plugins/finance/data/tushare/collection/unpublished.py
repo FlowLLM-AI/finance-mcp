@@ -15,11 +15,7 @@ START = {"1min": "20100101", "5min": "20090101", "15min": "20090101"}
 
 def vacant(store, name, day):
     """Never promote a roster repair, an orphan file or an active retry to a fresh download."""
-    return (
-        not store.checked(".pending", day, source(name)).exists()
-        and store.info(name, day) is None
-        and not store.file(name, day).exists()
-    )
+    return not store.checked(".pending", day, source(name)).exists() and not store.has_files(name, day)
 
 
 def reserve(store, now, before, *, stock=False):

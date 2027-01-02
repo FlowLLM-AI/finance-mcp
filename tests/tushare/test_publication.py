@@ -76,7 +76,7 @@ async def test_identical_us_listings_and_conflicting_quotes(app, client, monkeyp
     provider.side_effect = [{"code": 0, "data": data} for data in (reversed_quotes, corrected)]
     again = await app.call("tushare_download", datasets=["us_adjfactor"], day=DAY)
     assert not again.answer[0]["changed"]
-    assert not list(client.store.file("us_adjfactor", DAY).parent.glob("*.before-*"))
+    assert len(list(client.store.file("us_adjfactor", DAY).parent.glob("us_adjfactor.*.parquet"))) == 1
     assert (await app.call("tushare_download", datasets=["us_adjfactor"], day=DAY)).success
     assert (await app.call("tushare_coverage", **args)).answer["complete"]
     assert (await app.call("tushare_read", **args)).success
@@ -150,15 +150,15 @@ def test_market_retention_and_claim(tmp_path):
         store.publish("daily", day, frame)
         store.publish("hk_fina_indicator", "00700.HK", frame)
     folder = tmp_path / "a_stock" / "2024" / day
-    assert (folder / "daily.parquet").is_file()
-    assert len(list(folder.glob("*.parquet"))) == 7
-    assert len(list((tmp_path / "hk" / "hk_fina_indicator").glob("*.parquet"))) == 1
+    assert (folder / "daily.json").is_file()
+    assert len(list(folder.glob("daily.*.parquet"))) == 9
+    assert len(list((tmp_path / "hk" / "hk_fina_indicator").glob("*.parquet"))) == 9
     with store.claim("daily", day), pytest.raises(ValueError, match="already"), store.claim("daily", day):
         pass
     with pytest.raises(ValueError, match=r"Unsafe|Invalid"):
         store.file("daily", "../home")
     with pytest.raises(ValueError, match="Superseded"):
-        store.publish("daily", day, pd.DataFrame({"ts_code": [CODE]}), started="2000")
+        store.publish("daily", day, pd.DataFrame({"ts_code": [CODE]}), started="2000-01-01T00:00:00+08:00")
 
 
 def test_publication_rolls_back_metadata_failure(tmp_path, monkeypatch):
@@ -171,7 +171,7 @@ def test_publication_rolls_back_metadata_failure(tmp_path, monkeypatch):
     previous = market.info(name, "AAPL")
 
     def fail(path, data):
-        if path.name == "info.json":
+        if path == market.metadata(name, "AAPL"):
             raise OSError("full")
         original(path, data)
 
@@ -236,7 +236,7 @@ async def test_quote_refresh_tracks_new_resolved_and_revised_keys(app, client, m
     assert current["refresh"]["resolved_conflicts"] == 1
     assert not current["refresh"]["new_conflicts"]
     assert "status" not in current
-    assert len(list(store.file(name, DAY).parent.glob("*.before-*.parquet"))) == 2
+    assert len(list(store.file(name, DAY).parent.glob(f"{name}.*.parquet"))) == 3
 
 
 def test_refresh_ignores_row_order_and_distinguishes_deleted_conflict(tmp_path):

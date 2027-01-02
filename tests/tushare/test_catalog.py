@@ -135,7 +135,7 @@ async def test_custom_resource_dir(tmp_path, monkeypatch):
         monkeypatch.setattr(client, "query", provider)
         result = await service.call("tushare_download", datasets=["adj_factor"], day=DAY)
         assert result.success, result
-        assert (tmp_path / "data/feeds/tushare/a_stock/2024" / DAY / "adj_factor.parquet").is_file()
+        assert (tmp_path / "data/feeds/tushare/a_stock/2024" / DAY / "adj_factor.json").is_file()
         assert not (tmp_path / "resource").exists()
         assert not (tmp_path / "tushare").exists()
 

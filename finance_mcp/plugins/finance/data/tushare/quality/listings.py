@@ -3,8 +3,6 @@
 from collections import defaultdict
 from datetime import date
 
-from ..store import digest
-
 STOCK_IDENTITY = ("symbol", "exchange", "market", "name", "fullname", "curr_type")
 ETF_IDENTITY = ("exchange", "cname", "csname", "index_code", "mgr_name", "etf_type")
 
@@ -75,12 +73,7 @@ def historical_etf_symbols(store):
     snapshot = store.snapshot(["etf_basic"], allow_conflicts=True)
     info = store.info("etf_basic")
     revision = snapshot.partitions["etf_basic"]["static"]
-    if (
-        not info
-        or info.get("status") not in (None, "conflicted")
-        or info.get("revision") != revision
-        or digest(store.file("etf_basic")) != revision
-    ):
+    if not info or info.get("status") not in (None, "conflicted") or info.get("revision") != revision:
         raise ValueError("Invalid or changed ETF directory")
     symbols = snapshot.table("etf_basic", columns=["ts_code"])["ts_code"]
     codes = set(symbols)

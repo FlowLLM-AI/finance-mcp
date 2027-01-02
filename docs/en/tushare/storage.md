@@ -2,7 +2,7 @@
 
 [中文](../../zh/tushare/storage.md)
 
-To reproduce a calculation, record the dataset, partition and `revision`. Confirm that exact version is still retained before comparing results.
+Keep the dataset, partition, `revision` and replay cutoff to reproduce a calculation.
 
 Files live under `<workspace.root>/<workspace.resource_dir>/tushare/`. The default resource directory is `resource`. The [catalog](catalog.md) lists all six markets and paths.
 
@@ -14,14 +14,27 @@ Files live under `<workspace.root>/<workspace.resource_dir>/tushare/`. The defau
 
 ## Find a file
 
-| Dataset | Example | Retention |
-| --- | --- | --- |
-| Reference and daily | `a_stock/stock_basic.parquet`, `a_stock/2026/20261218/daily.parquet` | Current and six previous distinct revisions |
-| Overseas financials | `us/us_fina_indicator/AAPL.parquet` | Current and previous version per symbol |
-| Historical minutes | `a_etf/2026/20261218/etf_mins_5min.parquet` | Current and previous version per day and frequency |
-| Live minutes | `a_stock/realtime/20261218/rt_min/0945.parquet` | Separate windows for original bars and repairs |
+| Dataset | Example index |
+| --- | --- |
+| Reference and daily | `a_stock/stock_basic.json`, `a_stock/2026/20261218/daily.json` |
+| Overseas financials | `us/us_fina_indicator/AAPL.json` |
+| Historical minutes | `a_etf/2026/20261218/etf_mins_5min.json` |
+| Live minutes | `a_stock/realtime/20261218/rt_min/0945.json` |
 
-Hong Kong and US financial files keep the original `ts_code`. The delisted `00013!.HK` and the later `00013.HK` identify different issuers and use separate files, `00013!.HK.parquet` and `00013.HK.parquet`. Keep embedded markers in US symbols such as `PVILF!AA` too. Pass the original symbol without the file extension when reading.
+Hong Kong and US financial files keep the original `ts_code`. The delisted `00013!.HK` and the later `00013.HK` identify different issuers and use separate files, `00013!.HK.json` and `00013.HK.json`. Keep embedded markers in US symbols such as `PVILF!AA` too. Pass the original symbol without the file extension when reading.
+
+Each partition has one JSON index. For daily quotes, `daily.json` stores publication times, full SHA-256 revisions, row counts and quality evidence in `history`. Each digest has one immutable `daily.<revision>.parquet` file. All revisions are retained. An identical refresh updates the observation time. Changes to repair evidence or conflict status create an event. A → B → A produces three events and two files.
+
+`as_of` requires a time zone. Each partition uses its last event at or before that instant. Dates without a publication are omitted. A dataset with no visible partitions raises `FileNotFoundError`. Omit the cutoff for the latest data. Use the actual publication time of a backfill. Its trading date alone cannot establish availability.
+
+```python
+from finance_mcp import Market
+
+store = Market("workspace/resource/tushare")
+pin = store.snapshot(["daily"], "20261218", "20261218", as_of="2026-12-24T09:30:00+08:00")
+print(pin.partitions)
+print(pin.table("daily", "20261218", columns=["ts_code", "close"]))
+```
 
 ## Minute turnover types
 
@@ -101,9 +114,9 @@ finance-mcp tushare_read dataset=fund_daily 'partition="20200225"' view=quality 
 
 ## Publication and recovery
 
-Validated files are replaced atomically. Unchanged data creates no revision. Empty results leave good data intact. Use the returned partition for custom queries. Import snapshots with `from finance_mcp import Market, Snapshot`. Pins expire with retained files. Archive copies for long-term reproduction.
+Publish the JSON index atomically after writing the validated data. Empty results leave previous data intact. Use the returned partition key for custom queries.
 
-`.state` holds hashes, checkpoints and gaps. `.pending` tracks failed minute days beyond the two-session window. `.observations` records batch results. Inspect `metadata.failures` before retrying failed partitions.
+`.state` holds partition locks, checkpoints and gaps. `.pending` tracks failed minute days beyond the two-session window. `.observations` records batch results. Inspect `metadata.failures` before retrying failed partitions.
 
 Manual and scheduled full refreshes use the same publication checks. The collector compares the result with the published partition under its lock.
 
@@ -116,13 +129,21 @@ Manual and scheduled full refreshes use the same publication checks. The collect
 - Historical minutes check the published symbols independently for each session and frequency. Only code substitutions verified against that session are allowed. A shortened daily roster cannot shrink an existing minute partition.
 - First publications require independent coverage checks. For overseas financials, passing only `ts_code` refreshes the entire history of that security. Other parameterized queries write to separate partitions.
 
-During publication, `publishing.json` and `previous.parquet` hold recovery information. A failed write rolls back the file and its metadata together. After an interruption, retrying the same partition restores or finishes the swap using verified digests. Unverifiable files are left for inspection.
+An interruption before the index commit leaves readers on the last publication. A retry verifies any existing file before reuse and stops on a checksum mismatch.
 
-Find the preceding financial or historical minute revision by digest in `.state/<dataset>/<partition>/retained.parquet`. The financial schedule enumerates tickers only in the data directory.
+Convert an existing archive with the [standalone script](../../../scripts/migrate_tushare.py) in the checkout. Use a separate empty destination and keep receipts outside both roots. Pause writers for the final index and verification. Switch readers, writers and data together. Keep the original directory for rollback.
+
+```bash
+python scripts/migrate_tushare.py copy source staging receipts.jsonl
+python scripts/migrate_tushare.py index source staging receipts.jsonl
+python scripts/migrate_tushare.py verify source staging receipts.jsonl
+```
+
+For pre-repair backups, pass the same repeatable `--backup <directory>` to `index` and `verify`. The script matches each `<dataset>/<partition>/info.json` to the digest of `original.parquet` when present. Migration uses successful completion times, falling back to recorded observation times when logs are absent. Files without timing evidence are `unverified` and accessible only by known digest. An event with missing bytes is `unavailable`. A cutoff in that interval raises an error.
 
 `revision` identifies the file content and `origin` records its source. A `repair` object holds evidence such as `previous_revision`, `commit`, `codes`, `reconciliation` and `intervals`. A source label alone never triggers repair archival.
 
-For a repaired partition with identical values and types, the collector preserves the file and its evidence and recomputes coverage. When the data or repair evidence changes, the previous file is archived at `repairs/<revision>.parquet` under the partition state directory. Each repair record is stored by metadata digest at `repairs/<revision>/<event>.json`. Multiple repairs can share the same file without overwriting earlier evidence. These records survive ordinary backup rotation.
+On identical values and types, a refreshed repair keeps its original bytes and evidence and recomputes coverage. Later publications preserve the repair evidence in the historical event.
 
 Historical minute retries reuse checkpoints across runs for the same date, frequency, symbol batch and dependency revisions. Retries revalidate timestamps and applicable volume totals, then fetch damaged batches again. If a daily partition or ETF roster changes before publication, the download fails and the previous minute partition stays in place. A successful publication clears partial batches for that date and frequency.
 
@@ -136,7 +157,7 @@ The downloader requests `stk_mins` for stocks and `etf_mins` for ETFs, using the
 
 ### Replaying a transformation from its inputs
 
-1. **Keep the inputs.** Identify each bar by market, trading date, frequency, original symbol and interval end. Save the endpoint, parameters, fields, observation time, response and SHA-256. Retain the original Parquet and `info.json`, daily and ETF roster revisions, code commit and writer versions. Record the earliest verifiable source. A digest alone cannot recover the values.
+1. **Keep the inputs.** Identify each bar by market, trading date, frequency, original symbol and interval end. Save the endpoint, parameters, fields, observation time, response and SHA-256. Retain the original Parquet and the partition index, daily and ETF roster revisions, code commit and writer versions. Record the earliest verifiable source. A digest alone cannot recover the values.
 2. **Rebuild the roster.** Report literal daily symbols separately from the [historical rules](../../../finance_mcp/plugins/finance/data/tushare/quality/aliases.py). Start with Shanghai and Shenzhen stocks or the intersection of fund daily rows and the ETF list. Check effective dates, share classes and suffix variants. Request the symbol that actually traded. Preserve existing rows and list added and removed keys separately. A documented exception replaced displaced `601607.SH` rows with native `600849.SH` rows in specific partitions before 2010-03-05. Limit this to verified cases and avoid global renaming.
 3. **Compare intervals.** Require exactly 241, 49 and 17 unique timestamps per symbol. Keep 09:30 separate. Group by interval end starting at 09:31 and 13:01. Multiply daily lots by 100 for shares or units. Check daily totals, each five- and fifteen-minute interval, prices and turnover separately. A difference above both 50 units and 1% of daily volume is a screening signal only. Use shorter intervals as corroboration and retain native observations.
 4. **Replay field changes.** On a copy, restore roster additions before applying field corrections. [T21](../../zh/tushare/pitfalls.md#t21-上海部分-15-分钟线的成交量放大约-100-倍) changed only verified fifteen-minute `vol` values. Sort by `ts_code, trade_time` and export those columns plus Float64 `vol` with the Polars CSV defaults, including the header. Compare the SHA-256 of the UTF-8 bytes with the same projection of the original native fifteen-minute response. Both finer frequencies must agree interval by interval and match the daily total. Keep prices, turnover, zero-volume bars and other symbols unchanged. Never divide the whole series by 100.

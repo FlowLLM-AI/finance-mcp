@@ -2,7 +2,7 @@
 
 [English](../../en/tushare/storage.md)
 
-想复现一次计算，先记下数据集、分区和 `revision`。再次比较前确认当时的文件版本还在保留范围内。
+复现计算时保存数据集、分区和 `revision`，回放时同时记录截止时间。
 
 文件根目录为 `<workspace.root>/<workspace.resource_dir>/tushare/`。默认资源目录为 `resource`。6 个市场目录和每个接口的具体路径见[接口清单](catalog.md)。
 
@@ -14,14 +14,27 @@
 
 ## 按数据找文件
 
-| 数据 | 例子 | 保留规则 |
-| --- | --- | --- |
-| 名单与按日表 | `a_stock/stock_basic.parquet`、`a_stock/2026/20261218/daily.parquet` | 当前版加最近 6 个不同版本 |
-| 海外财务 | `us/us_fina_indicator/AAPL.parquet` | 每只证券保留当前版和上一版 |
-| 历史分钟 | `a_etf/2026/20261218/etf_mins_5min.parquet` | 每日每频率保留当前版和上一版 |
-| 实时分钟 | `a_stock/realtime/20261218/rt_min/0945.parquet` | 原值和补采分别按窗口保存 |
+| 数据集 | 索引示例 |
+| --- | --- |
+| 名单与按日表 | `a_stock/stock_basic.json`、`a_stock/2026/20261218/daily.json` |
+| 海外财务 | `us/us_fina_indicator/AAPL.json` |
+| 历史分钟 | `a_etf/2026/20261218/etf_mins_5min.json` |
+| 实时分钟 | `a_stock/realtime/20261218/rt_min/0945.json` |
 
-港美股财务文件以原始 `ts_code` 命名。退市的 `00013!.HK` 和后来的 `00013.HK` 属于不同公司，分别保存为 `00013!.HK.parquet` 和 `00013.HK.parquet`。美股代码中的 `!` 也要保留，如 `PVILF!AA`。查询时传原始代码，省略文件扩展名。
+港美股财务文件以原始 `ts_code` 命名。退市的 `00013!.HK` 和后来的 `00013.HK` 属于不同公司，分别保存为 `00013!.HK.json` 和 `00013.HK.json`。美股代码中的 `!` 也要保留，如 `PVILF!AA`。查询时传原始代码，省略文件扩展名。
+
+每个分区以相邻的 JSON 为发布入口。以日线为例，`daily.json` 中的 `history` 记录发布时间、完整 SHA-256、行数和质量信息。每个摘要只保存一份 `daily.<revision>.parquet`。所有版本长期保留。相同内容复查只更新观察时间，修复证据或冲突状态变化会单独记一条。A → B → A 有三次发布、两份文件。
+
+`as_of` 要求时区，包含截止时刻。每个分区只取截止时已发布的最后一条。尚未发布的日期不返回，某个数据集完全没有可用分区时抛出 `FileNotFoundError`。不传时间时读取最新版本。回补数据按实际可见时间进入历史，交易日期不能证明当时已经收到数据。
+
+```python
+from finance_mcp import Market
+
+store = Market("workspace/resource/tushare")
+pin = store.snapshot(["daily"], "20261218", "20261218", as_of="2026-12-24T09:30:00+08:00")
+print(pin.partitions)
+print(pin.table("daily", "20261218", columns=["ts_code", "close"]))
+```
 
 ## 分钟成交额类型
 
@@ -101,9 +114,9 @@ finance-mcp tushare_read dataset=fund_daily 'partition="20200225"' view=quality 
 
 ## 发布与恢复
 
-校验后原子替换。内容不变不增版，空表不覆盖旧值。自定义查询使用返回的分区键。用 `from finance_mcp import Market, Snapshot` 读取快照。快照只固定版本号，超过保留期限会报错。需要长期复现时另存文件。
+先写入并校验数据，再原子发布 JSON 索引。空表不会覆盖已有内容。自定义查询使用返回的分区键。
 
-`.state` 保存版本摘要、断点和缺口。`.pending` 记录超出两天窗口后仍待补的历史分钟日期。`.observations` 记录批次结果。检查 `metadata.failures` 后重试失败分区。
+`.state` 保存分区锁、断点和缺口。`.pending` 记录超出两天窗口后仍待补的历史分钟日期。`.observations` 记录批次结果。检查 `metadata.failures` 后重试失败分区。
 
 手动和定时全量下载共用发布检查。持有分区锁时，采集器将本次结果与已发布的数据比较。
 
@@ -116,13 +129,21 @@ finance-mcp tushare_read dataset=fund_daily 'partition="20200225"' view=quality 
 - 历史分钟按交易日、频率独立核对已发布的证券，允许经当日行情核实的代码替换。即使日线缺少证券，也不能据此缩减已发布的分钟分区。
 - 首次发布没有历史基准，需另行核对覆盖范围。港美股财务仅指定 `ts_code` 时会刷新该证券的完整历史。其他带参数的查询单独保存。
 
-写入期间，`publishing.json` 和 `previous.parquet` 暂存恢复所需的信息。写入失败会回滚文件和版本记录。进程中断后重试同一分区，系统按摘要恢复或完成换版。无法核实的文件会报错并留待检查。
+索引发布前中断，读者继续使用上一次提交。重试时核对已有文件的摘要，校验失败就停止。
 
-海外财务和历史分钟的上一版保存在 `.state/<dataset>/<partition>/retained.parquet`，可以用摘要定位。财务调度只从行情目录枚举证券代码。
+旧存档使用仓库中的[独立脚本](../../../scripts/migrate_tushare.py)转换。使用独立的空目录，核验记录放在两个目录之外。暂停写入并完成最后一次索引和校验，再同时切换数据和所有读写程序。原目录保留用于回滚。
+
+```bash
+python scripts/migrate_tushare.py copy source staging receipts.jsonl
+python scripts/migrate_tushare.py index source staging receipts.jsonl
+python scripts/migrate_tushare.py verify source staging receipts.jsonl
+```
+
+有独立的修复前备份时，给 `index` 和 `verify` 传入相同的 `--backup <目录>`，多个目录可重复指定。脚本核对 `<数据集>/<分区>/info.json` 和 `original.parquet` 的摘要。迁移按成功采集的完成时间建索引，缺少日志时使用分区记录的观察时间。缺乏时间证据的文件标记为 `unverified`，只能按已知摘要定位。日志中版本已丢失时标记为 `unavailable`，命中该时段会报错。
 
 `revision` 标识文件内容，`origin` 记录数据来源。只有 `repair` 对象记录修复证据，可包含 `previous_revision`、`commit`、`codes`、`reconciliation` 和 `intervals`。仅有来源标记不会触发修复归档。
 
-重下已修复的分区时，若数据和类型相同，保留原文件和修复记录，重新计算覆盖情况。数据或修复记录变化时，旧文件按摘要保存到 `repairs/<revision>.parquet`，每次修复的元数据按内容摘要分别保存到 `repairs/<revision>/<event>.json`。同一版本的多次修复共用数据文件，记录独立于普通备份保留。
+重下已修复的分区时，若数据和类型一致，保留原文件和修复记录，重新计算覆盖情况。后续修订保留历史事件中的修复证据。
 
 历史分钟按日期、频率、证券批次和依赖版本复用已通过校验的断点。重试时重新校验分钟网格和需要对照的成交量，损坏的小批次会重新下载。发布前若日线或 ETF 名单版本已变化，本轮下载报错，保留原有分钟分区。成功发布后清理该日期和频率的临时批次。
 
@@ -136,7 +157,7 @@ finance-mcp tushare_read dataset=fund_daily 'partition="20200225"' view=quality 
 
 ### 按原始数据复现一次处理
 
-1. **保存输入。** 以市场、交易日、频率、原始代码和结束时间定位一根行情。保存接口、请求参数及字段、取得时间、响应副本和 SHA-256。另存原 Parquet 及 `info.json`、日线和 ETF 名单的版本、代码提交和写文件的依赖版本。记录数据来源和可追溯的起点。仅凭文件摘要无法恢复原值。
+1. **保存输入。** 以市场、交易日、频率、原始代码和结束时间定位一根行情。保存接口、请求参数及字段、取得时间、响应副本和 SHA-256。另存原 Parquet 及 分区索引、日线和 ETF 名单的版本、代码提交和写文件的依赖版本。记录数据来源和可追溯的起点。仅凭文件摘要无法恢复原值。
 2. **确定名单。** 同时保留按日线原码和按[历史代码规则](../../../finance_mcp/plugins/finance/data/tushare/quality/aliases.py)核对的两份结果。股票限沪深，ETF 按当日基金日线和 ETF 名单交集起算。按交易日确认旧代码、份额或后缀变体，向对应分钟接口请求实际交易的代码。保留原行，分别记录新增和移出键。曾在 2010-03-05 前经核实用原生 `600849.SH` 替换错放的 `601607.SH` 行。仅限当次确认的分区，不能批量改名。
 3. **逐段验收。** 每个代码需要 241、49、17 个唯一时点。09:30 单列，随后从 09:31、13:01 分别开始，以区间结束时间分组。对照成交量时，日线手数乘 100，与分钟股数或份数比较。分别核对日合计、每个 5 和 15 分钟区间、价格和成交额。量差超过 50 且超过日线折算量的 1% 仅用于筛查。小周期合计用于交叉验证，不能代替原生行情。
 4. **按字段重放。** 先在副本中恢复当时的名单补录，再处理已有键的字段修订。[T21](pitfalls.md#t21-上海部分-15-分钟线的成交量放大约-100-倍) 仅替换确认过的 15 分钟 `vol`。按 `ts_code, trade_time` 排序，将这两列与 Float64 的 `vol` 用 Polars 默认 CSV 格式输出，包含表头，按 UTF-8 字节计算 SHA-256，与当时原生 15 分钟记录的同列摘要核对。1、5 分钟逐段汇总和日线也要吻合。价格、成交额、零成交记录和其他证券保持原值。禁止统一除以 100。

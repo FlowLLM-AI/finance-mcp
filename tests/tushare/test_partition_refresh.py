@@ -72,8 +72,8 @@ async def test_financial_key_loss_keeps_prior_history_and_cutoff(app, client, mo
     updated = await app.call("tushare_download", datasets=[name], day=DAY, params=params)
     assert updated.success
     assert updated.answer[0]["rows"] == 3
-    assert store.resolve(name, code, before["revision"]).name == "retained.parquet"
-    assert list(store.file(name, code).parent.glob("*.parquet")) == [store.file(name, code)]
+    assert store.resolve(name, code, before["revision"]).name == f"{code}.{before['revision']}.parquet"
+    assert len(list(store.file(name, code).parent.glob("*.parquet"))) == 2
 
 
 async def test_quotes_reject_net_key_loss_but_allow_conflict_resolution(app, client, monkeypatch):
@@ -174,13 +174,18 @@ def test_repair_evidence_survives_reencoding_and_later_revisions(tmp_path):
     }
     store.publish(name, DAY, frame, **evidence, missing=["stale"])
     path = store.file(name, DAY)
-    state = store.state(name, DAY)
+    index = store.metadata(name, DAY)
     # A change in compression alone must not change the pinned revision.
     frame.to_parquet(path, compression="snappy", index=False)
     previous = store.info(name, DAY)
     assert previous is not None
-    previous["revision"] = digest(path)
-    (state / "info.json").write_text(json.dumps(previous))
+    revision = digest(path)
+    assert revision is not None
+    previous["revision"] = revision
+    path.rename(store.version_path(name, DAY, previous["revision"]))
+    doc = json.loads(index.read_bytes())
+    doc["history"][-1]["revision"] = previous["revision"]
+    index.write_text(json.dumps(doc))
     for _ in range(2):
         result = store.publish(name, DAY, frame, full_refresh=True)
         assert not result["changed"]
@@ -192,8 +197,10 @@ def test_repair_evidence_survives_reencoding_and_later_revisions(tmp_path):
     for price in (2, 3, 4):
         changed = store.publish(name, DAY, frame.assign(close=price, high=price), full_refresh=True)
         assert "repair" not in changed
-    (saved,) = (state / "repairs" / previous["revision"]).glob("*.json")
-    assert json.loads(saved.read_text()) == original
+    saved = json.loads(index.read_bytes())["history"][0]
+    assert original
+    assert saved["repair"] == original["repair"]
+    assert saved["origin"] == original["origin"]
     assert digest(store.resolve(name, DAY, previous["revision"])) == previous["revision"]
 
 
@@ -298,7 +305,10 @@ def test_sync_failure_after_metadata_rename_is_retryable(tmp_path, monkeypatch, 
         with pytest.raises(OSError, match="metadata directory sync failed"):
             store.publish("daily", DAY, frame.assign(close=2.0), full_refresh=True)
     assert store.info("daily", DAY) == before
-    assert digest(store.file("daily", DAY)) == (before or {}).get("revision")
+    if before:
+        assert digest(store.file("daily", DAY)) == before["revision"]
+    else:
+        assert store.days("daily") == []
     assert store.publish("daily", DAY, frame.assign(close=2.0), full_refresh=True)["changed"]
 
 
@@ -310,9 +320,11 @@ def test_repeated_repairs_share_bytes_but_keep_both_events(tmp_path):
     for commit in ("first", "second"):
         store.publish("daily", DAY, frame, repair={"commit": commit})
         store.publish("daily", DAY, frame.assign(close=2.0), full_refresh=True)
-    folder = store.state("daily", DAY) / "repairs"
-    assert len(list(folder.rglob("*.parquet"))) == 1
-    commits = {json.loads(p.read_text())["repair"]["commit"] for p in folder.rglob("*.json")}
+    index = store.metadata("daily", DAY)
+    assert len(list(index.parent.glob("daily.*.parquet"))) == 2
+    history = json.loads(index.read_bytes())["history"]
+    assert len(history) == 4
+    commits = {event["repair"]["commit"] for event in history if "repair" in event}
     assert commits == {"first", "second"}
 
 
@@ -331,11 +343,11 @@ def test_interrupted_publication_recovers_on_retry(tmp_path, monkeypatch, existi
     write = storage.atomic
 
     def interrupt(path, data):
-        if stage == "before_data" and path == store.file(name):
+        if stage == "before_data" and path.suffix == ".parquet":
             raise SystemExit("process stopped")
         write(path, data)
-        if (stage == "after_data" and path == store.file(name)) or (
-            stage == "after_metadata" and path.name == "info.json"
+        if (stage == "after_data" and path.suffix == ".parquet") or (
+            stage == "after_metadata" and path == store.metadata(name)
         ):
             raise SystemExit("process stopped")
 
@@ -343,6 +355,8 @@ def test_interrupted_publication_recovers_on_retry(tmp_path, monkeypatch, existi
         m.setattr(storage, "atomic", interrupt)
         with pytest.raises(SystemExit, match="process stopped"):
             store.publish(name, "static", updated, full_refresh=True)
+    if stage != "after_metadata":
+        assert store.info(name) == previous
     result = Market(tmp_path).publish(name, "static", updated, full_refresh=True)
     assert result["changed"] is (stage != "after_metadata")
     assert digest(store.file(name)) == result["revision"]
@@ -359,31 +373,9 @@ def test_repair_metadata_change_without_new_bytes(tmp_path):
     second = store.publish("stock_basic", "static", frame, repair={"commit": "second"})
     assert second["revision"] == first["revision"]
     assert second["repair"] == {"commit": "second"}
-    (record,) = (store.state("stock_basic", "static") / "repairs" / first["revision"]).glob("*.json")
-    assert json.loads(record.read_text())["repair"]["commit"] == "first"
-
-
-@pytest.mark.parametrize("existing", [False, True])
-def test_interruption_mid_rollback_restores_metadata(tmp_path, existing):
-    store = Market(tmp_path)
-    name = "stock_basic"
-    frame = pd.DataFrame({"ts_code": CODES})
-    if existing:
-        store.publish(name, "static", frame)
-    old = store.info(name)
-    newer = store.publish(name, "static", frame.assign(label="new"))
-    # Reproduce a crash after restoring the old file but before restoring info.json.
-    journal = store.state(name, "static") / "publishing.json"
-    journal.write_text(json.dumps(old or {"creating": newer["revision"]}))
-    if old:
-        os.replace(store.resolve(name, "static", old["revision"]), store.file(name))
-    else:
-        store.file(name).unlink()
-    result = store.publish(name, "static", frame, full_refresh=True)
-    assert result["changed"] is not existing
-    assert digest(store.file(name)) == result["revision"]
-    assert (store.info(name) or {}).get("revision") == result["revision"]
-    assert not journal.exists()
+    history = json.loads(store.metadata("stock_basic").read_bytes())["history"]
+    assert [item["repair"]["commit"] for item in history] == ["first", "second"]
+    assert len(list(store.metadata("stock_basic").parent.glob("*.parquet"))) == 1
 
 
 async def test_us_directory_keeps_undated_rows_and_exposes_incomplete_refresh(app, client, monkeypatch):

@@ -69,7 +69,7 @@ Views leave stored records intact. Repairs and roster updates can change later r
 - Manual downloads count `days` calendar days back from `day` in Shanghai, including that date. Use `trade_cal`, `stock_basic` and `namechange` to reconstruct listings and names. Check when a report was announced before using it in a backtest. It may have been released after the period ended.
 - Shanghai and Shenzhen stock minutes depend on that session’s `daily`. ETFs require `fund_daily` and `etf_basic`. Fill those tables first and check timestamps per security and session. See [stock minutes](stocks.md) and [ETFs](etf.md).
 - Before joining daily, minute and live data, check each API’s volume units, turnover units and price adjustments. Keep the raw values and compare on a common basis. Fill a 09:30 gap only with a [bar from that minute](realtime.md).
-- Check `partition.status`. Investigate [conflicting records](storage.md) when it is `conflicted`. Save the query and `revision` to reproduce the read while that version remains available.
+- Check `partition.status`. Investigate [conflicting records](storage.md) when it is `conflicted`. Save the query and `revision` to reproduce the read.
 
 ## Choose a market
 

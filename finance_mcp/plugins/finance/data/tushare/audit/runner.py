@@ -19,7 +19,7 @@ from ..quality.intraday import (
 )
 from ..quality.minutes import grid, minute_gaps, minute_requirements, valid_prices
 from ..quality.tails import check_tail_revisions, tail_mismatches
-from ..store import digest, source
+from ..store import source
 from .checks import (
     US_TABLES,
     fund_roster_review,
@@ -37,8 +37,9 @@ def _version(store, name, day):
     info = store.info(name, day)
     if not info:
         raise FileNotFoundError(f"Missing {name}/{day}")
-    if info.get("status") or not info.get("revision") or digest(store.file(name, day)) != info["revision"]:
+    if info.get("status") or not info.get("revision"):
         raise ValueError(f"Invalid revision or status for {name}/{day}")
+    store.resolve(name, day, info["revision"])
     return info
 
 

@@ -152,7 +152,7 @@ async def test_financial_codes_preserved_on_refresh(app, client, monkeypatch, ma
     assert result.success, result
     assert {item["day"] for item in result.answer} == set(codes)
     for code in codes:
-        assert (store.root / market / name / f"{code}.parquet").is_file()
+        assert (store.root / market / name / f"{code}.json").is_file()
         args = {"dataset": name, "partition": code}
         assert (await app.call("tushare_coverage", **args)).answer["complete"]
         read = await app.call("tushare_read", **args, columns=["ts_code"])

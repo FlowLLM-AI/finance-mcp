@@ -54,13 +54,6 @@ class ApiSpec:
     value_fields: tuple[str, ...] = ()
     review: Review | None = None
 
-    @property
-    def backups(self) -> int:
-        """Previous data versions, excluding independent repair evidence."""
-        if self.mode == "realtime":
-            return 0
-        return 1 if self.mode in {"financial", "mins"} else 6
-
     def review_for(self, partition: str) -> Review | None:
         """Filtered queries have their own files and cannot represent an entire session."""
         if self.mode == "static":

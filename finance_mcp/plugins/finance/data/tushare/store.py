@@ -67,6 +67,16 @@ def digest(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
+def _instant(value):
+    try:
+        instant = datetime.fromisoformat(value) if isinstance(value, str) else value
+    except ValueError as exc:
+        raise ValueError("Expected a timestamp with a time zone") from exc
+    if not isinstance(instant, datetime) or instant.utcoffset() is None:
+        raise ValueError("Expected a timestamp with a time zone")
+    return instant.astimezone(SHANGHAI)
+
+
 class Market:
     def __init__(self, root):
         self.root = Path(root).resolve()
@@ -84,24 +94,40 @@ class Market:
     def observe(self, started, result):
         observe(self.root, started, result)
 
-    def file(self, dataset, day="static"):
+    def metadata(self, dataset, day="static"):
+        """The only commit point for a partition is its adjacent JSON index."""
         from finance_mcp.plugins.finance.resources.tushare.api import API_REGISTRY
 
-        name, partition = key(dataset), partition_key(dataset, str(day))
+        name, part = key(dataset), partition_key(dataset, str(day))
         api = source(name)
         spec = API_REGISTRY.get(api)
-        if spec and spec.mode == "static" and partition == "static":
-            return self.checked(spec.market, f"{name}.parquet")
-        if spec and spec.mode == "financial" and not re.search(r"-[a-f0-9]{16}$", partition):
-            return self.checked(spec.market, name, f"{partition}.parquet")
-        if spec and re.fullmatch(r"\d{8}", partition):
+        if spec and spec.mode == "static" and part == "static":
+            return self.checked(spec.market, f"{name}.json")
+        if spec and spec.mode == "financial" and not re.search(r"-[a-f0-9]{16}$", part):
+            return self.checked(spec.market, name, f"{part}.json")
+        if spec and re.fullmatch(r"\d{8}", part):
             if spec.mode == "realtime" and name != api:
-                # Only scheduled windows belong in the shared live archive.
                 window = name.rsplit("_", 1)[1]
-                return self.checked(spec.market, "realtime", partition, api, f"{window}.parquet")
+                return self.checked(spec.market, "realtime", part, api, f"{window}.json")
             if spec.mode in {"daily", "mins"}:
-                return self.checked(spec.market, partition[:4], partition, f"{name}.parquet")
-        return self.checked("queries", name, f"{partition}.parquet")
+                return self.checked(spec.market, part[:4], part, f"{name}.json")
+        return self.checked("queries", name, f"{part}.json")
+
+    def version_path(self, dataset, day, revision):
+        if not isinstance(revision, str) or not re.fullmatch(r"[0-9a-f]{64}", revision):
+            raise ValueError(f"Invalid revision for {dataset}/{day}")
+        return self.metadata(dataset, day).with_suffix(f".{revision}.parquet")
+
+    def file(self, dataset, day="static"):
+        info = self.info(dataset, day)
+        if not info:
+            raise FileNotFoundError(f"Unpublished partition {dataset}/{day}")
+        return self.resolve(dataset, day, info["revision"])
+
+    def has_files(self, dataset, day):
+        """Do not treat an interrupted first publication as an untouched partition."""
+        index = self.metadata(dataset, day)
+        return index.exists() or any(index.parent.glob(f"{index.stem}.*.parquet"))
 
     def state(self, dataset, day):
         return self.checked(".state", key(dataset), partition_key(dataset, str(day)))
@@ -148,28 +174,42 @@ class Market:
 
         from .quality.revisions import reconcile_replacement, review_revision
 
+        if {
+            "dataset",
+            "day",
+            "revision",
+            "rows",
+            "published_at",
+            "observed_at",
+            "unavailable",
+            "changed",
+        } & details.keys():
+            raise ValueError("Reserved publication fields")
         if frame.empty:
             raise ValueError("Empty partition")
-        path = self.file(dataset, day)
+        started_at = _instant(started) if started is not None else None
+        if started_at is not None:
+            started = started_at.isoformat()
+        index = self.metadata(dataset, day)
         state = self.state(dataset, day)
         spec = API_REGISTRY.get(source(dataset))
         if spec and spec.minute_bars and "amount" in frame:
             frame = _minute_turnover(frame)
         data = frame.to_parquet(index=False, compression="zstd")
         revision = hashlib.sha256(data).hexdigest()
-        now = datetime.now(SHANGHAI)
-        backups = spec.backups if spec else 6
         with lock_directory(state):
-            old, previous = self._recover(path, state, backups)
-            if create_only and (old or previous):
+            doc = read(index)
+            previous = self._select(doc, dataset, day, None) or {}
+            old = previous.get("revision")
+            if create_only and previous:
                 raise ValueError(f"Partition already exists for {dataset}/{day}")
             if expected_revision is not None and old != expected_revision:
                 raise ValueError(f"Changed predecessor for {dataset}/{day}")
-            if started and previous.get("started", "") > started:
+            if started_at and previous.get("started") and started_at < _instant(previous["started"]):
                 raise ValueError("Superseded batch")
-            if old != previous.get("revision") or (previous and not old):
+            path = self.version_path(dataset, day, old or revision)
+            if previous and (not old or digest(path) != old):
                 raise ValueError(f"Missing or corrupt prior partition {dataset}/{day}")
-
             if full_refresh and spec and spec.preserve_keys and old and old != revision:
                 candidate = reconcile_replacement(
                     path,
@@ -178,184 +218,140 @@ class Market:
                     details,
                     store=self,
                     previous=previous,
-                    as_of=(started or now.isoformat())[:10].replace("-", ""),
+                    as_of=(started or datetime.now(SHANGHAI).isoformat())[:10].replace("-", ""),
                 )
                 if candidate is not frame:
                     frame = candidate
                     data = frame.to_parquet(index=False, compression="zstd")
                     revision = hashlib.sha256(data).hexdigest()
 
-            revision, archive = review_revision(
+            revision = review_revision(
                 path, frame, spec, str(day), previous, revision, details, full_refresh=full_refresh
             )
-            if archive:
-                self._archive_repair(path, state, old, previous)
-            info = dict(
-                dataset=dataset,
-                day=str(day),
-                rows=len(frame),
-                revision=revision,
-                started=started or now.isoformat(),
-                observed_at=now.isoformat(),
-                **details,
-            )
-            if old == revision:
-                atomic(state / "info.json", info)
-                return dict(info, changed=False)
+            if revision != old:
+                target = self.version_path(dataset, day, revision)
+                if target.exists() or target.is_symlink():
+                    if digest(target) != revision:
+                        raise ValueError(f"Corrupt stored revision for {dataset}/{day}")
+                else:
+                    atomic(target, data)
 
-            self._replace(path, state, data, info, previous, backups)
-            return dict(info, changed=True)
+            now = datetime.now(SHANGHAI).isoformat(timespec="microseconds")
+            entry = dict(details, revision=revision, rows=len(frame))
+            history = list(doc["history"]) if doc else []
+            if history and _instant(now) < max(
+                _instant(history[-1]["published_at"]), _instant(previous["observed_at"])
+            ):
+                raise ValueError("Publication clock moved backwards")
+            # A new repair or quality decision can change visibility without changing the bytes.
+            if old != revision or any(previous.get(k) != entry.get(k) for k in ("repair", "status")):
+                history.append(dict(entry, published_at=now))
+            record = {**(doc or {}), "history": history, "started": started or now, "observed_at": now}
+            record.pop("observation", None)
+            if entry != {k: v for k, v in history[-1].items() if k != "published_at"}:
+                record["observation"] = details
+            try:
+                atomic(index, record)
+            except OSError:
+                # A directory sync can fail after the index rename. Only roll back our own commit.
+                if read(index) == record:
+                    if doc is None:
+                        index.unlink()
+                    else:
+                        atomic(index, doc)
+                raise
+            return dict(self._select(record, dataset, day, None) or {}, changed=old != revision)
 
     @staticmethod
-    def _replace(path, state, data, info, previous, backups):
-        """Publish metadata last. Keep both old files until their replacements are durable."""
-        rollback = state / "previous.parquet"
-        journal = state / "publishing.json"
-        old = previous.get("revision")
-        if old:
-            rollback.unlink(missing_ok=True)
-            os.link(path, rollback)
-        atomic(journal, previous or {"creating": info["revision"]})
-        try:
-            atomic(path, data)
-            atomic(state / "info.json", info)
-        except (OSError, TypeError, ValueError):
-            # Directory fsync can fail *after* either rename has become visible.
-            if old:
-                os.replace(rollback, path)
-                rollback.unlink(missing_ok=True)
-                os.replace(journal, state / "info.json")
+    def _select(doc, dataset, day, cutoff):
+        if doc is None:
+            return None
+        if not isinstance(doc, dict) or not doc.get("history"):
+            raise ValueError(f"Invalid publication index for {dataset}/{day}")
+        for entry in reversed(doc["history"]):
+            if cutoff is not None and _instant(entry["published_at"]) > cutoff:
+                continue
+            if entry.get("unavailable"):
+                raise FileNotFoundError(f"Unavailable historical revision for {dataset}/{day}")
+            info = dict(entry, dataset=dataset, day=str(day))
+            if cutoff is None:
+                if "observation" in doc:
+                    info = dict(
+                        doc["observation"],
+                        **{k: info[k] for k in ("dataset", "day", "revision", "rows", "published_at")},
+                    )
+                info.update(started=doc["started"], observed_at=doc["observed_at"])
             else:
-                path.unlink(missing_ok=True)
-                (state / "info.json").unlink(missing_ok=True)
-                journal.unlink()
-            raise
-        if old:
-            Market._retain(path, rollback, old, info, backups)
-        journal.unlink()
+                info.update(started=entry["published_at"], observed_at=entry["published_at"])
+            return info
+        return None
 
-    @staticmethod
-    def _recover(path, state, backups):
-        """Finish an interrupted swap under the partition lock, never adopt unverified bytes."""
-        current = digest(path)
-        metadata = state / "info.json"
-        info = read(metadata) or {}
-        journal = state / "publishing.json"
-        pending = read(journal)
-        if not pending:
-            return current, info
-        old = pending.get("revision")
-        rollback = state / "previous.parquet"
-        if current == info.get("revision"):
-            # The transaction either committed or stopped before replacing data.
-            if old and current != old and rollback.exists():
-                if digest(rollback) != old:
-                    raise ValueError("Corrupt rollback file")
-                Market._retain(path, rollback, old, info, backups)
-            else:
-                rollback.unlink(missing_ok=True)
-        elif current == old:
-            # The rollback itself stopped between restoring the data and metadata.
-            if old:
-                os.replace(journal, metadata)
-                return current, pending
-            if info.get("revision") != pending.get("creating"):
-                raise ValueError("Unexpected first publication")
-            metadata.unlink()
-            info = {}
-        elif old and info.get("revision") == old and digest(rollback) == old:
-            os.replace(rollback, path)
-            current = old
-        elif not old and not info and current == pending.get("creating"):
-            path.unlink()
-            current = None
-        else:
-            raise ValueError("Cannot recover interrupted publication")
-        journal.unlink()
-        return current, info
-
-    @staticmethod
-    def _retain(path, rollback, old, info, backups):
-        if not backups:
-            rollback.unlink()
-        elif backups == 1:
-            # The financial scheduler enumerates *.parquet as ticker names.
-            os.replace(rollback, rollback.with_name("retained.parquet"))
-        else:
-            stamp = datetime.fromisoformat(info["observed_at"]).strftime("%Y%m%d%H%M%S%f")
-            os.replace(rollback, path.with_suffix(f".before-{stamp}-{old[:8]}.parquet"))
-            for backup in sorted(path.parent.glob(f"{path.stem}.before-*.parquet"))[:-backups]:
-                backup.unlink()
-
-    def _archive_repair(self, path, state, revision, previous):
-        folder = self.checked(state, "repairs")
-        folder.mkdir(exist_ok=True)
-        saved = folder / f"{revision}.parquet"
-        if not saved.exists():
-            os.link(path, saved)
-        elif digest(saved) != revision:
-            raise ValueError("Corrupt archived repair")
-        # Identical repaired bytes can have different provenance. Retries of the
-        # same event are idempotent, a later repair gets its own metadata.
-        event = hashlib.sha256(json.dumps(previous, sort_keys=True).encode()).hexdigest()
-        record = self.checked(folder, revision, f"{event}.json")
-        if not record.exists():
-            atomic(record, previous)
-
-    def info(self, dataset, day="static"):
-        return read(self.state(dataset, day) / "info.json")
+    def info(self, dataset, day="static", *, as_of=None):
+        return self._select(
+            read(self.metadata(dataset, day)), dataset, day, _instant(as_of) if as_of is not None else None
+        )
 
     def resolve(self, dataset, day, revision):
-        if not isinstance(revision, str) or not re.fullmatch(r"[0-9a-f]{64}", revision):
-            raise ValueError(f"Invalid revision for {dataset}/{day}")
-        path = self.file(dataset, day)
-        if digest(path) == revision:
-            return path
-        state = self.state(dataset, day)
-        for candidate in (
-            state / "previous.parquet",
-            state / "retained.parquet",
-            self.checked(state, "repairs", f"{revision}.parquet"),
-        ):
-            if digest(candidate) == revision:
-                return candidate
-        for backup in path.parent.glob(f"{path.stem}.before-*-{revision[:8]}.parquet"):
-            if digest(backup) == revision:
-                return backup
-        raise ValueError(f"Corrupt or expired partition {dataset}/{day}")
+        path = self.version_path(dataset, day, revision)
+        doc = read(self.metadata(dataset, day)) or {}
+        recorded = any(
+            e["revision"] == revision and not e.get("unavailable")
+            for group in ("history", "unverified")
+            for e in doc.get(group, [])
+        )
+        if not recorded or digest(path) != revision:
+            raise ValueError(f"Corrupt or unavailable partition {dataset}/{day}")
+        return path
 
     @contextmanager
     def pinned_path(self, dataset, day, revision):
-        """Keep the resolved file in place until the reader finishes."""
-        with lock_directory(self.state(dataset, day)):
-            yield self.resolve(dataset, day, revision)
+        """Published versions are immutable, so a reader does not block collection."""
+        yield self.resolve(dataset, day, revision)
 
     def days(self, dataset, start="00000000", end="99999999"):
-        if str(start) == str(end) and re.fullmatch(r"[0-9]{8}", str(start)):
-            return [str(start)] if self.info(dataset, start) else []
-        root = self.state(dataset, "static").parent
+        """Discover committed dates only. Ignore data files left before an interrupted commit."""
+        lo, hi = str(start), str(end)
+        if lo == hi and re.fullmatch(r"[0-9]{8}", lo):
+            return [lo] if self.metadata(dataset, lo).is_file() else []
+        example = self.metadata(dataset, "00000000")
+        if example.parent.name == "00000000":
+            market = example.parents[2]
+            dates = (
+                p.name
+                for year in market.glob("[0-9][0-9][0-9][0-9]")
+                if lo[:4] <= year.name <= hi[:4]
+                for p in year.glob("????????")
+                if lo <= p.name <= hi
+            )
+        elif example.parent.parent.name == "00000000":
+            dates = (p.name for p in example.parents[2].glob("????????"))
+        else:
+            dates = (p.stem for p in example.parent.glob("????????.json"))
         return sorted(
-            p.parent.name
-            for p in root.glob("????????/info.json")
-            if str(start) <= p.parent.name <= str(end) and p.parent.name.isdigit()
+            d for d in dates if d.isdigit() and lo <= d <= hi and self.metadata(dataset, d).is_file()
         )
 
-    def snapshot(self, names, start="00000000", end="99999999", *, allow_conflicts=False):
+    def snapshot(self, names, start="00000000", end="99999999", *, as_of=None, allow_conflicts=False):
+        """Pin the latest publication of each partition available by an optional aware cutoff."""
+        cutoff = _instant(as_of) if as_of is not None else None
         partitions = {}
         for name in names:
-            days = ["static"] if self.info(name) else self.days(name, start, end)
-            if not days:
-                raise FileNotFoundError(f"No published data for {name}")
-            partitions[name] = {}
-            for day in days:
-                info = self.info(name, day)
-                if not info:
-                    raise FileNotFoundError(f"Missing partition {name}/{day}")
+            dates = ["static"] if self.metadata(name).is_file() else self.days(name, start, end)
+            revisions = {}
+            for day in dates:
+                info = self._select(read(self.metadata(name, day)), name, day, cutoff)
+                if info is None:
+                    if cutoff is None:
+                        raise FileNotFoundError(f"Missing partition {name}/{day}")
+                    continue
                 if info.get("status") == "conflicted" and not allow_conflicts:
                     raise ValueError(
                         f"Conflicting records in {name}/{day}. Use allow_conflicts=True for raw rows."
                     )
-                partitions[name][day] = info["revision"]
+                revisions[day] = info["revision"]
+            if not revisions:
+                raise FileNotFoundError(f"No published data for {name}")
+            partitions[name] = revisions
         return Snapshot(self.root, partitions)
 
 
@@ -375,7 +371,7 @@ def _minute_turnover(frame):
 
 
 class Snapshot(Market):
-    """Resolve the pinned revision or fail if retention has expired."""
+    """Read an immutable selection of published revisions."""
 
     def __init__(self, root, partitions):
         super().__init__(root)

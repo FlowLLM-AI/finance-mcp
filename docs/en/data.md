@@ -52,7 +52,7 @@ components:
 
 1. The [Step](../../finance_mcp/plugins/finance/steps/tushare/download.py) validates the requested datasets and uses the injected `Ref(BaseTushare)` component.
 2. [Historical collection](../../finance_mcp/plugins/finance/data/tushare/collection/history.py) and [live capture](../../finance_mcp/plugins/finance/data/tushare/collection/realtime.py) use the component’s `query()` method. Each page and retry counts against the same account quota.
-3. [Market](../../finance_mcp/plugins/finance/data/tushare/store.py) writes a versioned Parquet file under `<workspace.root>/<workspace.resource_dir>/tushare/` and stores hashes under `.state/`. See [retention rules](tushare/storage.md). Reading and verifying saved partitions requires no provider token.
+3. [Market](../../finance_mcp/plugins/finance/data/tushare/store.py) writes a versioned Parquet file under `<workspace.root>/<workspace.resource_dir>/tushare/` and records revision history in an adjacent JSON index. See [retention rules](tushare/storage.md). Reading and verifying saved partitions requires no provider token.
 
 Collection requires `TUSHARE_TOKEN`. Processes using the same token and resource directory share a [request budget](tushare/limits.md). To call `query()` outside the application, use `async with TusharePro(store=Market(path)) as provider` to bind storage and manage the component lifetime. The [isolation test](../../tests/tushare/test_catalog.py) shows how the standalone component and the application use separate stores.
 

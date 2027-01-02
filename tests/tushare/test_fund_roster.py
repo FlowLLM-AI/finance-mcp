@@ -178,7 +178,7 @@ async def test_retry_tracks_only_the_affected_partition_and_requires_its_predece
     queue_fund_gaps(store, "20261229")
     marker = store.checked(".pending", DAY, "etf_mins")
     assert (read(marker) or {})["missing_only"] == ["5min"]
-    (store.state("etf_mins_5min", DAY) / "info.json").unlink()
+    store.metadata("etf_mins_5min", DAY).unlink()
     client = Mock(query=AsyncMock())
     history = History(client, store, NOW, "close", True)
     (failed,) = await history.collect_day("etf_mins", DAY, {})
@@ -237,7 +237,7 @@ def test_cold_rechecks_rotate_once_per_day_with_a_minimum_interval(store):
         store.publish(f"etf_mins_{freq}", anchor, bars(anchor, freq, OLD))
     marker = store.checked(".pending", "20100105", "etf_mins")
     atomic(marker, {"missing_only": ["15min"]})
-    orphan = store.file("etf_mins_1min", "20100106")
+    orphan = store.version_path("etf_mins_1min", "20100106", "0" * 64)
     atomic(orphan, b"orphan")
     first = unpublished.reserve(store, NOW, DAY)
     assert len(first) == 6
@@ -393,7 +393,7 @@ async def test_bounded_stock_sample_cannot_publish_a_partial_session(store):
     assert sample["absent"] == ["600001.SH"]
     assert sample["volume_deltas"] == {code: -100.0}
     assert not store.info(name, day)
-    assert not store.file(name, day).exists()
+    assert not store.has_files(name, day)
     assert not await history.backfill(["stk_mins_1min", "stk_mins"], DAY)
     client.query.assert_awaited_once()
     summary = history_backfill(store, NOW)

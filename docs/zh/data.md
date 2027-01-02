@@ -52,7 +52,7 @@ components:
 
 1. [Step](../../finance_mcp/plugins/finance/steps/tushare/download.py) 检查请求中的数据集，使用 `Ref(BaseTushare)` 注入的实例。
 2. [历史采集](../../finance_mcp/plugins/finance/data/tushare/collection/history.py)和[盘中采集](../../finance_mcp/plugins/finance/data/tushare/collection/realtime.py)通过组件的 `query()` 请求数据。每次翻页和重试都计入同一账号的请求额度。
-3. [Market](../../finance_mcp/plugins/finance/data/tushare/store.py) 在 `<workspace.root>/<workspace.resource_dir>/tushare/` 下按版本保存 Parquet，将分区摘要和缺口保存在 `.state/`，详见[存储规则](tushare/storage.md)。读取和校验已有分区无需供应商令牌。
+3. [Market](../../finance_mcp/plugins/finance/data/tushare/store.py) 在 `<workspace.root>/<workspace.resource_dir>/tushare/` 下按版本保存 Parquet，将版本历史保存在相邻 JSON 索引中，缺口留在 `.state/`，详见[存储规则](tushare/storage.md)。读取和校验已有分区无需供应商令牌。
 
 只有采集需要 `TUSHARE_TOKEN`。同一资源目录中使用相同令牌的进程共享[请求额度](tushare/limits.md)。脱离应用单独调用 `TusharePro` 的 `query()` 时，先用 `TusharePro(store=Market(path))` 绑定独立目录，再用 `async with` 管理组件。[隔离测试](../../tests/tushare/test_catalog.py)演示了独立组件和应用各自使用的存储。
 

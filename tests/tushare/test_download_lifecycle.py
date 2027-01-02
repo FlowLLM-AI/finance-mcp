@@ -148,8 +148,15 @@ async def test_history_deduplicates_and_checks_day_before_fetch(app, client, mon
 
 
 async def test_missing_data_with_null_revision_never_passes_coverage(app, client):
-    state = client.store.state("daily", "20240102")
-    atomic(state / "info.json", {"revision": None, "rows": 1})
+    stamp = "2024-01-03T00:00:00+08:00"
+    atomic(
+        client.store.metadata("daily", "20240102"),
+        {
+            "history": [{"published_at": stamp, "revision": None, "rows": 1}],
+            "observed_at": stamp,
+            "started": stamp,
+        },
+    )
     result = await app.call("tushare_coverage", dataset="daily", partition="20240102")
     assert result.success
     assert not result.answer["complete"]
