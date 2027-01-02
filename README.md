@@ -23,23 +23,24 @@
 
 ## 💡 What is Finance MCP?
 
-At 10:05 your agent cites a headline. By lunch the publisher has changed it. **Which version did your agent actually see?**
+**[Finance MCP](https://flowllm-ai.github.io/finance-mcp/)** is an open-source financial data service for AI agents and quantitative research. [Scheduled downloads](https://flowllm-ai.github.io/finance-mcp/docs/en/downloads/) save news, economic calendars and market data locally. You and your agent can query the same archive through the CLI, MCP, HTTP or [Python](https://flowllm-ai.github.io/finance-mcp/docs/en/api/) to replay news revisions and check market data for gaps.
 
-**Finance MCP** collects news, economic calendars and market data in a local archive. You can ask what was available at a particular time, follow revisions as they arrive and check a market series for gaps.
-
-- **Collect once.** [Scheduled downloads](https://flowllm-ai.github.io/finance-mcp/docs/en/downloads/) save records in your workspace. Each source has its own calendar, frequency and access rules.
-- **Read from the same archive.** Use the CLI, HTTP or MCP to query a service, or use [Python](https://flowllm-ai.github.io/finance-mcp/docs/en/api/) to open a local workspace. For a headline, [trace its publication, arrival and corrections](https://flowllm-ai.github.io/finance-mcp/docs/en/lifecycle/).
+We document issues found while collecting and verifying data in the **[Tushare field guide](https://flowllm-ai.github.io/finance-mcp/docs/zh/tushare/pitfalls/)** (in Chinese). When we can reproduce an issue and establish where the check applies, we automate it. Search the [catalog](https://flowllm-ai.github.io/finance-mcp/docs/en/sources/) by API name or case ID to investigate symbol changes, missing quotes and unusual trading volumes.
 
 <img src="https://raw.githubusercontent.com/flowllm-ai/finance-mcp/main/docs/figure/readme-catalog.svg" width="100%" alt="300 catalog entries. The 10:05 snapshot shows the original CLS bulletin. A BTC coverage check detects a missing 12:03 UTC bar.">
 
 ## ✨ Why Finance MCP?
 
-| Question | What to inspect | What the result tells you |
-| --- | --- | --- |
-| Was this headline available at 10:05? | `news_read` with `as_of` | The latest version received by the cutoff |
-| What changed since my last read? | `news_read_changes` with a cursor | New articles and corrections in receipt order |
-| Did I collect every minute? | `market_coverage` | Missing timestamps in a completed UTC day |
-| Does a stock symbol match the trading date? | [Historical symbols](https://flowllm-ai.github.io/finance-mcp/docs/en/tushare/stocks/) and [field notes](https://flowllm-ai.github.io/finance-mcp/docs/en/field-notes/) | Which code was traded on that day and which checks still apply |
+**All 17 fifteen-minute bars were present, yet total volume was about 100 times too high.** In an archived file for `601328.SH` on June 14, 2024, dividing by 100 still left nine shares more than the daily total.
+
+[Case T21](https://flowllm-ai.github.io/finance-mcp/docs/zh/tushare/pitfalls/#t21-上海部分-15-分钟线的成交量放大约-100-倍) shows how we cross-checked one-minute, five-minute and daily records. For the affected instruments and dates, `tushare_coverage` now flags symbols whose 15-minute volumes do not add up to the daily total.
+
+| What should you verify before a backtest? | How to check it with Finance MCP |
+| --- | --- |
+| Which headline was visible at 10:05? | [Replay by receipt time](https://flowllm-ai.github.io/finance-mcp/docs/en/replay/). If the original arrived at 10:03 and the correction at 10:09, the 10:05 snapshot shows only the original. |
+| Which stories have changed since my last read? | Resume `news_read_changes` from the saved cursor to [trace originals and corrections](https://flowllm-ai.github.io/finance-mcp/docs/en/lifecycle/) in receipt order. |
+| Is the full day of minute bars present? | Use `market_coverage` to check each BTC timestamp. A duplicate can hide a missing minute even when a UTC day has 1,440 rows. |
+| Can today’s ticker find past trades? | In [case T01](https://flowllm-ai.github.io/finance-mcp/docs/zh/tushare/pitfalls/#t01-日线用新代码分钟线仍用旧代码), the daily file used `601360.SH` and the minute file used `601313.SH` for the same session. Check the symbol in use on the trading date to avoid losing a day of trades. |
 
 ## 📰 Latest updates
 
@@ -235,7 +236,7 @@ Found a late correction, a gap or a surprising unit? [Share a reproducible field
 | --- | --- |
 | Make a first query | [Overview](https://flowllm-ai.github.io/finance-mcp/docs/en/) · [Installation](https://flowllm-ai.github.io/finance-mcp/docs/en/quickstart/) · [Agent Skill](https://flowllm-ai.github.io/finance-mcp/docs/en/agents/) · [Offline replay](https://flowllm-ai.github.io/finance-mcp/docs/en/replay/) |
 | Interpret a record | [Catalog](https://flowllm-ai.github.io/finance-mcp/docs/en/sources/) · [Field notes](https://flowllm-ai.github.io/finance-mcp/docs/en/field-notes/) · [News](https://flowllm-ai.github.io/finance-mcp/docs/en/news/) · [BTC](https://flowllm-ai.github.io/finance-mcp/docs/en/klines/) |
-| Work with Tushare | [First query](https://flowllm-ai.github.io/finance-mcp/docs/en/tushare/overview/) · [Schedules](https://flowllm-ai.github.io/finance-mcp/docs/en/tushare/schedule/) · [Live minutes](https://flowllm-ai.github.io/finance-mcp/docs/en/tushare/realtime/) · [Revisions](https://flowllm-ai.github.io/finance-mcp/docs/en/tushare/storage/) |
+| Work with Tushare | [Field guide (Chinese)](https://flowllm-ai.github.io/finance-mcp/docs/zh/tushare/pitfalls/) · [First query](https://flowllm-ai.github.io/finance-mcp/docs/en/tushare/overview/) · [Schedules](https://flowllm-ai.github.io/finance-mcp/docs/en/tushare/schedule/) · [Live minutes](https://flowllm-ai.github.io/finance-mcp/docs/en/tushare/realtime/) · [Revisions](https://flowllm-ai.github.io/finance-mcp/docs/en/tushare/storage/) |
 | Operate a collector | [Recovery](https://flowllm-ai.github.io/finance-mcp/docs/en/downloads/) · [Configuration](https://flowllm-ai.github.io/finance-mcp/docs/en/configuration/) · [Workspace](https://flowllm-ai.github.io/finance-mcp/docs/en/workspace/) · [Deployment](https://flowllm-ai.github.io/finance-mcp/docs/en/maintenance/) |
 | Extend the system | [Job reference](https://flowllm-ai.github.io/finance-mcp/docs/en/tools/) · [Clients](https://flowllm-ai.github.io/finance-mcp/docs/en/api/) · [Architecture](https://flowllm-ai.github.io/finance-mcp/docs/en/architecture/) · [Python data access](https://flowllm-ai.github.io/finance-mcp/docs/en/data/) |
 

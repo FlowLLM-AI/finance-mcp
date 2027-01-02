@@ -4,6 +4,7 @@ import { explorer, timetable } from './sources.mjs'
 
 function hero(page, link, tagline) {
   const {t, root, python, catalog} = page
+  const caseCount = new Set(catalog.flatMap(row => row.cases?.map(item => item.url) ?? [])).size
   const mobile = cards(true)
   const areas = cards(false).map(({label,id,x,y,w,h,group},i)=>{
     if (!catalog.some(row=>row.id===id && row.group===group)) throw Error('Missing illustrated dataset '+id)
@@ -16,7 +17,7 @@ function hero(page, link, tagline) {
       <a class="repo-link" href="${page.repo}"><i></i>GitHub<span></span>Python ${python} ${icon('next')}</a>
       <h1>Finance <span>MCP</span></h1>
       <p class="tagline">${escape(tagline)}</p>
-      <p class="lede">${t('Browse ','从 ')}<a href="#data">${catalog.length} ${t('catalog entries','项数据与接口')}</a>${t(' for news, release calendars and prices. Collect records locally and replay what your agent could see at a given time.','中查找快讯、日历和行情。将数据采集到本地，回放 Agent 在某个时刻能看到的记录。')}</p>
+      <p class="lede">${t('Browse ','从 ')}<a href="#data">${catalog.length} ${t('catalog entries','项数据与接口')}</a>${t(' for news, calendars and prices. Replay what your agent could see at the time. Explore ','中查找快讯、日历和行情。回放 Agent 当时收到的快讯，或查阅 ')}<a href="${link('tushare/pitfalls.md')}">${caseCount} ${t('Tushare cases (Chinese)','个 Tushare 避坑案例')}</a>${t(' on symbol changes, gaps and unusual volumes.', '，核对历史代码、缺失行情和异常成交量。')}</p>
       <div class="actions">
         <a class="primary" href="#start">${icon('cli')} ${t('Get started','快速开始')}</a>
         <a class="more" href="#replay">${t('Replay a headline','回放一条快讯')} ${icon('arrow')}</a>

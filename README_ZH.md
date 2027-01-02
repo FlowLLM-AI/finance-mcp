@@ -23,23 +23,24 @@
 
 ## 💡 Finance MCP 是什么？
 
-早上 10:05，Agent 在简报里引用了一条快讯。中午再看，发布方已经改了标题。**Agent 当时看到的是哪一版？**
+**[Finance MCP](https://flowllm-ai.github.io/finance-mcp/zh/)** 是面向 AI Agent 和量化研究的开源金融数据服务。它[定时采集](https://flowllm-ai.github.io/finance-mcp/docs/zh/downloads/)快讯、财经日历和行情，保存在本地。你和 Agent 可以通过命令行、MCP、HTTP 或 [Python](https://flowllm-ai.github.io/finance-mcp/docs/zh/api/) 查询同一份存档，回看快讯的历史版本，检查行情是否完整。
 
-**Finance MCP** 把新闻、财经日历和市场行情采集到本地。你可以按时间回看当时已收到的数据，按顺序订阅后续修订，也可以检查一段行情是否缺失。
-
-- **定时采集。** [下载任务](https://flowllm-ai.github.io/finance-mcp/docs/zh/downloads/)将记录保存在工作区。每个来源都有自己的交易日历、更新频率和访问条件。
-- **共用一份存档。** 命令行、HTTP 和 MCP 可以查询同一个服务，也可以用 [Python](https://flowllm-ai.github.io/finance-mcp/docs/zh/api/) 直接读取本地工作区。以一条快讯为例，可以[追踪它何时发布、何时收到、何时更正](https://flowllm-ai.github.io/finance-mcp/docs/zh/lifecycle/)。
+我们把采集和核验中遇到的问题写进 **[Tushare 数据避坑手册](https://flowllm-ai.github.io/finance-mcp/docs/zh/tushare/pitfalls/)**，把能稳定复现、适用范围明确的检查写进代码。遇到历史换码、行情缺失或成交量异常时，可以在[数据目录](https://flowllm-ai.github.io/finance-mcp/docs/zh/sources/)按接口名或案例编号查找样本和核对步骤。
 
 <img src="docs/figure/readme-catalog.svg" width="100%" alt="300 项数据与接口。10:05 的快照选中财联社原稿。BTC 覆盖检查发现 UTC 12:03 缺了一根分钟线。">
 
 ## ✨ 为什么用 Finance MCP？
 
-| 你想弄清什么 | 怎么查 | 能得到什么 |
-| --- | --- | --- |
-| 10:05 能看到这条快讯吗？ | 给 `news_read` 指定 `as_of` | 截止当时本地已收到的最新版本 |
-| 上次读完后又发生了什么？ | 用游标调用 `news_read_changes` | 按接收顺序排列的新增快讯和更正稿 |
-| 某天的分钟线齐了吗？ | 调用 `market_coverage` | 已结束的 UTC 日期里缺少的时间点 |
-| 证券代码和交易日期能对上吗？ | 查[历史代码](https://flowllm-ai.github.io/finance-mcp/docs/zh/tushare/stocks/)和[数据使用经验](https://flowllm-ai.github.io/finance-mcp/docs/zh/field-notes/) | 当天实际交易的代码和还需核对的字段 |
+**17 根 15 分钟线一根不少，成交量却放大了约 100 倍。** 2024 年 6 月 14 日，`601328.SH` 的旧档就有这个问题。直接除以 100，全天合计仍比日线多 9 股。
+
+[案例 T21](https://flowllm-ai.github.io/finance-mcp/docs/zh/tushare/pitfalls/#t21-上海部分-15-分钟线的成交量放大约-100-倍) 记录了用 1 分钟线、5 分钟线和日线交叉核对的过程。现在，`tushare_coverage` 会在已核实的证券和日期范围内比较 15 分钟成交量合计与日线成交量，列出不一致的证券。
+
+| 回测前要确认什么 | 用 Finance MCP 怎么查 |
+| --- | --- |
+| 10:05 能看到哪一版快讯？ | [按接收时间回放](https://flowllm-ai.github.io/finance-mcp/docs/zh/replay/)。10:03 收到原稿、10:09 收到更正，查询 10:05 的快照只会看到原稿。 |
+| 上次读完后，哪些快讯有了更正？ | 用 `news_read_changes` 从上次的游标继续读，按接收顺序[追踪原稿和后续修订](https://flowllm-ai.github.io/finance-mcp/docs/zh/lifecycle/)。 |
+| 一天的分钟线齐了吗？ | 用 `market_coverage` 逐个核对 BTC 分钟时间戳。一个 UTC 日即便有 1,440 行，一条重复记录也可能掩盖一个缺口。 |
+| 用今天的代码能找到过去的成交吗？ | [案例 T01](https://flowllm-ai.github.io/finance-mcp/docs/zh/tushare/pitfalls/#t01-日线用新代码分钟线仍用旧代码) 中，同一天的日线用 `601360.SH`，分钟线用 `601313.SH`。按交易日核对代码，避免漏掉整天的成交。 |
 
 ## 📰 最新动态
 
@@ -239,7 +240,7 @@ finance-mcp daemon stop
 | --- | --- |
 | 第一次查询 | [概览](https://flowllm-ai.github.io/finance-mcp/docs/zh/) · [安装与启动](https://flowllm-ai.github.io/finance-mcp/docs/zh/quickstart/) · [Agent Skill](https://flowllm-ai.github.io/finance-mcp/docs/zh/agents/) · [离线回放](https://flowllm-ai.github.io/finance-mcp/docs/zh/replay/) |
 | 读懂一条记录 | [目录](https://flowllm-ai.github.io/finance-mcp/docs/zh/sources/) · [数据使用经验](https://flowllm-ai.github.io/finance-mcp/docs/zh/field-notes/) · [新闻](https://flowllm-ai.github.io/finance-mcp/docs/zh/news/) · [BTC](https://flowllm-ai.github.io/finance-mcp/docs/zh/klines/) |
-| 使用 Tushare | [首次查询](https://flowllm-ai.github.io/finance-mcp/docs/zh/tushare/overview/) · [时间表](https://flowllm-ai.github.io/finance-mcp/docs/zh/tushare/schedule/) · [实时分钟](https://flowllm-ai.github.io/finance-mcp/docs/zh/tushare/realtime/) · [版本管理](https://flowllm-ai.github.io/finance-mcp/docs/zh/tushare/storage/) |
+| 使用 Tushare | [数据避坑手册](https://flowllm-ai.github.io/finance-mcp/docs/zh/tushare/pitfalls/) · [首次查询](https://flowllm-ai.github.io/finance-mcp/docs/zh/tushare/overview/) · [时间表](https://flowllm-ai.github.io/finance-mcp/docs/zh/tushare/schedule/) · [实时分钟](https://flowllm-ai.github.io/finance-mcp/docs/zh/tushare/realtime/) · [版本管理](https://flowllm-ai.github.io/finance-mcp/docs/zh/tushare/storage/) |
 | 运维采集服务 | [补采](https://flowllm-ai.github.io/finance-mcp/docs/zh/downloads/) · [配置](https://flowllm-ai.github.io/finance-mcp/docs/zh/configuration/) · [工作区](https://flowllm-ai.github.io/finance-mcp/docs/zh/workspace/) · [部署](https://flowllm-ai.github.io/finance-mcp/docs/zh/maintenance/) |
 | 扩展系统 | [Job 参数](https://flowllm-ai.github.io/finance-mcp/docs/zh/tools/) · [调用接口](https://flowllm-ai.github.io/finance-mcp/docs/zh/api/) · [架构](https://flowllm-ai.github.io/finance-mcp/docs/zh/architecture/) · [Python 数据访问](https://flowllm-ai.github.io/finance-mcp/docs/zh/data/) |
 

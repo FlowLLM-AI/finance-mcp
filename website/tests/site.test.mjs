@@ -541,6 +541,13 @@ test('one Chinese handbook supplies both catalogs, the English index and search'
   assert.ok(cases.length)
   assert.deepEqual(english.map(x => x.section), cases.map(x => x.section))
   for (const lang of ['en', 'zh']) {
+    const home = lang === 'zh' ? 'zh/' : ''
+    const hero = read(home + 'index.html').split('id="replay"')[0]
+    assert.ok(hero.includes(`docs/${lang}/tushare/pitfalls/">${cases.length} `), lang)
+    const readme = pages.get(home + 'readme/')
+    for (const prefix of ['', 't01-', 't21-']) {
+      assert.ok(readme.refs.some(([path, id]) => path === guide && (prefix ? id.startsWith(prefix) : !id)), lang)
+    }
     const catalog = JSON.parse(read('data/'+lang+'.json'))
     const directory = pages.get('docs/'+lang+'/sources/')
     assert.ok(pages.get('docs/'+lang+'/field-notes/').refs.some(([url]) => url === guide))
